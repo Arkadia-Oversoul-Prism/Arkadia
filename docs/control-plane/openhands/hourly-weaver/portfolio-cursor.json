@@ -23,37 +23,50 @@
     },
     {
       "repository": "Arkadia-Oversoul-Prism/family-safety-network",
-      "phase": "F2 — privacy and data lifecycle (#28/#29 member-level erasure); F0 — migration-graph composition guard (#31, opened 13:11Z); F4 — deployment security boundary (#24/#25, #22/#23)",
-      "active_issue_or_pr": "#29 (F2 member erasure, issue #28, head 39e9cac, 1 commit) — erase_member_data() left a `scope='member'` SharingSession granted TO the erased member live, and left the FamilyMembership row, so the erased member kept reading another member's location and stayed listed. Repaired by revoking that grant and marking removed_at, both as updates (the subject's observations RESTRICT-reference the grant row); 4 DB-backed tests, 61 -> 65 passed, negative control reddens 3 of 4. Plus #27 (erasure identity revocation), #25 (release gate checklist), #23 (transport guard), #21 (audit completeness), #19 (manifest guard), #18 (F0 closure), #17 (purge runner), #16 (rate-limit coverage), #15 (authz oracle), #14 (rate-limit bound), #12 (audit append-only), #10 (signing-key rotation). Thirteen open drafts, #29 measured at head 39e9cac. Cycle 39 observed the 13:11Z pulse: FSN #31 (migration graph stays single-headed when PRs compose; heads e0817455, base 18c72973, 4 new tests, CI log 65 passed and alembic upgrade head succeeded) plus #30, the account-erasure FK-violation defect that stays HUMAN_DECISION_REQUIRED.",
+      "phase": "F0 — queue composition measured across all fourteen drafts (cycle 41); F2 — privacy and data lifecycle (#28/#29 member-level erasure); F4 — deployment security boundary (#22-#25)",
+      "active_issue_or_pr": "Fourteen open drafts, all based on the same base 18c72973 (current main, no stale bases). Cycle 41 measured the whole queue's composition instead of assuming it: 9 file-overlapping pairs, 8 merge clean in both orders, 1 conflicts. The conflict is #21 (location-read-audit-completeness-01) x #15 (resource-existence-oracle-01) on documentation/api/API-CONTRACT-v1.md section 3.13 — both rewrite the same sentence and it conflicts in BOTH directions, so no merge order resolves it. Composing all fourteen onto main in PR-number order merges 13 cleanly and stops #15 on that one file. Composed tree then carries TWO Alembic heads (0003_audit_immu from #12 and 0003_erasure_identity from #27, both down_revision 0002_retention_idx), so `alembic upgrade head` fails on the composed tree — the same finding the cursor carried for two branches, now measured across the full set.",
       "blocked": false,
       "blockers": [
         "physical-device acceptance needs real hardware; CI is not device evidence",
         "the purge runner is implemented but no scheduler is deployed (human-authorised)",
         "F1 production identity provider is a product/deployment decision, so F1 cannot be closed by an agent",
         "F2 guardian/minor consent needs a documented legal/product decision",
-        "the THREAT-MODEL F3/F4 rows and §5.5 still deny controls that exist; correcting them conflicts with open drafts #16 and #21 (measured, see #22)",
+        "the THREAT-MODEL F3/F4 rows and section 5.5 still deny controls that exist; correcting them conflicts with open drafts #16 and #21",
         "the release gate checklist records F1 and F2 as the release blockers, F5/F7/F8 as not met, and physical-device acceptance as BLOCKED; it is an assessment, not an acceptance record",
-        "SUPERSEDES the cycle-35 claim that 'no unowned legal slice remains': F2 account erasure is STILL unowned and returns 500 — see issue #30, measured this pulse and pre-existing",
-        "the erasure marker and the audit-immutability migration (#12) both branch from 0002 and compose into two Alembic heads; see last_composition_measurement"
+        "F2 account erasure is STILL unowned and returns 500 — see issue #30, HUMAN_DECISION_REQUIRED",
+        "MEASURED cycle 41: #21 and #15 cannot both merge in any order — add/add-style rewrite of the same API-CONTRACT section 3.13 sentence, conflicted on documentation/api/API-CONTRACT-v1.md in both directions",
+        "MEASURED cycle 41: the composed tree has two Alembic heads, so #12 (f5-audit-append-only) and #27 (f2-erasure-identity-revocation-01) need a linearised migration chain before either lands"
       ],
-      "next_legal_task": "Await human review of the thirteen drafts; do not open a parallel PR for a slice an open draft owns. Migration order: #12 (0003_audit_immu) first, then #27 with its down_revision moved to 0003_audit_immu — measured, not assumed. NEW this pulse, measured 2026-11-28T11:1xZ at main 18c72973 and owned by no draft: issue #30 records that DELETE /account raises ForeignKeyViolation (500) when the erased account holds a member-level grant whose subject has recorded an observation. Same root cause as #28, on the account path, proven pre-existing by reverting app/retention.py. It is NOT repaired because each fix changes the schema or the retention semantics (null the grantee, make obs.sharing_session_id ON DELETE SET NULL, or revoke-and-retain), so it is HUMAN_DECISION_REQUIRED. The THREAT-MODEL F3 correction (line 92) still waits on #16, then F4 (line 93) and §5.5 (line 81) on #21, both recorded in issue #24. Physical-device acceptance (F3) stays BLOCKED on hardware; the F1 identity provider and guardian-consent semantics stay human decisions.",
-      "last_pulse_at": "2026-11-28T11:16:00Z",
+      "next_legal_task": "Two reconciliation units are now decidable and owned by the human reviewer: (a) resolve the #21 x #15 API-CONTRACT 3.13 sentence — the two additions are complementary, not contradictory, so the resolution is to keep both sentences, which means one PR must be rebased onto the other before merge; (b) linearise the migration chain — whichever of #12/#27 lands second must move its down_revision onto the first's revision, or a merge revision must be added. Do not open a parallel PR for either: they are rebases of existing drafts, not new slices. Semantic incompatibility recorded for (a): once #15 is in, its require_membership_hidden gate raises 404 device_not_found BEFORE authorize_view, so #21's claim that the device read audits the denied outcome alike is false for the non-member denial — the doc and the code disagree on the composed tree even though git merges cleanly.",
+      "last_pulse_at": "2026-11-28T16:10:16Z",
       "pulse_blockers_detail": [
         "CORRECTS the cycle-36/37 record that this sandbox has 'no PostgreSQL/PostGIS reachable'. It does, when provisioned: `sudo dockerd` + `docker run postgis/postgis:15-3.3` (PostGIS 3.3, 15-3.3) plus `alembic upgrade head` reproduces the CI baseline exactly — 61 passed on unmodified main 18c72973. The erasure tests are NOT unreachable; the earlier blocker was an unprovisioned environment, not an inaccessible dependency. Do not record 45 skips again without trying the container first.",
         "the four (now thirteen) open drafts are all drafts awaiting human review, so a new slice must not duplicate owned work; #29 was safe because #28 was measured unowned"
       ],
       "last_composition_measurement": {
-        "measured_at": "2026-11-28T07:14:00Z",
+        "measured_at": "2026-11-28T16:10:16Z",
         "base_sha": "18c729735fd428622ea70b76571aa38e518a9774",
-        "branches": [
-          "fsn/f2-erasure-identity-revocation-01",
-          "fsn/f5-audit-append-only"
+        "branches_measured": 14,
+        "all_branches_share_the_current_base": true,
+        "overlapping_pairs": 9,
+        "pairs_merging_clean": 8,
+        "pairs_conflicting": 1,
+        "conflicting_pair": {
+          "a": "fsn/location-read-audit-completeness-01 (#21)",
+          "b": "fsn/resource-existence-oracle-01 (#15)",
+          "file": "documentation/api/API-CONTRACT-v1.md",
+          "order_independent": true,
+          "region": "section 3.13 GET /v1/devices/{device_id}/last-location prose sentence"
+        },
+        "full_composition": "13 of 14 merge cleanly onto main in PR-number order; #15 stops on the file above",
+        "composed_alembic_heads": [
+          "0003_audit_immu",
+          "0003_erasure_identity"
         ],
-        "conflicted_files": [],
-        "order_dependent": true,
-        "composed_suite": "not run unreconciled: two Alembic heads, `alembic upgrade head` -> ERROR Multiple head revisions; after setting down_revision to 0003_audit_immu and rebuilding the schema from clean, 74 passed (#27 67 + #12 7)",
-        "baseline_suite": "61 passed (main 18c72973)",
-        "not_run": "physical-device acceptance (no hardware); Android assembleDebug and secret-scan (no Android or secret-bearing file touched)"
+        "composed_alembic_head_count": 2,
+        "semantic_finding": "#15 gates device_last_location with require_membership_hidden(404 device_not_found) before authorize_view, so #21's audited-denial claim does not cover the non-member denial on the composed tree",
+        "baseline_suite": "not re-run this pulse: the composed tree cannot apply migrations (two heads), so a DB-backed run would measure the head collision, not the code",
+        "not_run": "physical-device acceptance (no hardware); Android assembleDebug (no Android file touched); PostgreSQL/PostGIS suite (blocked by the two-head state)"
       }
     },
     {
