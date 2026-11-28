@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-cursor/1.0",
-  "updated_at": "2026-11-28T14:40:00Z",
+  "updated_at": "2026-11-28T17:25:00Z",
   "authority": "authored judgements. The directive is the source of each phase label; this file records no measurement -- portfolio-state.json does.",
   "repositories": [
     {
@@ -23,8 +23,8 @@
     },
     {
       "repository": "Arkadia-Oversoul-Prism/family-safety-network",
-      "phase": "F0 — queue composition measured across all fourteen drafts (cycle 41); F2 — privacy and data lifecycle (#28/#29 member-level erasure); F4 — deployment security boundary (#22-#25)",
-      "active_issue_or_pr": "Fourteen open drafts, all based on the same base 18c72973 (current main, no stale bases). Cycle 41 measured the whole queue's composition instead of assuming it: 9 file-overlapping pairs, 8 merge clean in both orders, 1 conflicts. The conflict is #21 (location-read-audit-completeness-01) x #15 (resource-existence-oracle-01) on documentation/api/API-CONTRACT-v1.md section 3.13 — both rewrite the same sentence and it conflicts in BOTH directions, so no merge order resolves it. Composing all fourteen onto main in PR-number order merges 13 cleanly and stops #15 on that one file. Composed tree then carries TWO Alembic heads (0003_audit_immu from #12 and 0003_erasure_identity from #27, both down_revision 0002_retention_idx), so `alembic upgrade head` fails on the composed tree — the same finding the cursor carried for two branches, now measured across the full set.",
+      "phase": "F0 — the fourteen-draft queue is now EXECUTED, not merely composed (cycle 42): 156 passed on the composed tree behind one migration chain; F2 — privacy and data lifecycle (#28/#29 member-level erasure); F4 — deployment security boundary (#22-#25)",
+      "active_issue_or_pr": "Fourteen open drafts, all based on 18c72973 (current main). Cycle 42 composed all fourteen in a full clone (descending PR order; #15 resolved by a measurement-only union on API-CONTRACT 3.13), provisioned postgis/postgis:15-3.3, chained 0003_erasure_identity onto 0003_audit_immu in the disposable worktree, and ran the suite: main baseline 61 passed, composed tree 156 passed / 0 failed, alembic check clean. #31 head moved e081745 -> 62f410a8 with that measurement; it stays a draft. 38 files differ from main; 0 under android/.",
       "blocked": false,
       "blockers": [
         "physical-device acceptance needs real hardware; CI is not device evidence",
@@ -34,40 +34,52 @@
         "the THREAT-MODEL F3/F4 rows and section 5.5 still deny controls that exist; correcting them conflicts with open drafts #16 and #21",
         "the release gate checklist records F1 and F2 as the release blockers, F5/F7/F8 as not met, and physical-device acceptance as BLOCKED; it is an assessment, not an acceptance record",
         "F2 account erasure is STILL unowned and returns 500 — see issue #30, HUMAN_DECISION_REQUIRED",
-        "MEASURED cycle 41: #21 and #15 cannot both merge in any order — add/add-style rewrite of the same API-CONTRACT section 3.13 sentence, conflicted on documentation/api/API-CONTRACT-v1.md in both directions",
-        "MEASURED cycle 41: the composed tree has two Alembic heads, so #12 (f5-audit-append-only) and #27 (f2-erasure-identity-revocation-01) need a linearised migration chain before either lands"
+        "MEASURED cycle 42: #21 and #15 conflict on API-CONTRACT-v1.md 3.13 in both merge orders; the union used to finish the measurement preserves a contradiction (#15's require_membership_hidden 404 fires before authorize_view, so #21's 'denied outcome alike' claim does not cover a non-member denial)",
+        "MEASURED cycle 42: the composed tree carries two Alembic heads (0003_audit_immu from #12, 0003_erasure_identity from #27); chaining them yields a green 156-test tree, so the head collision — not the code — is the integration blocker"
       ],
-      "next_legal_task": "Two reconciliation units are now decidable and owned by the human reviewer: (a) resolve the #21 x #15 API-CONTRACT 3.13 sentence — the two additions are complementary, not contradictory, so the resolution is to keep both sentences, which means one PR must be rebased onto the other before merge; (b) linearise the migration chain — whichever of #12/#27 lands second must move its down_revision onto the first's revision, or a merge revision must be added. Do not open a parallel PR for either: they are rebases of existing drafts, not new slices. Semantic incompatibility recorded for (a): once #15 is in, its require_membership_hidden gate raises 404 device_not_found BEFORE authorize_view, so #21's claim that the device read audits the denied outcome alike is false for the non-member denial — the doc and the code disagree on the composed tree even though git merges cleanly.",
-      "last_pulse_at": "2026-11-28T16:10:16Z",
+      "next_legal_task": "Both remaining reconciliation units are still the owner's, now with the price of each measured: (a) choose the migration predecessor — either PR may chain onto the other, and the chained composed tree is green (156 passed), so this is a one-line edit plus a merge order, not a code change; (b) resolve the #21 x #15 section 3.13 sentence, which is an authorization-semantics decision (does a non-member 404 get audited?). Do not open a parallel PR for either: they are edits to existing drafts. Nothing else in FSN is unowned — #30 is HUMAN_DECISION_REQUIRED.",
+      "last_pulse_at": "2026-11-28T17:25:00Z",
       "pulse_blockers_detail": [
         "CORRECTS the cycle-36/37 record that this sandbox has 'no PostgreSQL/PostGIS reachable'. It does, when provisioned: `sudo dockerd` + `docker run postgis/postgis:15-3.3` (PostGIS 3.3, 15-3.3) plus `alembic upgrade head` reproduces the CI baseline exactly — 61 passed on unmodified main 18c72973. The erasure tests are NOT unreachable; the earlier blocker was an unprovisioned environment, not an inaccessible dependency. Do not record 45 skips again without trying the container first.",
         "the four (now thirteen) open drafts are all drafts awaiting human review, so a new slice must not duplicate owned work; #29 was safe because #28 was measured unowned"
       ],
       "last_composition_measurement": {
-        "measured_at": "2026-11-28T16:10:16Z",
+        "measured_at": "2026-11-28T17:20:00Z",
         "base_sha": "18c729735fd428622ea70b76571aa38e518a9774",
         "branches_measured": 14,
         "all_branches_share_the_current_base": true,
-        "overlapping_pairs": 9,
-        "pairs_merging_clean": 8,
-        "pairs_conflicting": 1,
+        "merge_order": "descending PR number: 31,29,27,25,23,21,19,18,17,16,15,14,12,10",
+        "merged_clean": 13,
+        "conflicting": 1,
         "conflicting_pair": {
           "a": "fsn/location-read-audit-completeness-01 (#21)",
           "b": "fsn/resource-existence-oracle-01 (#15)",
           "file": "documentation/api/API-CONTRACT-v1.md",
           "order_independent": true,
-          "region": "section 3.13 GET /v1/devices/{device_id}/last-location prose sentence"
+          "region": "section 3.13 GET /v1/devices/{device_id}/last-location prose sentence",
+          "resolution_used": "measurement-only union keeping both PRs' clauses verbatim; NOT a proposed resolution"
         },
-        "full_composition": "13 of 14 merge cleanly onto main in PR-number order; #15 stops on the file above",
-        "composed_alembic_heads": [
+        "alembic_heads_unresolved": [
           "0003_audit_immu",
           "0003_erasure_identity"
         ],
-        "composed_alembic_head_count": 2,
-        "semantic_finding": "#15 gates device_last_location with require_membership_hidden(404 device_not_found) before authorize_view, so #21's audited-denial claim does not cover the non-member denial on the composed tree",
-        "baseline_suite": "not re-run this pulse: the composed tree cannot apply migrations (two heads), so a DB-backed run would measure the head collision, not the code",
-        "not_run": "physical-device acceptance (no hardware); Android assembleDebug (no Android file touched); PostgreSQL/PostGIS suite (blocked by the two-head state)"
-      }
+        "alembic_heads_chained": [
+          "0003_erasure_identity"
+        ],
+        "chain_applied": "0003_erasure_identity.down_revision 0002_retention_idx -> 0003_audit_immu, disposable worktree only",
+        "baseline_suite": "main 18c72973: 61 passed",
+        "composed_suite": "chained composed tree: 156 passed, 0 failed",
+        "alembic_check": "No new upgrade operations detected",
+        "guard_on_real_tree": "tests/test_migration_graph.py -> 2 failed, 2 passed with two heads; 4 passed with one head",
+        "files_changed_vs_main": 38,
+        "android_files_changed": 0,
+        "not_run": "physical-device acceptance (no hardware); Android assembleDebug (no Android file touched); full-history secret scan"
+      },
+      "pulse_blockers": [
+        "CORRECTS #31's own record that the backend suite was not run on the composed tree 'because it needs PostgreSQL + PostGIS' and cycle 41's 'no PostgreSQL/PostGIS reachable'. Both were an unprovisioned environment: `sudo dockerd` (unprivileged dockerd fails with 'needs to be started with root privileges') plus postgis/postgis:15-3.3 reproduces CI exactly. Do not record no-Docker / no-PostGIS as a blocker for this repository again without provisioning.",
+        "a SHALLOW clone cannot compose this queue at all: `git merge` refuses with 'refusing to merge unrelated histories'. Use a full clone (or --unshallow) before any composition measurement here.",
+        "FSN per-commit check-runs are 403 'Resource not accessible by integration' for this credential, so per-commit CI is UNKNOWN; the Actions run list is the only observable CI surface."
+      ]
     },
     {
       "repository": "Arkadia-Oversoul-Prism/Arkadia",
@@ -79,8 +91,8 @@
         "64/64 open PRs are drafts with 0 reviews, so GOV-04 gates 1 and 2 are unsatisfied on every one",
         "24 of 64 PR heads are CI-failing, so those could not merge even if made ready"
       ],
-      "next_legal_task": "Triage the 24 CI-failing drafts by node identity before any of them is proposed as ready — a red head is now the binding blocker for a third of the queue, and no cycle record has carried that split before. Do not open a parallel PR for a slice #736/#733/#750 own. CLOCK NOTE, measured this pulse: the 13:11Z pulse worked FSN (#31), sonata moved at 12:12Z and Arkadia at 11:14Z, so Arkadia was the fair selection and the ledger-refresh push recorded here advances Arkadia past FSN again — a push that exists only to write the ledger competes with real progress for the clock, and the selection must be read from the per-repository heads, not from this refresh alone.",
-      "last_pulse_at": "2026-11-28T14:40:00Z"
+      "next_legal_task": "Triage the CI-failing drafts by node identity before any of them is proposed as ready. Do not open a parallel PR for a slice #736/#733/#750 own. CLOCK NOTE, re-measured cycle 42: the 13:11Z pulse worked FSN (#31) and this ledger-refresh push advances Arkadia again, so Arkadia reads fresh for a reason that is not product progress — read the selection from the per-repository heads and real pushes, not from this refresh alone. Post-pulse arithmetic is sonata -> Arkadia -> FSN, which is the intended rotation.",
+      "last_pulse_at": "2026-11-28T17:25:00Z"
     }
   ]
 }
