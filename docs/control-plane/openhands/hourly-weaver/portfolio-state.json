@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-state/1.1",
-  "derived_at": "2026-11-28T17:12:04Z",
+  "derived_at": "2026-11-28T18:11:33Z",
   "authority": "read-only observation; GET only. Not a merge, deployment or acceptance record.",
   "repositories": [
     {
@@ -40,21 +40,24 @@
       "default_branch": "main",
       "head_sha": "8f746f9eab6df51733f6d43c8bab26af63eb6471",
       "head_committed_at": "2026-11-27T00:13:03Z",
-      "pushed_at": "2026-11-28T16:11:12Z",
+      "pushed_at": "2026-11-28T17:13:14Z",
       "open_pulls": 64,
       "open_issues": 10,
       "latest_open_pull": {
         "number": 744,
-        "updated_at": "2026-11-28T16:13:08Z"
+        "updated_at": "2026-11-28T17:13:15Z"
       },
-      "last_progress_at": "2026-11-28T16:11:12Z",
+      "last_progress_at": "2026-11-28T17:13:14Z",
       "observation": "VERIFIED",
       "detail": ""
     }
   ],
   "selection": {
-    "repository": "Arkadia-Oversoul-Prism/sonata",
-    "reason": "oldest verified last_progress_at among unblocked repositories (2026-11-28T15:18:50Z); tie-break order Sonata -> FSN -> Arkadia",
-    "skipped": []
+    "repository": "Arkadia-Oversoul-Prism/Arkadia",
+    "reason": "oldest verified last_progress_at among unblocked repositories (2026-11-28T17:13:14Z); tie-break order Sonata -> FSN -> Arkadia",
+    "skipped": [
+      "Arkadia-Oversoul-Prism/sonata: blocked by the cursor",
+      "Arkadia-Oversoul-Prism/family-safety-network: blocked by the cursor"
+    ]
   }
 }

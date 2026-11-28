@@ -67,6 +67,22 @@ def _cursor_row(cursor: dict, name: str) -> dict:
     return next(r for r in cursor["repositories"] if r["repository"] == name)
 
 
+def _unblocked(cursor: dict) -> dict:
+    """A copy with every pulse judgement cleared, for testing the rotation rule.
+
+    ``blocked`` is a per-pulse judgement about whether an agent could act, and it
+    is refreshed by every pulse. A node that asserts *which* repository rotates in
+    must not read it from live data: the same node passed and failed across two
+    pulses purely because a pulse declared a repository blocked. The rule under
+    test is the rotation, so the inputs are pinned here and the live consistency
+    of the committed judgement stays with ``test_committed_artefacts_support_their_own_selection``.
+    """
+    cleared = copy.deepcopy(cursor)
+    for entry in cleared["repositories"]:
+        entry["blocked"] = False
+    return cleared
+
+
 # --- 1. the committed artefacts -------------------------------------------------
 
 
@@ -153,9 +169,9 @@ def test_blocked_repository_does_not_consume_the_slot(state, cursor):
     _row(pinned, ARKADIA)["last_progress_at"] = "2026-11-26T12:00:00Z"
 
     # FSN is the oldest, so it is selected while unblocked.
-    assert portfolio_state.select_next(pinned, cursor)["repository"] == FSN
+    assert portfolio_state.select_next(pinned, _unblocked(cursor))["repository"] == FSN
 
-    blocked = copy.deepcopy(cursor)
+    blocked = _unblocked(cursor)
     _cursor_row(blocked, FSN)["blocked"] = True
     selection = portfolio_state.select_next(pinned, blocked)
     # The slot rotates to the next-oldest unblocked repository, not to the
@@ -235,7 +251,7 @@ def test_a_tie_breaks_in_the_directives_fixed_order(state, cursor):
     tied = copy.deepcopy(state)
     for row in tied["repositories"]:
         row["last_progress_at"] = "2026-11-20T00:00:00Z"
-    tied["selection"] = portfolio_state.select_next(tied, cursor)
+    tied["selection"] = portfolio_state.select_next(tied, _unblocked(cursor))
     assert tied["selection"]["repository"] == SONATA
 
 

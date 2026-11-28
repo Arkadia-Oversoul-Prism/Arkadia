@@ -1,31 +1,32 @@
 {
   "schema": "arkadia.portfolio-cursor/1.0",
-  "updated_at": "2026-11-28T17:25:00Z",
+  "updated_at": "2026-11-28T18:20:00Z",
   "authority": "authored judgements. The directive is the source of each phase label; this file records no measurement -- portfolio-state.json does.",
   "repositories": [
     {
       "repository": "Arkadia-Oversoul-Prism/sonata",
-      "phase": "S1 — playback state and connectivity truth (#9 now carries S1e + S1f); S3/S4 — recovery-path and reachability truth (#10, #11, #12, #13)",
+      "phase": "S1 \u2014 playback state and connectivity truth (#9 now carries S1e + S1f); S3/S4 \u2014 recovery-path and reachability truth (#10, #11, #12, #13)",
       "active_issue_or_pr": "#9 (S1: speech tier + progressive read + completed/failed states + a sample's end attributed to the sample's own line; base 7c4e6a64, head 1031701, 4 commits, 498 tests PASS), #10 (S4 screen reaches the engine), #11 (S4 offline engine refuses empty audio on the retry path), #12 (S3 document import), #13 (S3 per-document reading position). Five open drafts, all mergeable, all awaiting human review. Cycle 40 selected sonata at 15:06Z because its last_progress_at 2026-11-28T12:12:32Z was the oldest of the three.",
-      "blocked": false,
+      "blocked": true,
       "blockers": [
         "physical-device acceptance needs the household Samsung A23 and OPPO; CI and the JVM harness are not device evidence",
         "the service stops itself on completion, so a finished read is not resumable in place",
-        "every actionable S1/S3/S4 slice is owned by an open draft; S2 (a natural offline neural voice) is unowned but needs a bundled licensed model and a device measurement, not more policy code"
+        "every actionable S1/S3/S4 slice is owned by an open draft; S2 (a natural offline neural voice) is unowned but needs a bundled licensed model and a device measurement, not more policy code",
+        "MEASURED 2026-11-28T18:10Z: all five open drafts (#9 head 1031701a, #10 e1f952a0, #11 f85e779b, #12 206344da, #13 5f2c9002) are MERGEABLE/CLEAN and every check-run on each head is `pass` (Build Release APK, Instrumented tests API 34, JVM verification), so there is no failing-CI continuation to perform and marking a draft ready is the owner's action. The only unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement -- neither is available to an agent pulse. Marked blocked for this pulse only; re-derive when a human reviews a draft or authorises the S2 model/device step."
       ],
-      "next_legal_task": "Await human review of #9 (head 1031701), #10 (e1f952a), #11 (f85e779), #12 (206344da), #13 (5f2c9002); do not open a parallel PR for a slice an open draft owns. The next unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement. Presentation question left open by #9: after a sample ends the read line repaints to READY (position kept) rather than PAUSED — a presentation decision, recorded in SONATA_KNOWN_LIMITATIONS L24.",
+      "next_legal_task": "Await human review of #9 (head 1031701a), #10 (e1f952a0), #11 (f85e779b), #12 (206344da), #13 (5f2c9002) -- re-measured 2026-11-28T18:10Z as five MERGEABLE/CLEAN heads with every check green. Do not open a parallel PR for a slice an open draft owns. The next unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement. Presentation question left open by #9: after a sample ends the read line repaints to READY (position kept) rather than PAUSED -- a presentation decision, recorded in SONATA_KNOWN_LIMITATIONS L24.",
       "last_pulse_at": "2026-11-28T15:20:00Z",
       "pulse_blockers": [
-        "CORRECTS the cycle-39 record that 'this execution sandbox has no JDK... so no Kotlin change can be compiled or tested before push'. Measured this pulse: the toolchain is provable-by-provisioning — Temurin JDK 17 (api.adoptium.net tarball), kotlin-compiler-1.9.22 from GitHub releases, and the nine classpath jars, with androidx room-common/annotation taken from dl.google.com/dl/android/maven2 rather than Maven Central. ./ci/run-ci.sh then reproduces the recorded baseline exactly (490 tests at f488815) and measures the change (498). Do not record 'no JDK' as a blocker again without attempting that recipe.",
-        "the harness preflight is what caught the platform-jar problem (RESULT=TOOLCHAIN_BROKEN), not a code failure — that distinction is the harness working as designed and should be preserved in any future provisioning note",
+        "CORRECTS the cycle-39 record that 'this execution sandbox has no JDK... so no Kotlin change can be compiled or tested before push'. Measured this pulse: the toolchain is provable-by-provisioning \u2014 Temurin JDK 17 (api.adoptium.net tarball), kotlin-compiler-1.9.22 from GitHub releases, and the nine classpath jars, with androidx room-common/annotation taken from dl.google.com/dl/android/maven2 rather than Maven Central. ./ci/run-ci.sh then reproduces the recorded baseline exactly (490 tests at f488815) and measures the change (498). Do not record 'no JDK' as a blocker again without attempting that recipe.",
+        "the harness preflight is what caught the platform-jar problem (RESULT=TOOLCHAIN_BROKEN), not a code failure \u2014 that distinction is the harness working as designed and should be preserved in any future provisioning note",
         "the five open drafts are all mergeable and await human review, so a new slice must not duplicate owned work"
       ]
     },
     {
       "repository": "Arkadia-Oversoul-Prism/family-safety-network",
-      "phase": "F0 — the fourteen-draft queue is now EXECUTED, not merely composed (cycle 42): 156 passed on the composed tree behind one migration chain; F2 — privacy and data lifecycle (#28/#29 member-level erasure); F4 — deployment security boundary (#22-#25)",
+      "phase": "F0 \u2014 the fourteen-draft queue is now EXECUTED, not merely composed (cycle 42): 156 passed on the composed tree behind one migration chain; F2 \u2014 privacy and data lifecycle (#28/#29 member-level erasure); F4 \u2014 deployment security boundary (#22-#25)",
       "active_issue_or_pr": "Fourteen open drafts, all based on 18c72973 (current main). Cycle 42 composed all fourteen in a full clone (descending PR order; #15 resolved by a measurement-only union on API-CONTRACT 3.13), provisioned postgis/postgis:15-3.3, chained 0003_erasure_identity onto 0003_audit_immu in the disposable worktree, and ran the suite: main baseline 61 passed, composed tree 156 passed / 0 failed, alembic check clean. #31 head moved e081745 -> 62f410a8 with that measurement; it stays a draft. 38 files differ from main; 0 under android/.",
-      "blocked": false,
+      "blocked": true,
       "blockers": [
         "physical-device acceptance needs real hardware; CI is not device evidence",
         "the purge runner is implemented but no scheduler is deployed (human-authorised)",
@@ -33,14 +34,15 @@
         "F2 guardian/minor consent needs a documented legal/product decision",
         "the THREAT-MODEL F3/F4 rows and section 5.5 still deny controls that exist; correcting them conflicts with open drafts #16 and #21",
         "the release gate checklist records F1 and F2 as the release blockers, F5/F7/F8 as not met, and physical-device acceptance as BLOCKED; it is an assessment, not an acceptance record",
-        "F2 account erasure is STILL unowned and returns 500 — see issue #30, HUMAN_DECISION_REQUIRED",
+        "F2 account erasure is STILL unowned and returns 500 \u2014 see issue #30, HUMAN_DECISION_REQUIRED",
         "MEASURED cycle 42: #21 and #15 conflict on API-CONTRACT-v1.md 3.13 in both merge orders; the union used to finish the measurement preserves a contradiction (#15's require_membership_hidden 404 fires before authorize_view, so #21's 'denied outcome alike' claim does not cover a non-member denial)",
-        "MEASURED cycle 42: the composed tree carries two Alembic heads (0003_audit_immu from #12, 0003_erasure_identity from #27); chaining them yields a green 156-test tree, so the head collision — not the code — is the integration blocker"
+        "MEASURED cycle 42: the composed tree carries two Alembic heads (0003_audit_immu from #12, 0003_erasure_identity from #27); chaining them yields a green 156-test tree, so the head collision \u2014 not the code \u2014 is the integration blocker",
+        "MEASURED 2026-11-28T18:12Z: the only open issue not owned by an open draft is #30 (DELETE /account returns 500 when the erased account holds a member-level grant with subject observations); issue #30's connected/cross-referenced timeline is empty, and #29 closes #28 only. #30 sits on backend/app/retention.py::erase_account_data, the same function two open unmerged drafts already change (#29 returns grants_revoked from the account path, #27 revokes the identity), so implementing it now would either duplicate #29's revoke-and-tombstone approach or conflict with it, and the merge order between #27 and #29 is the owner's. Marked blocked for this pulse only."
       ],
-      "next_legal_task": "Both remaining reconciliation units are still the owner's, now with the price of each measured: (a) choose the migration predecessor — either PR may chain onto the other, and the chained composed tree is green (156 passed), so this is a one-line edit plus a merge order, not a code change; (b) resolve the #21 x #15 section 3.13 sentence, which is an authorization-semantics decision (does a non-member 404 get audited?). Do not open a parallel PR for either: they are edits to existing drafts. Nothing else in FSN is unowned — #30 is HUMAN_DECISION_REQUIRED.",
+      "next_legal_task": "Both remaining reconciliation units are still the owner's, now with the price of each measured: (a) choose the migration predecessor \u2014 either PR may chain onto the other, and the chained composed tree is green (156 passed), so this is a one-line edit plus a merge order, not a code change; (b) resolve the #21 x #15 section 3.13 sentence, which is an authorization-semantics decision (does a non-member 404 get audited?). Do not open a parallel PR for either: they are edits to existing drafts. Nothing else in FSN is unowned \u2014 #30 is HUMAN_DECISION_REQUIRED.",
       "last_pulse_at": "2026-11-28T17:25:00Z",
       "pulse_blockers_detail": [
-        "CORRECTS the cycle-36/37 record that this sandbox has 'no PostgreSQL/PostGIS reachable'. It does, when provisioned: `sudo dockerd` + `docker run postgis/postgis:15-3.3` (PostGIS 3.3, 15-3.3) plus `alembic upgrade head` reproduces the CI baseline exactly — 61 passed on unmodified main 18c72973. The erasure tests are NOT unreachable; the earlier blocker was an unprovisioned environment, not an inaccessible dependency. Do not record 45 skips again without trying the container first.",
+        "CORRECTS the cycle-36/37 record that this sandbox has 'no PostgreSQL/PostGIS reachable'. It does, when provisioned: `sudo dockerd` + `docker run postgis/postgis:15-3.3` (PostGIS 3.3, 15-3.3) plus `alembic upgrade head` reproduces the CI baseline exactly \u2014 61 passed on unmodified main 18c72973. The erasure tests are NOT unreachable; the earlier blocker was an unprovisioned environment, not an inaccessible dependency. Do not record 45 skips again without trying the container first.",
         "the four (now thirteen) open drafts are all drafts awaiting human review, so a new slice must not duplicate owned work; #29 was safe because #28 was measured unowned"
       ],
       "last_composition_measurement": {
@@ -83,16 +85,16 @@
     },
     {
       "repository": "Arkadia-Oversoul-Prism/Arkadia",
-      "phase": "ARK-OPS-CONTINUOUS-001 — continuous reconciliation and gap closure (cycle 39: live reconstruction, re-derived selection, queue reconciliation, Gate-2 revision parity)",
-      "active_issue_or_pr": "#750 (already-landed oracle, head 818cc3a7) plus the 64 drafts it measures; #744 carries this ledger; #736 (wave dry-run) and #733 (batch packet) remain the consolidation drafts; #718 (Knowledge OS 5xx) and #729 (eight api/ 5xx handlers) own the exception-text class. Cycle 39 measured the queue at 64 open, 64 drafts, 0 reviewDecision, 0 reviews, 40 SUCCESS / 24 FAILURE heads, oldest PR 2026-11-21.",
+      "phase": "ARK-OPS-CONTINUOUS-001 \u2014 continuous reconciliation and gap closure (cycle 39: live reconstruction, re-derived selection, queue reconciliation, Gate-2 revision parity)",
+      "active_issue_or_pr": "Cycle 43 (2026-11-28T18:10Z): triaged the 23 CI-failing draft heads by failing workflow and node identity. #750 (already-landed oracle, head 818cc3a7) plus the 64 drafts it measures; #744 carries this ledger; #736 (wave dry-run) and #733 (batch packet) remain the consolidation drafts; #718 (Knowledge OS 5xx) and #729 (eight api/ 5xx handlers) own the exception-text class; #719 owns the MIE JVM classpath repair that is the single repository-gate red in the queue.",
       "blocked": false,
       "blockers": [
         "merge execution is human-only under GOV-04; a draft PR also needs its owner to mark it ready",
         "64/64 open PRs are drafts with 0 reviews, so GOV-04 gates 1 and 2 are unsatisfied on every one",
-        "24 of 64 PR heads are CI-failing, so those could not merge even if made ready"
+        "MEASURED 2026-11-28T18:10Z at main 8f746f9e: 64 open PRs, all drafts; 41 heads PASS / 23 FAIL. The 23 failing heads resolve to exactly TWO workflow files, and neither is a repository test gate: 22 fail .github/workflows/n-atlas-external-beta.yml (jobs beta-beta-01-english, beta-beta-02-hausa, bundle-beta-evidence, native-arkadia-golden-workflow) and 1 fails .github/workflows/mie-android-build.yml (#716, a docs-only diff). The external failures are ONE live N-ATLaS provider failure that cascades: run 45193455140 logs 'external runtime did not return usable inference' for beta-beta-02-hausa and bundle-beta-evidence then fails because it asserts every beta status PASS ('statuses: {beta-01-english.json: PASS, beta-02-hausa.json: FAILED}'). The MIE failure is ONE pre-existing node, com.arkadia.sonata.MieMusicalObjectTest.cloneProvenanceAndNameSurviveJson (run 45365917578: '8 tests completed, 1 failed'), which the JVM unit-test classpath defect open PR #719 repairs -- #716 changes no sonata-android path. So no failing head fails a repository test gate for a reason attributable to its own diff: the 23 are one external-provider class plus one pre-existing Kotlin node. Corrects the previous blocker's implication of 23 independent tree defects."
       ],
-      "next_legal_task": "Triage the CI-failing drafts by node identity before any of them is proposed as ready. Do not open a parallel PR for a slice #736/#733/#750 own. CLOCK NOTE, re-measured cycle 42: the 13:11Z pulse worked FSN (#31) and this ledger-refresh push advances Arkadia again, so Arkadia reads fresh for a reason that is not product progress — read the selection from the per-repository heads and real pushes, not from this refresh alone. Post-pulse arithmetic is sonata -> Arkadia -> FSN, which is the intended rotation.",
-      "last_pulse_at": "2026-11-28T17:25:00Z"
+      "next_legal_task": "The CI-failing triage is done and recorded in this ledger: the failing set is one external-provider class (n-atlas-external-beta.yml) plus one pre-existing Kotlin node repaired by #719, not 23 tree defects. Next: do not open a parallel PR for a slice #736/#733/#750 own; the remaining unowned reconciliation unit is a DERIVED queue classifier (open-PR head -> failing workflow -> external-provider vs repository-gate vs unknown) so this classification stops being a hand-written blocker. That is a new execution surface, so it is proposed, not performed here.",
+      "last_pulse_at": "2026-11-28T18:20:00Z"
     }
   ]
 }

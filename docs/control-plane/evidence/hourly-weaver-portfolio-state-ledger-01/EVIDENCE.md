@@ -255,3 +255,71 @@ Measured: `1 failed, 16 passed` → **`17 passed`**; adjacent suites
 byte-identically.
 
 Full record: `docs/control-plane/evidence/ark-ops-continuous-001-cycle-25-portfolio-fairness-clock-pin-01/EVIDENCE.md`.
+
+## 10. Cycle 43 — the queue's "23 CI-failing heads" is one provider plus one node
+
+Measured 2026-11-28T18:10Z at `main` `8f746f9eab6df51733f6d43c8bab26af63eb6471`, live `GET` only.
+
+The cursor recorded Arkadia's blocker as *"24 of 64 PR heads are CI-failing, so those could not
+merge even if made ready"*. That sentence is a hand-authored count with no oracle, and it reads as
+**24 independent problems in 24 different diffs**. It is not that. Deriving the failing set by the
+workflow that produced it collapses it:
+
+```
+open PRs                64   (all drafts)
+heads PASS              41
+heads FAIL              23
+distinct failing workflows  2
+```
+
+| failing workflow | heads | what actually failed |
+|---|---|---|
+| `.github/workflows/n-atlas-external-beta.yml` | 22 | jobs `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence`, `native-arkadia-golden-workflow` |
+| `.github/workflows/mie-android-build.yml` | 1 (#716) | node `com.arkadia.sonata.MieMusicalObjectTest.cloneProvenanceAndNameSurviveJson` |
+
+Neither file is a repository test gate. The external failures are **one** live provider failure that
+cascades into a second red check. Run `45193455140` (`#681`) logs
+`"reason":"external runtime did not return usable inference"` for `beta-beta-02-hausa`, and
+`bundle-beta-evidence` then fails because it *asserts* every beta status is `PASS`:
+
+```
+statuses: {'beta-01-english.json': 'PASS', 'beta-02-hausa.json': 'FAILED'}
+```
+
+So four check names are reporting one provider outcome. The MIE failure is likewise one node, and it
+is not caused by the PR that carries it: run `45365917578` reports `8 tests completed, 1 failed`, and
+`#716`'s changed paths contain no `sonata-android/` file at all — it is a docs diff
+(`fix(docs): stop the operational documents naming a retired deployment host as production`). The
+classpath defect is the one open PR #719 (`fix(mie): give the JVM unit tests a real org.json so the
+Sonata APK gate can pass`) repairs.
+
+Result: **no failing head fails a repository test gate for a reason attributable to its own diff.**
+The 23 are one external-provider class plus one pre-existing Kotlin node. This does not make them
+mergeable — a red required check is still red — but it changes the *work*: the queue is not 23 tree
+repairs.
+
+### Selection this pulse, derived rather than asserted
+
+`scripts/portfolio_state_refresh.py` derived `sonata` as next (oldest `last_progress_at`,
+`2026-11-28T15:18:50Z`). The eligibility check refused it and `family-safety-network`, both recorded
+in `selection.skipped`:
+
+- **sonata** — all five drafts are `MERGEABLE`/`CLEAN` with every check-run `pass`, so there is no
+  failing-CI continuation; marking a draft ready is the owner's action; the only unowned slice (S2,
+  a natural offline neural voice) needs a bundled licensed model plus a device measurement.
+- **family-safety-network** — the only open issue not owned by an open draft is `#30` (its
+  connected/cross-referenced timeline is empty), and it sits on
+  `backend/app/retention.py::erase_account_data`, the same function two open unmerged drafts change
+  (`#29` account-path `grants_revoked`, `#27` identity revocation). Implementing it would duplicate
+  or conflict with them; the merge order is the owner's.
+
+Both cursor rows carry `blocked: true` **as a judgement for this pulse**, with the evidence in their
+`blockers` list. A pulse that cannot act must say so in the artefact that drives the next pulse, not
+only in a report.
+
+### What this does not do
+
+The classification above is still **hand-written news in the cursor**. The derived field it should
+be — open-PR head → failing workflow → `external-provider` / `repository-gate` / `unknown` — is a new
+execution surface and is recorded as the next unit, not built here. `#733`, `#736` and `#750` already
+own the queue-oracle space, so a parallel PR would duplicate them.
