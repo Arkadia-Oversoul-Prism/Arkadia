@@ -825,3 +825,132 @@ def test_drift_names_a_truncated_live_read_differently_from_a_failed_one(state):
     assert not any("raise the scan bound" in problem for problem in failed_problems)
     assert any(ARKADIA in problem and "unprovable" in problem
                for problem in failed_problems)
+
+
+# ---------------------------------------------------------------------------
+# Queue triage: a non-SUCCESS check is not automatically a branch defect.
+#
+# Measured 2026-11-29 on the 65 open Arkadia drafts: 23 carried a non-SUCCESS
+# check, but 21 were the same external-provider workflow, 1 was a main-only gate
+# whose job is *skipped* on a pull, and exactly 1 was a repository gate. A
+# classifier that counts SKIPPED as a failure manufactures an alarm out of
+# correct behaviour, so each polarity has its own control below.
+# ---------------------------------------------------------------------------
+
+def _check(conclusion, path=None, name="job"):
+    return {"name": name, "conclusion": conclusion, "workflow_path": path}
+
+
+PROVIDER = ".github/workflows/n-atlas-external-beta.yml"
+GATE = ".github/workflows/mie-android-build.yml"
+
+
+def test_a_skipped_check_is_not_a_failure():
+    """The pre-repair shape (`conclusion != success -> red`) flags this. The
+    classifier must not: a main-only gate is correctly skipped on a pull."""
+    assert portfolio_state.classify_check("skipped", GATE) == "NOT_A_FAILURE"
+    assert portfolio_state.classify_check("skipped", None) == "NOT_A_FAILURE"
+    # Negative control: the naive predicate the repair replaces would call it red.
+    assert ("skipped" != "success") is True
+
+
+def test_an_external_provider_failure_is_not_attributable():
+    verdict = portfolio_state.classify_pull([_check("failure", PROVIDER)])
+    assert verdict["verdict"] == "EXTERNAL_PROVIDER"
+    assert verdict["attributable"] is False
+    assert verdict["blocking"] == []
+
+
+def test_a_repository_gate_failure_is_attributable():
+    verdict = portfolio_state.classify_pull([_check("failure", GATE)])
+    assert verdict["verdict"] == "REPOSITORY_GATE"
+    assert verdict["attributable"] is True
+    assert verdict["blocking"] == [{"name": "job", "conclusion": "failure", "workflow_path": GATE}]
+
+
+def test_a_failure_with_no_resolvable_workflow_is_unknown_not_attributable():
+    """A failure whose run could not be resolved is not evidence either way."""
+    verdict = portfolio_state.classify_pull([_check("failure", None)])
+    assert verdict["verdict"] == "UNKNOWN"
+    assert verdict["attributable"] is False
+    # ... but it is still recorded as blocking, so it is never read as green.
+    assert len(verdict["blocking"]) == 1
+
+
+def test_precedence_prefers_an_attributable_defect_over_a_provider_failure():
+    verdict = portfolio_state.classify_pull([
+        _check("failure", PROVIDER), _check("failure", GATE), _check("success", None),
+    ])
+    assert verdict["verdict"] == "REPOSITORY_GATE"
+    assert verdict["counts"] == {"EXTERNAL_PROVIDER": 1, "REPOSITORY_GATE": 1, "PASSED": 1}
+
+
+def test_a_pull_with_no_checks_is_not_called_green():
+    assert portfolio_state.classify_pull([])["verdict"] == "NO_CHECKS"
+
+
+def test_a_legacy_status_failure_is_not_read_as_green():
+    """A commit status carries `state`, not `conclusion`; `failure` must classify
+    as a failure rather than falling through to PASSED."""
+    assert portfolio_state.classify_check("failure", None) == "UNKNOWN"
+    assert portfolio_state.classify_check("error", None) == "UNKNOWN"
+
+
+def test_the_provider_set_is_measured_and_pinned_to_a_real_workflow():
+    """Adding a workflow to the provider set is a claim; it must name a tracked
+    file, and an arbitrary workflow must not be silently excused."""
+    for path in portfolio_state.EXTERNAL_PROVIDER_WORKFLOWS:
+        assert (ROOT / path).is_file(), f"declared provider workflow {path} is not tracked"
+    # An unlisted workflow failure stays attributable.
+    assert portfolio_state.classify_check("failure", ".github/workflows/anything-else.yml") == "REPOSITORY_GATE"
+
+
+def test_the_refresh_classifies_a_pull_from_its_check_runs(monkeypatch):
+    """`pull_checks` maps a check-run to its workflow path via the run id, and a
+    legacy status is carried through so it is never read as green."""
+    calls = []
+
+    def fake_get(url, token, timeout=30.0):
+        calls.append(url)
+        if "/check-runs" in url:
+            return {"check_runs": [
+                {"name": "native-golden", "conclusion": "failure",
+                 "details_url": "https://github.com/o/r/actions/runs/42/job/7"},
+                {"name": "tests", "conclusion": "success",
+                 "details_url": "https://github.com/o/r/actions/runs/43/job/8"},
+            ]}
+        if "/actions/runs/42" in url:
+            return {"path": PROVIDER}
+        if "/actions/runs/43" in url:
+            return {"path": GATE}
+        if url.endswith("/status"):
+            return {"statuses": [{"context": "legacy", "state": "failure"}]}
+        raise AssertionError(url)
+
+    checks = portfolio_state_refresh.pull_checks(ARKADIA, "a" * 40, get=fake_get, token=None)
+    verdict = portfolio_state.classify_pull(checks)
+    assert verdict["verdict"] == "UNKNOWN"  # the legacy status has no resolvable workflow
+    assert verdict["counts"]["EXTERNAL_PROVIDER"] == 1
+    assert verdict["counts"]["PASSED"] == 1
+    assert any("check-runs" in url for url in calls)
+    assert any(url.endswith("/status") for url in calls)
+
+
+def test_the_run_id_is_read_from_the_actions_url():
+    assert portfolio_state_refresh._run_id(
+        "https://github.com/o/r/actions/runs/123/job/456") == "123"
+    assert portfolio_state_refresh._run_id("https://example.com/checks/1") is None
+    assert portfolio_state_refresh._run_id(None) is None
+
+
+def test_a_truncated_queue_is_marked_not_printed_as_complete(monkeypatch):
+    """A floor is not a queue: a truncated scan appends an explicit marker."""
+    def fake_scan(stem, get, token):
+        return ([{"number": 1, "title": "t", "head": {"sha": "a" * 40}, "draft": True}], True)
+
+    monkeypatch.setattr(portfolio_state_refresh, "_scan_open_list", fake_scan)
+    monkeypatch.setattr(portfolio_state_refresh, "pull_checks",
+                        lambda *a, **k: [_check("success", None)])
+    rows = portfolio_state_refresh.queue(ARKADIA, token=None)
+    assert rows[-1].get("truncated") is True
+    assert rows[-1]["verdict"] == "UNKNOWN"

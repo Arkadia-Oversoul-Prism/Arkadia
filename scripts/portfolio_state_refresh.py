@@ -41,6 +41,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -53,6 +54,7 @@ from portfolio_state import (
     REPO as REPO_ROOT,
     STATE_PATH,
     STATE_SCHEMA,
+    classify_pull,
     last_progress_at,
     select_next,
 )
@@ -164,6 +166,87 @@ def observe(repository: str, get=_get, token: str | None = None) -> dict:
     return row
 
 
+def _run_id(details_url: str | None) -> str | None:
+    """The Actions run id inside a check's ``details_url``, or ``None``.
+
+    ``https://github.com/o/r/actions/runs/<id>/job/<id>`` -> ``<id>``. A check
+    that is not an Actions job (a legacy commit status, an external app) has no
+    run and therefore no resolvable workflow: it stays UNKNOWN rather than being
+    guessed into a class.
+    """
+    match = re.search(r"/actions/runs/(\d+)", details_url or "")
+    return match.group(1) if match else None
+
+
+def pull_checks(repository: str, head_sha: str, get=_get, token: str | None = None,
+                _run_paths: dict | None = None) -> list[dict]:
+    """Every check on a commit, with the workflow file each one belongs to.
+
+    ``conclusion`` is taken from the check-run API; legacy commit statuses use
+    ``state`` and are mapped onto the same vocabulary so a repository that still
+    reports through statuses is not silently read as green. ``workflow_path`` is
+    resolved from the run behind the check, cached per run id because a workflow
+    contributes several jobs and one run answers for all of them.
+    """
+    paths = {} if _run_paths is None else _run_paths
+    checks: list[dict] = []
+    runs = get(f"{API}/repos/{repository}/commits/{head_sha}/check-runs?per_page=100", token)
+    for check in runs.get("check_runs", []):
+        run_id = _run_id(check.get("details_url"))
+        if run_id and run_id not in paths:
+            try:
+                paths[run_id] = get(f"{API}/repos/{repository}/actions/runs/{run_id}", token).get("path")
+            except (urllib.error.HTTPError, urllib.error.URLError, OSError, KeyError, ValueError):
+                paths[run_id] = None
+        checks.append({
+            "name": check.get("name"),
+            "conclusion": check.get("conclusion") or check.get("status"),
+            "workflow_path": paths.get(run_id) if run_id else None,
+        })
+    combined = get(f"{API}/repos/{repository}/commits/{head_sha}/status", token)
+    for status in combined.get("statuses", []):
+        checks.append({
+            "name": status.get("context"),
+            "conclusion": status.get("state"),
+            "workflow_path": None,
+        })
+    return checks
+
+
+def queue(repository: str, get=_get, token: str | None = None) -> list[dict]:
+    """Classify every open pull's checks into an attributable verdict.
+
+    Read-only and bounded: one list scan, one check-run read per pull, and one
+    run read per distinct failing run. Returns rows sorted by verdict precedence
+    so the actionable ones (REPOSITORY_GATE, UNKNOWN) are first.
+    """
+    pulls, truncated = _scan_open_list(
+        f"{API}/repos/{repository}/pulls?state=open&per_page=100", get, token
+    )
+    paths: dict = {}
+    rows = []
+    for pull in pulls:
+        checks = pull_checks(repository, pull["head"]["sha"], get, token, paths)
+        verdict = classify_pull(checks)
+        rows.append({
+            "number": pull["number"],
+            "title": pull.get("title", ""),
+            "head_sha": pull["head"]["sha"],
+            "draft": bool(pull.get("draft")),
+            **verdict,
+        })
+    order = {name: index for index, name in enumerate(
+        ("REPOSITORY_GATE", "UNKNOWN", "EXTERNAL_PROVIDER", "INCONCLUSIVE", "NOT_A_FAILURE", "PASSED", "NO_CHECKS")
+    )}
+    rows.sort(key=lambda row: (order.get(row["verdict"], 99), row["number"]))
+    if truncated:
+        # A floor is not a queue. Say so rather than printing a tidy list that
+        # silently omits pulls past the scan ceiling.
+        rows.append({"number": None, "verdict": "UNKNOWN", "truncated": True,
+                     "detail": f"open pulls truncated at {PULL_SCAN_PAGES * 100}"})
+    return rows
+
+
 def build(rows: list[dict], cursor: dict, now: datetime.datetime | None = None) -> dict:
     stamp = (now or datetime.datetime.now(datetime.timezone.utc)).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
@@ -185,12 +268,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write", action="store_true", help="rewrite the ledger")
     parser.add_argument("--state", type=Path, default=STATE_PATH)
     parser.add_argument("--cursor", type=Path, default=CURSOR_PATH)
+    parser.add_argument(
+        "--queue",
+        metavar="REPOSITORY",
+        help="classify every open pull's checks (read-only); no ledger write",
+    )
     args = parser.parse_args(argv)
 
     token = _token()
     if not token:
         print("NO TOKEN: set GH_TOKEN or GITHUB_TOKEN", file=sys.stderr)
         return 2
+
+    if args.queue:
+        rows = queue(args.queue, token=token)
+        for row in rows:
+            if row.get("truncated"):
+                print(f"TRUNCATED: {row['detail']}")
+                continue
+            print(
+                f"#{row['number']} {row['verdict']:<18} "
+                f"head={row['head_sha'][:8]} counts={row['counts']} "
+                f":: {row['title'][:60]}"
+            )
+        return 0
+
     try:
         cursor = json.loads(args.cursor.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:

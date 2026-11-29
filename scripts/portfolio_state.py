@@ -114,6 +114,97 @@ OBSERVATIONS = ("VERIFIED", "PARTIAL", "UNKNOWN", "BLOCKED")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 
+# ---------------------------------------------------------------------------
+# Queue triage: what a non-SUCCESS check is actually evidence about.
+#
+# An open pull is not "red" or "green". A non-SUCCESS conclusion can mean four
+# different things and only one of them is a defect in the tree under review.
+# Measured 2026-11-29 on Arkadia's 65 open drafts: 23 carried a non-SUCCESS
+# check, but 21 of those were the same external-provider workflow
+# (n-atlas-external-beta.yml, a live N-ATLaS call), 1 was a main-only gate whose
+# job is *skipped* on a pull (runtime-revision-identity.yml), and exactly 1 was
+# a repository gate (mie-android-build.yml, already owned by #719). Reading "23
+# red" as 23 branch defects overstates the work by roughly 23x, and a classifier
+# that counts SKIPPED as a failure manufactures an alarm out of correct
+# behaviour -- the same polarity defect the gate-2 marker oracle was repaired
+# for. Classifying the *cause* is what makes the queue triageable.
+# ---------------------------------------------------------------------------
+
+# Workflows whose failure is evidence about a live external provider, not about
+# the branch under test. A failure here is not attributable to the pull. Adding
+# a name is a claim: it must be measured (the failing run's ``path``) before it
+# is listed, and the evidence is recorded with the change.
+EXTERNAL_PROVIDER_WORKFLOWS = frozenset({
+    ".github/workflows/n-atlas-external-beta.yml",
+})
+
+# Conclusions that are not a failure of anything: the job either passed or was
+# deliberately not run (a main-only gate on a pull request is correctly skipped).
+NOT_A_FAILURE_CONCLUSIONS = frozenset({"success", "skipped", "neutral"})
+# Conclusions that stopped before producing a verdict. They block nothing on
+# their own, but they are recorded so a queue is never called green on them.
+INCONCLUSIVE_CONCLUSIONS = frozenset({"cancelled", "timed_out", "stale", "action_required"})
+
+# One pull's verdict, in precedence order. REPOSITORY_GATE and UNKNOWN are the
+# only two that a worker can act on or must resolve; the rest are recorded.
+QUEUE_VERDICTS = (
+    "REPOSITORY_GATE",
+    "UNKNOWN",
+    "EXTERNAL_PROVIDER",
+    "INCONCLUSIVE",
+    "NOT_A_FAILURE",
+    "PASSED",
+    "NO_CHECKS",
+)
+
+
+def classify_check(conclusion: str | None, workflow_path: str | None) -> str:
+    """One check's verdict. Pure: no network, no clock, no side effects."""
+    value = (conclusion or "").strip().lower()
+    if value in NOT_A_FAILURE_CONCLUSIONS:
+        return "PASSED" if value == "success" else "NOT_A_FAILURE"
+    if value in INCONCLUSIVE_CONCLUSIONS:
+        return "INCONCLUSIVE"
+    if workflow_path in EXTERNAL_PROVIDER_WORKFLOWS:
+        return "EXTERNAL_PROVIDER"
+    if workflow_path:
+        return "REPOSITORY_GATE"
+    # A failure whose workflow could not be resolved is not evidence either way.
+    return "UNKNOWN"
+
+
+def classify_pull(checks: list[dict]) -> dict:
+    """Aggregate one pull's checks into a verdict plus its blocking set.
+
+    ``checks`` is a sequence of mappings with ``conclusion`` and
+    ``workflow_path`` (``None`` when the run behind the check could not be
+    resolved). ``attributable`` is true only for a REPOSITORY_GATE, i.e. a
+    failure of a repository workflow that is not a declared external provider.
+    """
+    if not checks:
+        return {"verdict": "NO_CHECKS", "counts": {}, "blocking": [], "attributable": False}
+
+    verdicts = [classify_check(c.get("conclusion"), c.get("workflow_path")) for c in checks]
+    counts: dict[str, int] = {}
+    for verdict in verdicts:
+        counts[verdict] = counts.get(verdict, 0) + 1
+
+    # Precedence: an attributable defect outranks an unresolved check, which
+    # outranks a provider failure, and so on. The first class present wins.
+    selected = next(candidate for candidate in QUEUE_VERDICTS if candidate in counts)
+    blocking = [
+        {"name": check.get("name"), "conclusion": check.get("conclusion"),
+         "workflow_path": check.get("workflow_path")}
+        for check, check_verdict in zip(checks, verdicts)
+        if check_verdict in ("REPOSITORY_GATE", "UNKNOWN")
+    ]
+    return {
+        "verdict": selected,
+        "counts": counts,
+        "blocking": blocking,
+        "attributable": counts.get("REPOSITORY_GATE", 0) > 0,
+    }
+
 
 def parse_iso(value: str) -> datetime.datetime:
     """Parse a GitHub UTC timestamp, with or without fractional seconds."""
