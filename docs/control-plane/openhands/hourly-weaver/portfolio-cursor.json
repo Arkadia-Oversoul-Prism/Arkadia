@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-cursor/1.1",
-  "updated_at": "2026-11-29T14:19:48Z",
+  "updated_at": "2026-11-29T16:19:15Z",
   "authority": "authored judgements. The directive is the source of each phase label; this file records no measurement -- portfolio-state.json does. A block is dated (`blocked_at`) and names what is outstanding (`blocked_ref`) so a pulse can tell a re-derived block from an inherited one.",
   "repositories": [
     {
@@ -21,13 +21,14 @@
         "MEASURED 2026-11-29T14:19:48Z, PORTFOLIO-WEAVER-2026-11-26-01 pulse 5: re-derived from live state -- 5 open pulls, every one draft=true; default branch feature/sonata-tts-app head 7c4e6a64 unchanged since 2026-11-26T17:52:36Z. Nothing in sonata was written this pulse; the block is re-derived, not inherited. Draft->ready and review remain owner actions (GOV-04)."
       ],
       "next_legal_task": "Owner actions, with the price of each measured: (a) mark #9 ready and merge it, then resolve #10 with the single hunk recorded in PR #751 (settlePreparation(); render(); refreshLibrary(); if (PlaybackPhasePolicy.keepsTicking(surfacePhase())) startTicker()), then #11/#12/#13 in any order -- that drains the queue without a design decision; (b) review the five drafts. After merge, fold each docs/evidence/<branch>.md entry back into docs/SONATA_IMPLEMENTATION_LEDGER.md in one commit. S2 (a natural offline neural voice) remains the next unowned slice and needs a bundled licensed model plus a physical-device measurement. Do not open a parallel PR for any of these.",
-      "last_pulse_at": "2026-11-29T14:19:48Z",
+      "last_pulse_at": "2026-11-29T16:19:15Z",
       "pulse_blockers": [
         "MEASURED 2026-11-29T08:10:31Z pulse 2: the five drafts are unchanged since the cycle-49 attestation, so the block is re-derived rather than inherited; nothing in sonata was written this pulse.",
         "MEASURED 2026-11-29T11:15Z pulse 3: nothing in sonata was written this pulse. The only sonata-facing change was the correction of this row's own refuted claim, which is an Arkadia-side edit to this ledger and touches no sonata branch.",
-        "MEASURED 2026-11-29T12:11Z pulse 4: nothing in sonata was written this pulse; the block is re-derived, not inherited."
+        "MEASURED 2026-11-29T12:11Z pulse 4: nothing in sonata was written this pulse; the block is re-derived, not inherited.",
+        "MEASURED 2026-11-29T16:30Z, PORTFOLIO-WEAVER-2026-11-26-01 pulse 6: re-derived from live state, not inherited -- 5 open pulls (#9 d77837f0, #10 f6ca2060, #11 60fedc62, #12 c7a3e09d, #13 eba24a80), every one draft=true with 0 reviews (GET /pulls/{9,10,11,12,13}/reviews -> 0 each); default branch feature/sonata-tts-app head 7c4e6a64 unchanged since 2026-11-26T17:52:36Z. Nothing in sonata was written this pulse. Draft->ready and review remain owner actions (GOV-04)."
       ],
-      "blocked_at": "2026-11-29T14:19:48Z",
+      "blocked_at": "2026-11-29T16:19:15Z",
       "blocked_ref": "the five S1/S3/S4 drafts are drafts needing their owner's review and merge (GOV-04); the only unowned slice (S2, natural offline neural voice) needs a bundled LICENSED model (licence = human decision) and a physical-device measurement (no hardware)."
     },
     {
@@ -53,7 +54,7 @@
         "MEASURED 2026-11-29T14:19:48Z, PORTFOLIO-WEAVER-2026-11-26-01 pulse 5: re-derived from live state -- 15 open pulls, every one draft=true; 10 open issues; main 18c72973 unchanged. The two 0003 alembic heads (#12 audit_immutability, #27 user_erasure_identity) persist. Issue #30 open with HUMAN_DECISION_REQUIRED. Nothing in FSN was written this pulse."
       ],
       "next_legal_task": "Both remaining reconciliation units are still the owner's, now with the price of each measured: (a) choose the migration predecessor — either PR may chain onto the other, and the chained composed tree is green (156 passed), so this is a one-line edit plus a merge order, not a code change; (b) resolve the #21 x #15 section 3.13 sentence, which is an authorization-semantics decision (does a non-member 404 get audited?). Do not open a parallel PR for either: they are edits to existing drafts. Nothing else in FSN is unowned — #30 is HUMAN_DECISION_REQUIRED.",
-      "last_pulse_at": "2026-11-29T14:19:48Z",
+      "last_pulse_at": "2026-11-29T16:19:15Z",
       "pulse_blockers_detail": [
         "CORRECTS the cycle-36/37 record that this sandbox has 'no PostgreSQL/PostGIS reachable'. It does, when provisioned: `sudo dockerd` + `docker run postgis/postgis:15-3.3` (PostGIS 3.3, 15-3.3) plus `alembic upgrade head` reproduces the CI baseline exactly — 61 passed on unmodified main 18c72973. The erasure tests are NOT unreachable; the earlier blocker was an unprovisioned environment, not an inaccessible dependency. Do not record 45 skips again without trying the container first.",
         "the four (now thirteen) open drafts are all drafts awaiting human review, so a new slice must not duplicate owned work; #29 was safe because #28 was measured unowned",
@@ -97,9 +98,10 @@
         "FSN per-commit check-runs are 403 'Resource not accessible by integration' for this credential, so per-commit CI is UNKNOWN; the Actions run list is the only observable CI surface.",
         "RE-ATTESTED 2026-11-29T03:14:14Z: re-measured rather than inherited, because the guard refuses a block older than PULSE_BLOCK_MAX_AGE (2h) and cycle 45's attestation was 2h04m old. Measured now: 14 open PRs, all drafts, 0 reviews; #12 still carries backend/alembic/versions/0003_audit_immutability.py and #27 still carries backend/alembic/versions/0003_user_erasure_identity.py, so the two-head collision is unchanged; issue #30 is still open. FSN was not selected this pulse and no file in it was modified.",
         "MEASURED 2026-11-29T11:15Z pulse 3: nothing in FSN was written this pulse; the block is re-derived rather than inherited. The one change since pulse 2 is PR #33 + issue #32, and #33 owns #32, so the unowned-slice test still returns none.",
-        "MEASURED 2026-11-29T12:11Z pulse 4: nothing in FSN was written this pulse; the block is re-derived, not inherited."
+        "MEASURED 2026-11-29T12:11Z pulse 4: nothing in FSN was written this pulse; the block is re-derived, not inherited.",
+        "MEASURED 2026-11-29T16:30Z, PORTFOLIO-WEAVER-2026-11-26-01 pulse 6: re-derived from live state, not inherited -- 15 open pulls, 0 non-draft (GET /pulls?state=open -> 15, select(.draft==false) -> 0); 10 open issues; main 18c72973 unchanged since 2026-11-26T08:22:33Z. Issue #30 still open with 0 comments and still states HUMAN_DECISION_REQUIRED. Nothing in FSN was written this pulse."
       ],
-      "blocked_at": "2026-11-29T14:19:48Z",
+      "blocked_at": "2026-11-29T16:19:15Z",
       "blocked_ref": "issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions."
     },
     {
