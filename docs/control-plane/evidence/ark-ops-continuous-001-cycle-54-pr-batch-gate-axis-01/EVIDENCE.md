@@ -2,7 +2,16 @@
 
 Workstream: `ARK-OPS-CONTINUOUS-001`. Directive: `PORTFOLIO-WEAVER-2026-11-26-01`,
 pulse 5. Repository: `Arkadia-Oversoul-Prism/Arkadia`. Branch:
-`feat/pr-batch-reconcile-001` (PR #733, draft). Base: `main` `8f746f9eab6df51733f6d43c8bab26af63eb6471`.
+`feat/pr-batch-reconcile-001` (PR #733, draft).
+
+Two different things are both called "base" here and they must not be conflated:
+
+- the PR's **base SHA** as `GET /pulls/733` reports it: `fd0a4fdc081064b2074aab9e17b4c7841736dd9f`;
+- the **current `main`** at the time of this pulse: `8f746f9eab6df51733f6d43c8bab26af63eb6471`.
+
+This document first wrote "Base: `main` `8f746f9e`", which presents the second fact as the
+first. The attribution comparison for this PR ran against `fd0a4fdc081064b2074aab9e17b4c7841736dd9f`, and the live packet's 7
+distinct base SHAs span both values.
 
 Authority: read-only. No merge, no deployment, no acceptance, no PR state change. This
 document is evidence, not authorization.
