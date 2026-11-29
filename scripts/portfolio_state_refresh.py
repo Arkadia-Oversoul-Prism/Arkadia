@@ -59,6 +59,13 @@ from portfolio_state import (
 
 API = "https://api.github.com"
 
+# A full page is a page, not a count. One page of 100 answers "at least 100",
+# so the open-pull scan walks forward until a short page. The ceiling bounds the
+# work one pulse can do on a pathological repository; a repository that exceeds
+# it is recorded as truncated and is not claimed VERIFIED, because a floor
+# presented as a measurement is the false-absence class the gates already know.
+PULL_SCAN_PAGES = 5
+
 
 def _token() -> str | None:
     return os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
@@ -75,6 +82,21 @@ def _get(url: str, token: str | None, timeout: float = 30.0):
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
+
+
+def _scan_open_list(stem: str, get, token: str | None) -> tuple[list, bool]:
+    """Every item of an open list, or the bounded prefix plus a truncation flag.
+
+    ``page`` is omitted for the first request so the URL is byte-identical to
+    the single-page request this module used before it paged.
+    """
+    collected: list = []
+    for page in range(1, PULL_SCAN_PAGES + 1):
+        batch = get(stem + ("" if page == 1 else f"&page={page}"), token)
+        collected.extend(batch)
+        if len(batch) < 100:
+            return collected, False
+    return collected, True
 
 
 def observe(repository: str, get=_get, token: str | None = None) -> dict:
@@ -102,7 +124,9 @@ def observe(repository: str, get=_get, token: str | None = None) -> dict:
         row["head_sha"] = commit["sha"]
         row["head_committed_at"] = commit["commit"]["committer"]["date"]
 
-        pulls = get(f"{API}/repos/{repository}/pulls?state=open&per_page=100", token)
+        pulls, pulls_truncated = _scan_open_list(
+            f"{API}/repos/{repository}/pulls?state=open&per_page=100", get, token
+        )
         row["open_pulls"] = len(pulls)
         if pulls:
             # Descriptive only. `updated_at` advances on a comment, so it is
@@ -112,13 +136,22 @@ def observe(repository: str, get=_get, token: str | None = None) -> dict:
                 "number": newest["number"],
                 "updated_at": newest["updated_at"],
             }
+        notes = []
+        if pulls_truncated:
+            notes.append(
+                f"open pulls truncated at {PULL_SCAN_PAGES * 100}; "
+                f"{row['open_pulls']} is a floor, not a count"
+            )
         # One page of 100. A repository with more open issues than that would be
         # undercounted silently, so the truncation is recorded instead.
         issues = get(f"{API}/repos/{repository}/issues?state=open&per_page=100", token)
         row["open_issues"] = sum(1 for issue in issues if "pull_request" not in issue)
         if len(issues) == 100:
-            row["detail"] = "open issues truncated at the first 100"
-        row["observation"] = "VERIFIED"
+            notes.append("open issues truncated at the first 100")
+        row["detail"] = "; ".join(notes)
+        # A truncated pull count cannot support a fairness decision: the
+        # selection would be made on a number nobody measured.
+        row["observation"] = "UNKNOWN" if pulls_truncated else "VERIFIED"
     except (urllib.error.HTTPError, urllib.error.URLError, OSError, KeyError, ValueError) as exc:
         # The status, not the body: a response body can echo request context.
         status = getattr(exc, "code", None)

@@ -590,3 +590,83 @@ def test_an_unobservable_live_read_is_unprovable_not_clean(state):
     row["detail"] = "HTTPError (HTTP 403)"
     problems = portfolio_state.drift_findings(state, live)
     assert any(FSN in problem and "unprovable" in problem for problem in problems)
+
+
+# --- 4. a full page is a page, not a count ---------------------------------------
+
+
+def _pull(number: int) -> dict:
+    return {"number": number, "updated_at": "2026-11-20T00:00:00Z"}
+
+
+def test_a_second_hundred_pulls_is_measured_not_clipped():
+    """The measured defect: a >100-pull repository was recorded as exactly 100.
+
+    ``observe`` asked for one page and used ``len(page)`` as the count, so a
+    repository with 105 open pulls read ``open_pulls: 100`` and
+    ``observation: VERIFIED`` -- a floor presented as a measurement. The same
+    file already recorded truncation for the issues list, so the omission was an
+    asymmetry rather than a policy.
+
+    This node discriminates the two implementations: pre-repair exactly one
+    pulls request was made and the count was 100.
+    """
+    transports = _routes(
+        ARKADIA,
+        pulls=[_pull(n) for n in range(1, 101)],
+    ) + [
+        (f"/repos/{ARKADIA}/pulls?state=open&per_page=100&page=2",
+         [_pull(n) for n in range(101, 106)]),
+    ]
+    transport = _Transport(transports)
+    row = portfolio_state_refresh.observe(ARKADIA, get=transport, token="x")
+
+    assert row["open_pulls"] == 105
+    assert row["observation"] == "VERIFIED"
+    assert row["detail"] == ""
+    assert any(url.endswith("&page=2") for url in transport.requested), (
+        "a full first page must not terminate the scan"
+    )
+
+
+def test_a_short_first_page_stops_after_one_request():
+    """Positive control: the scan must not page for ever on an ordinary repo."""
+    transport = _Transport(_routes(ARKADIA, pulls=[_pull(1), _pull(2)]))
+    row = portfolio_state_refresh.observe(ARKADIA, get=transport, token="x")
+
+    assert row["open_pulls"] == 2
+    assert row["observation"] == "VERIFIED"
+    assert sum("state=open" in url and "/pulls" in url for url in transport.requested) == 1
+
+
+def test_the_scan_ceiling_refuses_a_verified_count():
+    """Fail closed at the ceiling: a floor is not a fairness input.
+
+    Five full pages exhaust ``PULL_SCAN_PAGES``, so the true count is unknown.
+    Recording that as VERIFIED would let the selection arithmetic run on a number
+    nobody measured, which is the false-absence direction the guard exists to
+    prevent.
+    """
+    transports = _routes(ARKADIA, pulls=[_pull(n) for n in range(1, 101)])
+    for page in range(2, portfolio_state_refresh.PULL_SCAN_PAGES + 1):
+        transports.append(
+            (f"/repos/{ARKADIA}/pulls?state=open&per_page=100&page={page}",
+             [_pull(page * 1000 + n) for n in range(100)])
+        )
+    row = portfolio_state_refresh.observe(ARKADIA, get=_Transport(transports), token="x")
+
+    assert row["open_pulls"] == portfolio_state_refresh.PULL_SCAN_PAGES * 100
+    assert row["observation"] == "UNKNOWN"
+    assert "floor, not a count" in row["detail"]
+
+
+def test_a_truncated_pull_count_is_not_selected(state, cursor):
+    """The consequence, not just the label: ``select_next`` must skip it."""
+    truncated = copy.deepcopy(state)
+    row = next(row for row in truncated["repositories"] if row["repository"] == ARKADIA)
+    row["observation"] = "UNKNOWN"
+    row["detail"] = "open pulls truncated at 500; 500 is a floor, not a count"
+
+    selection = portfolio_state.select_next(truncated, cursor)
+    assert ARKADIA not in (selection["repository"],)
+    assert any(ARKADIA in skipped and "UNKNOWN" in skipped for skipped in selection["skipped"])
