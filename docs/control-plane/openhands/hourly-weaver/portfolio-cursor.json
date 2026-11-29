@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-cursor/1.1",
-  "updated_at": "2026-11-29T00:12:15Z",
+  "updated_at": "2026-11-29T01:10:03Z",
   "authority": "authored judgements. The directive is the source of each phase label; this file records no measurement -- portfolio-state.json does. A block is dated (`blocked_at`) and names what is outstanding (`blocked_ref`) so a pulse can tell a re-derived block from an inherited one.",
   "repositories": [
     {
@@ -12,17 +12,18 @@
         "physical-device acceptance needs the household Samsung A23 and OPPO; CI and the JVM harness are not device evidence",
         "the service stops itself on completion, so a finished read is not resumable in place",
         "every actionable S1/S3/S4 slice is owned by an open draft; S2 (a natural offline neural voice) is unowned but needs a bundled licensed model and a device measurement, not more policy code",
-        "MEASURED 2026-11-28T18:10Z: all five open drafts (#9 head 1031701a, #10 e1f952a0, #11 f85e779b, #12 206344da, #13 5f2c9002) are MERGEABLE/CLEAN and every check-run on each head is `pass` (Build Release APK, Instrumented tests API 34, JVM verification), so there is no failing-CI continuation to perform and marking a draft ready is the owner's action. The only unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement -- neither is available to an agent pulse. Marked blocked for this pulse only; re-derive when a human reviews a draft or authorises the S2 model/device step."
+        "MEASURED 2026-11-28T18:10Z: all five open drafts (#9 head 1031701a, #10 e1f952a0, #11 f85e779b, #12 206344da, #13 5f2c9002) are MERGEABLE/CLEAN and every check-run on each head is `pass` (Build Release APK, Instrumented tests API 34, JVM verification), so there is no failing-CI continuation to perform and marking a draft ready is the owner's action. The only unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement -- neither is available to an agent pulse. Marked blocked for this pulse only; re-derive when a human reviews a draft or authorises the S2 model/device step.",
+        "RE-ATTESTED 2026-11-29T01:10:03Z: re-measured all five drafts (#9 1031701a, #10 e1f952a0, #11 f85e779b, #12 206344da, #13 5f2c9002) -- every one draft=true, mergeable=true, mergeable_state=clean, 0 reviews; #9's head carries three distinct check names (Build Release APK, Instrumented tests API 34, JVM verification) every one `success`. So the block is re-derived this pulse, not inherited: there is still no failing-CI continuation to perform and marking a draft ready is the owner's action."
       ],
       "next_legal_task": "Await human review of #9 (head 1031701a), #10 (e1f952a0), #11 (f85e779b), #12 (206344da), #13 (5f2c9002) -- re-measured 2026-11-28T18:10Z as five MERGEABLE/CLEAN heads with every check green. Do not open a parallel PR for a slice an open draft owns. The next unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement. Presentation question left open by #9: after a sample ends the read line repaints to READY (position kept) rather than PAUSED -- a presentation decision, recorded in SONATA_KNOWN_LIMITATIONS L24.",
-      "last_pulse_at": "2026-11-29T00:12:15Z",
+      "last_pulse_at": "2026-11-29T01:10:03Z",
       "pulse_blockers": [
         "CORRECTS the cycle-39 record that 'this execution sandbox has no JDK... so no Kotlin change can be compiled or tested before push'. Measured this pulse: the toolchain is provable-by-provisioning \u2014 Temurin JDK 17 (api.adoptium.net tarball), kotlin-compiler-1.9.22 from GitHub releases, and the nine classpath jars, with androidx room-common/annotation taken from dl.google.com/dl/android/maven2 rather than Maven Central. ./ci/run-ci.sh then reproduces the recorded baseline exactly (490 tests at f488815) and measures the change (498). Do not record 'no JDK' as a blocker again without attempting that recipe.",
         "the harness preflight is what caught the platform-jar problem (RESULT=TOOLCHAIN_BROKEN), not a code failure \u2014 that distinction is the harness working as designed and should be preserved in any future provisioning note",
         "the five open drafts are all mergeable and await human review, so a new slice must not duplicate owned work"
       ],
-      "blocked_at": "2026-11-29T00:12:15Z",
-      "blocked_ref": "#9,#10,#11,#12,#13 await human review (all five MERGEABLE/CLEAN, every check green); S2 (natural offline neural voice) needs a licensed bundled model and a physical-device measurement"
+      "blocked_at": "2026-11-29T01:10:03Z",
+      "blocked_ref": "#9,#10,#11,#12,#13 await human review; S2 (natural offline neural voice) needs a licensed bundled model and a physical-device measurement"
     },
     {
       "repository": "Arkadia-Oversoul-Prism/family-safety-network",
@@ -39,10 +40,11 @@
         "F2 account erasure is STILL unowned and returns 500 \u2014 see issue #30, HUMAN_DECISION_REQUIRED",
         "MEASURED cycle 42: #21 and #15 conflict on API-CONTRACT-v1.md 3.13 in both merge orders; the union used to finish the measurement preserves a contradiction (#15's require_membership_hidden 404 fires before authorize_view, so #21's 'denied outcome alike' claim does not cover a non-member denial)",
         "MEASURED cycle 42: the composed tree carries two Alembic heads (0003_audit_immu from #12, 0003_erasure_identity from #27); chaining them yields a green 156-test tree, so the head collision \u2014 not the code \u2014 is the integration blocker",
-        "MEASURED 2026-11-28T18:12Z: the only open issue not owned by an open draft is #30 (DELETE /account returns 500 when the erased account holds a member-level grant with subject observations); issue #30's connected/cross-referenced timeline is empty, and #29 closes #28 only. #30 sits on backend/app/retention.py::erase_account_data, the same function two open unmerged drafts already change (#29 returns grants_revoked from the account path, #27 revokes the identity), so implementing it now would either duplicate #29's revoke-and-tombstone approach or conflict with it, and the merge order between #27 and #29 is the owner's. Marked blocked for this pulse only."
+        "MEASURED 2026-11-28T18:12Z: the only open issue not owned by an open draft is #30 (DELETE /account returns 500 when the erased account holds a member-level grant with subject observations); issue #30's connected/cross-referenced timeline is empty, and #29 closes #28 only. #30 sits on backend/app/retention.py::erase_account_data, the same function two open unmerged drafts already change (#29 returns grants_revoked from the account path, #27 revokes the identity), so implementing it now would either duplicate #29's revoke-and-tombstone approach or conflict with it, and the merge order between #27 and #29 is the owner's. Marked blocked for this pulse only.",
+        "RE-ATTESTED 2026-11-29T01:10:03Z: 14 open drafts re-measured; the two-alembic-heads collision persists -- #12 carries backend/alembic/versions/0003_audit_immutability.py and #27 carries backend/alembic/versions/0003_user_erasure_identity.py, both still open, so the chained-head choice (#12 onto #27 or the reverse) remains the owner's. Block re-derived, not inherited."
       ],
       "next_legal_task": "Both remaining reconciliation units are still the owner's, now with the price of each measured: (a) choose the migration predecessor \u2014 either PR may chain onto the other, and the chained composed tree is green (156 passed), so this is a one-line edit plus a merge order, not a code change; (b) resolve the #21 x #15 section 3.13 sentence, which is an authorization-semantics decision (does a non-member 404 get audited?). Do not open a parallel PR for either: they are edits to existing drafts. Nothing else in FSN is unowned \u2014 #30 is HUMAN_DECISION_REQUIRED.",
-      "last_pulse_at": "2026-11-29T00:12:15Z",
+      "last_pulse_at": "2026-11-29T01:10:03Z",
       "pulse_blockers_detail": [
         "CORRECTS the cycle-36/37 record that this sandbox has 'no PostgreSQL/PostGIS reachable'. It does, when provisioned: `sudo dockerd` + `docker run postgis/postgis:15-3.3` (PostGIS 3.3, 15-3.3) plus `alembic upgrade head` reproduces the CI baseline exactly \u2014 61 passed on unmodified main 18c72973. The erasure tests are NOT unreachable; the earlier blocker was an unprovisioned environment, not an inaccessible dependency. Do not record 45 skips again without trying the container first.",
         "the four (now thirteen) open drafts are all drafts awaiting human review, so a new slice must not duplicate owned work; #29 was safe because #28 was measured unowned"
@@ -84,12 +86,12 @@
         "a SHALLOW clone cannot compose this queue at all: `git merge` refuses with 'refusing to merge unrelated histories'. Use a full clone (or --unshallow) before any composition measurement here.",
         "FSN per-commit check-runs are 403 'Resource not accessible by integration' for this credential, so per-commit CI is UNKNOWN; the Actions run list is the only observable CI surface."
       ],
-      "blocked_at": "2026-11-29T00:12:15Z",
+      "blocked_at": "2026-11-29T01:10:03Z",
       "blocked_ref": "issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions"
     },
     {
       "repository": "Arkadia-Oversoul-Prism/Arkadia",
-      "phase": "ARK-OPS-CONTINUOUS-001 \u2014 continuous reconciliation and gap closure. Cycle 44: portfolio ledger currency, after cycle 43 measured the open-PR queue.",
+      "phase": "ARK-OPS-CONTINUOUS-001 -- continuous reconciliation and gap closure. Cycle 45: the dated-block guard could not see a block dated in the future.",
       "active_issue_or_pr": "#744 carries this ledger and cycle 44's repair: cursor schema 1.1 with `blocked_at`/`blocked_ref`, `PULSE_BLOCK_MAX_AGE`, and `--verify-live` drift checking. 64 open drafts; #750 (already-landed oracle), #736 (wave dry-run) and #733 (batch packet) remain the consolidation drafts; #718/#729 own the 5xx exception-text class; #719 owns the single repository-gate red (MIE JVM classpath).",
       "blocked": false,
       "blockers": [
@@ -97,10 +99,11 @@
         "64/64 open PRs are drafts with 0 reviews, so GOV-04 gates 1 and 2 are unsatisfied on every one",
         "MEASURED 2026-11-28T18:10Z at main 8f746f9e: 64 open PRs, all drafts; 41 heads PASS / 23 FAIL. The 23 failing heads resolve to exactly TWO workflow files, and neither is a repository test gate: 22 fail .github/workflows/n-atlas-external-beta.yml (jobs beta-beta-01-english, beta-beta-02-hausa, bundle-beta-evidence, native-arkadia-golden-workflow) and 1 fails .github/workflows/mie-android-build.yml (#716, a docs-only diff). The external failures are ONE live N-ATLaS provider failure that cascades: run 45193455140 logs 'external runtime did not return usable inference' for beta-beta-02-hausa and bundle-beta-evidence then fails because it asserts every beta status PASS ('statuses: {beta-01-english.json: PASS, beta-02-hausa.json: FAILED}'). The MIE failure is ONE pre-existing node, com.arkadia.sonata.MieMusicalObjectTest.cloneProvenanceAndNameSurviveJson (run 45365917578: '8 tests completed, 1 failed'), which the JVM unit-test classpath defect open PR #719 repairs -- #716 changes no sonata-android path. So no failing head fails a repository test gate for a reason attributable to its own diff: the 23 are one external-provider class plus one pre-existing Kotlin node. Corrects the previous blocker's implication of 23 independent tree defects.",
         "MEASURED 2026-11-29T00:12Z: 64 open PRs, still 64 drafts with 0 reviews, so GOV-04 gates 1 and 2 remain unsatisfied on every one. No human review of the sonata or FSN queues has occurred since 2026-11-28T18:20Z, so both blocks are re-derived here, not inherited.",
-        "MEASURED 2026-11-29T00:12Z: Arkadia is selected this pulse because the other two repositories are blocked on human decisions, NOT because Arkadia has the oldest clock (sonata 15:18:50Z and FSN 17:10:38Z are both older than Arkadia 18:12:28Z). The ledger now records each skipped repository with the date and reference of its block so that distinction is auditable rather than implied."
+        "MEASURED 2026-11-29T00:12Z: Arkadia is selected this pulse because the other two repositories are blocked on human decisions, NOT because Arkadia has the oldest clock (sonata 15:18:50Z and FSN 17:10:38Z are both older than Arkadia 18:12:28Z). The ledger now records each skipped repository with the date and reference of its block so that distinction is auditable rather than implied.",
+        "MEASURED 2026-11-29T01:10:03Z: the ledger guard's block-age test was one-sided (derived_at - blocked_at), so a block dated in the future produced findings() == [] and kept a repository out of the fairness rule for ever -- reproduced on the pre-repair module with blocked_at 2099-01-01T00:00:00Z -> 0 findings. Repaired to a symmetric tolerance this cycle."
       ],
-      "next_legal_task": "The unowned reconciliation unit remains a DERIVED queue classifier (open-PR head -> failing workflow -> external-provider vs repository-gate vs unknown) so cycle 43's hand triage stops being hand-written each pulse. It is a new execution surface, so it is proposed, not performed here. Do not open a parallel PR for a slice #736/#733/#750 own.",
-      "last_pulse_at": "2026-11-29T00:12:15Z",
+      "next_legal_task": "The unowned reconciliation unit remains a DERIVED queue classifier (open-PR head -> failing workflow -> external-provider vs repository-gate vs unknown) so cycle 43's hand triage stops being hand-written each pulse; it is a new execution surface, so it is proposed, not performed. Do not open a parallel PR for a slice #736/#733/#750 own. Recorded this cycle and NOT repaired (scope): scripts/portfolio_state_refresh.py::observe records truncation for the issues list ('open issues truncated at the first 100') but not for the pulls list, so a repository with more than 100 open pulls would be recorded as exactly 100 with observation VERIFIED. Arkadia carries 64; it is the repository most likely to cross that bound.",
+      "last_pulse_at": "2026-11-29T01:10:03Z",
       "blocked_at": null,
       "blocked_ref": null
     }

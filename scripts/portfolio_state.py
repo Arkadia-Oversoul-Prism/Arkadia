@@ -51,9 +51,15 @@ Usage:
 
 A cursor block is dated (``blocked_at``) and names what is outstanding
 (``blocked_ref``), because a bare boolean cannot distinguish a block re-derived
-this pulse from one inherited across six hours of missed pulses. ``--check``
-reports a block declared more than ``PULSE_BLOCK_MAX_AGE`` before the
-measurement it is attached to. Currency against live GitHub cannot be decided
+this pulse from one inherited across six hours of missed pulses. The comparison
+is **two-sided**: a block displaced from the measurement it is attached to by
+more than ``PULSE_BLOCK_MAX_AGE`` in *either* direction is not an attestation of
+that measurement. A one-sided age test (only ``derived_at - blocked_at``) read a
+block dated in the future as perfectly fresh, so a single clock skew or hand
+edit could exclude a repository from the fairness rule permanently and silently
+-- the exact failure the dated block was introduced to prevent.
+
+Currency against live GitHub cannot be decided
 offline -- a wall-clock check would redden ``main`` for elapsed time no commit
 caused -- so ``--verify-live`` measures drift instead, and it stays an operator
 command because a repository-scoped CI token cannot read the other two
@@ -174,10 +180,11 @@ def select_next(state: dict, cursor: dict) -> dict:
             reference = (entry.get("blocked_ref") or "no reference recorded").strip()
             line = f"{name}: blocked at {at if isinstance(at, str) else 'an unrecorded time'} ({reference})"
             if measured is not None and isinstance(at, str) and _ISO.match(at):
-                age = measured - parse_iso(at)
-                if age > PULSE_BLOCK_MAX_AGE:
+                offset = parse_iso(at) - measured
+                if abs(offset) > PULSE_BLOCK_MAX_AGE:
+                    side = "after" if offset > datetime.timedelta(0) else "before"
                     line += (
-                        f" -- STALE: declared {_hours(age)} before the measurement "
+                        f" -- STALE: declared {_hours(offset)} {side} the measurement "
                         f"at {derived}; re-derive it"
                     )
                     stale_blocks.append(line)
@@ -355,9 +362,11 @@ def _block_problems(entry: dict, derived_at: str | None) -> list[str]:
     "for this pulse only" excluded it from the fairness rule indefinitely -- the
     prose saying so was the only record, and nothing could tell a re-derived
     block from one inherited across six hours of missed pulses. A block now
-    names when it was made and what is outstanding, and one that predates the
-    measurement it is attached to by more than ``PULSE_BLOCK_MAX_AGE`` is
-    reported instead of silently winning the selection.
+    names when it was made and what is outstanding, and one displaced from the
+    measurement it is attached to by more than ``PULSE_BLOCK_MAX_AGE`` in either
+    direction is reported instead of silently winning the selection. The
+    direction matters: a block dated *after* its measurement is as unattested as
+    an old one, and the one-sided age test treated it as fresh forever.
     """
     name = entry.get("repository", "<unnamed>")
     at = entry.get("blocked_at")
@@ -375,12 +384,12 @@ def _block_problems(entry: dict, derived_at: str | None) -> list[str]:
             and _ISO.match(derived_at)
             and isinstance(at, str)
             and _ISO.match(at)
-            and parse_iso(derived_at) - parse_iso(at) > PULSE_BLOCK_MAX_AGE
+            and abs(parse_iso(derived_at) - parse_iso(at)) > PULSE_BLOCK_MAX_AGE
         ):
             problems.append(
-                f"cursor {name}: block declared at {at} is more than "
-                f"{_hours(PULSE_BLOCK_MAX_AGE)} before the measurement at "
-                f"{derived_at}; re-derive it instead of inheriting it"
+                f"cursor {name}: block declared at {at} is displaced from the "
+                f"measurement at {derived_at} by more than "
+                f"{_hours(PULSE_BLOCK_MAX_AGE)}; re-derive it instead of inheriting it"
             )
     elif at is not None or reference is not None:
         problems.append(

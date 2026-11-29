@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-state/1.1",
-  "derived_at": "2026-11-29T00:13:49Z",
+  "derived_at": "2026-11-29T01:10:12Z",
   "authority": "read-only observation; GET only. Not a merge, deployment or acceptance record.",
   "repositories": [
     {
@@ -40,24 +40,24 @@
       "default_branch": "main",
       "head_sha": "8f746f9eab6df51733f6d43c8bab26af63eb6471",
       "head_committed_at": "2026-11-27T00:13:03Z",
-      "pushed_at": "2026-11-28T18:12:28Z",
+      "pushed_at": "2026-11-29T00:15:14Z",
       "open_pulls": 64,
       "open_issues": 10,
       "latest_open_pull": {
         "number": 744,
-        "updated_at": "2026-11-28T18:12:40Z"
+        "updated_at": "2026-11-29T00:15:59Z"
       },
-      "last_progress_at": "2026-11-28T18:12:28Z",
+      "last_progress_at": "2026-11-29T00:15:14Z",
       "observation": "VERIFIED",
       "detail": ""
     }
   ],
   "selection": {
     "repository": "Arkadia-Oversoul-Prism/Arkadia",
-    "reason": "oldest verified last_progress_at among 1 unblocked repositories of 3 (2026-11-28T18:12:28Z); 2 excluded -- see skipped, each with the date and reference of its block; tie-break order Sonata -> FSN -> Arkadia",
+    "reason": "oldest verified last_progress_at among 1 unblocked repositories of 3 (2026-11-29T00:15:14Z); 2 excluded -- see skipped, each with the date and reference of its block; tie-break order Sonata -> FSN -> Arkadia",
     "skipped": [
-      "Arkadia-Oversoul-Prism/sonata: blocked at 2026-11-29T00:12:15Z (#9,#10,#11,#12,#13 await human review (all five MERGEABLE/CLEAN, every check green); S2 (natural offline neural voice) needs a licensed bundled model and a physical-device measurement)",
-      "Arkadia-Oversoul-Prism/family-safety-network: blocked at 2026-11-29T00:12:15Z (issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions)"
+      "Arkadia-Oversoul-Prism/sonata: blocked at 2026-11-29T01:10:03Z (#9,#10,#11,#12,#13 await human review; S2 (natural offline neural voice) needs a licensed bundled model and a physical-device measurement)",
+      "Arkadia-Oversoul-Prism/family-safety-network: blocked at 2026-11-29T01:10:03Z (issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions)"
     ],
     "stale_blocks": []
   }

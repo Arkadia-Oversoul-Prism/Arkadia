@@ -26,6 +26,7 @@ guard.
 from __future__ import annotations
 
 import copy
+import datetime
 import json
 import sys
 import urllib.parse
@@ -468,6 +469,53 @@ def test_a_fresh_block_is_not_called_stale(state, cursor):
     row["blocked_ref"] = "issue #30"
     problems = portfolio_state.findings(state, fresh)
     assert not any("inheriting it" in problem for problem in problems)
+
+
+def test_a_block_dated_after_the_measurement_is_reported(state, cursor):
+    """The direction the age test could not see.
+
+    ``derived_at - blocked_at`` is negative for a block dated in the future, so a
+    single clock skew or hand edit made a repository permanently and silently
+    ineligible: the block never aged past ``PULSE_BLOCK_MAX_AGE`` and ``--check``
+    stayed green. Measured on the pre-repair module -- a block dated
+    ``2099-01-01`` produced ``findings() == []``.
+    """
+    broken = copy.deepcopy(cursor)
+    row = _cursor_row(broken, SONATA)
+    row["blocked"] = True
+    row["blocked_ref"] = "PR #9"
+    row["blocked_at"] = "2099-01-01T00:00:00Z"
+    problems = portfolio_state.findings(state, broken)
+    assert any("re-derive it instead of inheriting it" in problem for problem in problems)
+
+
+def test_a_block_a_minute_after_the_measurement_is_not_stale(state, cursor):
+    """Positive control: the cursor may legitimately be authored after the ledger.
+
+    A strict ``blocked_at <= derived_at`` rule would redden every pulse that
+    re-derives the ledger first and writes its judgement second, so the tolerance
+    is symmetric rather than one-sided.
+    """
+    later = copy.deepcopy(cursor)
+    stamp = portfolio_state.parse_iso(state["derived_at"]) + datetime.timedelta(seconds=60)
+    for entry in later["repositories"]:
+        if entry["blocked"]:
+            entry["blocked_at"] = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+    problems = portfolio_state.findings(state, later)
+    assert not any("inheriting it" in problem for problem in problems)
+
+
+def test_a_future_dated_block_is_named_in_the_selection(state, cursor):
+    """``select_next`` carries its own copy of the comparison; it must agree."""
+    broken = copy.deepcopy(cursor)
+    row = _cursor_row(broken, SONATA)
+    row["blocked"] = True
+    row["blocked_ref"] = "PR #9"
+    row["blocked_at"] = "2099-01-01T00:00:00Z"
+    selection = portfolio_state.select_next(state, broken)
+    assert selection["repository"] != SONATA
+    assert any(SONATA in line for line in selection["stale_blocks"])
+    assert not portfolio_state.findings(state, broken) == []
 
 
 def test_a_leftover_block_on_an_unblocked_row_is_reported(state, cursor):
