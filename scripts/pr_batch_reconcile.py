@@ -105,7 +105,13 @@ def _reviews(token: str, api: str, repo: str, number: int) -> dict:
 
 
 def _checks(token: str, api: str, repo: str, sha: str) -> dict:
-    """GitHub check-runs is an object envelope, not a bare list."""
+    """GitHub check-runs is an object envelope, not a bare list.
+
+    ``failing`` keeps each non-success run's *name*, not only its conclusion.
+    A conclusion list cannot say which job failed, so a queue-wide packet built
+    from conclusions alone forces the reviewer back to one manual ``gh run view``
+    per head to find out.
+    """
     path = f"/repos/{repo}/commits/{sha}/check-runs"
     rows: list[dict] = []
     page = 1
@@ -121,9 +127,124 @@ def _checks(token: str, api: str, repo: str, sha: str) -> dict:
     statuses = [str((r.get("conclusion") or r.get("status") or "UNKNOWN")).upper()
                 for r in rows]
     bad = [s for s in statuses if s != "SUCCESS"]
+    failing = sorted({str(r.get("name") or "UNNAMED") for r in rows
+                      if str((r.get("conclusion") or r.get("status") or "UNKNOWN")).upper()
+                      != "SUCCESS"})
     return {"count": len(rows), "conclusions": statuses,
             "all_success": bool(rows) and not bad,
-            "unknown_or_non_success": bad}
+            "unknown_or_non_success": bad,
+            "names": sorted({str(r.get("name") or "UNNAMED") for r in rows}),
+            "failing": failing}
+
+
+def _statuses(token: str, api: str, repo: str, sha: str) -> dict:
+    """Commit statuses, which are a separate surface from check-runs.
+
+    A head whose only red is a commit status (``Vercel - arkadia-prism`` and
+    friends) reads ``all_success`` on check-runs alone. Reading both keeps the
+    packet from certifying a green head that a status has already failed.
+    Contexts are namespaced so they cannot collide with a check-run name.
+    """
+    path = f"/repos/{repo}/commits/{sha}/status"
+    status, body = _get(token, f"{api.rstrip('/')}{path}")
+    if status != 200 or not isinstance(body, dict) or not isinstance(body.get("statuses"), list):
+        raise EvidenceError(f"{path}: HTTP {status} or invalid status envelope")
+    rows = [x for x in body["statuses"] if isinstance(x, dict)]
+    failing = sorted({f"status:{r.get('context') or 'UNNAMED'}" for r in rows
+                      if str(r.get("state") or "UNKNOWN").upper() not in ("SUCCESS", "PENDING")})
+    pending = sorted({f"status:{r.get('context') or 'UNNAMED'}" for r in rows
+                      if str(r.get("state") or "UNKNOWN").upper() == "PENDING"})
+    return {"count": len(rows), "failing": failing, "pending": pending}
+
+
+def _attribute(head: dict | None, base: dict | None) -> dict:
+    """Exonerate a red head against its base tree. This is not a cause oracle.
+
+    The join is by check-run *name* (and namespaced status context) across the
+    head SHA and the PR's base SHA. A name red on both is base-tree debt: the
+    diff did not introduce it, and a reviewer chasing it is chasing ``main``.
+
+    A name red only on the head is ``HEAD_ONLY_NOT_BASE_DEBT`` -- and nothing
+    stronger. A base comparison can *exonerate*; it cannot *convict*. Measured
+    on the live queue at 2026-11-29T13:13Z, this axis reported 41 green and 24
+    head-only across 65 drafts and zero base-debt, while the ledger's own
+    cause read of those same heads found one live external-provider failure
+    cascading through several jobs. A transient or environmental failure is red
+    only on the head too, so "not red on this base" is a reason to read the run,
+    not a finding against the diff. The first draft of this function called the
+    state HEAD_ATTRIBUTABLE; the measurement is what refuted the name.
+
+    Two absences are deliberately not a pass. Zero check-runs on the head means
+    the gate never ran, and zero on the base means there is no baseline to
+    exonerate against -- an empty baseline is unprovable, not empty. Both are
+    ``ATTRIBUTION_UNPROVABLE`` rather than defaulting to either bucket, because
+    guessing the direction is how 23 heads once got reported as 23 independent
+    tree defects when one external-provider failure cascaded.
+    """
+    if head is None:
+        return {"state": "ATTRIBUTION_UNPROVABLE", "reason": "head checks could not be read",
+                "attributable": [], "inherited": [], "resolved": []}
+    if head.get("count", 0) == 0:
+        return {"state": "ATTRIBUTION_UNPROVABLE", "reason": "no check-runs on the head",
+                "attributable": [], "inherited": [], "resolved": []}
+    if base is None:
+        return {"state": "ATTRIBUTION_UNPROVABLE", "reason": "base checks could not be read",
+                "attributable": [], "inherited": [], "resolved": []}
+    if base.get("count", 0) == 0:
+        return {"state": "ATTRIBUTION_UNPROVABLE",
+                "reason": "no check-runs on the base tree; a missing baseline is not an empty one",
+                "attributable": [], "inherited": [], "resolved": []}
+    head_failing = set(head.get("failing") or [])
+    base_failing = set(base.get("failing") or [])
+    attributable = sorted(head_failing - base_failing)
+    inherited = sorted(head_failing & base_failing)
+    resolved = sorted(base_failing - head_failing)
+    if attributable:
+        state = "HEAD_ONLY_NOT_BASE_DEBT"
+    elif inherited:
+        state = "BASE_TREE_DEBT"
+    elif head_failing:
+        state = "UNKNOWN"
+    else:
+        state = "GREEN"
+    return {"state": state, "reason": "", "attributable": attributable,
+            "inherited": inherited, "resolved": resolved}
+
+
+def _gate(token: str, api: str, repo: str, sha: str, cache: dict[str, dict]) -> dict:
+    """Both gate surfaces for one commit, cached by SHA.
+
+    A queue of 65 heads shares only a handful of base SHAs, so caching the base
+    read is what makes a per-PR baseline comparison affordable at all.
+    """
+    if sha in cache:
+        return cache[sha]
+    entry: dict = {"checks": None, "statuses": None, "error": ""}
+    try:
+        entry["checks"] = _checks(token, api, repo, sha)
+    except EvidenceError as exc:
+        entry["error"] = f"checks: {exc}"
+    try:
+        entry["statuses"] = _statuses(token, api, repo, sha)
+    except EvidenceError as exc:
+        entry["error"] = (entry["error"] + "; " if entry["error"] else "") + f"statuses: {exc}"
+    cache[sha] = entry
+    return entry
+
+
+def _gate_view(entry: dict) -> dict | None:
+    """A comparable identity set, or ``None`` when either surface is missing.
+
+    A statuses read that failed could be hiding a red context, so a partial gate
+    is not offered as a baseline. Fail closed rather than compare against a
+    surface that was never read.
+    """
+    if entry.get("checks") is None or entry.get("statuses") is None:
+        return None
+    failing = sorted(set(entry["checks"].get("failing") or [])
+                     | set(entry["statuses"].get("failing") or []))
+    identities = len(entry["checks"].get("names") or []) + entry["statuses"].get("count", 0)
+    return {"count": identities, "failing": failing}
 
 
 def _dependencies(pr: dict, known: set[int]) -> list[int]:
@@ -137,6 +258,8 @@ def build_packet(token: str, repo: str, api: str = API) -> dict:
     prs = inventory(token, repo, api)
     numbers = {int(p["number"]) for p in prs}
     rows, errors = [], []
+    gate_cache: dict[str, dict] = {}
+    attribution_errors: list[str] = []
     for listed in prs:
         n = int(listed["number"])
         base = listed.get("base") or {}
@@ -155,6 +278,10 @@ def build_packet(token: str, repo: str, api: str = API) -> dict:
             "dependencies": _dependencies(listed, numbers),
             "changed_files": [], "mergeable": "UNKNOWN",
             "checks": {"all_success": False, "reason": "NOT_FETCHED"},
+            "statuses": {"failing": [], "pending": [], "reason": "NOT_FETCHED"},
+            "attribution": {"state": "ATTRIBUTION_UNPROVABLE",
+                            "reason": "NOT_FETCHED", "attributable": [],
+                            "inherited": [], "resolved": []},
             "reviews": {"effective_approvals": 0, "changes_requested": 0},
             "evidence_errors": [],
             "classification": "HUMAN_REVIEW_REQUIRED",
@@ -175,11 +302,28 @@ def build_packet(token: str, repo: str, api: str = API) -> dict:
         except EvidenceError as exc:
             row["evidence_errors"].append(f"reviews: {exc}")
         sha = row.get("head_sha")
+        base_sha = row.get("base_sha")
         if sha:
-            try:
-                row["checks"] = _checks(token, api, repo, sha)
-            except EvidenceError as exc:
-                row["evidence_errors"].append(f"checks: {exc}")
+            head_gate = _gate(token, api, repo, sha, gate_cache)
+            if head_gate["checks"] is not None:
+                row["checks"] = head_gate["checks"]
+            if head_gate["statuses"] is not None:
+                row["statuses"] = head_gate["statuses"]
+            if head_gate["error"]:
+                row["evidence_errors"].append(head_gate["error"])
+            if base_sha:
+                base_gate = _gate(token, api, repo, base_sha, gate_cache)
+                if base_gate["error"]:
+                    attribution_errors.append(f"#{n} base {base_sha[:10]}: {base_gate['error']}")
+                row["attribution"] = _attribute(
+                    _gate_view(head_gate), _gate_view(base_gate)
+                )
+                row["attribution"]["base_sha"] = base_sha
+            else:
+                row["attribution"] = {
+                    "state": "ATTRIBUTION_UNPROVABLE",
+                    "reason": "the PR reports no base SHA", "attributable": [],
+                    "inherited": [], "resolved": []}
         else:
             row["evidence_errors"].append("checks: missing exact head SHA")
         # Deliberately advisory: this script does not certify M1-M13, branch
@@ -230,6 +374,7 @@ def build_packet(token: str, repo: str, api: str = API) -> dict:
             stack.extend(adjacency[current] - group)
         seen.update(group)
         clusters.append(sorted(group))
+    attribution_states = sorted({r["attribution"]["state"] for r in rows})
     return {
         "schema": "arkadia.pr-batch-reconciliation.v1",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -239,6 +384,14 @@ def build_packet(token: str, repo: str, api: str = API) -> dict:
         "evidence_error_count": len(errors),
         "classification_counts": {k: sum(r["classification"] == k for r in rows)
                                   for k in sorted({r["classification"] for r in rows})},
+        # A single ladder cannot carry two independent facts. `classification`
+        # short-circuits on `draft`, so on a queue where every PR is a draft it
+        # reports DRAFT_OWNER_ACTION for all of them and says nothing about the
+        # gate. `attribution` is the orthogonal axis: it answers "is this head
+        # red because of its own diff, or because the base tree is red?"
+        "attribution_counts": {k: sum(r["attribution"]["state"] == k for r in rows)
+                               for k in attribution_states},
+        "attribution_errors": attribution_errors,
         "composition": {"overlapping_paths": overlaps, "clusters": clusters},
         "exceptions": errors,
         "pull_requests": rows,
@@ -246,7 +399,8 @@ def build_packet(token: str, repo: str, api: str = API) -> dict:
             "read_only": True,
             "merge_or_mutation_performed": False,
             "ready_for_merge_authorized": False,
-            "note": "Packet is triage evidence only. M1-M13, branch protection, reserved-human decisions, and semantic composition require independent review. Never treat a classification as merge authorization."
+            "note": "Packet is triage evidence only. M1-M13, branch protection, reserved-human decisions, and semantic composition require independent review. Never treat a classification as merge authorization.",
+            "gate_axis": "attribution.state BASE_TREE_DEBT exonerates a red head (the same check name is red on the PR's base SHA). HEAD_ONLY_NOT_BASE_DEBT is a prompt to read the run, not a verdict on the diff: a transient or external-provider failure is red only on the head too."
         },
     }
 
@@ -272,6 +426,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{packet['open_pr_count']} open PRs | {packet['evidence_error_count']} evidence errors")
         for status, count in packet["classification_counts"].items():
             print(f"{status:34} {count:>3}")
+        for state, count in packet["attribution_counts"].items():
+            print(f"  gate {state:29} {count:>3}")
+        if packet["attribution_errors"]:
+            print(f"  attribution errors: {len(packet['attribution_errors'])}")
         print(f"Composition clusters: {packet['composition']['clusters']}")
         print("READ-ONLY: no PR state or repository mutation performed.")
     return 0
