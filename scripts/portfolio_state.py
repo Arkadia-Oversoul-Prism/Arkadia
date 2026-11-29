@@ -82,7 +82,7 @@ HOURLY_DIR = REPO / "docs" / "control-plane" / "openhands" / "hourly-weaver"
 STATE_PATH = HOURLY_DIR / "portfolio-state.json"
 CURSOR_PATH = HOURLY_DIR / "portfolio-cursor.json"
 
-STATE_SCHEMA = "arkadia.portfolio-state/1.1"
+STATE_SCHEMA = "arkadia.portfolio-state/1.2"
 CURSOR_SCHEMA = "arkadia.portfolio-cursor/1.1"
 
 # A block is a claim about the present, so it is dated and must be re-attested
@@ -101,7 +101,15 @@ CANONICAL_REPOS: tuple[str, ...] = (
 )
 
 # An observation is the worker's confidence that the row describes live state.
-OBSERVATIONS = ("VERIFIED", "UNKNOWN", "BLOCKED")
+#
+# PARTIAL is distinct from UNKNOWN on purpose. Both refuse the row as a fairness
+# input, but they answer different questions: UNKNOWN says "GitHub could not be
+# read", PARTIAL says "GitHub was read and one list was too long, so a count is
+# a floor". Collapsing them made a truncated count indistinguishable from an
+# access failure in the ledger and in ``drift_findings``, so a reviewer could
+# not tell a repository the worker cannot see from one it can see too much of --
+# and the two need opposite responses (acquire access vs. raise the scan bound).
+OBSERVATIONS = ("VERIFIED", "PARTIAL", "UNKNOWN", "BLOCKED")
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
@@ -169,7 +177,17 @@ def select_next(state: dict, cursor: dict) -> dict:
             skipped.append(f"{name}: absent from the ledger")
             continue
         if row.get("observation") != "VERIFIED":
-            skipped.append(f"{name}: observation is {row.get('observation')}")
+            observation = row.get("observation")
+            detail = (row.get("detail") or "no detail").strip()
+            if observation == "PARTIAL":
+                # A floor is not a count: the row was measured, but not to the
+                # resolution the fairness comparison needs.
+                skipped.append(
+                    f"{name}: observation is PARTIAL ({detail}); a truncated "
+                    f"measurement cannot support a fairness decision"
+                )
+            else:
+                skipped.append(f"{name}: observation is {observation} ({detail})")
             continue
         entry = authored.get(name)
         if entry is None:
@@ -261,15 +279,24 @@ def _check_row(row: dict) -> list[str]:
         updated = latest.get("updated_at")
         if not (isinstance(updated, str) and _ISO.match(updated)):
             problems.append(f"{name}: latest_open_pull.updated_at must be UTC ISO-8601")
-    if row.get("observation") == "VERIFIED":
+    if row.get("observation") in ("VERIFIED", "PARTIAL"):
         # A "verified" row with no head is the shape a hardcoded `main` produces
         # for a repository whose default branch is something else. `pushed_at`
         # belongs in this list because it is the fairness clock's only input.
+        # PARTIAL is held to the same standard: truncation happens *after* the
+        # head and push are read, so those fields were measured and must be
+        # present. A PARTIAL row that cannot name them is not a truncated read,
+        # it is an unmeasured one wearing a truncation label.
         for field in ("default_branch", "head_sha", "head_committed_at", "pushed_at"):
             if not row.get(field):
                 problems.append(
-                    f"{name}: observation is VERIFIED but {field} is empty"
+                    f"{name}: observation is {row.get('observation')} but {field} is empty"
                 )
+    if row.get("observation") == "PARTIAL" and not (row.get("detail") or "").strip():
+        problems.append(
+            f"{name}: observation is PARTIAL but detail is empty; a truncation "
+            f"must name what was truncated"
+        )
     for field in ("open_pulls", "open_issues"):
         value = row.get(field)
         if isinstance(value, int) and value < 0:
@@ -447,10 +474,22 @@ def drift_findings(state: dict, live_rows: list[dict]) -> list[str]:
             problems.append(f"live read produced {name!r}, which the ledger has no row for")
             continue
         if live.get("observation") != "VERIFIED":
-            problems.append(
-                f"{name}: live observation is {live.get('observation')}"
-                f" ({live.get('detail') or 'no detail'}); drift is unprovable"
-            )
+            # Two different reasons, two different responses. A truncated live
+            # read means the scan bound is too low for the repository's current
+            # activity; an UNKNOWN live read means the credential or the network
+            # failed. Reporting both as "drift is unprovable" hid that choice.
+            if live.get("observation") == "PARTIAL":
+                problems.append(
+                    f"{name}: live observation is PARTIAL "
+                    f"({live.get('detail') or 'no detail'}); the live read was "
+                    f"truncated, so drift is unprovable -- raise the scan bound "
+                    f"rather than re-reading"
+                )
+            else:
+                problems.append(
+                    f"{name}: live observation is {live.get('observation')}"
+                    f" ({live.get('detail') or 'no detail'}); drift is unprovable"
+                )
             continue
         if row.get("observation") != "VERIFIED":
             problems.append(

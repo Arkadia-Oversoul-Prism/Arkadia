@@ -737,7 +737,7 @@ def test_the_scan_ceiling_refuses_a_verified_count():
     row = portfolio_state_refresh.observe(ARKADIA, get=_Transport(transports), token="x")
 
     assert row["open_pulls"] == portfolio_state_refresh.PULL_SCAN_PAGES * 100
-    assert row["observation"] == "UNKNOWN"
+    assert row["observation"] == "PARTIAL"
     assert "floor, not a count" in row["detail"]
 
 
@@ -745,9 +745,83 @@ def test_a_truncated_pull_count_is_not_selected(state, cursor):
     """The consequence, not just the label: ``select_next`` must skip it."""
     truncated = copy.deepcopy(state)
     row = next(row for row in truncated["repositories"] if row["repository"] == ARKADIA)
-    row["observation"] = "UNKNOWN"
+    row["observation"] = "PARTIAL"
     row["detail"] = "open pulls truncated at 500; 500 is a floor, not a count"
 
     selection = portfolio_state.select_next(truncated, cursor)
     assert ARKADIA not in (selection["repository"],)
-    assert any(ARKADIA in skipped and "UNKNOWN" in skipped for skipped in selection["skipped"])
+    assert any(ARKADIA in skipped and "PARTIAL" in skipped for skipped in selection["skipped"])
+
+
+# --- 5. PARTIAL is not UNKNOWN ------------------------------------------------
+
+
+def test_a_truncated_read_is_not_recorded_as_an_access_failure():
+    """The measured defect: truncation and a 403 both wrote ``UNKNOWN``.
+
+    The two states need opposite remedies -- a truncated scan means the bound is
+    too low for the repository's current activity, an ``UNKNOWN`` row means the
+    credential or the network failed. A single label made the ledger unable to
+    say which, and ``select_next``/``drift_findings`` repeated the collapse.
+
+    This node discriminates the two implementations: pre-repair the row read
+    ``UNKNOWN`` for a read that succeeded on every field but the count.
+    """
+    transports = _routes(ARKADIA, pulls=[_pull(n) for n in range(1, 101)])
+    for page in range(2, portfolio_state_refresh.PULL_SCAN_PAGES + 1):
+        transports.append(
+            (f"/repos/{ARKADIA}/pulls?state=open&per_page=100&page={page}",
+             [_pull(page * 1000 + n) for n in range(100)])
+        )
+    row = portfolio_state_refresh.observe(ARKADIA, get=_Transport(transports), token="x")
+
+    assert row["observation"] == "PARTIAL"
+    assert row["observation"] != "UNKNOWN"
+    # Everything except the count was measured, and the ledger must show it.
+    assert row["head_sha"] == "a" * 40
+    assert row["pushed_at"] == "2026-11-20T00:00:00Z"
+
+
+def test_a_partial_row_must_name_what_was_truncated(state, cursor):
+    """A PARTIAL with no detail is an unmeasured row wearing a truncation label."""
+    partial = copy.deepcopy(state)
+    row = next(row for row in partial["repositories"] if row["repository"] == ARKADIA)
+    row["observation"] = "PARTIAL"
+    row["detail"] = ""
+
+    problems = portfolio_state.findings(partial, cursor)
+    assert any("PARTIAL but detail is empty" in problem for problem in problems)
+
+
+def test_a_partial_row_must_still_carry_its_measured_fields(state, cursor):
+    """Truncation happens after the head is read, so the head must be present."""
+    partial = copy.deepcopy(state)
+    row = next(row for row in partial["repositories"] if row["repository"] == FSN)
+    row["observation"] = "PARTIAL"
+    row["detail"] = "open pulls truncated at 500; 500 is a floor, not a count"
+    row["head_sha"] = None
+
+    problems = portfolio_state.findings(partial, cursor)
+    assert any("observation is PARTIAL but head_sha is empty" in problem
+               for problem in problems)
+
+
+def test_drift_names_a_truncated_live_read_differently_from_a_failed_one(state):
+    """Two failure modes, two messages -- otherwise the operator cannot act."""
+    truncated = copy.deepcopy(state["repositories"])
+    row = next(row for row in truncated if row["repository"] == ARKADIA)
+    row["observation"] = "PARTIAL"
+    row["detail"] = "open pulls truncated at 500; 500 is a floor, not a count"
+    truncated_problems = portfolio_state.drift_findings(state, truncated)
+
+    failed = copy.deepcopy(state["repositories"])
+    row = next(row for row in failed if row["repository"] == ARKADIA)
+    row["observation"] = "UNKNOWN"
+    row["detail"] = "HTTPError (HTTP 403)"
+    failed_problems = portfolio_state.drift_findings(state, failed)
+
+    assert any(ARKADIA in problem and "raise the scan bound" in problem
+               for problem in truncated_problems)
+    assert not any("raise the scan bound" in problem for problem in failed_problems)
+    assert any(ARKADIA in problem and "unprovable" in problem
+               for problem in failed_problems)

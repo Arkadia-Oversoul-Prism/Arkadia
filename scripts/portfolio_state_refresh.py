@@ -150,8 +150,12 @@ def observe(repository: str, get=_get, token: str | None = None) -> dict:
             notes.append("open issues truncated at the first 100")
         row["detail"] = "; ".join(notes)
         # A truncated pull count cannot support a fairness decision: the
-        # selection would be made on a number nobody measured.
-        row["observation"] = "UNKNOWN" if pulls_truncated else "VERIFIED"
+        # selection would be made on a number nobody measured. It is recorded as
+        # PARTIAL, not UNKNOWN, because the repository *was* reached and every
+        # other field on the row is a measurement -- the count is the only floor.
+        # Reporting it as UNKNOWN made a too-long list indistinguishable from a
+        # credential failure, and the two need opposite remedies.
+        row["observation"] = "PARTIAL" if pulls_truncated else "VERIFIED"
     except (urllib.error.HTTPError, urllib.error.URLError, OSError, KeyError, ValueError) as exc:
         # The status, not the body: a response body can echo request context.
         status = getattr(exc, "code", None)
