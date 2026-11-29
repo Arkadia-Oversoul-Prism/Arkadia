@@ -46,6 +46,18 @@ deliberately not an input.
 Usage:
     python scripts/portfolio_state.py --check      # validate, exit 1 on findings
     python scripts/portfolio_state.py --select     # print the next repository
+    python scripts/portfolio_state.py --check --verify-live
+        # operator-only: also compare the committed ledger with live GitHub
+
+A cursor block is dated (``blocked_at``) and names what is outstanding
+(``blocked_ref``), because a bare boolean cannot distinguish a block re-derived
+this pulse from one inherited across six hours of missed pulses. ``--check``
+reports a block declared more than ``PULSE_BLOCK_MAX_AGE`` before the
+measurement it is attached to. Currency against live GitHub cannot be decided
+offline -- a wall-clock check would redden ``main`` for elapsed time no commit
+caused -- so ``--verify-live`` measures drift instead, and it stays an operator
+command because a repository-scoped CI token cannot read the other two
+repositories.
 
 Exit codes: 0 clean, 1 findings, 2 the artefacts are unreadable.
 """
@@ -65,7 +77,13 @@ STATE_PATH = HOURLY_DIR / "portfolio-state.json"
 CURSOR_PATH = HOURLY_DIR / "portfolio-cursor.json"
 
 STATE_SCHEMA = "arkadia.portfolio-state/1.1"
-CURSOR_SCHEMA = "arkadia.portfolio-cursor/1.0"
+CURSOR_SCHEMA = "arkadia.portfolio-cursor/1.1"
+
+# A block is a claim about the present, so it is dated and must be re-attested
+# whenever the ledger is re-measured. Two hours is one cadence plus slack: a
+# pulse that re-derives the ledger and inherits an older block reddens the guard
+# instead of silently excluding a repository from the fairness rule forever.
+PULSE_BLOCK_MAX_AGE = datetime.timedelta(hours=2)
 
 # The authorized repository set, in the directive's tie-break order
 # (Sonata -> FSN -> Arkadia). Order is load-bearing: it is the tie-break, so it
@@ -111,6 +129,11 @@ def last_progress_at(row: dict) -> str | None:
     return max(candidates, key=parse_iso)
 
 
+def _hours(delta: datetime.timedelta) -> str:
+    total = int(abs(delta.total_seconds()))
+    return f"{total // 3600}h{total % 3600 // 60:02d}m"
+
+
 def cursor_rows(cursor: dict) -> dict[str, dict]:
     return {
         row["repository"]: row
@@ -130,6 +153,9 @@ def select_next(state: dict, cursor: dict) -> dict:
     authored = cursor_rows(cursor)
     eligible: list[tuple[datetime.datetime, int, str]] = []
     skipped: list[str] = []
+    stale_blocks: list[str] = []
+    derived = state.get("derived_at")
+    measured = parse_iso(derived) if isinstance(derived, str) else None
 
     for index, name in enumerate(CANONICAL_REPOS):
         row = rows.get(name)
@@ -144,7 +170,18 @@ def select_next(state: dict, cursor: dict) -> dict:
             skipped.append(f"{name}: no cursor row")
             continue
         if entry.get("blocked"):
-            skipped.append(f"{name}: blocked by the cursor")
+            at = entry.get("blocked_at")
+            reference = (entry.get("blocked_ref") or "no reference recorded").strip()
+            line = f"{name}: blocked at {at if isinstance(at, str) else 'an unrecorded time'} ({reference})"
+            if measured is not None and isinstance(at, str) and _ISO.match(at):
+                age = measured - parse_iso(at)
+                if age > PULSE_BLOCK_MAX_AGE:
+                    line += (
+                        f" -- STALE: declared {_hours(age)} before the measurement "
+                        f"at {derived}; re-derive it"
+                    )
+                    stale_blocks.append(line)
+            skipped.append(line)
             continue
         if not (entry.get("next_legal_task") or "").strip():
             skipped.append(f"{name}: no legal task recorded")
@@ -160,6 +197,7 @@ def select_next(state: dict, cursor: dict) -> dict:
             "repository": None,
             "reason": "no eligible repository: " + "; ".join(skipped),
             "skipped": skipped,
+            "stale_blocks": stale_blocks,
         }
 
     eligible.sort()
@@ -167,11 +205,13 @@ def select_next(state: dict, cursor: dict) -> dict:
     return {
         "repository": name,
         "reason": (
-            f"oldest verified last_progress_at among unblocked repositories "
-            f"({stamp.strftime('%Y-%m-%dT%H:%M:%SZ')}); tie-break order "
-            f"Sonata -> FSN -> Arkadia"
+            f"oldest verified last_progress_at among {len(eligible)} unblocked "
+            f"repositories of {len(CANONICAL_REPOS)} ({stamp.strftime('%Y-%m-%dT%H:%M:%SZ')}); "
+            f"{len(skipped)} excluded -- see skipped, each with the date and reference of its "
+            f"block; tie-break order Sonata -> FSN -> Arkadia"
         ),
         "skipped": skipped,
+        "stale_blocks": stale_blocks,
     }
 
 
@@ -293,6 +333,7 @@ def findings(state: dict, cursor: dict) -> list[str]:
         pulse = entry.get("last_pulse_at")
         if pulse is not None and not (isinstance(pulse, str) and _ISO.match(pulse)):
             problems.append(f"cursor {name}: last_pulse_at must be UTC ISO-8601")
+        problems.extend(_block_problems(entry, state.get("derived_at")))
     for name in CANONICAL_REPOS:
         if name not in seen:
             problems.append(f"cursor is missing the canonical repository {name}")
@@ -307,14 +348,124 @@ def findings(state: dict, cursor: dict) -> list[str]:
     return problems
 
 
+def _block_problems(entry: dict, derived_at: str | None) -> list[str]:
+    """A block is a dated claim, not a permanent flag.
+
+    The cursor used to carry a bare boolean, so a pulse that refused a repository
+    "for this pulse only" excluded it from the fairness rule indefinitely -- the
+    prose saying so was the only record, and nothing could tell a re-derived
+    block from one inherited across six hours of missed pulses. A block now
+    names when it was made and what is outstanding, and one that predates the
+    measurement it is attached to by more than ``PULSE_BLOCK_MAX_AGE`` is
+    reported instead of silently winning the selection.
+    """
+    name = entry.get("repository", "<unnamed>")
+    at = entry.get("blocked_at")
+    reference = entry.get("blocked_ref")
+    problems: list[str] = []
+    if entry.get("blocked") is True:
+        if not (isinstance(at, str) and _ISO.match(at)):
+            problems.append(
+                f"cursor {name}: blocked but blocked_at is not UTC ISO-8601"
+            )
+        if not (isinstance(reference, str) and reference.strip()):
+            problems.append(f"cursor {name}: blocked but blocked_ref is empty")
+        if (
+            isinstance(derived_at, str)
+            and _ISO.match(derived_at)
+            and isinstance(at, str)
+            and _ISO.match(at)
+            and parse_iso(derived_at) - parse_iso(at) > PULSE_BLOCK_MAX_AGE
+        ):
+            problems.append(
+                f"cursor {name}: block declared at {at} is more than "
+                f"{_hours(PULSE_BLOCK_MAX_AGE)} before the measurement at "
+                f"{derived_at}; re-derive it instead of inheriting it"
+            )
+    elif at is not None or reference is not None:
+        problems.append(
+            f"cursor {name}: not blocked but blocked_at/blocked_ref are set"
+        )
+    return problems
+
+
+def drift_findings(state: dict, live_rows: list[dict]) -> list[str]:
+    """The ledger is stale when live GitHub disagrees with what it recorded.
+
+    This is the only currency check the artefact can carry. A wall-clock age
+    check was rejected: it would redden ``main`` for elapsed time that no commit
+    caused, and a repository-scoped ``GITHUB_TOKEN`` cannot read the other two
+    repositories, so the gate could not run it either. Drift is measured
+    against the same fields the fairness clock is built from, so a ledger that
+    would pick the wrong repository is exactly the ledger this reports.
+    """
+    recorded = {
+        row.get("repository"): row
+        for row in state.get("repositories", [])
+        if isinstance(row, dict)
+    }
+    problems: list[str] = []
+    for live in live_rows:
+        name = live.get("repository")
+        row = recorded.get(name)
+        if row is None:
+            problems.append(f"live read produced {name!r}, which the ledger has no row for")
+            continue
+        if live.get("observation") != "VERIFIED":
+            problems.append(
+                f"{name}: live observation is {live.get('observation')}"
+                f" ({live.get('detail') or 'no detail'}); drift is unprovable"
+            )
+            continue
+        if row.get("observation") != "VERIFIED":
+            problems.append(
+                f"{name}: ledger recorded {row.get('observation')} but the live read succeeded"
+            )
+            continue
+        for field in ("default_branch", "head_sha", "pushed_at", "open_pulls", "open_issues"):
+            if row.get(field) != live.get(field):
+                problems.append(
+                    f"{name}: {field} recorded {row.get(field)!r} but live is "
+                    f"{live.get(field)!r}; the ledger is stale"
+                )
+        if row.get("last_progress_at") != live.get("last_progress_at"):
+            problems.append(
+                f"{name}: last_progress_at recorded {row.get('last_progress_at')!r} "
+                f"but live is {live.get('last_progress_at')!r}; the ledger is stale"
+            )
+    return problems
+
+
 def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _live_problems(state: dict) -> list[str]:
+    """Re-read all three repositories and compare them with the ledger.
+
+    Operator-only. The cross-repository read needs a token that can see all
+    three repositories, which a repository-scoped CI ``GITHUB_TOKEN`` cannot
+    (the gate would be permanently red), so this is deliberately not wired into
+    ``.github/workflows/portfolio-state.yml``.
+    """
+    import portfolio_state_refresh
+
+    token = portfolio_state_refresh._token()
+    if not token:
+        return ["VERIFY-LIVE UNPROVABLE: no GH_TOKEN/GITHUB_TOKEN in the environment"]
+    live = [portfolio_state_refresh.observe(name, token=token) for name in CANONICAL_REPOS]
+    return drift_findings(state, live)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="validate the artefacts")
     parser.add_argument("--select", action="store_true", help="print the next repository")
+    parser.add_argument(
+        "--verify-live",
+        action="store_true",
+        help="compare the committed ledger with live GitHub (needs a three-repository token)",
+    )
     parser.add_argument("--state", type=Path, default=STATE_PATH)
     parser.add_argument("--cursor", type=Path, default=CURSOR_PATH)
     args = parser.parse_args(argv)
@@ -327,10 +478,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     selection = select_next(state, cursor)
-    if args.select or not args.check:
+    if args.select or not (args.check or args.verify_live):
         print(json.dumps(selection, indent=2))
-    if args.check:
+    if args.check or args.verify_live:
         problems = findings(state, cursor)
+        if args.verify_live:
+            problems.extend(_live_problems(state))
         if problems:
             for problem in problems:
                 print(f"FINDING {problem}")

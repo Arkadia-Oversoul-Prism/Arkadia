@@ -80,6 +80,8 @@ def _unblocked(cursor: dict) -> dict:
     cleared = copy.deepcopy(cursor)
     for entry in cleared["repositories"]:
         entry["blocked"] = False
+        entry["blocked_at"] = None
+        entry["blocked_ref"] = None
     return cleared
 
 
@@ -411,3 +413,132 @@ def test_the_workflow_executes_this_guard_and_selects_itself():
     ):
         assert path in pull, f"{path} must select the gate that judges it"
     assert "workflow_dispatch" in trigger
+
+
+# --- 4. a block and the ledger are dated claims, not permanent flags -------------
+#
+# Measured 2026-11-29T00:06Z, before this group existed: the committed cursor
+# carried `blocked: true` for sonata and family-safety-network with no date, and
+# `--check` was green on an artefact derived 5h46m earlier. So `--check` could not
+# tell a block re-derived this pulse from one inherited across six missed pulses,
+# and the fairness rule it exists to enforce was deciding on a judgement nothing
+# could re-attest. The sonata row's own prose said "Marked blocked for this pulse
+# only" -- a fact the schema had no way to express.
+
+
+def test_a_block_without_a_date_is_reported(state, cursor):
+    """Negative control: the pre-repair cursor carried the boolean and nothing else."""
+    broken = copy.deepcopy(cursor)
+    row = _cursor_row(broken, SONATA)
+    row["blocked"] = True
+    row["blocked_at"] = None
+    row["blocked_ref"] = "PR #9"
+    problems = portfolio_state.findings(state, broken)
+    assert any("blocked_at is not UTC ISO-8601" in problem for problem in problems)
+
+
+def test_a_block_without_a_reference_is_reported(state, cursor):
+    """A block that does not name what is outstanding is not auditable."""
+    broken = copy.deepcopy(cursor)
+    row = _cursor_row(broken, FSN)
+    row["blocked"] = True
+    row["blocked_at"] = state["derived_at"]
+    row["blocked_ref"] = "   "
+    problems = portfolio_state.findings(state, broken)
+    assert any("blocked_ref is empty" in problem for problem in problems)
+
+
+def test_a_block_older_than_the_measurement_is_reported(state, cursor):
+    """The defect this schema exists for: an inherited block looks like a fresh one."""
+    broken = copy.deepcopy(cursor)
+    row = _cursor_row(broken, FSN)
+    row["blocked"] = True
+    row["blocked_ref"] = "issue #30"
+    row["blocked_at"] = "2026-11-01T00:00:00Z"
+    problems = portfolio_state.findings(state, broken)
+    assert any("re-derive it instead of inheriting it" in problem for problem in problems)
+
+
+def test_a_fresh_block_is_not_called_stale(state, cursor):
+    """Positive control for the node above: the same shape inside the window is clean."""
+    fresh = copy.deepcopy(cursor)
+    row = _cursor_row(fresh, FSN)
+    row["blocked"] = True
+    row["blocked_at"] = state["derived_at"]
+    row["blocked_ref"] = "issue #30"
+    problems = portfolio_state.findings(state, fresh)
+    assert not any("inheriting it" in problem for problem in problems)
+
+
+def test_a_leftover_block_on_an_unblocked_row_is_reported(state, cursor):
+    """Unblocking a repository must clear its date, not leave a flag behind."""
+    broken = copy.deepcopy(cursor)
+    row = _cursor_row(broken, ARKADIA)
+    row["blocked"] = False
+    row["blocked_at"] = "2026-11-28T00:00:00Z"
+    row["blocked_ref"] = "stale"
+    problems = portfolio_state.findings(state, broken)
+    assert any("not blocked but blocked_at/blocked_ref are set" in problem for problem in problems)
+
+
+def test_a_stale_block_is_named_in_the_selection_and_still_not_chosen(state, cursor):
+    """The report must name the exclusion; expiry must not silently make it eligible."""
+    stale = copy.deepcopy(cursor)
+    row = _cursor_row(stale, SONATA)
+    row["blocked"] = True
+    row["blocked_ref"] = "PR #9"
+    row["blocked_at"] = "2026-11-01T00:00:00Z"
+    selection = portfolio_state.select_next(state, stale)
+    assert selection["repository"] != SONATA
+    assert any(SONATA in line for line in selection["stale_blocks"])
+    assert any(
+        SONATA in line and "blocked at 2026-11-01" in line for line in selection["skipped"]
+    )
+
+
+def test_the_committed_artefacts_date_every_block(state, cursor):
+    """The live cursor must carry a date and a reference for each block it carries."""
+    blocked = [row for row in cursor["repositories"] if row["blocked"]]
+    assert blocked, "the cursor is expected to carry at least one block"
+    for row in blocked:
+        assert isinstance(row.get("blocked_at"), str), row["repository"]
+        assert (row.get("blocked_ref") or "").strip(), row["repository"]
+
+
+def test_the_selection_reason_agrees_with_its_own_lists(state, cursor):
+    """The reason said "among unblocked repositories" without saying how many.
+
+    A selection made of one unblocked repository and two dated blocks read exactly
+    like a selection where all three were compared, so the claim was unfalsifiable
+    from the artefact itself.
+    """
+    selection = portfolio_state.select_next(state, cursor)
+    eligible = len(portfolio_state.CANONICAL_REPOS) - len(selection["skipped"])
+    assert f"among {eligible} unblocked" in selection["reason"]
+    assert f"{len(selection['skipped'])} excluded" in selection["reason"]
+
+
+def test_drift_is_reported_when_activity_postdates_the_measurement(state):
+    """The measured defect: a ledger 5h46m stale passed ``--check`` unchanged."""
+    live = copy.deepcopy(state["repositories"])
+    row = next(row for row in live if row["repository"] == ARKADIA)
+    row["pushed_at"] = "2026-11-28T23:00:00Z"
+    row["last_progress_at"] = "2026-11-28T23:00:00Z"
+    problems = portfolio_state.drift_findings(state, live)
+    assert any(ARKADIA in problem and "stale" in problem for problem in problems)
+
+
+def test_an_unchanged_repository_is_not_drift(state):
+    """Positive control: re-reading the same state must be silent."""
+    live = copy.deepcopy(state["repositories"])
+    assert portfolio_state.drift_findings(state, live) == []
+
+
+def test_an_unobservable_live_read_is_unprovable_not_clean(state):
+    """Fail closed: a 403 is not evidence the ledger agrees with live state."""
+    live = copy.deepcopy(state["repositories"])
+    row = next(row for row in live if row["repository"] == FSN)
+    row["observation"] = "UNKNOWN"
+    row["detail"] = "HTTPError (HTTP 403)"
+    problems = portfolio_state.drift_findings(state, live)
+    assert any(FSN in problem and "unprovable" in problem for problem in problems)
