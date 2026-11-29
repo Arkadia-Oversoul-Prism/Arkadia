@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-state/1.1",
-  "derived_at": "2026-11-29T07:08:40Z",
+  "derived_at": "2026-11-29T08:10:40Z",
   "authority": "read-only observation; GET only. Not a merge, deployment or acceptance record.",
   "repositories": [
     {
@@ -40,28 +40,25 @@
       "default_branch": "main",
       "head_sha": "8f746f9eab6df51733f6d43c8bab26af63eb6471",
       "head_committed_at": "2026-11-27T00:13:03Z",
-      "pushed_at": "2026-11-29T04:12:11Z",
+      "pushed_at": "2026-11-29T07:09:17Z",
       "open_pulls": 64,
       "open_issues": 10,
       "latest_open_pull": {
-        "number": 744,
-        "updated_at": "2026-11-29T04:12:22Z"
+        "number": 736,
+        "updated_at": "2026-11-29T08:02:21Z"
       },
-      "last_progress_at": "2026-11-29T04:12:11Z",
+      "last_progress_at": "2026-11-29T07:09:17Z",
       "observation": "VERIFIED",
       "detail": ""
     }
   ],
   "selection": {
     "repository": "Arkadia-Oversoul-Prism/Arkadia",
-    "reason": "oldest verified last_progress_at among 1 unblocked repositories of 3 (2026-11-29T04:12:11Z); 2 excluded -- see skipped, each with the date and reference of its block; tie-break order Sonata -> FSN -> Arkadia",
+    "reason": "oldest verified last_progress_at among 1 unblocked repositories of 3 (2026-11-29T07:09:17Z); 2 excluded -- see skipped, each with the date and reference of its block; tie-break order Sonata -> FSN -> Arkadia",
     "skipped": [
-      "Arkadia-Oversoul-Prism/sonata: blocked at 2026-11-29T04:11:10Z (the five S1/S3/S4 drafts are drafts with 0 reviews and need their owner's review (a draft must be marked ready by its owner); the #9 x #10 MainActivity.kt conflict is a semantic owner decision; the only unowned slice (S2, natural offline neural voice) needs a bundled LICENSED model (licence = human decision) and a physical-device measurement (no hardware)) -- STALE: declared 2h57m before the measurement at 2026-11-29T07:08:40Z; re-derive it",
-      "Arkadia-Oversoul-Prism/family-safety-network: blocked at 2026-11-29T04:11:10Z (issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions) -- STALE: declared 2h57m before the measurement at 2026-11-29T07:08:40Z; re-derive it"
+      "Arkadia-Oversoul-Prism/sonata: blocked at 2026-11-29T08:10:31Z (the five S1/S3/S4 drafts are drafts with 0 reviews and need their owner's review (a draft must be marked ready by its owner); the #9 x #10 MainActivity.kt conflict is a semantic owner decision; the only unowned slice (S2, natural offline neural voice) needs a bundled LICENSED model (licence = human decision) and a physical-device measurement (no hardware))",
+      "Arkadia-Oversoul-Prism/family-safety-network: blocked at 2026-11-29T08:10:31Z (issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions)"
     ],
-    "stale_blocks": [
-      "Arkadia-Oversoul-Prism/sonata: blocked at 2026-11-29T04:11:10Z (the five S1/S3/S4 drafts are drafts with 0 reviews and need their owner's review (a draft must be marked ready by its owner); the #9 x #10 MainActivity.kt conflict is a semantic owner decision; the only unowned slice (S2, natural offline neural voice) needs a bundled LICENSED model (licence = human decision) and a physical-device measurement (no hardware)) -- STALE: declared 2h57m before the measurement at 2026-11-29T07:08:40Z; re-derive it",
-      "Arkadia-Oversoul-Prism/family-safety-network: blocked at 2026-11-29T04:11:10Z (issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions) -- STALE: declared 2h57m before the measurement at 2026-11-29T07:08:40Z; re-derive it"
-    ]
+    "stale_blocks": []
   }
 }

@@ -352,6 +352,32 @@ def findings(state: dict, cursor: dict) -> list[str]:
             f"recorded selection {recorded.get('repository')!r} is not the "
             f"recomputed selection {recomputed['repository']!r}"
         )
+    # The exclusion lists are the audit trail for the winner, so they are judged
+    # too. A state file derived *before* its cursor was re-attested keeps the old
+    # block dates and STALE suffixes while the winner still matches, and a guard
+    # that only compares the winner reports nothing -- measured on this branch's
+    # own head, where the state claimed both blocks were stale while the cursor in
+    # the same commit carried the fresh dates.
+    for field in ("skipped", "stale_blocks"):
+        wanted = recomputed[field]
+        given = recorded.get(field)
+        if given == wanted:
+            continue
+        # Counts can match while the entries differ (a re-attested block keeps the
+        # same number of exclusions and changes their dates), so name an entry that
+        # the recomputation carries and the record does not.
+        if not isinstance(given, list):
+            detail = "the field is absent or not a list"
+        else:
+            extra = next((item for item in wanted if item not in given), None)
+            detail = f"{len(given)} recorded, {len(wanted)} recomputed"
+            if extra is not None:
+                detail += f"; recomputed only: {extra[:140]!r}"
+        problems.append(
+            f"recorded selection {field} disagrees with the recomputation ({detail}); "
+            f"the state was derived from a different cursor, so re-derive the state "
+            f"after editing the cursor"
+        )
     return problems
 
 

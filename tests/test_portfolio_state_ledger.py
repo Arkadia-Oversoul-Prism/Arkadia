@@ -60,6 +60,21 @@ def cursor() -> dict:
     return json.loads(CURSOR.read_text(encoding="utf-8"))
 
 
+@pytest.fixture()
+def now(cursor: dict) -> datetime.datetime:
+    """A clock just after the newest block, so the committed pair is fresh by construction.
+
+    A frozen date would rot: the cursor's block dates advance with every pulse, so a
+    hardcoded ``NOW`` eventually sits hours away from them and the staleness the
+    fixtures depend on would be produced by the calendar instead of by the edit.
+    """
+    stamps = [
+        row["blocked_at"] for row in cursor["repositories"] if row.get("blocked_at")
+    ]
+    latest = max(portfolio_state.parse_iso(stamp) for stamp in stamps)
+    return latest + datetime.timedelta(minutes=10)
+
+
 def _row(state: dict, name: str) -> dict:
     return next(r for r in state["repositories"] if r["repository"] == name)
 
@@ -150,6 +165,72 @@ def test_a_recorded_selection_that_disagrees_with_arithmetic_is_reported(state, 
     broken["selection"] = {"repository": disagreeing, "reason": "typed"}
     problems = portfolio_state.findings(broken, cursor)
     assert any("not the recomputed selection" in problem for problem in problems)
+
+
+def _reattest(cursor: dict, name: str, at: datetime.datetime) -> dict:
+    _cursor_row(cursor, name)["blocked_at"] = at.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return cursor
+
+
+def _derived_pair(state: dict, cursor: dict, now: datetime.datetime) -> dict:
+    """A state *built from this cursor*, so the derived and authored halves agree."""
+    return portfolio_state_refresh.build(
+        copy.deepcopy(state["repositories"]), copy.deepcopy(cursor), now=now
+    )
+
+
+def test_a_selection_whose_exclusions_disagree_with_its_cursor_is_reported(state, cursor, now):
+    """Measured on this branch's own head: the committed state reported both blocks
+    as ``STALE: declared 2h57m before the measurement`` while the cursor in the *same
+    commit* carried the fresh dates, and ``--check`` exited 0 because the guard
+    compared only the winner. Judging the winner alone cannot see a state file that
+    was derived before its cursor was edited.
+    """
+    derived = _derived_pair(state, cursor, now)
+    assert derived["selection"]["stale_blocks"] == []
+    aged = copy.deepcopy(cursor)
+    for name in (SONATA, FSN):
+        _reattest(aged, name, now - datetime.timedelta(hours=5))
+    similarly_derived = _derived_pair(state, aged, now)
+    # The state still names the fresh blocks; the cursor it is read against is aged.
+    assert len(similarly_derived["selection"]["stale_blocks"]) == len(
+        [n for n in (SONATA, FSN) if _cursor_row(aged, n)["blocked"]]
+    )
+    problems = portfolio_state.findings(derived, aged)
+    assert any("selection stale_blocks" in problem for problem in problems), problems
+    assert any("selection skipped" in problem for problem in problems), problems
+
+
+def test_a_state_derived_before_its_cursor_was_reattested_is_reported(state, cursor, now):
+    """The head commit's exact direction: state written first, cursor re-attested second."""
+    old = copy.deepcopy(cursor)
+    for name in (SONATA, FSN):
+        _reattest(old, name, now - datetime.timedelta(hours=5))
+    derived = _derived_pair(state, old, now)
+    assert derived["selection"]["stale_blocks"], "the fixture must carry stale blocks"
+    reattested = copy.deepcopy(old)
+    for name in (SONATA, FSN):
+        _reattest(reattested, name, now)
+    problems = portfolio_state.findings(derived, reattested)
+    assert any("selection stale_blocks" in problem for problem in problems), problems
+
+
+def test_a_rewritten_block_reference_is_reported_by_the_selection_judge(state, cursor, now):
+    """``skipped`` is judged on its own, not only as a side effect of staleness."""
+    derived = _derived_pair(state, cursor, now)
+    rewritten = copy.deepcopy(cursor)
+    blocked = [row for row in rewritten["repositories"] if row["blocked"]]
+    assert blocked, "the live cursor is expected to carry a block"
+    blocked[0]["blocked_ref"] = "a different, hand-typed reason"
+    problems = portfolio_state.findings(derived, rewritten)
+    assert any("selection skipped" in problem for problem in problems), problems
+    assert not any("selection stale_blocks" in problem for problem in problems), problems
+
+
+def test_a_correctly_refreshed_pair_is_not_reported(state, cursor, now):
+    """The positive control: the new assertions must be silent on a consistent pair."""
+    derived = _derived_pair(state, cursor, now)
+    assert portfolio_state.findings(derived, copy.deepcopy(cursor)) == []
 
 
 # --- 2. the fairness rule -------------------------------------------------------
