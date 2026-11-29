@@ -5,25 +5,25 @@
   "repositories": [
     {
       "repository": "Arkadia-Oversoul-Prism/sonata",
-      "phase": "S1 \u2014 playback state and connectivity truth (#9 now carries S1e + S1f); S3/S4 \u2014 recovery-path and reachability truth (#10, #11, #12, #13)",
-      "active_issue_or_pr": "#9 (S1: speech tier + progressive read + completed/failed states + a sample's end attributed to the sample's own line; base 7c4e6a64, head 1031701, 4 commits, 498 tests PASS), #10 (S4 screen reaches the engine), #11 (S4 offline engine refuses empty audio on the retry path), #12 (S3 document import), #13 (S3 per-document reading position). Five open drafts, all mergeable, all awaiting human review. Cycle 40 selected sonata at 15:06Z because its last_progress_at 2026-11-28T12:12:32Z was the oldest of the three.",
-      "blocked": true,
+      "phase": "S1 \u2014 playback state and connectivity truth (#9 carries S1e + S1f); S3/S4 \u2014 recovery-path and reachability truth (#10, #11, #12, #13). Cycle 46: the five-draft queue was composed for the first time and ten of ten pairs conflicted; #12 was de-collided and now composes with all four siblings.",
+      "active_issue_or_pr": "Five open drafts, all based on 7c4e6a64: #9 1031701a, #10 e1f952a0, #11 f85e779b, #12 c7a3e09 (cycle 46 de-collision commit; was 206344da), #13 5f2c9002. Cycle 46 selected sonata at 02:06Z because its last_progress_at 2026-11-28T15:18:50Z was the oldest of the three; the cycle-45 block was re-derived rather than inherited.",
+      "blocked": false,
       "blockers": [
         "physical-device acceptance needs the household Samsung A23 and OPPO; CI and the JVM harness are not device evidence",
         "the service stops itself on completion, so a finished read is not resumable in place",
-        "every actionable S1/S3/S4 slice is owned by an open draft; S2 (a natural offline neural voice) is unowned but needs a bundled licensed model and a device measurement, not more policy code",
-        "MEASURED 2026-11-28T18:10Z: all five open drafts (#9 head 1031701a, #10 e1f952a0, #11 f85e779b, #12 206344da, #13 5f2c9002) are MERGEABLE/CLEAN and every check-run on each head is `pass` (Build Release APK, Instrumented tests API 34, JVM verification), so there is no failing-CI continuation to perform and marking a draft ready is the owner's action. The only unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement -- neither is available to an agent pulse. Marked blocked for this pulse only; re-derive when a human reviews a draft or authorises the S2 model/device step.",
-        "RE-ATTESTED 2026-11-29T01:10:03Z: re-measured all five drafts (#9 1031701a, #10 e1f952a0, #11 f85e779b, #12 206344da, #13 5f2c9002) -- every one draft=true, mergeable=true, mergeable_state=clean, 0 reviews; #9's head carries three distinct check names (Build Release APK, Instrumented tests API 34, JVM verification) every one `success`. So the block is re-derived this pulse, not inherited: there is still no failing-CI continuation to perform and marking a draft ready is the owner's action."
+        "S2 (a natural offline neural voice) is unowned but needs a bundled licensed model and a device measurement, not more policy code",
+        "MEASURED 2026-11-29T02:15Z cycle 46: the five open drafts are individually MERGEABLE/CLEAN (cycle 45's re-measurement stands) but they do NOT compose. `git merge-tree --write-tree` over the five fetched heads reports CONFLICT for all ten pairs: docs/SONATA_IMPLEMENTATION_LEDGER.md in 10/10, ci-evidence.log in 6/10, and MainActivity.kt in the single pair #9 + #10. Five mergeable heads can be mutually unmergeable because GitHub compares each PR with its base and never with another PR.",
+        "REPAIRED for one draft this cycle: #12's 131-line ledger append was moved to docs/evidence/s3-document-file-import-01.md and the shared ledger restored to its base bytes (head 206344da -> c7a3e09). Proof: `git diff --name-only pr/12 -- app narration-core ci .github` is 0 paths, and merge-tree of c7a3e09 against pr/9, pr/10, pr/11, pr/13 is 4/4 clean. The same collision remains between #9, #10, #11 and #13 (six pairs) and is the named next legal task; the #9 x #10 MainActivity.kt conflict is a semantic resolution and is the owner's."
       ],
-      "next_legal_task": "Await human review of #9 (head 1031701a), #10 (e1f952a0), #11 (f85e779b), #12 (206344da), #13 (5f2c9002) -- re-measured 2026-11-28T18:10Z as five MERGEABLE/CLEAN heads with every check green. Do not open a parallel PR for a slice an open draft owns. The next unowned slice remains S2, whose first real step is a bundled licensed model plus a device measurement. Presentation question left open by #9: after a sample ends the read line repaints to READY (position kept) rather than PAUSED -- a presentation decision, recorded in SONATA_KNOWN_LIMITATIONS L24.",
-      "last_pulse_at": "2026-11-29T01:10:03Z",
+      "next_legal_task": "De-collide #9, #10, #11 and #13 by moving each slice's ledger append into docs/evidence/<branch>.md, one commit per branch, no force-push, then prove every pair with `git merge-tree --write-tree --name-only`. Measured baseline for that unit: six of ten pairs conflict, all on docs/SONATA_IMPLEMENTATION_LEDGER.md and ci-evidence.log. Do not open a parallel PR for a slice an open draft owns, and do not resolve the #9 x #10 MainActivity.kt source conflict (#9's PlaybackPhase/ReadOutcome presentation contract against #10's save/library wiring) \u2014 that is the owner's semantic decision. Await human review of the five drafts; marking one ready and merging are owner actions.",
+      "last_pulse_at": "2026-11-29T02:25:00Z",
       "pulse_blockers": [
         "CORRECTS the cycle-39 record that 'this execution sandbox has no JDK... so no Kotlin change can be compiled or tested before push'. Measured this pulse: the toolchain is provable-by-provisioning \u2014 Temurin JDK 17 (api.adoptium.net tarball), kotlin-compiler-1.9.22 from GitHub releases, and the nine classpath jars, with androidx room-common/annotation taken from dl.google.com/dl/android/maven2 rather than Maven Central. ./ci/run-ci.sh then reproduces the recorded baseline exactly (490 tests at f488815) and measures the change (498). Do not record 'no JDK' as a blocker again without attempting that recipe.",
         "the harness preflight is what caught the platform-jar problem (RESULT=TOOLCHAIN_BROKEN), not a code failure \u2014 that distinction is the harness working as designed and should be preserved in any future provisioning note",
         "the five open drafts are all mergeable and await human review, so a new slice must not duplicate owned work"
       ],
-      "blocked_at": "2026-11-29T01:10:03Z",
-      "blocked_ref": "#9,#10,#11,#12,#13 await human review; S2 (natural offline neural voice) needs a licensed bundled model and a physical-device measurement"
+      "blocked_at": null,
+      "blocked_ref": null
     },
     {
       "repository": "Arkadia-Oversoul-Prism/family-safety-network",
