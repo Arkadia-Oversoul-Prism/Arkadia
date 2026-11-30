@@ -752,6 +752,16 @@ merged **#680** at 2026-11-30T18:14:33Z (merge commit `2790f3f7`). That merge al
 explains the inventory: pulse 10 recorded **69** open PRs at 18:10Z; the live count at
 19:07Z is **68**, and the delta is #680 closing, not a miscount.
 
+**CI on this ledger's own head `0813bfd0`** (read at 2026-11-30T19:58Z): 3 runs —
+`security-secret-scan` **success**, `N-ATLAS provider forensics` **success**,
+`N-ATLAS external beta validation` **failure**. The failure is the external provider, not
+this tree: job `beta-beta-02-hausa` logged
+`"reason": "external runtime did not return usable inference"`, `bundle-beta-evidence`
+failed as its derived consequence, and `beta-beta-01-english` **succeeded**. That is the
+mirror of the reading recorded for #752's docs-only head (English failure, Hausa success)
+— the pair flakes per language on docs-only trees, so neither outcome is evidence about
+a repository tree.
+
 **Not done, deliberately:** no merge, no draft converted to ready, no branch deleted, no
 deployment, no acceptance, no device claim. Sonata and FSN merges remain human-only.
 
