@@ -252,9 +252,13 @@ negative controls each redden **only** their own node (range rule removed →
 `Failures: 1`, `a currency range…`; prefix rule removed → `Failures: 1`,
 `a currency prefix…`), and the source was restored byte-identically.
 
-**CI on #16 head `a0a798e`** (read at 13:2xZ): `Sonata CI` (push),
-`Build Sonata APK` (push + pull_request) all `in_progress` at observation — not
-yet read.
+**CI on #16 head `a0a798e`** — **all green**, read at 2026-11-30T13:26Z:
+`Sonata CI` (push) **success**; `Build Sonata APK` on **both** `push` and
+`pull_request` → `Build Release APK` **success** and `Instrumented tests
+(API 34 emulator)` **success**. The harness job (`Sonata CI`) is the one that
+compiles and runs the changed source; the APK/emulator jobs additionally compiled
+it against the Android toolchain. This is CI evidence about the tree, not a
+device acceptance claim.
 
 **Arkadia changed nothing this pulse** — no PR opened, none closed, no branch
 deleted. #753 and #744 remain two competing ledger implementations at different
@@ -315,13 +319,13 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
 | Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T13:2xZ (pulse 05 push to #16, head `a0a798e`; supersedes the 12:17Z pulse 04 push recorded below) |
+| Last verified progress | 2026-11-30T13:26Z (pulse 05 push to #16, head `a0a798e`; supersedes the 12:17Z pulse 04 push recorded below) |
 | Last execution | 2026-11-30T13:06Z–13:2xZ (baseline, continuation fix, two negative controls, 448 tests) |
 | Active task ID | `sonata/currency-range-and-prefix-01` |
 | Active branch | `fix/currency-unit-follows-amount-01` |
 | Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 also open and green (pulse 01) |
 | Latest tested SHA | `a0a798e` (#16 branch head, **448 tests**); previous head `128906a` measured 445, composed with #15 at 455 |
-| CI state | #16 head `a0a798e` at 13:2xZ: `Sonata CI` (push) and `Build Sonata APK` (push + pull_request) **in_progress** at observation — result not yet read. Previous head `128906a`: `JVM verification` pass |
+| CI state | #16 head `a0a798e`: **all green** at 13:26Z — `Sonata CI` (push) success; `Build Sonata APK` (push + pull_request): `Build Release APK` + `Instrumented tests (API 34 emulator)` success |
 | Open PR inventory | **8** open drafts (#9,#10,#11,#12,#13,#14,#15,#16) |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
