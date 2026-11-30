@@ -450,6 +450,97 @@ deleted, no new PR opened, no deployment, no acceptance, no device claim.
 Android Gradle build and device tests remain **NOT RUN** (`android_sdk=ABSENT`)
 and are never reported as passing.
 
+### Pulse 09 — 2026-11-30T17:06Z–17:35Z
+
+**Selection: Arkadia — by rotation, and the rotation is now driven by a PR that
+appeared after pulse 08 ended.**
+
+Clocks measured from open-PR `updated_at` with portfolio-documentation pushes
+excluded: **FSN `10:14:43Z` (#31) < Sonata `16:24:42Z` (#15) < Arkadia
+`16:57:10Z` (#754)**. FSN is oldest, so it is the rule's first candidate. All
+three verdicts were re-measured this pulse rather than inherited:
+
+- **FSN — BLOCKED; no unowned bounded implementation.** Re-measured: **16** open
+  PRs, **11** open issues (`#9, #11, #13, #20, #22, #24, #26, #28, #30, #32,
+  #34`). **FSN CI state is `UNKNOWN`, not green:** `GET
+  /commits/18c7297…/check-runs` still returns **403 `Resource not accessible by
+  integration`** — a credential boundary on the private repository, not a
+  repository defect. Pulse 02's green is a prior observation this credential
+  cannot corroborate and is not restated.
+- **Sonata — BLOCKED; no unowned defect.** All **9** open drafts are
+  `MERGEABLE` and **`SUCCESS`** in one GraphQL rollup query (#9 `21bbcd24`,
+  #10 `f6ca2060`, #11 `60fedc62`, #12 `c7a3e09d`, #13 `eba24a80`, #14 `1a6189cc`,
+  #15 `49dd2649`, #16 `a0a798e4`, #17 `825470f7`). Pulse 08 repaired the last
+  recorded S1 text observation (`TCP/IP` and the slash-initialism class). What
+  remains is human merge, the S2 model/licence decision, the S5 contract, and
+  the `MainActivity.kt` composed-tree verification that needs owner
+  authorization for a branch no open PR owns. Nothing unowned and agent-legal.
+- **Arkadia — ELIGIBLE, and newly so.** PR **#754** was opened at
+  **16:54:43Z** — eight minutes before this pulse began and *after* pulse 08
+  closed at 16:29Z. It introduces a tracked `mie-android/` tree that the CP10
+  mutation boundary does not admit. That is a verified missing behavior, not a
+  human decision, so Arkadia is no longer blocked on agent work.
+
+**Arkadia inventory corrected: 67 → 68 open drafts.** The R1 row below said 67
+at 11:07Z; the live count at 17:07Z is **68**, the new member being #754. The
+earlier figure is left visible rather than overwritten.
+
+**Work performed — one bounded gate repair (new PR, because no open PR owned it).**
+
+The defect, measured on #754's own tree in a detached worktree
+(`refs/pull/754/head` → `7119eeb3`):
+
+| Tree | `tests/test_m02a_ci_gate_integrity.py` |
+|---|---|
+| `main` `8f746f9e` | **76 passed** |
+| #754 `7119eeb3` | **3 failed, 73 passed** |
+| repair branch | **80 passed** |
+
+The three red nodes are exactly the completeness invariants —
+`test_allowlist_admits_every_tracked_top_level_prefix`,
+`test_allowlist_covers_every_tracked_surface`,
+`test_delegated_verdict_admits_every_tracked_surface` — and the delegated
+`--judge` CLI exits **1** on `mie-android/app/build.gradle.kts`. `git ls-files
+mie-android` is **11** on that tree and **0** on `main`.
+
+This is the fourth instance of one recorded class (`arkadia-console-android/`
+#233–235, `arkadia-webview-poc/` #608, `deploy/` #352). The surface is
+legitimate; the **allowlist** is the incomplete inventory, so the repair belongs
+to the boundary and not to #754.
+
+Draft PR **#755** (`gate-hygiene/cp10-mie-android-surface-01`, head `5e237798`,
+3 files, **+189 / −0**): one `LEGIT` entry `r"|mie-android/"` with its comment,
+and the four companion pins the convention uses over the nine paths #754 ships
+(surface legitimate; shipped change set passes; admission not overbroad; the
+delegated CLI agrees with the API). `--collect-only` **80** → the `+4` is exactly
+the new pins, measured per file.
+
+**Composition proven, not assumed.** `git merge --no-edit` of the repair onto
+#754's head `7119eeb3`: **0 unmerged files**, composed tree → **80 passed**.
+
+**Live negative control.** Deleting only `r"|mie-android/"` from the real policy
+module reddens exactly the three pins that depend on it (`3 failed, 77 passed`);
+restored byte-identically (`sha256 0917a9fc…`) → **80 passed**. The three
+*completeness* invariants do not redden in that control because `mie-android/` is
+not tracked on `main`; they were measured red on #754's tree instead.
+
+Other suites: `tests/architecture` **11 passed**; `test_m02a` +
+`test_ci_gate_trigger_coverage` + `test_ci_suite_collection_continuation` +
+`test_workflow_injection_boundary` **330 passed**; `py_compile` on the policy
+module OK; `--judge` on the PR's full change set exit **0**.
+
+**Gate selection is real for this branch.** `sg-02-fe-2-v.yml` lists
+`scripts/cp10_mutation_boundary_policy.py` and `tests/test_m02a_ci_gate_integrity.py`
+in its `paths:` filters for **both** `push` and `pull_request`, and its boundary
+step pipes the changed set into `--judge` — a PR that rewrites the boundary is
+judged by the boundary it rewrites. The CI run is **not claimed** here.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch
+deleted, no deployment, no acceptance, no device claim, and **no change to
+#754's own tree**. Merge order is human-only; recommended **#755 first, then
+#754**, because #754's `test` check cannot go green while the failing assertion
+is in the base tree.
+
 ---
 
 ## R1 — Arkadia
@@ -461,18 +552,18 @@ and are never reported as passing.
 | Latest verified base SHA | `8f746f9eab6df51733f6d43c8bab26af63eb6471` (re-observed 2026-11-30T11:07Z; unchanged since 2026-11-27) |
 | Active trajectory | Residual recovery / governed engineering / PR reconciliation |
 | Current phase | Residuals revalidated as landed (pulse 03); open-PR reconciliation measured |
-| Last verified progress | 2026-11-30T08:21:14Z (#744, the newest non-portfolio engineering push; the 10:14:11Z `pushed_at` is this ledger's own commit) |
-| Last execution | 2026-11-30T11:07Z (residual guards executed; 67 PR heads fetched and composed) |
-| Active task ID | `arkadia/open-pr-reconciliation-measurement-03` |
-| Active branch | `docs/portfolio-weaver-ledger-01` (this ledger only) |
-| Active PR | #753 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/753 |
+| Last verified progress | 2026-11-30T16:57:10Z (#754, `feat/mie-android` — opened 16:54:43Z, after pulse 08 closed). Supersedes the 08:21:14Z (#744) reading recorded by pulse 03 |
+| Last execution | 2026-11-30T17:07Z–17:35Z (pulse 09: CP10 omission measured on #754's tree, repaired in #755, composed and controlled) |
+| Active task ID | `arkadia/cp10-mie-android-surface-01` (pulse 09) — `arkadia/open-pr-reconciliation-measurement-03` (pulse 03) stays recorded |
+| Active branch | `gate-hygiene/cp10-mie-android-surface-01` (#755); `docs/portfolio-weaver-ledger-01` carries this ledger only |
+| Active PR | #755 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/755 — ledger PR #753 also open |
 | Latest tested SHA | `8f746f9e` (`main`) + composed artefacts (see pulse 03); ledger branch docs-only |
 | CI state | head `584e7c45` (pulse 07): **6/6 check-runs success** at 15:31Z — `Full-history secret scan`, `provider-forensics`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence`, `native-arkadia-golden-workflow`. Historical, superseded as the current head: head `a8401f15`:
-| Open PR inventory | **67** open PRs, **all drafts** (observed 2026-11-30T11:07Z); 0 already-landed, 16 contended paths, 18 contended pairs (14 clean / 4 conflict) |
+| Open PR inventory | **68** open PRs, **all drafts** (observed 2026-11-30T17:07Z; was **67** at 11:07Z, the new member being #754). Pulse 03's composition measurement (0 already-landed, 16 contended paths, 18 pairs = 14 clean / 4 conflict) was not re-derived this pulse |
 | Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
 | Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
 | Required human decisions | merge order for the 4 conflicting pairs; draft→ready conversion for 67 PRs; merge execution (GOV-04) |
-| Next legal action | for Arkadia, the 4 conflicting pairs need an owner ordering decision and the 67 drafts need draft→ready + human merge. Pulse 05 found **no unowned defect** among the 67 drafts: the only non-environmental red is #716's `Build MIE / Sonata debug APK`, owned by **#719**. So Arkadia is BLOCKED on human decisions, not on agent work |
+| Next legal action | pulse 09 changed this: #755 repairs the CP10 omission that #754 introduced, so Arkadia now holds a concrete, reviewed-ready unit. Human review of #755; if accepted, merge **#755 first, then #754**. The 4 conflicting pairs still need an owner ordering decision and the 68 drafts need draft→ready + human merge. Pulse 05's finding that no *other* unowned defect exists among the drafts was not re-derived this pulse |
 
 **Residual workstreams — revalidated 2026-11-30T11:07Z, none missing:**
 - R482 history-depth test coverage — `tests/test_history_depth_ci_wiring.py`
@@ -782,3 +873,26 @@ avoids state carried between runs.
   are 404 on `repo1.maven.org` and exist only on `dl.google.com/dl/android/maven2`.
   The harness's own preflight catches the consequence (`RESULT=TOOLCHAIN_BROKEN`)
   instead of reporting a compile failure, which is the behaviour to keep.
+- **A `BLOCKED` verdict is a claim about an instant, and a PR opened between
+  pulses invalidates it.** Pulse 08 recorded Arkadia as BLOCKED with "no unowned
+  defect among the 67 drafts" at 16:29Z. PR #754 was opened at **16:54:43Z** —
+  twenty-five minutes later — carrying a tracked `mie-android/` tree the CP10
+  boundary did not admit, which is exactly an unowned, agent-legal defect. The
+  pulse-08 verdict was true when measured and false when inherited. Re-derive the
+  blocking reason from the live queue every pulse; never rotate on a stored
+  verdict, only on a re-measured one.
+- **A content-derived guard domain is validated by the composition, not by the
+  branch that adds the member.** `tests/test_m02a_ci_gate_integrity.py` asserts
+  over `git ls-files`, so #754 could not observe its own omission unless the
+  guard ran on its tree. It did not: the CP10 gate is path-filtered, and #754
+  touches neither `tests/**` nor any named trigger path. Reproducing the defect
+  therefore meant checking out `refs/pull/754/head` in a worktree and running the
+  guard **there** — 3 failed / 73 passed — not on `main`, where the surface does
+  not exist. Same class as the recorded console-contract and economic-seam
+  domains.
+- **The repair is the boundary, not the PR — and the negative control must be
+  run where the surface exists.** Deleting the new `LEGIT` entry on `main`
+  reddens only the three pins that reference it; the three *completeness*
+  invariants stay green because `mie-android/` is not tracked there. Reporting
+  "6 nodes red" from a `main`-side control would have been a fabricated stronger
+  result. State which tree each control ran on.
