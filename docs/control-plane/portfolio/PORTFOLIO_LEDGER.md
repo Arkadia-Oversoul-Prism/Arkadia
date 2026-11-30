@@ -547,6 +547,100 @@ deleted, no deployment, no acceptance, no device claim, and **no change to
 #754**, because #754's `test` check cannot go green while the failing assertion
 is in the base tree.
 
+### Pulse 10 — 2026-11-30T18:06Z–18:45Z
+
+**Selection: Sonata — by rotation past two re-measured BLOCKED verdicts.**
+
+Clocks measured from open-PR `updated_at` with portfolio-documentation pushes
+excluded: **FSN `10:14:43Z` (#31) < Sonata `16:24:42Z` (#15) < Arkadia
+`16:57:10Z` (#754)**. Arkadia's `17:19:26Z` (#755) and `17:19:25Z` (#753) are
+pulse 09's own work and this ledger's own commit, so neither counts as
+engineering progress.
+
+- **FSN — BLOCKED; no unowned bounded implementation.** Re-measured, not
+  inherited: **16** open drafts (`#10, #12, #14, #15, #16, #17, #18, #19, #21,
+  #23, #25, #27, #29, #31, #33, #35`) and **11** open issues (`#9, #11, #13,
+  #20, #22, #24, #26, #28, #30, #32, #34`), every issue owned by an open draft.
+  **FSN CI state is `UNKNOWN`, not green** — the `check-runs` read is still
+  refused for this credential on the private repository. Unchanged from pulse 09.
+- **Arkadia — BLOCKED on human decisions.** Pulse 09's #755 is complete and
+  verified green this pulse: head `5e237798`, **11/11 check-runs
+  `completed/success`** including `validate` (the CP10 gate), `test`,
+  `boot-syntax`, `posture-currency`, `console-contract`; `MERGEABLE`; still a
+  draft. Nothing on it remains for an agent. **Inventory corrected: 68 → 69.**
+  Pulse 09 recorded 68 at 17:07Z, but #755 was created at 17:12:21Z, five
+  minutes later, so the live count is **69** — the earlier figure is left
+  visible rather than overwritten. The newest PR is still #755; no PR has been
+  opened in Arkadia since.
+- **Sonata — NOT blocked, and pulse 09's BLOCKED verdict is corrected.** Pulse 09
+  recorded "no unowned defect" and listed the remaining work as human merge, S2
+  licensing, the S5 contract and the `MainActivity.kt` composed-tree
+  verification. It **omitted a recorded observation that is owned by #16**:
+  `$2,000` → `20 hundred dollars`. That is agent-legal work on an open draft, so
+  Sonata held a legal continuation and was not blocked.
+
+**Work performed — one bounded continuation of Sonata #16 (no new PR).**
+
+The recorded observation, reproduced on #16's head `a0a798e` before any change:
+
+| Input | Before | After |
+|---|---|---|
+| `It costs $2,000.` | `It costs 20 hundred dollars.` | `It costs 2000 dollars.` |
+| `It costs $2000.` | `It costs 20 hundred dollars.` | `It costs 2000 dollars.` |
+| `1,950 units shipped.` | `19 50 units shipped.` | `1950 units shipped.` |
+| `2,099 members.` | `20 99 members.` | `2099 members.` |
+
+The recorded case was one instance of a **class**: every comma-written quantity
+in 1900–2099 was read as a year, not only money. Two faults, and the first is an
+ordering fault rather than a pattern fault:
+
+1. The year rule ran **after** the thousands separators were stripped, so
+   `2,000` and `2000` were the same string by the time it ran. A year is never
+   written with a thousands separator, so the separator is the signal — the rule
+   now runs **before** the strip.
+2. A currency amount written without a separator had no separator to warn it.
+   `normaliseSymbols` runs first, so the unit word is already present, and a
+   currency amount is never a year: the rule is skipped when the four-digit run
+   is followed by `dollars|euros|pounds|yen`. The guard is limited to those four
+   words because a general word guard would stop year detection altogether
+   (`in 2026 the …` is a word too).
+
+Head **`35d957f`**, 3 files, **+189 / −20**. The bounded 1900–2099 window and
+the digit/decimal guards are unchanged, so `3.2026`, `12026`, and bare `2000` →
+`20 hundred` all behave exactly as before.
+
+Measured: `ci/run-ci.sh --check` **448 → 451 tests**, both jobs exit 0. The 448
+baseline at `a0a798e` was re-measured this pulse rather than inherited.
+
+**Two negative controls, each reverting one half alone, source restored
+byte-identically (`sha256 5ad319be…`):**
+
+| Control | Reverted | Result |
+|---|---|---|
+| 1 | the ordering (separator strip restored in front of the year rule) | **1 failure** — `a separator-marked quantity is not read as a year`; `$2000` still passes, because the guard alone protects it |
+| 2 | the currency-unit guard | **1 failure** — `a currency amount is not read as a year`; `2,000` still passes, because the ordering alone protects it |
+
+Neither control reddens `a bare year is still split` — the added control test
+that keeps the repair from being "stop splitting years".
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch
+deleted, no deployment, no acceptance, no device claim. Android Gradle build,
+lint and instrumented tests remain **NOT RUN** (no Android SDK here) and are
+never reported as passing. `2000 people` (bare, unseparated, non-currency) is
+recorded as still misread and **not** repaired — it needs a quantity-versus-year
+context model, a larger change than this continuation.
+
+**Toolchain note, re-measured (supersedes the pulse-07 recipe in one respect).**
+`openjdk-17-jdk-headless` is **not available** in this image; only
+`openjdk-21-jdk-headless` is in the apt index, and Kotlin 1.9.22 runs on JRE 21
+with `-jvm-target 17` unchanged. The extraction target must be writable —
+`/opt/tools` is root-owned, so `zipfile.extractall('/opt/tools')` raises
+`PermissionError` while still printing nothing fatal; extract into `/tmp/tools`
+and pass `KOTLINC` / `LIB` / `STD`. `kotlinc`'s launcher scripts also need
+`chmod +x` after a Python-based unzip, or the harness reports `COMPILE FAILED`
+in 0.3 s. `annotation-jvm-1.7.1.jar` must be saved as `annotation-1.7.1.jar`,
+the name the harness's classpath expects.
+
 ---
 
 ## R1 — Arkadia
@@ -565,7 +659,7 @@ is in the base tree.
 | Active PR | #755 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/755 — ledger PR #753 also open |
 | Latest tested SHA | `8f746f9e` (`main`) + composed artefacts (see pulse 03); ledger branch docs-only |
 | CI state | head `584e7c45` (pulse 07): **6/6 check-runs success** at 15:31Z — `Full-history secret scan`, `provider-forensics`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence`, `native-arkadia-golden-workflow`. Historical, superseded as the current head: head `a8401f15`:
-| Open PR inventory | **68** open PRs, **all drafts** (observed 2026-11-30T17:07Z; was **67** at 11:07Z, the new member being #754). Pulse 03's composition measurement (0 already-landed, 16 contended paths, 18 pairs = 14 clean / 4 conflict) was not re-derived this pulse |
+| Open PR inventory | **69** open PRs, **all drafts** (observed 2026-11-30T18:10Z; was **68** at 17:07Z per pulse 09 and **67** at 11:07Z, the earlier members being #754 then #755). Pulse 09's 68 was stale by one: #755 was created at 17:12:21Z, five minutes after that count. Pulse 03's composition measurement (0 already-landed, 16 contended paths, 18 pairs = 14 clean / 4 conflict) was not re-derived this pulse |
 | Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
 | Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
 | Required human decisions | merge order for the 4 conflicting pairs; draft→ready conversion for 67 PRs; merge execution (GOV-04) |
@@ -598,18 +692,18 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
 | Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T16:19Z (pulse 08 push to #15, head `49dd264`; supersedes the 15:15:45Z pulse 07 push to #17 recorded below) |
-| Last execution | 2026-11-30T16:06Z–16:19Z (baseline 451, slash-initialism repair, three negative controls, 459 tests, JVM CI read) |
-| Active task ID | `sonata/slash-initialism-pair-01` (pulse 08) — `sonata/composed-tree-execution-01` (pulse 07) is recorded on #17 and unmerged |
+| Last verified progress | 2026-11-30T18:45Z (pulse 10 push to #16, head `35d957f`; supersedes the 16:19Z pulse 08 push to #15 recorded below) |
+| Last execution | 2026-11-30T18:06Z–18:45Z (pulse 10: baseline 448 re-measured, year-rule ordering + currency guard, two negative controls, 451 tests) |
+| Active task ID | `sonata/quantity-is-not-a-year-01` (pulse 10) — `sonata/slash-initialism-pair-01` (pulse 08) and `sonata/composed-tree-execution-01` (pulse 07) stay recorded |
 | Active branch | `fix/normalizer-punctuation-truth-01` (#15) |
-| Active PR | #15 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/15 — #16 and #17 also open and green |
-| Latest tested SHA | #15 head `49dd264` (**459 tests**, both jobs exit 0). Composed eight-draft tree `8ce4bcb` measured **585 tests** (398 + 187; artefact, not a branch). #16 head `a0a798e` measured 448; base `7c4e6a6` re-measured 441 |
+| Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 and #17 also open and green |
+| Latest tested SHA | #16 head `35d957f` (**451 tests**, both jobs exit 0). #16 head `a0a798e` re-measured 448 this pulse; #15 head `49dd264` measured 459; composed eight-draft tree `8ce4bcb` measured **585 tests** (artefact, not a branch); base `7c4e6a6` re-measured 441 |
 | CI state | #15 head `49dd264`: **5/5 check-runs `completed/success`** at 2026-11-30T16:29Z — `JVM verification (app core + narration core)`, and `Build Release APK` + `Instrumented tests (API 34 emulator)` on both `push` and `pull_request`. The APK job compiled the changed tree; the emulator job ran the instrumented suite. CI evidence about the tree, not a device acceptance claim. #17 head `825470f` was 5/5 at 15:31Z (superseded as the current head) |
 | Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
 | Required human decisions | model/licence choice for S2; merge of the 8 green drafts (human-only) |
-| Next legal action | #15 is a draft awaiting owner action and human merge. The composed tree's **only** unverified artefact is still `MainActivity.kt` (needs the Android SDK on a composed branch no open PR owns — owner-authorized). No other S1 text observation is unrepaired: `TCP/IP` is repaired this pulse and `$1,250` word order on #16; `I/O` → `I or O` is recorded as the deliberate single-letter boundary, not a defect |
+| Next legal action | #16 is a draft awaiting owner action and human merge; its APK/emulator CI on the new head had not been read at the end of pulse 10. The composed tree's **only** unverified artefact is still `MainActivity.kt` (needs the Android SDK on a composed branch no open PR owns — owner-authorized). No other S1 text observation is unrepaired: `TCP/IP` repaired on #15, `$1,250` word order and the currency range/prefix on #16, and the quantity-as-year class on #16 this pulse; `I/O` → `I or O` is the deliberate single-letter boundary, not a defect |
 
 **Verified local test evidence (this pulse):**
 - Baseline `7c4e6a6`: `ci/run-ci.sh --check` → `total_tests=441`, both jobs exit 0.
@@ -699,6 +793,25 @@ jars from `repo1.maven.org` with `annotation-jvm-1.7.1.jar` saved as
 | Remaining work | human review/merge; `I/O` → `I or O` is the recorded single-letter boundary |
 | Next action | read #15's APK/emulator CI result; leave the draft for owner action |
 
+
+**Task record — `sonata/quantity-is-not-a-year-01`:**
+
+| Field | Value |
+|---|---|
+| Originating directive | PORTFOLIO-WEAVER-2026-11-26-01 §6 S1 (text normalization); the observation recorded by #16's `currency-range-and-prefix-01.md` and left unrepaired |
+| Exact missing behavior | A four-digit quantity in 1900–2099 is read as a year: `$2,000` → `20 hundred dollars`, `1,950 units` → `19 50 units` |
+| Acceptance criteria | A comma-written quantity is not split; a currency amount is not split with or without a separator; a bare year still splits (`2026` → `20 26`, `2000` → `20 hundred`, `1900` → `19 hundred`, `1999` → `19 99`); `3.2026` and `12026` unchanged |
+| Base SHA | `7c4e6a64…` (branch base); continuation head was `a0a798e` |
+| Head SHA | `35d957f` |
+| Changed files | `TextNormalizer.kt`; `TextNormalizerNumbersTest.kt`; new `docs/evidence/currency-amount-is-not-a-year-01.md` |
+| Tests executed | `ci/run-ci.sh --check` → **451 pass**, both jobs exit 0 (was 448, +3) |
+| Tests not executed | Android Gradle build, lint, instrumented tests (`android_sdk=ABSENT`); physical-device run |
+| Evidence refs | `docs/evidence/currency-amount-is-not-a-year-01.md`; PR #16 body |
+| PR state | #16, draft, base `feature/sonata-tts-app`, head `35d957f`; title and body updated for the added scope |
+| Review state | none requested (draft) |
+| Merge eligibility | NOT CLAIMED — human-only for Sonata |
+| Remaining work | human review/merge; `2000 people` (bare, unseparated, non-currency) still reads `20 hundred people` and needs a quantity-versus-year context model |
+| Next action | read #16's APK/emulator CI on `35d957f`; leave the draft for owner action |
 
 **Verified local test evidence (pulse 04):**
 - Baseline `7c4e6a6`: `total_tests=441`, both jobs exit 0 (re-measured, not inherited).
@@ -879,6 +992,18 @@ avoids state carried between runs.
   are 404 on `repo1.maven.org` and exist only on `dl.google.com/dl/android/maven2`.
   The harness's own preflight catches the consequence (`RESULT=TOOLCHAIN_BROKEN`)
   instead of reporting a compile failure, which is the behaviour to keep.
+- **An ordering fault reads like a pattern fault, and the repair is a move, not a
+  regex.** The year rule "treated `20xx` as a year" was true of the pattern and
+  false of the cause: the rule was correct and ran *after* the separators had
+  been stripped, so `2,000` and `2000` were indistinguishable by the time it saw
+  them. Read the order of the stages before rewriting a pattern. The tell is that
+  the defect affects a *class* the recorded case only sampled — `$2,000` was the
+  report, and every comma-written quantity in 1900–2099 was broken.
+- **A BLOCKED verdict that omits a recorded observation is a wrong verdict, not a
+  conservative one.** Pulse 09 called Sonata blocked and listed four remaining
+  items; it left out the `$2,000` observation that #16's own evidence doc had
+  recorded and that #16 therefore owned. Re-deriving "is there a legal task" means
+  re-reading the owning PR's own *remaining work* line, not only the issue list.
 - **A `BLOCKED` verdict is a claim about an instant, and a PR opened between
   pulses invalidates it.** Pulse 08 recorded Arkadia as BLOCKED with "no unowned
   defect among the 67 drafts" at 16:29Z. PR #754 was opened at **16:54:43Z** —
