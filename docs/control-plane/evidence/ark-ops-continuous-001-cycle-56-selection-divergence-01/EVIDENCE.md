@@ -54,6 +54,17 @@ This pulse selected Arkadia and wrote only to Arkadia, which is *consistent* wit
 but is **not** proof that the automation reads it: one pulse agreeing with the arithmetic is
 not the same as the arithmetic governing the pulse.
 
+**The linkage was re-measured this pulse, not inherited.** `GET /api/automation/v1` returns two
+automations: `6bc8f514` "OpenHands Hourly Weaver — Multi-Repository Bootstrap"
+`enabled=true` / `state=ACTIVE` / cron `5 * * * *` / `timeout 1800`, and `77f6e6fc` "Arkadia
+Engineering Lab — Weaver Hourly Bounded Execution" `enabled=false` / `state=DRAFT`. The ACTIVE
+prompt is 25,602 characters and names all three repositories (`sonata` ×2,
+`family-safety-network` ×2) and `PORTFOLIO-WEAVER` once — but contains **0** occurrences of
+`portfolio_state`, `--select`, `portfolio-cursor` or `portfolio-state.json`. The executing
+automation therefore carries the *directive* and not the *derived selection*, which is exactly
+the shape that produces the divergence above. `AUTOMATION_LINKAGE` := **PARTIAL (measured)**;
+`PORTFOLIO_ACTIVATION` := **NOT CLAIMED** — no dry run of a wired prompt has been observed.
+
 ## 3. The sonata block was true but mis-scoped, and that is why it was walked past
 
 The block read "nothing in sonata was written this pulse" and its `blocked_ref` said the five
