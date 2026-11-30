@@ -141,6 +141,16 @@ failed (`beta-beta-02-hausa` failure, `beta-beta-01-english` success), on an
 equally docs-only tree. The external beta pair flakes per language across
 unrelated revisions, so it is never evidence about the repository tree.
 
+**Confirmed on the next head.** The following commit on this same branch,
+`776fcebb`, carries the identical docs-only change and returned **6/6
+check-runs success** — `beta-beta-01-english`, `beta-beta-02-hausa`,
+`bundle-beta-evidence`, `provider-forensics`, `Full-history secret scan`, and
+`native-arkadia-golden-workflow` (which had been skipped). The same content
+passed on one head and failed on the previous one, which is the definition of an
+environmental flake. The R1 `CI state` row below names `a8401f15` and is left
+standing as that head's measured result; this paragraph supersedes it for
+`776fcebb`.
+
 ---
 
 ## R1 — Arkadia
