@@ -623,6 +623,15 @@ byte-identically (`sha256 5ad319be…`):**
 Neither control reddens `a bare year is still split` — the added control test
 that keeps the repair from being "stop splitting years".
 
+**CI on #16 head `35d957f`** — **all 5 check-runs `completed/success`**, read at
+2026-11-30T19:05Z: `JVM verification (app core + narration core)`, and
+`Build Release APK` + `Instrumented tests (API 34 emulator)` on **both** `push`
+and `pull_request`. The JVM job is the one that compiles and runs the changed
+source; the APK job compiled the changed tree against the Android toolchain and
+the emulator job ran the instrumented suite, neither of which the local harness
+can do (`android_sdk=ABSENT`). That is CI evidence about the tree — **not** a
+physical-device acceptance claim, and emulator tests are not device validation.
+
 **Not done, deliberately:** no merge, no draft converted to ready, no branch
 deleted, no deployment, no acceptance, no device claim. Android Gradle build,
 lint and instrumented tests remain **NOT RUN** (no Android SDK here) and are
@@ -698,12 +707,12 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Active branch | `fix/normalizer-punctuation-truth-01` (#15) |
 | Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 and #17 also open and green |
 | Latest tested SHA | #16 head `35d957f` (**451 tests**, both jobs exit 0). #16 head `a0a798e` re-measured 448 this pulse; #15 head `49dd264` measured 459; composed eight-draft tree `8ce4bcb` measured **585 tests** (artefact, not a branch); base `7c4e6a6` re-measured 441 |
-| CI state | #15 head `49dd264`: **5/5 check-runs `completed/success`** at 2026-11-30T16:29Z — `JVM verification (app core + narration core)`, and `Build Release APK` + `Instrumented tests (API 34 emulator)` on both `push` and `pull_request`. The APK job compiled the changed tree; the emulator job ran the instrumented suite. CI evidence about the tree, not a device acceptance claim. #17 head `825470f` was 5/5 at 15:31Z (superseded as the current head) |
+| CI state | #16 head `35d957f`: **5/5 check-runs `completed/success`** at 2026-11-30T19:05Z (JVM + APK + emulator on both events). Historical: #15 head `49dd264`: **5/5 check-runs `completed/success`** at 2026-11-30T16:29Z — `JVM verification (app core + narration core)`, and `Build Release APK` + `Instrumented tests (API 34 emulator)` on both `push` and `pull_request`. The APK job compiled the changed tree; the emulator job ran the instrumented suite. CI evidence about the tree, not a device acceptance claim. #17 head `825470f` was 5/5 at 15:31Z (superseded as the current head) |
 | Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
 | Required human decisions | model/licence choice for S2; merge of the 8 green drafts (human-only) |
-| Next legal action | #16 is a draft awaiting owner action and human merge; its APK/emulator CI on the new head had not been read at the end of pulse 10. The composed tree's **only** unverified artefact is still `MainActivity.kt` (needs the Android SDK on a composed branch no open PR owns — owner-authorized). No other S1 text observation is unrepaired: `TCP/IP` repaired on #15, `$1,250` word order and the currency range/prefix on #16, and the quantity-as-year class on #16 this pulse; `I/O` → `I or O` is the deliberate single-letter boundary, not a defect |
+| Next legal action | #16 is a draft awaiting owner action and human merge; its CI on `35d957f` is 5/5 green (read 2026-11-30T19:05Z). The composed tree's **only** unverified artefact is still `MainActivity.kt` (needs the Android SDK on a composed branch no open PR owns — owner-authorized). No other S1 text observation is unrepaired: `TCP/IP` repaired on #15, `$1,250` word order and the currency range/prefix on #16, and the quantity-as-year class on #16 this pulse; `I/O` → `I or O` is the deliberate single-letter boundary, not a defect |
 
 **Verified local test evidence (this pulse):**
 - Baseline `7c4e6a6`: `ci/run-ci.sh --check` → `total_tests=441`, both jobs exit 0.
