@@ -10,6 +10,18 @@ on:
       - "weaver/**"
       - "providers/**"
       - "tests/architecture/**"
+      # `api/main.py` is an *input* to an assertion this job executes, not
+      # incidental source: `tests/architecture/test_layer_boundaries.py::
+      # test_api_main_line_count_within_budget` reads it and holds it to a 2600
+      # line budget. Without this line a commit that only grows `api/main.py`
+      # runs no gate, so the budget is enforced nowhere for the file it
+      # constrains. That mattered as soon as the headroom did: `main` is at 2597
+      # of 2600, and four open drafts touch this file.
+      # `tests/test_ci_gate_trigger_coverage.py` derives this path from the
+      # guard's own source, so an input added there without being added here
+      # fails CI rather than shipping unenforced.
+      - "api/main.py"
+      - "tests/test_ci_gate_trigger_coverage.py"
       - "tests/test_weaver_k2.py"
       - "tests/test_key_pool.py"
       - "tests/test_ci_suite_collection_continuation.py"
