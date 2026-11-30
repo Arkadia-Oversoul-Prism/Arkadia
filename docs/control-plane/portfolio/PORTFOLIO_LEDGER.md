@@ -370,7 +370,7 @@ FSN and Arkadia merges remain human-only under the active contract.
 | Active branch | `docs/portfolio-weaver-ledger-01` (this ledger only) |
 | Active PR | #753 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/753 |
 | Latest tested SHA | `8f746f9e` (`main`) + composed artefacts (see pulse 03); ledger branch docs-only |
-| CI state | head `a8401f15`: `Full-history secret scan` PASS, `provider-forensics` PASS, `beta-beta-02-hausa` PASS, golden-workflow skipped, `beta-beta-01-english` + `bundle-beta-evidence` FAIL on the external N-ATLAS runtime (`"external runtime did not return usable inference"`) — environmental, proven by the opposite pair failing on #752's docs-only head |
+| CI state | head `584e7c45` (pulse 07): **6/6 check-runs success** at 15:31Z — `Full-history secret scan`, `provider-forensics`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence`, `native-arkadia-golden-workflow`. Historical, superseded as the current head: head `a8401f15`:
 | Open PR inventory | **67** open PRs, **all drafts** (observed 2026-11-30T11:07Z); 0 already-landed, 16 contended paths, 18 contended pairs (14 clean / 4 conflict) |
 | Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
 | Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
@@ -410,7 +410,7 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Active branch | `fix/currency-unit-follows-amount-01` |
 | Active PR | #17 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/17 — #15 and #16 also open and green |
 | Latest tested SHA | composed eight-draft tree `8ce4bcb` (**585 tests**, 398 + 187, both jobs exit 0; artefact, not a branch). #16 head `a0a798e` measured 448; base `7c4e6a6` re-measured 441 (272 + 169) |
-| CI state | #17 head `825470f` at 15:17Z: `JVM verification (app core + narration core)` **success**; `Build Release APK` (push and pull_request) and `Instrumented tests (API 34 emulator)` **in_progress** at observation. #16 head `a0a798e` was **all green** at 13:26Z (superseded as the current head) |
+| CI state | #17 head `825470f`: **5/5 check-runs success** at 15:31Z — `JVM verification (app core + narration core)`, `Build Release APK` (push and pull_request) and `Instrumented tests (API 34 emulator)` (push and pull_request). The APK job compiled **#17's own tree**, which is base + one docs file: it did **not** compile the composed tree, so it does not verify pulse 07's `MainActivity.kt` resolution. #16 head `a0a798e` was all green at 13:26Z (superseded as the current head) |
 | Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
