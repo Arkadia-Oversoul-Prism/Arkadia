@@ -39,9 +39,9 @@ into wrong speech. Draft PR #15, 451 tests (base 441), two negative controls.
 | Last execution | 2026-11-30T09:06Z (read-only reconstruction this pulse) |
 | Active task ID | none this pulse (Sonata selected) |
 | Active branch | `docs/portfolio-weaver-ledger-01` (this ledger only) |
-| Active PR | none yet at observation |
-| Latest tested SHA | not tested this pulse (no Arkadia code change) |
-| CI state | not evaluated this pulse |
+| Active PR | #753 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/753 |
+| Latest tested SHA | `537fc3ad` (ledger branch; docs-only, CP10 judge PASS) |
+| CI state | not evaluated this pulse (docs-only change) |
 | Open PR inventory | **66** open PRs (observed 2026-11-30T09:06Z) |
 | Open issues | 76 |
 | Blockers | large open-PR inventory; reconciliation requires per-PR evidence |
