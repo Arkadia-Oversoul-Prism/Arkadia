@@ -151,6 +151,61 @@ environmental flake. The R1 `CI state` row below names `a8401f15` and is left
 standing as that head's measured result; this paragraph supersedes it for
 `776fcebb`.
 
+### Pulse 04 — 2026-11-30T12:07Z
+
+**Selection:** Sonata. Reason: oldest verified `last_progress_at` among the
+repositories with a legal, unblocked task, measured from open-PR `updated_at`
+with portfolio-documentation pushes excluded — Sonata `09:14:10Z` (#15) < FSN
+`10:14:43Z` (#31) < Arkadia `11:14:51Z` (#753, this ledger's own commit). The
+raw `pushed_at` values at 12:07Z (Sonata `09:14:00Z` < FSN `10:14:42Z` < Arkadia
+`11:14:40Z`) give the same order, so no divergence needed reconciling this pulse.
+
+**Work performed — one bounded S1 implementation in Sonata.** Pulse 01's PR #15
+recorded two observations it deliberately left unrepaired. One of them is now
+repaired: **a currency unit was spoken before its amount**.
+
+| Input | Before | After |
+|---|---|---|
+| `It costs $1,250.50 today.` | `dollars 1250.50` | `1250.50 dollars` |
+| `A fee of $5 applies.` | `dollars 5` | `5 dollars` |
+| `€1,250` / `£5` / `¥5` | `euros 1250` / `pounds 5` / `yen 5` | `1250 euros` / `5 pounds` / `5 yen` |
+
+All four symbols had the same defect, so the repair is one data-driven rule
+(`CURRENCIES`) rather than four replacements: the amount moves in front of the
+unit, a symbol with no amount keeps its unit so it is still spoken, and the unit
+takes no trailing space before punctuation (`5$.` no longer becomes
+`5 dollars .`). Draft PR **#16**, head `128906a`.
+
+Measured: `ci/run-ci.sh --check` **441 → 445 tests**, both jobs exit 0. Two
+negative controls each redden only their own nodes (reordering removed → 4
+failures; spacing lookahead removed → 1), then the file was restored
+byte-identically. One existing assertion was **strengthened** from
+`contains("dollars")` to the exact sentence — the weak form is what let the word
+order through, and a stronger assertion is never a weakened one.
+
+**Composition with #15, executed rather than assumed.** #15 edits the adjacent
+rules in the same file. `git merge` of #15 onto #16's head produced **zero
+conflicted files**, and the composed tree was run:
+`SUMMARY total_tests=455 job1_exit=0 job2_exit=0` (441 + 4 + 10). Textual
+cleanliness would have proven only that the hunks land.
+
+**CI on #16 head `128906a`** (read at 12:17Z): `JVM verification (app core +
+narration core)` **pass** (48s); `Build Release APK` and `Instrumented tests
+(API 34 emulator)` still pending. The JVM job is the one that compiles and runs
+the changed source; the APK/emulator jobs had not reported at observation.
+
+**Arkadia inventory note — two competing ledger PRs, recorded not resolved.**
+#753 adds `docs/control-plane/portfolio/PORTFOLIO_LEDGER.md` (1 file, head
+`201d5a9a`) and #744 adds `docs/control-plane/openhands/hourly-weaver/portfolio-cursor.json`
+plus `.github/workflows/portfolio-state.yml` (34 files, head `0dfd22a3`). Both
+introduce a durable portfolio ledger, at different paths, and neither is a subset
+of the other. A human must choose the canonical location; opening a third ledger
+PR would be the accumulation the directive forbids, so this pulse appended to the
+existing #753 instead.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch
+deleted, no deployment, no acceptance, no device claim.
+
 ---
 
 ## R1 — Arkadia
@@ -199,21 +254,21 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 |---|---|
 | Repository | `Arkadia-Oversoul-Prism/sonata` |
 | Canonical branch | `feature/sonata-tts-app` (repository default; discovered, not assumed) |
-| Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (observed 2026-11-30T09:06Z) |
+| Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
-| Current phase | S1 (playback truth) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T09:14:00Z (`pushed_at`, observed 10:15Z — advanced by pulse 01's own push to #15) |
-| Last execution | 2026-11-30T09:06Z (toolchain provisioned; baseline + branch tested) |
-| Active task ID | `sonata/normalizer-punctuation-truth-01` |
-| Active branch | `fix/normalizer-punctuation-truth-01` |
-| Active PR | #15 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/15 |
-| Latest tested SHA | `3e84c00` (branch head) |
-| CI state | GitHub checks `in_progress` at observation; local harness PASS |
-| Open PR inventory | **7** open drafts (#9,#10,#11,#12,#13,#14,#15) |
+| Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
+| Last verified progress | 2026-11-30T12:17Z (pulse 04 push to #16; supersedes the 09:14:00Z #15 push recorded by pulse 01) |
+| Last execution | 2026-11-30T12:07Z–12:20Z (baseline, fix, two negative controls, composed-tree execution with #15) |
+| Active task ID | `sonata/currency-unit-order-01` |
+| Active branch | `fix/currency-unit-follows-amount-01` |
+| Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 also open and green (pulse 01) |
+| Latest tested SHA | `128906a` (#16 branch head, 445 tests) + composed tree `86d88d0` with #15 (455 tests) |
+| CI state | #16 head `128906a` at 12:17Z: `JVM verification (app core + narration core)` **pass**; `Build Release APK` and `Instrumented tests` pending |
+| Open PR inventory | **8** open drafts (#9,#10,#11,#12,#13,#14,#15,#16) |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
-| Required human decisions | model/licence choice for S2; merge of the 6 green drafts (human-only) |
-| Next legal action | continue S1 correctness work; do not duplicate the six open PRs |
+| Required human decisions | model/licence choice for S2; merge of the 8 green drafts (human-only) |
+| Next legal action | continue S1 correctness work; do not duplicate the seven other open drafts. `TCP/IP` → `TCP or IP` remains the one recorded S1 observation still unrepaired |
 
 **Verified local test evidence (this pulse):**
 - Baseline `7c4e6a6`: `ci/run-ci.sh --check` → `total_tests=441`, both jobs exit 0.
@@ -246,9 +301,37 @@ jars from `repo1.maven.org` with `annotation-jvm-1.7.1.jar` saved as
 | Remaining work | human review/merge; CI to complete |
 | Next action | poll #15 CI; if green, leave for human merge |
 
+**Task record — `sonata/currency-unit-order-01`:**
+
+| Field | Value |
+|---|---|
+| Originating directive | PORTFOLIO-WEAVER-2026-11-26-01 §6 S1 (text normalization); observation recorded by #15 |
+| Exact missing behavior | `$1,250` → `dollars 1250`, i.e. the unit spoken before the amount, for all four currency symbols |
+| Acceptance criteria | The amount precedes its unit; a symbol with no amount still speaks its unit; no space before a following full stop; `1,250` still reaches `normaliseNumbers` as one number |
+| Base SHA | `7c4e6a64…` |
+| Head SHA | `128906a1e57809e2e6dedc3090460b6d56ddb0b3` |
+| Changed files | `TextNormalizer.kt`; `TextNormalizerNumbersTest.kt`; new `docs/evidence/currency-unit-order-01.md` |
+| Tests executed | `ci/run-ci.sh --check` → 445 pass, both jobs exit 0; composed with #15 → 455 pass |
+| Tests not executed | Android Gradle build (no SDK); device run (no hardware); APK/emulator CI jobs still pending at 12:17Z |
+| Evidence refs | `docs/evidence/currency-unit-order-01.md` |
+| PR state | #16, draft, MERGEABLE/UNSTABLE, base `feature/sonata-tts-app` |
+| Review state | none requested (draft) |
+| Merge eligibility | NOT CLAIMED — human-only for Sonata |
+| Remaining work | human review/merge; currency ranges (`$5-$10`) and prefixed forms (`US$5`) are recorded, not repaired |
+| Next action | read #16's APK/emulator CI result; leave the draft for owner action |
+
+**Verified local test evidence (pulse 04):**
+- Baseline `7c4e6a6`: `total_tests=441`, both jobs exit 0 (re-measured, not inherited).
+- #16 head: `total_tests=445`, both jobs exit 0 (+4 new nodes).
+- Composed with #15 (`86d88d0`): `total_tests=455`, both jobs exit 0, zero conflicted files.
+- Negative controls: reordering removed → 4 failures; spacing lookahead removed → 1 failure; restored byte-identically (`sha256 a352cc24…`).
+
 **Recorded observations, not repaired (separate scope):** `TCP/IP` on a
-standalone line sentence-cases to `Tcp or ip`; `$1,250` becomes `dollars 1250`
-(unit before number). Both are candidate follow-ups with their own evidence.
+standalone line sentence-cases to `Tcp or ip`, and inside a sentence reads
+`TCP or IP` — still unrepaired after pulse 04, and the remaining S1 observation
+from #15. The `$1,250` word-order observation recorded here by pulse 01 is
+repaired in pulse 04 (PR #16); the line is kept rather than deleted so the
+history stays reconstructable.
 
 ---
 
@@ -337,3 +420,12 @@ avoids state carried between runs.
   composed from `main`; 4 conflict on a single file each. A clean merge proves
   the hunks land, never that the composed tree works, and no pair was executed
   as a composed tree in pulse 03.
+- **A `contains()` assertion can be true while the behaviour is wrong.** The
+  currency defect passed every existing test because they asserted that the unit
+  was spoken (`out.contains("dollars")`) and never where. Strengthening an
+  assertion to the exact expected sentence is a *stronger* guard, not a weakened
+  one — and it is the only change in this pulse that touches an existing node.
+- **Composing two PRs that edit one file needs the composed tree executed.** #15
+  and #16 edit adjacent rules in `TextNormalizer.kt`; the merge was conflict-free
+  and the composed harness still had to run (455 tests, both jobs exit 0). A
+  clean merge is evidence about hunks, never about behaviour.
