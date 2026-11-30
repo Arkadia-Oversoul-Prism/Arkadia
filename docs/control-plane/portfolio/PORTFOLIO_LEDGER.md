@@ -353,6 +353,91 @@ download loop that ignores the 404 leaves the harness reporting
 deleted, no new PR opened, no deployment, no acceptance, no device claim. Sonata,
 FSN and Arkadia merges remain human-only under the active contract.
 
+### Pulse 08 — 2026-11-30T16:06Z–16:19Z
+
+**Selection: Sonata — by rotation, not by oldest clock.**
+
+Clocks measured from open-PR `updated_at` with portfolio-documentation pushes
+excluded: **Arkadia `08:21:14Z` (#744) < FSN `10:14:43Z` (#31) < Sonata
+`15:15:57Z` (#17)**. Arkadia is oldest, so it is the rule's first candidate; it
+is **BLOCKED** and the rule rotated past it. Both BLOCKED verdicts were
+re-measured this pulse rather than inherited:
+
+- **Arkadia — BLOCKED on human decisions.** 67 open drafts, all drafts. One
+  GraphQL `statusCheckRollup` query over all 67: **23 not SUCCESS**, decomposing
+  into exactly four check names — `beta-beta-01-english` (4),
+  `beta-beta-02-hausa` (11), `bundle-beta-evidence` (14, derived: it requires
+  both language files to be PASS) and `native-arkadia-golden-workflow` (8) — all
+  the same external N-ATLAS runtime — plus one non-environmental red,
+  **#716**'s `Build MIE / Sonata debug APK` (1). **#719** owns that gate and its
+  own rollup is `SUCCESS`, re-read this pulse. No unowned defect.
+- **FSN — BLOCKED; no unowned bounded implementation.** 16 open drafts and
+  **11** open issues (`#9, #11, #13, #20, #22, #24, #26, #28, #30, #32, #34`);
+  every one is referenced by at least one open PR's body. **FSN CI state is
+  `UNKNOWN`, not green:** `GET /commits/<sha>/check-runs` still returns
+  **403 `Resource not accessible by integration`** for `main` `18c7297` — a
+  credential boundary, not a repository defect. Pulse 02's green is a prior
+  observation this credential cannot corroborate and is not restated.
+- **Sonata — holds a legal continuation.** Pulse 07 recorded exactly one
+  unrepaired S1 observation: `TCP/IP` reads `Tcp or ip` on a line of its own and
+  `TCP or IP` inside a sentence. It was recorded by **#15** in its own evidence
+  doc as a "candidate follow-up … neither is in this diff", so #15 owns it.
+
+**Work performed — one bounded continuation of Sonata #15 (no new PR).**
+
+Reproduced first, on #15's head `3e84c00`, and the defect is wider than
+recorded — every slash-joined initialism was mangled, not only `TCP/IP`:
+
+| Input | Before | After |
+|---|---|---|
+| `TCP/IP` | `Tcp or ip` | `TCP IP` |
+| `The TCP/IP stack carries the packets.` | `The TCP or IP stack carries the packets.` | `The TCP IP stack carries the packets.` |
+| `AC/DC` | `Ac or dc` | `AC DC` |
+| `THE TCP/IP STORY` | `The tcp or ip story` | `The TCP IP story` |
+| `Y/N` | `Y or n` | `Y or N` |
+
+Two faults behind one shape. The slash rule was written for `his/her`, where
+"or" is right, and spoke a *name* as a choice. The case rule scanned a word only
+up to the `/`, so a shouted line lowercased each half, and `isShoutedHeading`
+classified `TCP/IP` as a shouted heading while classifying `NASA API` as not
+one — the same input shape getting opposite verdicts.
+
+The repair is structural, not a vocabulary: `ACRONYMS` stays an explicit set,
+because a heuristic that guesses an acronym turns `US` into `us` and changes
+meaning. `initialismRun()` returns the parts of a slash-joined run of one-to-five
+upper-case letters or digits (so `24/7` stays a ratio); a run whose parts are all
+two letters or more names one thing and is spoken with a pause; a single-letter
+pair (`A/B`, `Y/N`) stays a choice and keeps `or`. The predicate only ever
+*preserves* case, it never rewrites it. Head `49dd264`.
+
+Measured: `ci/run-ci.sh --check` **451 → 459 tests**, both jobs exit 0 (18 nodes
+in the punctuation class, was 10 at #15's head).
+
+**Three negative controls, each reddening only its own nodes, source restored
+byte-identically (`sha256 1a6d7d85…`):**
+
+| Control | Reverted | Result |
+|---|---|---|
+| 1 | the compound rule in `normaliseSymbols` | **4 failures** — the four compound nodes; `A/B`, `Y/N`, `THE END` controls still pass |
+| 2 | the `isShoutedHeading` change | **1 failure** — `a slash-joined initialism is not a shouted heading` |
+| 3 | the `sentenceCase` change | **1 failure** — `a shouted line keeps an initialism pair` |
+
+Controls 2 and 3 are each individually load-bearing and mutually redundant for
+the bare `TCP/IP` input: either one alone keeps that line correct. Both are
+therefore asserted directly rather than inferred from `clean()` — a control that
+only exists downstream of another control cannot tell you which one works.
+
+**CI on #15 head `49dd264`** (read at 2026-11-30T16:19Z): `JVM verification (app
+core + narration core)` **completed/success** — the job that compiles and runs
+the changed source and the new tests. `Build Release APK` and `Instrumented
+tests (API 34 emulator)` were still `in_progress` at observation and are not
+claimed either way.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch
+deleted, no new PR opened, no deployment, no acceptance, no device claim.
+Android Gradle build and device tests remain **NOT RUN** (`android_sdk=ABSENT`)
+and are never reported as passing.
+
 ---
 
 ## R1 — Arkadia
@@ -404,18 +489,18 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
 | Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T15:15:45Z (pulse 07 push to #17, head `825470f`; supersedes the 14:17Z pulse 06 and the 13:26Z pulse 05 pushes recorded below) |
-| Last execution | 2026-11-30T13:06Z–13:2xZ (baseline, continuation fix, two negative controls, 448 tests) |
-| Active task ID | `sonata/composed-tree-execution-01` (pulse 07) — `sonata/currency-range-and-prefix-01` (pulse 05) is landed on #16 and unmerged |
-| Active branch | `fix/currency-unit-follows-amount-01` |
-| Active PR | #17 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/17 — #15 and #16 also open and green |
-| Latest tested SHA | composed eight-draft tree `8ce4bcb` (**585 tests**, 398 + 187, both jobs exit 0; artefact, not a branch). #16 head `a0a798e` measured 448; base `7c4e6a6` re-measured 441 (272 + 169) |
-| CI state | #17 head `825470f`: **5/5 check-runs success** at 15:31Z — `JVM verification (app core + narration core)`, `Build Release APK` (push and pull_request) and `Instrumented tests (API 34 emulator)` (push and pull_request). The APK job compiled **#17's own tree**, which is base + one docs file: it did **not** compile the composed tree, so it does not verify pulse 07's `MainActivity.kt` resolution. #16 head `a0a798e` was all green at 13:26Z (superseded as the current head) |
+| Last verified progress | 2026-11-30T16:19Z (pulse 08 push to #15, head `49dd264`; supersedes the 15:15:45Z pulse 07 push to #17 recorded below) |
+| Last execution | 2026-11-30T16:06Z–16:19Z (baseline 451, slash-initialism repair, three negative controls, 459 tests, JVM CI read) |
+| Active task ID | `sonata/slash-initialism-pair-01` (pulse 08) — `sonata/composed-tree-execution-01` (pulse 07) is recorded on #17 and unmerged |
+| Active branch | `fix/normalizer-punctuation-truth-01` (#15) |
+| Active PR | #15 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/15 — #16 and #17 also open and green |
+| Latest tested SHA | #15 head `49dd264` (**459 tests**, both jobs exit 0). Composed eight-draft tree `8ce4bcb` measured **585 tests** (398 + 187; artefact, not a branch). #16 head `a0a798e` measured 448; base `7c4e6a6` re-measured 441 |
+| CI state | #15 head `49dd264` at 16:19Z: `JVM verification (app core + narration core)` **completed/success** — the job that compiles and runs the changed source and the new tests; `Build Release APK` and `Instrumented tests (API 34 emulator)` still `in_progress` and **not claimed either way**. #17 head `825470f` was 5/5 success at 15:31Z (superseded as the current head) |
 | Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
 | Required human decisions | model/licence choice for S2; merge of the 8 green drafts (human-only) |
-| Next legal action | read #17's `825470f` APK/emulator result; the composed tree's **only** unverified artefact is `MainActivity.kt`, which needs the Android SDK (`./gradlew assembleDebug` or CI's `Build Release APK`) on a composed branch — owner-authorized, since it needs a branch that no open PR owns. `TCP/IP` → `Tcp or ip` remains the one recorded S1 observation still unrepaired; it is a separate scope, not a continuation of #16 |
+| Next legal action | #15 is a draft awaiting owner action and human merge. The composed tree's **only** unverified artefact is still `MainActivity.kt` (needs the Android SDK on a composed branch no open PR owns — owner-authorized). No other S1 text observation is unrepaired: `TCP/IP` is repaired this pulse and `$1,250` word order on #16; `I/O` → `I or O` is recorded as the deliberate single-letter boundary, not a defect |
 
 **Verified local test evidence (this pulse):**
 - Baseline `7c4e6a6`: `ci/run-ci.sh --check` → `total_tests=441`, both jobs exit 0.
@@ -485,6 +570,26 @@ jars from `repo1.maven.org` with `annotation-jvm-1.7.1.jar` saved as
 | Merge eligibility | NOT CLAIMED — human-only for Sonata |
 | Remaining work | human review/merge; `TCP/IP` still `Tcp or ip`; `$2,000` → `20 hundred dollars` is pre-existing `normaliseNumbers` (year rule) |
 | Next action | read #16's `a0a798e` CI; leave the draft for owner action |
+
+**Task record — `sonata/slash-initialism-pair-01`:**
+
+| Field | Value |
+|---|---|
+| Originating directive | PORTFOLIO-WEAVER-2026-11-26-01 §6 S1 (acronym and punctuation normalisation) |
+| Exact missing behavior | A slash between initialisms was spoken as a choice (`TCP/IP` → `TCP or IP`) and a shouted line lowercased both halves (`TCP/IP` → `Tcp or ip`); the same rule mangled `AC/DC` and `Y/N` |
+| Acceptance criteria | A multi-letter initialism pair is one name spoken with a pause; a shouted line keeps its case; a single-letter pair (`A/B`, `Y/N`) stays a choice and keeps `or`; `his/her`, `and/or`, `24/7` unchanged; the heading case rule still fires on a genuine shouted line |
+| Base SHA | `3e84c00be6edaa0957036152537a1a5f5d2d1e60` (#15 head) |
+| Head SHA | `49dd2649b80ab23d1df95cc02783d866bd7d706b` |
+| Changed files | `TextNormalizer.kt`; `TextNormalizerPunctuationTest.kt`; new `docs/evidence/slash-initialism-pair-01.md` |
+| Tests executed | `ci/run-ci.sh --check` → **459 pass**, both jobs exit 0 (was 451); punctuation class 18 nodes (was 10) |
+| Tests not executed | Android Gradle build, lint, instrumented device tests (`android_sdk=ABSENT`); physical-device run |
+| Evidence refs | `docs/evidence/slash-initialism-pair-01.md`; PR #15 body |
+| PR state | #15, draft, base `feature/sonata-tts-app`, head `49dd264`; title and body updated for the added scope |
+| Review state | none requested (draft) |
+| Merge eligibility | NOT CLAIMED — human-only for Sonata |
+| Remaining work | human review/merge; `I/O` → `I or O` is the recorded single-letter boundary |
+| Next action | read #15's APK/emulator CI result; leave the draft for owner action |
+
 
 **Verified local test evidence (pulse 04):**
 - Baseline `7c4e6a6`: `total_tests=441`, both jobs exit 0 (re-measured, not inherited).
@@ -640,6 +745,26 @@ avoids state carried between runs.
   answer normally. That makes CI state `UNKNOWN`, not green: a prior pulse's green
   is a historical observation about a different instant, and inheriting it is the
   same error as inventing one.
+- **A recorded observation names one instance of a class; fix the class.** The
+  ledger and #15's evidence doc both recorded `TCP/IP`. Measurement found the
+  same rule mangling `AC/DC` (`Ac or dc`) and `Y/N` (`Y or n`), and the case rule
+  corrupting `I/O`. Repairing only the recorded string would have left three
+  identical defects in place. Reproduce the recorded case first, then probe the
+  shape around it.
+- **Two rules can be mutually redundant for the reported input and both still
+  load-bearing.** Either the `isShoutedHeading` change or the `sentenceCase`
+  change alone keeps bare `TCP/IP` correct, so removing one of them does not
+  redden that node. Each has its own discriminating case (`THE TCP/IP STORY`
+  needs `sentenceCase`; the predicate needs a direct assertion). Assert each
+  directly rather than inferring both from one `clean()` output, and record which
+  control discriminates which rule.
+- **A tracked evidence log is rewritten by the harness that owns it.**
+  `ci-evidence.log` is tracked and `./ci/run-ci.sh` (without `--check`) overwrites
+  it, while `--check` deliberately leaves it alone. Running the plain form to read
+  failure detail and then deleting the log makes a *tracked* file disappear from
+  the tree — `git status` shows `D ci-evidence.log`, which is a deletion of
+  evidence, not a cleanup. Restore it (`git checkout -- ci-evidence.log`) and
+  stage files explicitly rather than with `git add -A`.
 - **A toolchain recipe that names one Maven host is incomplete.** Two of Sonata's
   nine classpath jars (`androidx/room/room-common`, `androidx/annotation/annotation-jvm`)
   are 404 on `repo1.maven.org` and exist only on `dl.google.com/dl/android/maven2`.
