@@ -648,3 +648,55 @@ composed run exactly, which is the reproducibility check on the measurement itse
 
 **Next authorized action required:** authorization for #680 at
 `0023c7813eda7aa90221c176ace9e8f3d7df2a76`.
+
+---
+
+## 14. Merge record — #680 (third in the batch)
+
+**Authorization:** explicit human instruction — *"mark #680 ready and merge at head
+`0023c7813eda7aa90221c176ace9e8f3d7df2a76`"*. Scoped to #680 only.
+
+### 14.1 Pre-write verification
+
+| Check | Observed |
+|---|---|
+| head SHA | `0023c7813eda7aa90221c176ace9e8f3d7df2a76` — **equals the authorized head** |
+| state / base | `OPEN`, `base=main` |
+| mergeability | `MERGEABLE`, `mergeStateStatus: CLEAN` |
+| checks on that head | 10/10 `completed/success`; **0** red, **0** pending |
+| `main` before merge | `8f746f9eab6df51733f6d43c8bab26af63eb6471` — unchanged since §13 |
+
+### 14.2 Result (GitHub-confirmed)
+
+| Fact | Value |
+|---|---|
+| PR state | `MERGED` at `2026-11-30T18:14:33Z`, merged by `Arkadia-Oversoul-Prism` |
+| Merge commit = new `main` | **`2790f3f7cee496e5d87ec2ac255166c2d2c1b71e`** |
+| Intended diff landed | **2 files, +121/−0** — evidence record (78 lines) + `tests/test_lab_repository_surface_contract.py` (+43) |
+| Merge method | squash, `sha` = expected head |
+
+### 14.3 Post-merge re-measurement of `main`
+
+```
+20 failed, 4327 passed, 22 skipped, 6 warnings, 1 error in 288.98s
+21 failing/error nodes — sha256 4118e2ff698f90bb018a8f396c7c729be8cb55cb6d816683a2cd1feb4c8ee916
+```
+
+Same 21-node set as every baseline since `68db6619`; passed count `4325 → 4327`,
+which is exactly the two nodes #680 adds. **Three merges: zero failing-node change,
++2 passing nodes.**
+
+### 14.4 Remaining three — reconciled against `2790f3f7`
+
+| Order | PR | Head | Behind | Checks | `merge-tree` |
+|---|---|---|---|---|---|
+| **4 (next)** | **#698** | `91e73dfd8deabf9becd243e733c52b236e8ad325` | 9 | 10/10 | clean |
+| 5 | #738 | `4ede192898f535f8090681ff4ec453941c423ab3` | 8 | 10/10 | clean |
+| 6 | #683 | `4c9261cf7f28d612ca59f77c551a39cf90d9bbf5` | 11 | 10/10 | clean |
+
+All heads unchanged, all still drafts. The composed-tree measurement for these
+three was taken at `8f746f9e` (§13.4) and included #680; it must be refreshed
+again before the last of them merges, per §12.5.
+
+**Next authorized action required:** authorization for #698 at
+`91e73dfd8deabf9becd243e733c52b236e8ad325`.

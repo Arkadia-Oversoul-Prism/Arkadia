@@ -1,8 +1,8 @@
 {
  "schema": "arkadia.pr_backlog_reconciliation/1",
  "observed_at": "2026-11-26",
- "main_sha": "8f746f9eab6df51733f6d43c8bab26af63eb6471",
- "open_pr_count": 63,
+ "main_sha": "2790f3f7cee496e5d87ec2ac255166c2d2c1b71e",
+ "open_pr_count": 62,
  "prs": [
   {
    "number": 680,
@@ -1892,7 +1892,6 @@
   703
  ],
  "merge_batch_a_order": [
-  680,
   698,
   738,
   683
@@ -1920,6 +1919,15 @@
    "merged_at": "2026-11-27T00:13:03Z",
    "merge_method": "squash",
    "post_merge_baseline_nodes_sha256": "4118e2ff698f90bb018a8f396c7c729be8cb55cb6d816683a2cd1feb4c8ee916"
+  },
+  {
+   "number": 680,
+   "head_sha": "0023c7813eda7aa90221c176ace9e8f3d7df2a76",
+   "merge_commit": "2790f3f7cee496e5d87ec2ac255166c2d2c1b71e",
+   "merged_at": "2026-11-30T18:14:33Z",
+   "merge_method": "squash",
+   "post_merge_baseline_nodes_sha256": "4118e2ff698f90bb018a8f396c7c729be8cb55cb6d816683a2cd1feb4c8ee916",
+   "post_merge_passed": 4327
   }
  ],
  "remaining_four_composed": {
