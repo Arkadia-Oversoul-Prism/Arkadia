@@ -129,6 +129,18 @@ converted to ready, no merge executed. All 67 Arkadia PRs are drafts awaiting
 owner action and human merge under GOV-04 / ADR-016; a green measurement is not
 merge authority.
 
+**CI on the ledger head `a8401f15`** (read at 2026-11-30T11:12Z, 6 check-runs):
+`Full-history secret scan` success, `provider-forensics` success,
+`beta-beta-02-hausa` success, `native-arkadia-golden-workflow` skipped, and two
+failures — `beta-beta-01-english` and `bundle-beta-evidence`. The beta job's own
+log records `"reason": "external runtime did not return usable inference"`, and
+the bundle job fails only because it requires both language evidence files to be
+`PASS`. **Not attributable to this change**, measured rather than assumed: on
+PR #752's head `832bab4dac0e0d44f4b4c9b44c7be627d33d452d` the *opposite* pair
+failed (`beta-beta-02-hausa` failure, `beta-beta-01-english` success), on an
+equally docs-only tree. The external beta pair flakes per language across
+unrelated revisions, so it is never evidence about the repository tree.
+
 ---
 
 ## R1 — Arkadia
@@ -146,7 +158,7 @@ merge authority.
 | Active branch | `docs/portfolio-weaver-ledger-01` (this ledger only) |
 | Active PR | #753 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/753 |
 | Latest tested SHA | `8f746f9e` (`main`) + composed artefacts (see pulse 03); ledger branch docs-only |
-| CI state | not evaluated this pulse (docs-only change on the ledger branch) |
+| CI state | head `a8401f15`: `Full-history secret scan` PASS, `provider-forensics` PASS, `beta-beta-02-hausa` PASS, golden-workflow skipped, `beta-beta-01-english` + `bundle-beta-evidence` FAIL on the external N-ATLAS runtime (`"external runtime did not return usable inference"`) — environmental, proven by the opposite pair failing on #752's docs-only head |
 | Open PR inventory | **67** open PRs, **all drafts** (observed 2026-11-30T11:07Z); 0 already-landed, 16 contended paths, 18 contended pairs (14 clean / 4 conflict) |
 | Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
 | Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
