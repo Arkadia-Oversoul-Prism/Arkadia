@@ -206,6 +206,64 @@ existing #753 instead.
 **Not done, deliberately:** no merge, no draft converted to ready, no branch
 deleted, no deployment, no acceptance, no device claim.
 
+### Pulse 05 — 2026-11-30T13:06Z
+
+**Selection: Sonata — and the reason is a rotation, not an oldest clock.**
+Measured from open-PR `updated_at` with portfolio-documentation pushes excluded,
+the clocks were Arkadia `08:21:14Z` (#744) < FSN `10:14:43Z` (#31) < Sonata
+`12:17:06Z` (#16, pulse 04's own work). Arkadia is the oldest, so the rule's first
+candidate is Arkadia; it is **BLOCKED** for this pulse and the rule rotates past
+it:
+
+- **Arkadia** — its remaining reconciliation is a human decision (merge order for
+  the 4 conflicting pairs; draft→ready for 67 drafts), both already recorded in
+  pulse 03. No unowned defect was found among the 67 drafts: all 67 were read for
+  failing checks, and the **only** non-environmental red is #716's
+  `Build MIE / Sonata debug APK`, which **#719** owns
+  (`.github/workflows/mie-android-build.yml`, `sonata-android/app/build.gradle.kts`,
+  `tests/test_android_unit_test_classpath.py`). A new Arkadia implementation would
+  be PR #68 — the accumulation the directive forbids.
+- **FSN** — `main` `18c7297` is green and pulse 02 measured no unowned defect;
+  every open head is green (`FSN CI` completed/success), and each "Not
+  implemented" item is owned by an open draft or gated on a design, device or
+  human decision. #31's CI (the ledger's stated next action) was read this pulse:
+  `FSN CI` **completed/success** on both `pull_request` and `push` at
+  `35ec9383`.
+- **Sonata** — holds a legal, unblocked *continuation*: #16 recorded two currency
+  shapes it deliberately left unrepaired, and repairing them is the remaining
+  work #16 named for itself.
+
+**Work performed — one bounded continuation of Sonata #16 (no new PR).**
+
+| Input | Before | After |
+|---|---|---|
+| `It costs $5-$10 today.` | `It costs 5 dollars-10 dollars today.` | `It costs 5 to 10 dollars today.` |
+| `It costs $1,250.50-$2,500.` | `It costs 1250.50 dollars-2500 dollars.` | `It costs 1250.50 to 2500 dollars.` |
+| `It costs US$5.` | `It costs US5 dollars.` | `It costs 5 US dollars.` |
+| `It costs US$1,250.` | `It costs US1250 dollars.` | `It costs 1250 US dollars.` |
+
+Two rules added inside the existing `CURRENCIES` loop — a range is spoken as
+"to", and a currency prefix is part of the unit and spoken after the amount.
+The single-amount rules are byte-identical to #16's first revision, so prior
+behaviour is preserved. Head `a0a798e`.
+
+Measured: `ci/run-ci.sh --check` **445 → 448 tests**, both jobs exit 0. Two
+negative controls each redden **only** their own node (range rule removed →
+`Failures: 1`, `a currency range…`; prefix rule removed → `Failures: 1`,
+`a currency prefix…`), and the source was restored byte-identically.
+
+**CI on #16 head `a0a798e`** (read at 13:2xZ): `Sonata CI` (push),
+`Build Sonata APK` (push + pull_request) all `in_progress` at observation — not
+yet read.
+
+**Arkadia changed nothing this pulse** — no PR opened, none closed, no branch
+deleted. #753 and #744 remain two competing ledger implementations at different
+paths; the canonical-location choice is a human decision, and no third ledger PR
+was opened.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch
+deleted, no deployment, no acceptance, no device claim.
+
 ---
 
 ## R1 — Arkadia
@@ -228,7 +286,7 @@ deleted, no deployment, no acceptance, no device claim.
 | Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
 | Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
 | Required human decisions | merge order for the 4 conflicting pairs; draft→ready conversion for 67 PRs; merge execution (GOV-04) |
-| Next legal action | rotate to Sonata or FSN per fairness; for Arkadia, the 4 conflicting pairs need an owner ordering decision before further reconciliation |
+| Next legal action | for Arkadia, the 4 conflicting pairs need an owner ordering decision and the 67 drafts need draft→ready + human merge. Pulse 05 found **no unowned defect** among the 67 drafts: the only non-environmental red is #716's `Build MIE / Sonata debug APK`, owned by **#719**. So Arkadia is BLOCKED on human decisions, not on agent work |
 
 **Residual workstreams — revalidated 2026-11-30T11:07Z, none missing:**
 - R482 history-depth test coverage — `tests/test_history_depth_ci_wiring.py`
@@ -257,18 +315,18 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
 | Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T12:17Z (pulse 04 push to #16; supersedes the 09:14:00Z #15 push recorded by pulse 01) |
-| Last execution | 2026-11-30T12:07Z–12:20Z (baseline, fix, two negative controls, composed-tree execution with #15) |
-| Active task ID | `sonata/currency-unit-order-01` |
+| Last verified progress | 2026-11-30T13:2xZ (pulse 05 push to #16, head `a0a798e`; supersedes the 12:17Z pulse 04 push recorded below) |
+| Last execution | 2026-11-30T13:06Z–13:2xZ (baseline, continuation fix, two negative controls, 448 tests) |
+| Active task ID | `sonata/currency-range-and-prefix-01` |
 | Active branch | `fix/currency-unit-follows-amount-01` |
 | Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 also open and green (pulse 01) |
-| Latest tested SHA | `128906a` (#16 branch head, 445 tests) + composed tree `86d88d0` with #15 (455 tests) |
-| CI state | #16 head `128906a` at 12:17Z: `JVM verification (app core + narration core)` **pass**; `Build Release APK` and `Instrumented tests` pending |
+| Latest tested SHA | `a0a798e` (#16 branch head, **448 tests**); previous head `128906a` measured 445, composed with #15 at 455 |
+| CI state | #16 head `a0a798e` at 13:2xZ: `Sonata CI` (push) and `Build Sonata APK` (push + pull_request) **in_progress** at observation — result not yet read. Previous head `128906a`: `JVM verification` pass |
 | Open PR inventory | **8** open drafts (#9,#10,#11,#12,#13,#14,#15,#16) |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
 | Required human decisions | model/licence choice for S2; merge of the 8 green drafts (human-only) |
-| Next legal action | continue S1 correctness work; do not duplicate the seven other open drafts. `TCP/IP` → `TCP or IP` remains the one recorded S1 observation still unrepaired |
+| Next legal action | read #16's `a0a798e` CI result; `TCP/IP` → `Tcp or ip` remains the one recorded S1 observation still unrepaired. Do not duplicate the seven other open drafts |
 
 **Verified local test evidence (this pulse):**
 - Baseline `7c4e6a6`: `ci/run-ci.sh --check` → `total_tests=441`, both jobs exit 0.
@@ -320,6 +378,25 @@ jars from `repo1.maven.org` with `annotation-jvm-1.7.1.jar` saved as
 | Remaining work | human review/merge; currency ranges (`$5-$10`) and prefixed forms (`US$5`) are recorded, not repaired |
 | Next action | read #16's APK/emulator CI result; leave the draft for owner action |
 
+**Task record — `sonata/currency-range-and-prefix-01`:**
+
+| Field | Value |
+|---|---|
+| Originating directive | PORTFOLIO-WEAVER-2026-11-26-01 §6 S1 (text normalization); the two shapes #16 recorded as unrepaired |
+| Exact missing behavior | `$5-$10` → `5 dollars-10 dollars` (hyphen spoken as nothing/"dash"); `US$5` → `US5 dollars` (prefix glued to the number, read as the word "us") |
+| Acceptance criteria | A range is spoken `A to B <unit>` with the unit once; a currency prefix is spoken after the amount as part of the unit (`5 US dollars`); an ordinary word before a price is not captured as a prefix; all prior single-amount behaviour unchanged |
+| Base SHA | `7c4e6a64…` (branch base); continuation head was `128906a` |
+| Head SHA | `a0a798e49ecedaa53b9d365b5eb6027dc6a68dae` |
+| Changed files | `TextNormalizer.kt`; `TextNormalizerNumbersTest.kt`; new `docs/evidence/currency-range-and-prefix-01.md` |
+| Tests executed | `ci/run-ci.sh --check` → **448 pass**, both jobs exit 0 (was 445, +3) |
+| Tests not executed | Android Gradle build (no SDK); device run (no hardware) |
+| Evidence refs | `docs/evidence/currency-range-and-prefix-01.md` |
+| PR state | #16, draft, MERGEABLE/UNSTABLE, base `feature/sonata-tts-app`, head `a0a798e` |
+| Review state | none requested (draft) |
+| Merge eligibility | NOT CLAIMED — human-only for Sonata |
+| Remaining work | human review/merge; `TCP/IP` still `Tcp or ip`; `$2,000` → `20 hundred dollars` is pre-existing `normaliseNumbers` (year rule) |
+| Next action | read #16's `a0a798e` CI; leave the draft for owner action |
+
 **Verified local test evidence (pulse 04):**
 - Baseline `7c4e6a6`: `total_tests=441`, both jobs exit 0 (re-measured, not inherited).
 - #16 head: `total_tests=445`, both jobs exit 0 (+4 new nodes).
@@ -328,10 +405,13 @@ jars from `repo1.maven.org` with `annotation-jvm-1.7.1.jar` saved as
 
 **Recorded observations, not repaired (separate scope):** `TCP/IP` on a
 standalone line sentence-cases to `Tcp or ip`, and inside a sentence reads
-`TCP or IP` — still unrepaired after pulse 04, and the remaining S1 observation
+`TCP or IP` — still unrepaired after pulse 05, and the remaining S1 observation
 from #15. The `$1,250` word-order observation recorded here by pulse 01 is
-repaired in pulse 04 (PR #16); the line is kept rather than deleted so the
-history stays reconstructable.
+repaired in pulse 04 (PR #16). The currency range (`$5-$10`) and prefixed form
+(`US$5`) observations recorded by pulse 04 are repaired in pulse 05 (same PR #16,
+head `a0a798e`). `$2,000` reading `20 hundred dollars` is pre-existing
+`normaliseNumbers` year handling and is recorded, not repaired. Each line is kept
+rather than deleted so the history stays reconstructable.
 
 ---
 
@@ -350,12 +430,12 @@ history stays reconstructable.
 | Active branch | `fsn/f0-migration-graph-guard-01` (PR #31 — the record that owns the claim) |
 | Active PR | #31 (draft) https://github.com/Arkadia-Oversoul-Prism/family-safety-network/pull/31 |
 | Latest tested SHA | `e9bbe38e49310f23540de7df30a16d5ac61a4815` (composed 16-draft tree, **artefact** — not a branch) |
-| CI state | PR #31 head `35ec9383`: FSN CI running at 10:12Z on both `push` and `pull_request`; result not yet read |
+| CI state | PR #31 head `35ec9383`: **read in pulse 05 (13:0xZ)** — `FSN CI` **completed/success** on both `pull_request` and `push` (the earlier "running at 10:12Z" is superseded by this read) |
 | Open PR inventory | **16** open drafts (corrected from pulse 01's 17) |
 | Open issues | 11 open issues, every one owned by an open draft |
 | Blockers | 16 drafts awaiting owner draft→ready and human merge; Defect A (two migration heads) and Defect B (#15 vs #21 contract text) need an owner decision |
 | Required human decisions | merge order and the #12/#27 chain direction; the #15/#21 authorization-semantics contradiction; merge of the 16 green drafts |
-| Next legal action | read #31's CI result; then F1's unowned item — a shared rate-limit store (README "Not implemented"), which is a design change and should be scoped before implementation |
+| Next legal action | no unowned bounded implementation remains: every "Not implemented" item is owned by a draft or gated. F1's shared rate-limit store is a design change (store choice) — scope it and mark `HUMAN_DECISION_REQUIRED` before implementing |
 
 **Stack note:** `backend/` is Python (FastAPI + alembic + pytest, `backend/tests/`
 has 3 modules); `android/` is the Android client. Python tests are verifiable in
@@ -429,3 +509,25 @@ avoids state carried between runs.
   and #16 edit adjacent rules in `TextNormalizer.kt`; the merge was conflict-free
   and the composed harness still had to run (455 tests, both jobs exit 0). A
   clean merge is evidence about hunks, never about behaviour.
+- **"Oldest clock" is the entry condition, not the verdict.** The rule selects the
+  oldest *eligible* repository; a repository whose remaining work is a human
+  decision is BLOCKED and the rule rotates past it rather than starving the
+  others. Pulse 05's oldest clock was Arkadia (`08:21Z`), but its only legal next
+  step is owner action on 67 drafts and 4 merge orders, so the pulse rotated to
+  Sonata, which held a genuine continuation. Recording the rotation reason is
+  what keeps the rule from reading its own output.
+- **A red check on a docs-only PR can be owned by a different draft.** #716 is a
+  docs-only tree whose `Build MIE / Sonata debug APK` check is red; that gate is
+  exactly what #719 repairs (`mie-android-build.yml`, `build.gradle.kts`,
+  `test_android_unit_test_classpath.py`). Before calling a red an "unowned
+  defect", check whether another open draft owns the fix — otherwise the queue is
+  inflated with a duplicate.
+- **A "not covered" note in a PR body is a task the same PR can still own.** #16
+  listed the currency range and prefix as out of scope; the next pulse repaired
+  them on #16's own branch instead of opening a ninth Sonata draft. Continuation
+  of the owning PR is the directive's first preference and avoids accumulation.
+- **Assert the exact sentence, not a substring, or the test cannot see order.**
+  The range/prefix tests assert full sentences (`"It costs 5 to 10 dollars
+  today."`), so a rule that produces the right tokens in the wrong order fails.
+  The original `contains("dollars")` form is what let a whole word-order defect
+  through.
