@@ -147,3 +147,30 @@ Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)      
 
 Drain the queue through review. No agent action closes GOV-04 gates 1 and 2. The ledger's own
 `next_legal_task` for Arkadia is unchanged by this cycle.
+
+## The cause of the divergence: the hosted prompt does not carry the ledger
+
+The divergence above is not a pulse misbehaving for no reason. `GET /api/automation/v1` was read
+(no mutation) and returns **two** automations:
+
+| id | name | state | prompt length |
+|---|---|---|---|
+| `6bc8f514-…` | OpenHands Hourly Weaver — Multi-Repository Bootstrap | **enabled / ACTIVE**, cron `5 * * * *` UTC | 25602 |
+| `77f6e6fc-…` | Arkadia Engineering Lab — Weaver Hourly Bounded Execution | disabled / DRAFT, same cadence | 46976 |
+
+The ACTIVE prompt names all three repositories, `portfolio` x16 and `PORTFOLIO-WEAVER` x1 — but it
+contains **zero** occurrences of `portfolio_state`, `--select`, `portfolio-cursor` or
+`portfolio-state.json`. The disabled draft is the older single-repository residual-recovery prompt:
+it names neither `sonata` nor `family-safety-network`.
+
+So the derived fairness selection is still **not wired** into the hosted prompt. A pulse chooses by
+instruction, which is exactly why sonata and FSN received writes while this ledger called them
+blocked: the ledger is not an input to the worker that is supposed to read it.
+
+`PORTFOLIO_ACTIVATION` therefore stays **NOT CLAIMED**. No dry run of the ACTIVE prompt against the
+ledger has been observed, and this pulse cannot produce one — it *was* the run, and it read the
+ledger because the human-authored directive told it to, not because the automation does.
+
+Wiring it would mean editing the ACTIVE automation's prompt to name `scripts/portfolio_state.py
+--select` (and the two ledger files). That is an automation-configuration change, so it is
+**proposed, not performed**: it changes what every future pulse is told to do.

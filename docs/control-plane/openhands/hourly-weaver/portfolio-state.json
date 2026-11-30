@@ -1,6 +1,6 @@
 {
   "schema": "arkadia.portfolio-state/1.2",
-  "derived_at": "2026-11-30T03:08:42Z",
+  "derived_at": "2026-11-30T03:14:34Z",
   "authority": "read-only observation; GET only. Not a merge, deployment or acceptance record.",
   "repositories": [
     {
@@ -40,21 +40,21 @@
       "default_branch": "main",
       "head_sha": "8f746f9eab6df51733f6d43c8bab26af63eb6471",
       "head_committed_at": "2026-11-27T00:13:03Z",
-      "pushed_at": "2026-11-30T00:19:07Z",
+      "pushed_at": "2026-11-30T03:09:37Z",
       "open_pulls": 65,
       "open_issues": 10,
       "latest_open_pull": {
         "number": 744,
-        "updated_at": "2026-11-30T01:14:42Z"
+        "updated_at": "2026-11-30T03:13:42Z"
       },
-      "last_progress_at": "2026-11-30T00:19:07Z",
+      "last_progress_at": "2026-11-30T03:09:37Z",
       "observation": "VERIFIED",
       "detail": ""
     }
   ],
   "selection": {
     "repository": "Arkadia-Oversoul-Prism/Arkadia",
-    "reason": "oldest verified last_progress_at among 1 unblocked repositories of 3 (2026-11-30T00:19:07Z); 2 excluded -- see skipped, each with the date and reference of its block; tie-break order Sonata -> FSN -> Arkadia",
+    "reason": "oldest verified last_progress_at among 1 unblocked repositories of 3 (2026-11-30T03:09:37Z); 2 excluded -- see skipped, each with the date and reference of its block; tie-break order Sonata -> FSN -> Arkadia",
     "skipped": [
       "Arkadia-Oversoul-Prism/sonata: blocked at 2026-11-30T03:08:33Z (sonata's five S1/S3/S4 drafts (#9-#13) are drafts with 0 reviews, so merging them is an owner action under GOV-04, and the only unowned slice (S2, a natural offline neural voice) needs a bundled LICENSED model (a human decision) plus a physical-device measurement (no hardware). Writing into an existing draft is legal but is not progress toward draining the queue: the repository already carries five unreviewed drafts, so a sixth, or a longer #9, adds review burden without closing anything. This is a review-throughput block, not an absence of writable work -- a pulse wrote 2b1c5533 to #9 at 19:17:55Z while this cursor named Arkadia.)",
       "Arkadia-Oversoul-Prism/family-safety-network: blocked at 2026-11-30T03:08:33Z (issue #30 is HUMAN_DECISION_REQUIRED; the alembic migration predecessor (#12 vs #27) and the #21 x #15 API-CONTRACT 3.13 authorization sentence are owner decisions.)"
