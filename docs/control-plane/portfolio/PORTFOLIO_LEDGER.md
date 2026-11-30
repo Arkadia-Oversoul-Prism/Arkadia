@@ -529,11 +529,17 @@ Other suites: `tests/architecture` **11 passed**; `test_m02a` +
 `test_workflow_injection_boundary` **330 passed**; `py_compile` on the policy
 module OK; `--judge` on the PR's full change set exit **0**.
 
-**Gate selection is real for this branch.** `sg-02-fe-2-v.yml` lists
-`scripts/cp10_mutation_boundary_policy.py` and `tests/test_m02a_ci_gate_integrity.py`
-in its `paths:` filters for **both** `push` and `pull_request`, and its boundary
-step pipes the changed set into `--judge` — a PR that rewrites the boundary is
-judged by the boundary it rewrites. The CI run is **not claimed** here.
+**Gate selection is real for this branch — and now runtime-proven.** 
+`sg-02-fe-2-v.yml` lists `scripts/cp10_mutation_boundary_policy.py` and
+`tests/test_m02a_ci_gate_integrity.py` in its `paths:` filters for **both**
+`push` and `pull_request`, and its boundary step pipes the changed set into
+`--judge` — a PR that rewrites the boundary is judged by the boundary it
+rewrites. Measured at head `5e237798`, polled to completion: **11/11 check-runs
+`completed/success`**, including **`validate`** (the SG-02-FE.2-V CP10 gate),
+`test`, `boot-syntax`, `posture-currency`, `console-contract`, `Full-history
+secret scan`, `provider-forensics`, `bundle-beta-evidence`,
+`native-arkadia-golden-workflow`, `beta-beta-01-english`, `beta-beta-02-hausa`.
+The CP10 gate is green on the branch that rewrites it.
 
 **Not done, deliberately:** no merge, no draft converted to ready, no branch
 deleted, no deployment, no acceptance, no device claim, and **no change to
