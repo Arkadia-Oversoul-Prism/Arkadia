@@ -427,11 +427,23 @@ the bare `TCP/IP` input: either one alone keeps that line correct. Both are
 therefore asserted directly rather than inferred from `clean()` — a control that
 only exists downstream of another control cannot tell you which one works.
 
-**CI on #15 head `49dd264`** (read at 2026-11-30T16:19Z): `JVM verification (app
-core + narration core)` **completed/success** — the job that compiles and runs
-the changed source and the new tests. `Build Release APK` and `Instrumented
-tests (API 34 emulator)` were still `in_progress` at observation and are not
-claimed either way.
+**CI on #15 head `49dd264`** — read twice, because the first read was partial.
+At 16:19Z `JVM verification (app core + narration core)` was already
+`completed/success` and the two Android jobs were still `in_progress`; at 16:29Z
+**all 5 check-runs were `completed/success`** — `JVM verification (app core +
+narration core)`, and `Build Release APK` and `Instrumented tests (API 34
+emulator)` on both `push` and `pull_request`. The APK job compiled the changed
+tree against the Android toolchain and the emulator job ran the instrumented
+suite, which the local harness cannot do (`android_sdk=ABSENT`). That is CI
+evidence about the tree — **not** a physical-device acceptance claim, and
+emulator tests are not device validation.
+
+**CI on this ledger's own head `5118276f`** (read at 2026-11-30T16:29Z): **6/6
+`completed/success`**, including `beta-beta-01-english` and `beta-beta-02-hausa`,
+which are red on 15 other Arkadia heads at the same instant. A docs-only tree
+passing both while 15 others fail both corroborates pulse 03/07's finding that
+those two are an external-runtime flake and never evidence about a repository
+tree.
 
 **Not done, deliberately:** no merge, no draft converted to ready, no branch
 deleted, no new PR opened, no deployment, no acceptance, no device claim.
@@ -495,7 +507,7 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Active branch | `fix/normalizer-punctuation-truth-01` (#15) |
 | Active PR | #15 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/15 — #16 and #17 also open and green |
 | Latest tested SHA | #15 head `49dd264` (**459 tests**, both jobs exit 0). Composed eight-draft tree `8ce4bcb` measured **585 tests** (398 + 187; artefact, not a branch). #16 head `a0a798e` measured 448; base `7c4e6a6` re-measured 441 |
-| CI state | #15 head `49dd264` at 16:19Z: `JVM verification (app core + narration core)` **completed/success** — the job that compiles and runs the changed source and the new tests; `Build Release APK` and `Instrumented tests (API 34 emulator)` still `in_progress` and **not claimed either way**. #17 head `825470f` was 5/5 success at 15:31Z (superseded as the current head) |
+| CI state | #15 head `49dd264`: **5/5 check-runs `completed/success`** at 2026-11-30T16:29Z — `JVM verification (app core + narration core)`, and `Build Release APK` + `Instrumented tests (API 34 emulator)` on both `push` and `pull_request`. The APK job compiled the changed tree; the emulator job ran the instrumented suite. CI evidence about the tree, not a device acceptance claim. #17 head `825470f` was 5/5 at 15:31Z (superseded as the current head) |
 | Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
