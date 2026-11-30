@@ -268,6 +268,91 @@ was opened.
 **Not done, deliberately:** no merge, no draft converted to ready, no branch
 deleted, no deployment, no acceptance, no device claim.
 
+### Pulse 06 — ≈2026-11-30T14:11Z–14:17Z (no entry; reconstructed from live evidence)
+
+This ledger has no pulse 06 record. The ledger's head was `08896163` (13:26Z)
+and Sonata PR **#17** was created at **14:11:24Z** with a body naming
+`PORTFOLIO-WEAVER-2026-11-26-01`, so a pulse ran between them and did not append
+here. Recorded as a gap, not reconciled, and not back-filled with anything the
+evidence does not show: #17's two commits (`5c6d279`, `6bf658b`) are the only
+trace, and they establish the selection was Sonata.
+
+### Pulse 07 — 2026-11-30T15:05Z–15:20Z
+
+**Selection: Sonata — by rotation, not by oldest clock.**
+
+Clocks measured from open-PR `updated_at` with portfolio-documentation pushes
+excluded: **Arkadia `08:21:14Z` (#744) < FSN `10:14:43Z` (#31) < Sonata
+`14:17:29Z` (#17)**. Arkadia is oldest, so it is the rule's first candidate; it is
+**BLOCKED** and the rule rotated past it. Both BLOCKED verdicts were re-measured
+this pulse rather than inherited:
+
+- **Arkadia — BLOCKED on human decisions.** 67 open drafts, all drafts. Every
+  head's `statusCheckRollup` was read in one GraphQL query: **23 are not
+  SUCCESS**, and they decompose into exactly three check names —
+  `beta-beta-01-english` / `beta-beta-02-hausa` (external N-ATLAS runtime),
+  `bundle-beta-evidence` (derived: it requires both language files to be PASS),
+  and `native-arkadia-golden-workflow` (the same external provider). The only
+  non-environmental red is **#716**'s `Build MIE / Sonata debug APK`, and **#719**
+  owns that gate (its own rollup is SUCCESS). No unowned defect. This
+  corroborates pulse 05's finding by independent measurement.
+- **FSN — BLOCKED; no unowned bounded implementation.** 16 open drafts. All **11**
+  open issues are owned by an open draft (#34→#35, #32→#33, #30 and #28→#29,
+  #26→#27, #24→#25, #22→#23, #20→#21, #13→#14, #11→#12, #9→#10). The README's
+  seven "Not implemented" items are each owned or gated: production auth provider
+  (human decision), shared/distributed rate limiting (store choice — design,
+  human), deployed purge scheduler (owned by #17), FCM push, map rendering,
+  geofencing/check-in (all F5, gated on security+consent review), physical-device
+  verification (needs hardware).
+- **FSN CI state is `UNKNOWN` this pulse — not green.** `GET
+  /commits/<sha>/check-runs` returns **403 `Resource not accessible by
+  integration`** for every FSN head; the credential in this sandbox cannot read
+  check-runs on the private repository. Pulse 02's "FSN CI completed/success" is
+  a prior observation that this pulse could not corroborate, so it is **not**
+  restated as current. This is a credential boundary, not a repository defect.
+
+**Work performed — one bounded continuation of Sonata #17 (no new PR).**
+
+#17 named its own missing evidence: *"With a JDK present, run `./ci/run-ci.sh` on
+the composed tree to convert this textual result into a test result."* That is
+now executed, on #17's own branch, as one evidence file
+(`docs/evidence/sonata-composed-tree-execution-8-drafts-01.md`).
+
+| Tree | job 1 app core | job 2 narration core | Total | Exit |
+|---|---|---:|---:|---|
+| base `7c4e6a6` | 272 / 20 classes | 169 / 6 classes | **441** | 0 / 0 |
+| composed `8ce4bcb` | **398 / 30** | **187 / 11** | **585** | **0 / 0** |
+
+**+144 tests, +15 test classes, 0 failures.** Composed tree head
+`8ce4bcb008ac641415952af2c385b3780b13651b`, tree
+`0731517b4562a8d965ea4141222f772d88b4f7ad`, 60 files, +6826 / −78. Seven of the
+eight heads merge clean; `#10` × `#9` conflicts on `MainActivity.kt` alone, and
+the two hunks were resolved as #17 specified (union of the disjoint field blocks;
+`refreshLibrary()` kept above #9's `keepsTicking` guard, dropping #10's
+superseded `speechService?.isPlaying` predicate). `canvas/TextNormalizer.kt` —
+the file #15 and #16 share, and the composition #17 flagged as the risky one —
+**is** in the harness scope, and both its test classes ran.
+
+**What the 585 does not cover, measured with a negative control.** `ci/scope.py`
+on the composed tree reports 57 MAIN / 26 OUT / 30 TEST, and the conflicted file
+is one of the 26 excluded (`OUT …/MainActivity.kt`). Deleting #9's four
+read-outcome fields from the composed `MainActivity.kt` — the exact silent loss
+the merge could have produced — still yielded `total_tests=585 job1_exit=0
+job2_exit=0`. The suite cannot see the file, so the resolution is **documented,
+not verified**; only the Android Gradle build compiles it. The remaining missing
+evidence is now narrow and named.
+
+**Correction to the toolchain note carried in R2.** Two of the nine classpath
+jars — `androidx/room/room-common/2.6.1` and
+`androidx/annotation/annotation-jvm/1.7.1` — return **HTTP 404 from
+`repo1.maven.org`** and are served only by `dl.google.com/dl/android/maven2`. A
+download loop that ignores the 404 leaves the harness reporting
+`RESULT=TOOLCHAIN_BROKEN`, which is correct behaviour and is not a code failure.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch
+deleted, no new PR opened, no deployment, no acceptance, no device claim. Sonata,
+FSN and Arkadia merges remain human-only under the active contract.
+
 ---
 
 ## R1 — Arkadia
@@ -319,18 +404,18 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
 | Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T13:26Z (pulse 05 push to #16, head `a0a798e`; supersedes the 12:17Z pulse 04 push recorded below) |
+| Last verified progress | 2026-11-30T15:15:45Z (pulse 07 push to #17, head `825470f`; supersedes the 14:17Z pulse 06 and the 13:26Z pulse 05 pushes recorded below) |
 | Last execution | 2026-11-30T13:06Z–13:2xZ (baseline, continuation fix, two negative controls, 448 tests) |
-| Active task ID | `sonata/currency-range-and-prefix-01` |
+| Active task ID | `sonata/composed-tree-execution-01` (pulse 07) — `sonata/currency-range-and-prefix-01` (pulse 05) is landed on #16 and unmerged |
 | Active branch | `fix/currency-unit-follows-amount-01` |
-| Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 also open and green (pulse 01) |
-| Latest tested SHA | `a0a798e` (#16 branch head, **448 tests**); previous head `128906a` measured 445, composed with #15 at 455 |
-| CI state | #16 head `a0a798e`: **all green** at 13:26Z — `Sonata CI` (push) success; `Build Sonata APK` (push + pull_request): `Build Release APK` + `Instrumented tests (API 34 emulator)` success |
-| Open PR inventory | **8** open drafts (#9,#10,#11,#12,#13,#14,#15,#16) |
+| Active PR | #17 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/17 — #15 and #16 also open and green |
+| Latest tested SHA | composed eight-draft tree `8ce4bcb` (**585 tests**, 398 + 187, both jobs exit 0; artefact, not a branch). #16 head `a0a798e` measured 448; base `7c4e6a6` re-measured 441 (272 + 169) |
+| CI state | #17 head `825470f` at 15:17Z: `JVM verification (app core + narration core)` **success**; `Build Release APK` (push and pull_request) and `Instrumented tests (API 34 emulator)` **in_progress** at observation. #16 head `a0a798e` was **all green** at 13:26Z (superseded as the current head) |
+| Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
 | Required human decisions | model/licence choice for S2; merge of the 8 green drafts (human-only) |
-| Next legal action | read #16's `a0a798e` CI result; `TCP/IP` → `Tcp or ip` remains the one recorded S1 observation still unrepaired. Do not duplicate the seven other open drafts |
+| Next legal action | read #17's `825470f` APK/emulator result; the composed tree's **only** unverified artefact is `MainActivity.kt`, which needs the Android SDK (`./gradlew assembleDebug` or CI's `Build Release APK`) on a composed branch — owner-authorized, since it needs a branch that no open PR owns. `TCP/IP` → `Tcp or ip` remains the one recorded S1 observation still unrepaired; it is a separate scope, not a continuation of #16 |
 
 **Verified local test evidence (this pulse):**
 - Baseline `7c4e6a6`: `ci/run-ci.sh --check` → `total_tests=441`, both jobs exit 0.
@@ -428,18 +513,18 @@ rather than deleted so the history stays reconstructable.
 | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (observed 2026-11-30T10:07Z; unchanged since 2026-11-26) |
 | Active trajectory | F0 integration/CI → F1 security → F2 privacy → F3 device → F4 deployment → F5/F6 |
 | Current phase | F0 closed out by measurement this pulse; F1/F2/F4/F5/F6 work sits in 16 open drafts |
-| Last verified progress | `2026-11-30T07:11:56Z` at selection (this pulse's own push advanced it to `10:12:34Z`) |
+| Last verified progress | `2026-11-30T10:14:43Z` (#31; re-observed 2026-11-30T15:05Z and unchanged since) |
 | Last execution | 2026-11-30T10:07Z (composition built and executed against a real PostGIS) |
 | Active task ID | `fsn/f0-composed-tree-execution-01` |
 | Active branch | `fsn/f0-migration-graph-guard-01` (PR #31 — the record that owns the claim) |
 | Active PR | #31 (draft) https://github.com/Arkadia-Oversoul-Prism/family-safety-network/pull/31 |
 | Latest tested SHA | `e9bbe38e49310f23540de7df30a16d5ac61a4815` (composed 16-draft tree, **artefact** — not a branch) |
-| CI state | PR #31 head `35ec9383`: **read in pulse 05 (13:0xZ)** — `FSN CI` **completed/success** on both `pull_request` and `push` (the earlier "running at 10:12Z" is superseded by this read) |
+| CI state | **`UNKNOWN` at 2026-11-30T15:08Z.** `GET /commits/<sha>/check-runs` returns **403 `Resource not accessible by integration`** for all 16 heads — this credential cannot read check-runs on the private repository. The prior read (`FSN CI` completed/success at `35ec9383`, pulse 05) is a historical observation this pulse could not corroborate, and is not restated as current |
 | Open PR inventory | **16** open drafts (corrected from pulse 01's 17) |
 | Open issues | 11 open issues, every one owned by an open draft |
 | Blockers | 16 drafts awaiting owner draft→ready and human merge; Defect A (two migration heads) and Defect B (#15 vs #21 contract text) need an owner decision |
 | Required human decisions | merge order and the #12/#27 chain direction; the #15/#21 authorization-semantics contradiction; merge of the 16 green drafts |
-| Next legal action | no unowned bounded implementation remains: every "Not implemented" item is owned by a draft or gated. F1's shared rate-limit store is a design change (store choice) — scope it and mark `HUMAN_DECISION_REQUIRED` before implementing |
+| Next legal action | no unowned bounded implementation remains (re-verified 2026-11-30T15:08Z: all 11 issues map to an open draft, all 7 README "Not implemented" items are owned or gated). F1's shared rate-limit store is a design change (store choice) — scope it and mark `HUMAN_DECISION_REQUIRED` before implementing. Separately, FSN CI state cannot be read with this credential, so any green claim about FSN needs a reader who has `checks:read` on the private repo |
 
 **Stack note:** `backend/` is Python (FastAPI + alembic + pytest, `backend/tests/`
 has 3 modules); `android/` is the Android client. Python tests are verifiable in
@@ -535,3 +620,28 @@ avoids state carried between runs.
   today."`), so a rule that produces the right tokens in the wrong order fails.
   The original `contains("dollars")` form is what let a whole word-order defect
   through.
+- **A green harness result says nothing about the file the merge actually
+  conflicted on, if that file is outside the harness's scope.** `ci/run-ci.sh`
+  compiles the Android-independent sources only; `ci/scope.py` reports
+  `MainActivity.kt` as `OUT`. The eight-draft composed tree therefore passes 585
+  tests *and* still passes 585 after #9's four read-outcome fields are deleted
+  from that file. Read the scope before reading the verdict, and prove the scope
+  with a control that removes real content: a harness that cannot distinguish
+  "resolved" from "half-merged" must not be cited as if it had.
+- **A check that is red on many heads can be one environmental cause wearing
+  three names.** The 23 non-SUCCESS Arkadia rollups decompose into
+  `beta-beta-01-english` / `beta-beta-02-hausa`, `bundle-beta-evidence` (derived
+  from the other two) and `native-arkadia-golden-workflow` — all the same external
+  N-ATLAS runtime. Decompose a red count into check names before calling it a
+  defect, and before calling it 23 defects.
+- **A private repository's check-runs can be unreadable to a credential that can
+  read its pull requests.** FSN returns `403 Resource not accessible by
+  integration` on every `check-runs` call while `pulls`, `issues` and `contents`
+  answer normally. That makes CI state `UNKNOWN`, not green: a prior pulse's green
+  is a historical observation about a different instant, and inheriting it is the
+  same error as inventing one.
+- **A toolchain recipe that names one Maven host is incomplete.** Two of Sonata's
+  nine classpath jars (`androidx/room/room-common`, `androidx/annotation/annotation-jvm`)
+  are 404 on `repo1.maven.org` and exist only on `dl.google.com/dl/android/maven2`.
+  The harness's own preflight catches the consequence (`RESULT=TOOLCHAIN_BROKEN`)
+  instead of reporting a compile failure, which is the behaviour to keep.
