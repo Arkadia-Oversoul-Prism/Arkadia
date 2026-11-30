@@ -652,13 +652,118 @@ the name the harness's classpath expects.
 
 ---
 
+### Pulse 11 — 2026-11-30T19:06Z–19:45Z
+
+**Selection: Family Safety Network — the oldest clock, and its BLOCKED verdict was
+wrong for the third pulse running.**
+
+Clocks measured from open-PR `updated_at` with portfolio-documentation pushes excluded:
+**FSN `10:14:43Z` (#31) < Arkadia `17:19:26Z` (#755) < Sonata `18:18:12Z` (#16)**.
+Arkadia's `18:23:20Z` (#753) is this ledger's own commit and is not engineering
+progress. FSN is oldest, so the rule's first candidate was FSN — and FSN held a legal,
+unblocked continuation.
+
+**Correction 1 — FSN CI state is NOT `UNKNOWN`. It is measured, and `main` is green.**
+Pulses 07, 08, 09 and 10 each recorded `UNKNOWN` because
+`GET /commits/<sha>/check-runs` returns **403 `Resource not accessible by integration`**
+on this private repository. That endpoint is refused; the adjacent one is not:
+`GET /repos/…/actions/runs?head_sha=<full sha>` answers normally (**86** runs on
+record). At `main` `18c729735fd428622ea70b76571aa38e518a9774` it returns
+**`FSN CI` push → `completed/success`** (`created_at` 2026-11-26T08:22:37Z). Four
+pulses reported an absence that was a property of the query, not of the repository —
+the same class as the abbreviated-`head_sha` trap already recorded in this ledger.
+Per-head CI is now readable the same way (used on this pulse's own head, below).
+
+**Correction 2 — a BLOCKED verdict that omits a recorded observation is wrong.**
+Pulses 07–10 declared FSN blocked on "no unowned bounded implementation", checking the
+issue list and the README. Re-reading the sixteen PR bodies for observations their own
+authors recorded and declined produced five candidates, classified by measurement:
+
+| Recorded by | Observation | Classification |
+|---|---|---|
+| #29 | `DELETE /account` → 500 on a member-level grant with subject observations | **issue #30, `HUMAN_DECISION_REQUIRED`** — three schema options, an owner must choose |
+| #16 | `GET /v1/health` runs `SELECT 1` + `PostGIS_Version()` unthrottled | design change (probe semantics); not agent-legal |
+| #21 | THREAT-MODEL §5.5 stale, "left to #17" | **unowned** — #17's file list contains no `THREAT-MODEL.md` |
+| #25 | THREAT-MODEL F3/F4 rows deny controls that exist, "the follow-up recorded in #24" | **unowned** — #25 *is* the fix for #24, and it declined them |
+| #10 | THREAT-MODEL:90 "default secret"; README status block | README is #18's (already fixed there); the model clause was unowned |
+
+So FSN was **not** blocked. The two defers ("left to #17", "recorded in #24") each
+rested on a premise that measurement contradicts, which is why four pulses walked past
+the work.
+
+**Work performed — one bounded continuation of FSN #25 (no new PR).**
+
+#25's own `RELEASE-CHECKLIST.md` measures F3 as `MET` and F4 as `PARTIAL` **and says in
+both rows that the threat model still denies those controls**. The pull request therefore
+contradicted itself about revision `18c72973`. Measured against that revision's source:
+
+| Place | Model said | `main` `18c72973` measures |
+|---|---|---|
+| F1 | "a development HMAC token **with a default secret**" | `config.py:40` "There is deliberately NO default signing secret in source"; `issue_token` refuses without `FSN_TOKEN_SECRET` |
+| F3 | "No TLS enforcement in application code" | `main.py:27` `enforce_https` → `400 https_required`; `config.py:150` refuses to boot in production without `FSN_REQUIRE_HTTPS` |
+| F4 | "No data retention or deletion policy; no right-to-erasure path" | `retention.py:42,61,89` `purge_expired` / `erase_member_data` / `erase_account_data`, on three routes |
+| §5.5 | "no retention or deletion policy is implemented" | the same three functions |
+
+All four corrected in one commit (`e432abc`) on #25's own branch. **No finding is
+closed:** F1 stays `OPEN — blocks release`, F3 keeps an open deployment gate, F4 stays
+`PARTIAL` (no scheduler runs purge — #17; account erasure still 500 — #30).
+
+New guard `backend/tests/test_threat_model_currency.py` (8 nodes) pins the class: no
+stale denial may be restated, each repaired claim must sit in its own findings row, the
+module each row cites must still define the symbol it names, and the checklist must
+agree about F3 and F4.
+
+Measured: `pytest tests/test_threat_model_currency.py tests/test_release_checklist.py -q`
+→ **15 passed** (8 new + 7 existing). Three live negative controls:
+
+| Control | Reverted | Result |
+|---|---|---|
+| A | stale F3 denial restored in the real model | **3 failed, 4 passed**; restored, sha256 `2f9b66f0…` identical |
+| B | `async def enforce_https` renamed in `main.py` | **1 failed, 6 passed**; restored, sha256 `5d80f162…` identical |
+| C | checklist F4 status changed to `MET` | **1 failed, 14 passed**; restored, sha256 `14253b85…` identical |
+
+**The first cut of the guard had a real defect, found by its own control.** Control A
+initially reddened **4** nodes, because `test_detector_flags_a_deleted_control` fed the
+*live* model into a synthetic check and counted problems — so it was coupled to the
+corpus it was meant to be independent of. It now builds its own model text from
+`BACKED_CLAIMS`; the same control then reddens exactly the 3 nodes it should.
+
+**Composition measured, not assumed.** #16 and #21 also edit `THREAT-MODEL.md`:
+
+| Pair | Result |
+|---|---|
+| #25+`e432abc` × #16 | **conflict**, one contiguous block (the F1–F4 rows); resolves mechanically by keeping #16's F2 row beside the corrected F1/F3/F4 rows |
+| #25+`e432abc` × #21 | **clean** |
+| resolved `#25+#16+#21` tree | **15 passed** — same nodes as the branch alone |
+| then × #15 | conflict on `documentation/api/API-CONTRACT-v1.md` = **recorded Defect B**, reproduced on `#25`+#21 **without** this change, so not attributable here |
+
+Recommended order for a human: #25 and #21 in either order, then #16 with its four-row
+resolution, then #15 with Defect B's.
+
+**CI on #25 head `e432abc`** — `pull_request` run **`46492971245`
+`completed/success`**, all three jobs: `Backend tests (PostgreSQL + PostGIS)`,
+`Secret scan`, `Android build`. The backend job is the one that executes the DB-backed
+suite this sandbox cannot run, so it is the authority for the modules the local run
+skipped. The `push` run (`46492956217`) was still `in_progress` at observation and is
+**not** claimed.
+
+**Arkadia drift recorded.** `main` advanced `8f746f9e` → **`2790f3f7`** when a human
+merged **#680** at 2026-11-30T18:14:33Z (merge commit `2790f3f7`). That merge also
+explains the inventory: pulse 10 recorded **69** open PRs at 18:10Z; the live count at
+19:07Z is **68**, and the delta is #680 closing, not a miscount.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch deleted, no
+deployment, no acceptance, no device claim. Sonata and FSN merges remain human-only.
+
+---
+
 ## R1 — Arkadia
 
 | Field | Value |
 |---|---|
 | Repository | `Arkadia-Oversoul-Prism/Arkadia` |
 | Canonical branch | `main` |
-| Latest verified base SHA | `8f746f9eab6df51733f6d43c8bab26af63eb6471` (re-observed 2026-11-30T11:07Z; unchanged since 2026-11-27) |
+| Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (observed 2026-11-30T19:07Z). Supersedes `8f746f9eab6df51733f6d43c8bab26af63eb6471`, which this row carried from 11:07Z: a human merged **#680** at 18:14:33Z and `main` moved to `2790f3f7` (that commit is the merge commit) |
 | Active trajectory | Residual recovery / governed engineering / PR reconciliation |
 | Current phase | Residuals revalidated as landed (pulse 03); open-PR reconciliation measured |
 | Last verified progress | 2026-11-30T16:57:10Z (#754, `feat/mie-android` — opened 16:54:43Z, after pulse 08 closed). Supersedes the 08:21:14Z (#744) reading recorded by pulse 03 |
@@ -668,7 +773,7 @@ the name the harness's classpath expects.
 | Active PR | #755 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/755 — ledger PR #753 also open |
 | Latest tested SHA | `8f746f9e` (`main`) + composed artefacts (see pulse 03); ledger branch docs-only |
 | CI state | head `584e7c45` (pulse 07): **6/6 check-runs success** at 15:31Z — `Full-history secret scan`, `provider-forensics`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence`, `native-arkadia-golden-workflow`. Historical, superseded as the current head: head `a8401f15`:
-| Open PR inventory | **69** open PRs, **all drafts** (observed 2026-11-30T18:10Z; was **68** at 17:07Z per pulse 09 and **67** at 11:07Z, the earlier members being #754 then #755). Pulse 09's 68 was stale by one: #755 was created at 17:12:21Z, five minutes after that count. Pulse 03's composition measurement (0 already-landed, 16 contended paths, 18 pairs = 14 clean / 4 conflict) was not re-derived this pulse |
+| Open PR inventory | **68** open PRs, **all drafts** (observed 2026-11-30T19:07Z). Pulse 10 recorded **69** at 18:10Z; the delta is **#680 merging** at 18:14:33Z, not a miscount — verified `pulls/680` → `merged: true`, merge commit `2790f3f7`. Earlier readings: **68** at 17:07Z (pulse 09), **67** at 11:07Z (pulse 03). Pulse 09's 68 was stale by one: #755 was created at 17:12:21Z, five minutes after that count. Pulse 03's composition measurement (0 already-landed, 16 contended paths, 18 pairs = 14 clean / 4 conflict) was not re-derived this pulse |
 | Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
 | Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
 | Required human decisions | merge order for the 4 conflicting pairs; draft→ready conversion for 67 PRs; merge execution (GOV-04) |
@@ -701,13 +806,13 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-11-30T12:07Z; unchanged since 2026-11-26) |
 | Active trajectory | Bounded recursive evolution (Issue #1) — S1…S7 |
 | Current phase | S1 (playback truth, text correctness) and S3/S4 in open drafts |
-| Last verified progress | 2026-11-30T18:45Z (pulse 10 push to #16, head `35d957f`; supersedes the 16:19Z pulse 08 push to #15 recorded below) |
+| Last verified progress | 2026-11-30T18:18:12Z (#16 `updated_at`; the head `35d957f` was pushed by pulse 10 at 18:45Z). Supersedes the 16:19Z pulse 08 push to #15 recorded below |
 | Last execution | 2026-11-30T18:06Z–18:45Z (pulse 10: baseline 448 re-measured, year-rule ordering + currency guard, two negative controls, 451 tests) |
 | Active task ID | `sonata/quantity-is-not-a-year-01` (pulse 10) — `sonata/slash-initialism-pair-01` (pulse 08) and `sonata/composed-tree-execution-01` (pulse 07) stay recorded |
 | Active branch | `fix/normalizer-punctuation-truth-01` (#15) |
 | Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — #15 and #17 also open and green |
 | Latest tested SHA | #16 head `35d957f` (**451 tests**, both jobs exit 0). #16 head `a0a798e` re-measured 448 this pulse; #15 head `49dd264` measured 459; composed eight-draft tree `8ce4bcb` measured **585 tests** (artefact, not a branch); base `7c4e6a6` re-measured 441 |
-| CI state | #16 head `35d957f`: **5/5 check-runs `completed/success`** at 2026-11-30T19:05Z (JVM + APK + emulator on both events). Historical: #15 head `49dd264`: **5/5 check-runs `completed/success`** at 2026-11-30T16:29Z — `JVM verification (app core + narration core)`, and `Build Release APK` + `Instrumented tests (API 34 emulator)` on both `push` and `pull_request`. The APK job compiled the changed tree; the emulator job ran the instrumented suite. CI evidence about the tree, not a device acceptance claim. #17 head `825470f` was 5/5 at 15:31Z (superseded as the current head) |
+| CI state | #16 head `35d957f`: **5/5 check-runs `completed/success`** at 2026-11-30T19:05Z, re-read at 2026-11-30T19:40Z as **3/3 workflow runs `completed/success`** (`Sonata CI`, and `Build Sonata APK` on both `push` and `pull_request`) (JVM + APK + emulator on both events). Historical: #15 head `49dd264`: **5/5 check-runs `completed/success`** at 2026-11-30T16:29Z — `JVM verification (app core + narration core)`, and `Build Release APK` + `Instrumented tests (API 34 emulator)` on both `push` and `pull_request`. The APK job compiled the changed tree; the emulator job ran the instrumented suite. CI evidence about the tree, not a device acceptance claim. #17 head `825470f` was 5/5 at 15:31Z (superseded as the current head) |
 | Open PR inventory | **9** open drafts (#9,#10,#11,#12,#13,#14,#15,#16,#17) — all 9 rollups SUCCESS at 15:05Z |
 | Open issues | 1 (#1 — mission) |
 | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware |
@@ -849,18 +954,18 @@ rather than deleted so the history stays reconstructable.
 | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (observed 2026-11-30T10:07Z; unchanged since 2026-11-26) |
 | Active trajectory | F0 integration/CI → F1 security → F2 privacy → F3 device → F4 deployment → F5/F6 |
 | Current phase | F0 closed out by measurement this pulse; F1/F2/F4/F5/F6 work sits in 16 open drafts |
-| Last verified progress | `2026-11-30T10:14:43Z` (#31; re-observed 2026-11-30T15:05Z and unchanged since) |
-| Last execution | 2026-11-30T10:07Z (composition built and executed against a real PostGIS) |
-| Active task ID | `fsn/f0-composed-tree-execution-01` |
-| Active branch | `fsn/f0-migration-graph-guard-01` (PR #31 — the record that owns the claim) |
-| Active PR | #31 (draft) https://github.com/Arkadia-Oversoul-Prism/family-safety-network/pull/31 |
-| Latest tested SHA | `e9bbe38e49310f23540de7df30a16d5ac61a4815` (composed 16-draft tree, **artefact** — not a branch) |
-| CI state | **`UNKNOWN` at 2026-11-30T15:08Z.** `GET /commits/<sha>/check-runs` returns **403 `Resource not accessible by integration`** for all 16 heads — this credential cannot read check-runs on the private repository. The prior read (`FSN CI` completed/success at `35ec9383`, pulse 05) is a historical observation this pulse could not corroborate, and is not restated as current |
+| Last verified progress | **2026-11-30T19:40Z** (pulse 11 push to #25, head `e432abc`). Supersedes `2026-11-30T10:14:43Z` (#31), which had not moved since pulse 02 |
+| Last execution | 2026-11-30T19:06Z–19:45Z (pulse 11: THREAT-MODEL F1/F3/F4/§5.5 measured against source, corrected on #25, guarded, controlled, composed with #16/#21, CI read) |
+| Active task ID | `fsn/threat-model-currency-01` (pulse 11) — `fsn/f0-composed-tree-execution-01` (pulse 02) stays recorded |
+| Active branch | `fsn/f4-release-gate-checklist-01` (#25) |
+| Active PR | #25 (draft) https://github.com/Arkadia-Oversoul-Prism/family-safety-network/pull/25 — #31 also open |
+| Latest tested SHA | **`e432abc7e760404ed99765b7e8666c2e0e85c5f6`** (#25 head; 15 passed locally, CI `completed/success`). `e9bbe38e49310f23540de7df30a16d5ac61a4815` (composed 16-draft tree, **artefact** — not a branch) stays recorded for pulse 02 |
+| CI state | **Measured, not `UNKNOWN`** — corrected at 2026-11-30T19:40Z. `GET /commits/<sha>/check-runs` still returns **403 `Resource not accessible by integration`**, but `GET /actions/runs?head_sha=<full sha>` answers: `main` `18c7297` → `FSN CI` push **`completed/success`** (2026-11-26T08:22:37Z), and #25 head `e432abc` → `pull_request` run **`46492971245` `completed/success`** (`Backend tests (PostgreSQL + PostGIS)`, `Secret scan`, `Android build`); the `push` run `46492956217` was `in_progress` at observation and is not claimed. The `UNKNOWN` recorded at 15:08Z was a property of the endpoint queried, not of the repository. The prior read (`FSN CI` completed/success at `35ec9383`, pulse 05) is a historical observation this pulse could not corroborate, and is not restated as current |
 | Open PR inventory | **16** open drafts (corrected from pulse 01's 17) |
 | Open issues | 11 open issues, every one owned by an open draft |
 | Blockers | 16 drafts awaiting owner draft→ready and human merge; Defect A (two migration heads) and Defect B (#15 vs #21 contract text) need an owner decision |
 | Required human decisions | merge order and the #12/#27 chain direction; the #15/#21 authorization-semantics contradiction; merge of the 16 green drafts |
-| Next legal action | no unowned bounded implementation remains (re-verified 2026-11-30T15:08Z: all 11 issues map to an open draft, all 7 README "Not implemented" items are owned or gated). F1's shared rate-limit store is a design change (store choice) — scope it and mark `HUMAN_DECISION_REQUIRED` before implementing. Separately, FSN CI state cannot be read with this credential, so any green claim about FSN needs a reader who has `checks:read` on the private repo |
+| Next legal action | pulse 11 changed this: FSN **did** hold an unowned bounded continuation (the THREAT-MODEL rows four PR bodies recorded and deferred), and it is now repaired and guarded on #25 head `e432abc`. Human review of #25. Merge order for the model editors: #25 and #21 in either order, then #16 with its four-row resolution, then #15 with Defect B's. Still not agent-legal: issue #30 (schema choice, `HUMAN_DECISION_REQUIRED`), the `GET /v1/health` probe-semantics change, and the F1 identity-provider replacement. Re-verified 2026-11-30T15:08Z: all 11 issues map to an open draft, all 7 README "Not implemented" items are owned or gated. F1's shared rate-limit store is a design change (store choice) — scope it and mark `HUMAN_DECISION_REQUIRED` before implementing. Separately, FSN CI state cannot be read with this credential, so any green claim about FSN needs a reader who has `checks:read` on the private repo |
 
 **Stack note:** `backend/` is Python (FastAPI + alembic + pytest, `backend/tests/`
 has 3 modules); `android/` is the Android client. Python tests are verifiable in
