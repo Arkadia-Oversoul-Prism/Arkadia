@@ -51,6 +51,84 @@ The same row's `Open issues` of **27** was also a mixed count: `GET
 issue-only count is **11** (`#9, #11, #13, #20, #22, #24, #26, #28, #30, #32,
 #34`), every one owned by an open draft. Counts must name what they count.
 
+### Pulse 03 — 2026-11-30T11:06Z
+
+**Selection:** Arkadia. Reason: oldest verified `last_progress_at` among the
+repositories with a legal, unblocked task, measured from open-PR `updated_at`
+with the portfolio's own documentation pushes excluded — Arkadia
+`2026-11-30T08:21:14Z` (#744) < Sonata `09:14:10Z` (#15, pulse 01's own work) <
+FSN `10:14:43Z` (#31, pulse 02's own record). Arkadia also holds the oldest
+default-branch head of the three (`main` `8f746f9e`, committed 2026-11-27).
+
+The raw `pushed_at` values at 11:06Z (Sonata `09:14:00Z`, Arkadia `10:14:11Z`,
+FSN `10:14:42Z`) would have selected Sonata — the exact self-reading trap pulse
+02 recorded. Arkadia's and FSN's clocks were moved only by pulse 01/02 ledger
+commits (`docs/control-plane/portfolio/…`), which are not engineering progress
+in those repositories. Selection used PR `updated_at` after excluding those
+pushes.
+
+**Work performed — residual revalidation by execution, not by presence.**
+
+The directive requires R482 / R572 / R499 to be revalidated rather than assumed
+missing. All three are landed on `main` `8f746f9e` and their guards pass:
+
+| Residual | Guard | Measured |
+|---|---|---|
+| R482 history-depth coverage | `tests/test_history_depth_ci_wiring.py` | **17 passed** |
+| R572 shallow-clone detection | `scripts/lane_state.py::clone_is_shallow` + `scripts/baseline_preflight.py::clone_is_shallow`; `tests/test_baseline_preflight.py`, `tests/test_lane_instruction_doc_currency.py` | **16 passed**, **66 passed** |
+| R499 `merged_acceptance_pending` | `tests/test_router_schema_vocabulary_closure.py`, `tests/test_engineering_router_status_truthfulness.py`, `tests/test_trajectory_schema_conformance.py` | **17 / 14 / 6 passed** |
+
+Total **136 passed, 0 failed** across the seven guard modules. No residual is
+missing; **no reimplementation is warranted**, and none was performed. R499's
+vocabulary exists in code and tests, but its *acceptance-authority* semantics
+remain a recorded authority question (pulse 02 note stands) — presence of the
+term is not a governance decision.
+
+**Work performed — open-PR reconciliation, measured.**
+
+67 open PRs at 11:07Z (`GET /pulls?state=open` → 67, all drafts). All 67 heads
+were fetched (`refs/pull/N/head`) and classified by content, not by narrative:
+
+- **head already an ancestor of `main`: 0.**
+- **PR content fully present in `main`: 0.** No open PR is redundant by content;
+  none can be closed as "already landed" on this evidence.
+- 16 paths are touched by more than one open PR; those 16 paths yield **18
+  contended pairs**, each composed in a detached worktree from `main`:
+
+| Result | Pairs |
+|---|---|
+| clean compose (14) | #682+#684, #692+#704, #693+#716, #701+#711, #701+#717, #701+#729, #707+#728, #710+#713, #711+#717, #711+#729, #717+#721, #717+#729, #718+#734, #740+#752 |
+| **conflict (4)** | #681+#687 (`tests/test_gate2_production_observation.py`), #684+#747 (`docs/control-plane/parallel-ui/lane-state.json`), #689+#728 (`.github/workflows/canonical-render-browser-smoke.yml`), #702+#752 (`tests/test_ci_gate_trigger_coverage.py`) |
+
+The four conflicting pairs need an ordering decision before both sides can land;
+each is a single-file contention, so a rebase of the later-merged side resolves
+it. Textual cleanliness of the other 14 is **not** semantic compatibility — the
+composed tree was not executed for those pairs.
+
+**Work performed — `api/main.py` budget under composition.**
+
+`api/main.py` is touched by four open PRs (#701, #711, #717, #729) and holds the
+2600-line budget asserted by
+`tests/architecture/test_layer_boundaries.py::test_api_main_line_count_within_budget`.
+
+| Tree | Lines |
+|---|---|
+| `main` `8f746f9e` | **2597** (3 lines of headroom) |
+| #701 / #711 / #717 / #729 alone | 2593 / 2597 / 2592 / 2598 |
+| all four composed, in that order | **2589** |
+
+The four compose with **zero conflicted files**, and the composed file is
+**2589 ≤ 2600**. `python -m py_compile api/main.py` on the composed tree → OK,
+and the budget test passes there (2 passed). The cohort is therefore
+budget-safe in this order; #752's own subject (that no workflow selects
+`api/main.py` for the budget test) is unchanged by this measurement and stays
+with #752.
+
+**Not done, deliberately:** no PR was closed, no branch deleted, no draft
+converted to ready, no merge executed. All 67 Arkadia PRs are drafts awaiting
+owner action and human merge under GOV-04 / ADR-016; a green measurement is not
+merge authority.
+
 ---
 
 ## R1 — Arkadia
@@ -59,27 +137,32 @@ issue-only count is **11** (`#9, #11, #13, #20, #22, #24, #26, #28, #30, #32,
 |---|---|
 | Repository | `Arkadia-Oversoul-Prism/Arkadia` |
 | Canonical branch | `main` |
-| Latest verified base SHA | `8f746f9eab6df51733f6d43c8bab26af63eb6471` (observed 2026-11-30T09:06Z) |
+| Latest verified base SHA | `8f746f9eab6df51733f6d43c8bab26af63eb6471` (re-observed 2026-11-30T11:07Z; unchanged since 2026-11-27) |
 | Active trajectory | Residual recovery / governed engineering / PR reconciliation |
-| Current phase | Open-PR reduction and residual revalidation (see below) |
-| Last verified progress | 2026-11-30T09:15:40Z (`pushed_at`, observed 10:15Z) |
-| Last execution | 2026-11-30T10:07Z (read-only reconstruction this pulse) |
-| Active task ID | none this pulse (Sonata selected) |
+| Current phase | Residuals revalidated as landed (pulse 03); open-PR reconciliation measured |
+| Last verified progress | 2026-11-30T08:21:14Z (#744, the newest non-portfolio engineering push; the 10:14:11Z `pushed_at` is this ledger's own commit) |
+| Last execution | 2026-11-30T11:07Z (residual guards executed; 67 PR heads fetched and composed) |
+| Active task ID | `arkadia/open-pr-reconciliation-measurement-03` |
 | Active branch | `docs/portfolio-weaver-ledger-01` (this ledger only) |
 | Active PR | #753 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/753 |
-| Latest tested SHA | `537fc3ad` (ledger branch; docs-only, CP10 judge PASS) |
-| CI state | not evaluated this pulse (docs-only change) |
-| Open PR inventory | **67** open PRs (observed 2026-11-30T10:15Z; 66 at pulse 01 + this ledger's own #753) |
-| Open issues | 76 |
-| Blockers | large open-PR inventory; reconciliation requires per-PR evidence |
-| Required human decisions | none to proceed with read-only reconciliation |
-| Next legal action | per-PR reconciliation pass: unique-work vs superseded, head-vs-main, duplicates |
+| Latest tested SHA | `8f746f9e` (`main`) + composed artefacts (see pulse 03); ledger branch docs-only |
+| CI state | not evaluated this pulse (docs-only change on the ledger branch) |
+| Open PR inventory | **67** open PRs, **all drafts** (observed 2026-11-30T11:07Z); 0 already-landed, 16 contended paths, 18 contended pairs (14 clean / 4 conflict) |
+| Open issues | **10** open issues (2026-11-30T11:07Z): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7. `GET /issues?state=open` returns 77 = 67 PRs + 10 issues; the issue-only count is 10 |
+| Blockers | 67 drafts awaiting owner draft→ready and human merge; 4 pairs need a merge-order decision; Sonata/FSN unaffected this pulse |
+| Required human decisions | merge order for the 4 conflicting pairs; draft→ready conversion for 67 PRs; merge execution (GOV-04) |
+| Next legal action | rotate to Sonata or FSN per fairness; for Arkadia, the 4 conflicting pairs need an owner ordering decision before further reconciliation |
 
-**Residual workstreams to revalidate (do not assume still missing):**
-- R482 history-depth test coverage — revalidate against current `main`.
-- R572 shallow-clone detection — inspect preserved implementation + callers.
-- R499 `merged_acceptance_pending` — **authority-adjacent**; if the change
-  requires interpreting acceptance/merge authority, stop for a human decision.
+**Residual workstreams — revalidated 2026-11-30T11:07Z, none missing:**
+- R482 history-depth test coverage — `tests/test_history_depth_ci_wiring.py`
+  **17 passed**.
+- R572 shallow-clone detection — `clone_is_shallow` present in both
+  `scripts/lane_state.py` and `scripts/baseline_preflight.py` with callers;
+  `tests/test_baseline_preflight.py` **16 passed**,
+  `tests/test_lane_instruction_doc_currency.py` **66 passed**.
+- R499 `merged_acceptance_pending` — vocabulary present and guarded
+  (**17 / 14 / 6 passed**); the *acceptance-authority* interpretation remains a
+  human decision, so no implementation was attempted.
 
 **Governance in force:** ADR-016 single canonical deployment (Render origin);
 GOV-04 bounded merge delegation (designated operator, fail-closed); CP10
@@ -215,3 +298,20 @@ avoids state carried between runs.
 - All Sonata and FSN PRs are drafts; drafts require owner action to become
   ready, and merge is human-only for both repositories under the active
   contract. An agent finishing a turn is not permission to mark ready or merge.
+- **A scripted `git diff` oracle can fail silently into the answer you expect.**
+  Pulse 03's first classification passed `"main..."` and the PR ref as two
+  arguments (`git diff --name-only main... refs/remotes/pr/N`), which git reads
+  as `main...HEAD` limited to a *path* — every PR returned `files=0` and the run
+  printed `content_fully_in_main=0`, which looks like a clean, plausible result.
+  The three-dot range must be a single argument (`"main..." + ref`). Verify a
+  new oracle against one hand-checked case (here `#753`, 1 file / 217
+  insertions) before trusting its aggregate.
+- **Fairness needs the clock minus the pulse's own writes, measured per
+  repository.** At 11:06Z raw `pushed_at` (Sonata `09:14Z` < Arkadia `10:14Z` <
+  FSN `10:14Z`) selects Sonata; excluding portfolio-documentation pushes gives
+  Arkadia `08:21Z` < Sonata `09:14Z` < FSN `10:14Z`. The same clock cannot be
+  both the input and the output of the rule.
+- **Composition evidence is per pair and per order.** 18 contended pairs were
+  composed from `main`; 4 conflict on a single file each. A clean merge proves
+  the hunks land, never that the composed tree works, and no pair was executed
+  as a composed tree in pulse 03.
