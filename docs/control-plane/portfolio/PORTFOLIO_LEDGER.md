@@ -1313,10 +1313,18 @@ as real zips):
 `expected:<[two thousan]d> but was:<[20 hundre]d>`. Nothing else in the class moves, so the repair is
 bound to the defect rather than to the surrounding year rules.
 
-**CI on `4537f9b`, read 2026-12-01T05:17Z:** `JVM verification (app core + narration core)` →
-`completed/success` (the CI execution of the same harness, on the same sources) and the `Sonata CI`
-push run → `completed/success`. Both `Build Sonata APK` runs were still `in_progress` at that instant,
-so APK/Gradle and the emulator instrumented job are **NOT CLAIMED** — recorded as pending, not green.
+**CI on `4537f9b`.** First read at 2026-12-01T05:17Z: `JVM verification (app core + narration core)`
+→ `completed/success` (the CI execution of the same harness, on the same sources), `Sonata CI` push →
+`completed/success`, and both `Build Sonata APK` runs `in_progress` — recorded then as **NOT CLAIMED**
+rather than green. Re-read at 2026-12-01T05:24Z, **all five check-runs and all three runs are
+`completed/success`**: `JVM verification`, `Instrumented tests (API 34 emulator)` ×2, `Build Release
+APK` ×2; runs `Build Sonata APK` (`pull_request` and `push`) and `Sonata CI` (`push`). The earlier
+pending reading is **superseded** — an `in_progress` job is a snapshot, not a verdict, and this pulse
+would have carried a false negative had it stopped at 05:17Z.
+
+A green APK job is still **not** device validation: it compiles and packages, it does not run on a
+physical device. Narration on a real engine and the directive's device observations remain
+**UNVERIFIED**.
 
 **Not done, deliberately:** no merge, no draft→ready (Sonata's 9 drafts and FSN's 16 remain drafts),
 no branch deleted, no force-push, no rebase, no deployment, no acceptance, no device claim. Nothing was
@@ -1464,7 +1472,7 @@ is judged nowhere. The file is owned by #684 and #747, so a third edit was not m
 | Sonata | Active task ID | `sonata/double-zero-year-is-thousands-01` (pulse 17) — `sonata/quantity-is-not-a-year-01` (pulse 10) stays recorded |
 | Sonata | Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — head `4537f9b`, body updated with the continuation and its stale "Not covered" bullet superseded |
 | Sonata | Latest tested SHA | #16 head `4537f9b` — `ci/run-ci.sh --check` **452 tests, job1 0, job2 0**; negative control 3 failures on exactly the corrected nodes |
-| Sonata | CI state | `JVM verification` **success**, `Sonata CI` push **success** at `4537f9b` (05:17Z). `Build Sonata APK` (×2) `in_progress` — APK/Gradle and instrumented emulator **NOT CLAIMED** |
+| Sonata | CI state | `4537f9b` at 05:24Z: **5/5 check-runs `completed/success`** (`JVM verification`, `Instrumented tests (API 34 emulator)` ×2, `Build Release APK` ×2) and **3/3 runs `completed/success`** (`Build Sonata APK` ×2, `Sonata CI`). Physical-device narration remains **UNVERIFIED** |
 | Sonata | Status | **not blocked for this item** — pulse 16's BLOCKED verdict refuted at source (see pulse 17). Remaining: `1950` (needs a context model), S2 licensing (human), S5 contract (unverified) |
 | FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T05:07Z; unchanged since 2026-11-26) |
 | FSN | Status | **BLOCKED**, re-derived: 16 open drafts, 11 open issues. The four recorded human decisions are unchanged. No FSN write this pulse |
