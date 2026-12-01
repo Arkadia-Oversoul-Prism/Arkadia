@@ -31,17 +31,36 @@ pytest:
 The detector is proven against the forms it is meant to catch (negative controls),
 so a rewrite of a workflow cannot silently disarm the boundary.
 
-A wider trigger is *not* asserted here. The architecture suite also asserts a
-line budget for `api/main.py`, so `api/**` arguably belongs in the filter of any
-workflow that runs it; `provider-routing.yml` also runs the full suite, which
-carries pre-existing `main` failures, so widening its filter to `api/**` would
-turn every API pull request red with debt it did not introduce. That widening is
-therefore recorded as proposed work, not performed here — a gate must stop being
-baseline-red before its blast radius is expanded.
+A wider trigger is asserted, but only for the inputs an executed assertion
+actually reads. The architecture suite asserts a line budget for `api/main.py`,
+so that file belongs in the filter of any workflow that runs the suite. This was
+deferred once, on the stated ground that widening to `api/**` "would turn every
+API pull request red with debt it did not introduce", and that a "gate must stop
+being baseline-red before its blast radius is expanded".
+
+That ground does not hold, and the gate's own controls say so. `provider-routing`
+is not an absolute gate: `scripts/provider_routing_gate.py` compares the
+candidate's failing/error node *set* against a baseline measured at the merge
+base, and `test_identical_run_passes_and_reports_debt_unchanged` proves a run
+carrying pre-existing debt still PASSes. Pre-existing failures are bucketed as
+unchanged debt and cannot be counted as regressions, so selecting `api/main.py`
+adds no red that the candidate did not cause.
+
+The deferral was also costly. Measured 2026-11-30 at `main` `8f746f9e`:
+`api/main.py` is **2597** lines against a **2600** budget — three lines of
+headroom — and four open drafts (`#701`, `#711`, `#717`, `#729`) change it. Each
+one is individually inside the budget, so no single pull request can observe that
+the invariant it is about to break is enforced nowhere.
+
+The input is *derived* from the guard's source, not restated here: a hand-kept
+list drifts, and a drifted list makes the assertion vacuous. The defect class is
+the one this repository already recorded for `FINGERPRINT_DOCS` and for the
+console-contract domain.
 """
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -54,6 +73,11 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 # A workflow that runs the architecture fitness suite must be selected by the
 # assertions it executes.
 _ARCHITECTURE_TEST_SURFACE = "tests/architecture/test_layer_boundaries.py"
+
+# The architecture assertion whose *input* path is derived from its own source
+# rather than restated here.
+_BUDGET_GUARD = "test_api_main_line_count_within_budget"
+_BUDGET_SOURCE = ROOT / "tests" / "architecture" / "test_layer_boundaries.py"
 
 _PYTEST = re.compile(r"\bpytest\b")
 _ARCHITECTURE_RUN = re.compile(r"tests/architecture(?:/|\s|$|\\)")
