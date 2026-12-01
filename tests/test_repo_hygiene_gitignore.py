@@ -17,6 +17,7 @@ if that fixture is ever removed.
 """
 from __future__ import annotations
 
+import importlib
 import os
 import subprocess
 import sys
@@ -205,4 +206,77 @@ def test_no_module_resolves_the_repository_canonical_store() -> None:
     assert not leaked, (
         "these modules still resolve the repository's canonical store: "
         f"{sorted(leaked)} — the session sandbox fixture is missing or ineffective"
+    )
+
+
+#: Credential-bearing runtime stores under `data/`. `.gitignore` named two of the
+#: three API key stores and omitted these, so a `git add -A` would have staged a
+#: file holding live provider tokens.
+CREDENTIAL_STORES = (
+    "data/tts_keys.json",
+    "data/source_connections.json",
+    "data/google_workspace_connections.json",
+)
+
+#: The module and module attribute each store is written through, so the pin
+#: cannot drift from the code that produces the file.
+CREDENTIAL_STORE_PRODUCERS = {
+    "data/tts_keys.json": ("api.tts_key_manager", "_KEYS_PATH"),
+    "data/source_connections.json": ("api.source_connections", "_PATH"),
+    "data/google_workspace_connections.json": ("api.google_workspace_store", "_PATH"),
+}
+
+
+@pytest.mark.parametrize("path", CREDENTIAL_STORES)
+def test_credential_store_is_never_stageable(path: str) -> None:
+    """Every member of the credential family must be unstageable, not two of three.
+
+    Each store is written by its module under `SOLSPIRE_DATA_DIR`, which is the
+    repository's own `data/` tree by default. `.gitignore` named `api_keys.json`
+    and `provider_keys.json` and omitted these three, so the inventory was
+    incomplete and `git add -A` would have committed live provider tokens.
+    """
+    assert _is_ignored(path), (
+        f"{path} is not ignored; it holds provider credentials and a `git add -A` "
+        f"would commit them"
+    )
+
+
+@pytest.mark.parametrize("path", CREDENTIAL_STORES)
+def test_credential_store_is_not_tracked(path: str) -> None:
+    """Ignoring is the guardrail; never having been committed is the invariant."""
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", path],
+        cwd=REPO_ROOT, capture_output=True, text=True,
+    )
+    assert tracked.returncode != 0, f"{path} is tracked and must not be"
+
+
+@pytest.mark.parametrize("path", CREDENTIAL_STORES)
+def test_credential_store_pin_matches_its_producer(path: str) -> None:
+    """Bind the pinned path to the module that writes it.
+
+    Only the basename is compared: `SOLSPIRE_DATA_DIR` is process-wide, and a
+    sibling test module redirecting it is a separate defect, not a rename of the
+    store.
+    """
+    module_name, attribute = CREDENTIAL_STORE_PRODUCERS[path]
+    module = importlib.import_module(module_name)
+    produced = getattr(module, attribute)
+    assert Path(produced).name == Path(path).name, (
+        f"{module_name}.{attribute} writes {Path(produced).name!r}, but the ignore "
+        f"rule pins {Path(path).name!r}"
+    )
+
+
+def test_credential_store_rules_do_not_blanket_canonical_data() -> None:
+    """Negative control: the rules name credential stores, not the `data/` tree.
+
+    `data/transmissions.json` is tracked canonical content a later session must
+    still be able to read and commit. A blanket `data/` ignore would satisfy the
+    assertions above while hiding it.
+    """
+    assert not _is_ignored("data/transmissions.json"), (
+        "tracked canonical data is ignored; the rule is broader than the credential "
+        "stores it is meant to cover"
     )
