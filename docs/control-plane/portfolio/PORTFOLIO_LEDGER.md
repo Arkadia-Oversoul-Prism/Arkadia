@@ -765,6 +765,74 @@ a repository tree.
 **Not done, deliberately:** no merge, no draft converted to ready, no branch deleted, no
 deployment, no acceptance, no device claim. Sonata and FSN merges remain human-only.
 
+
+### Pulse 12 — 2026-12-01T00:07Z–00:40Z
+
+**Selection: Family Safety Network — the oldest clock, and the candidate survived a near-miss.**
+
+Clocks measured from open-PR `updated_at` with each pulse's own pushes excluded:
+**FSN `10:14:43Z` (#31) < Arkadia `17:19:26Z` (#755) < Sonata `18:18:12Z` (#16)**.
+FSN #25's `19:14:24Z` is pulse 11's own push and does not count; Arkadia #753's
+`19:18:31Z` is this ledger's own commit. Default-branch heads are unchanged from
+pulse 11: Arkadia `main` `2790f3f7`, Sonata `feature/sonata-tts-app` `7c4e6a64`,
+FSN `main` `18c72973`.
+
+**A near-miss, recorded because it nearly produced a duplicate.** The first candidate
+defect this pulse was THREAT-MODEL row **F2** — "No rate limiting on `/v1/locations`
+or read endpoints" — which is false at `18c72973`: `routes.py:395` charges `ingest` on
+the location write, `:477` and `:537` charge `read` on both location reads, and
+`require_maintenance_access` charges `maintenance` **as a dependency**, which a
+route-body-only AST scan misses (it reports `run_purge` unthrottled and is wrong).
+Measured by AST over 19 route decorators: exactly **five** authenticated routes charge
+no budget — `GET /me`, `GET /families/{id}/members`, `GET /families/{id}/sharing-sessions`,
+`GET /emergency-events/{id}`, `POST /emergency-events/{id}/acknowledge` — which is
+precisely #16's subject, and **#16's own diff rewrites the F2 row**. The defect was
+owned, so it was not touched. Checked the owning diff before authoring.
+
+**Work performed — one bounded continuation of FSN #25 (no new PR).**
+
+The unowned defect sat one section away. §5.2 said "The mode is recorded so the purpose
+of a read is auditable." Only session **creation** records the mode (`sharing.start`
+carries `mode=`/`scope=`); a `location.read` row carries actor, family, target and
+outcome and **no** session; `authorize_view` returns the covering session and
+`member_location` discards it; and `device_last_location` writes no read row at all
+(that path is #21's). The audit trail therefore answers *who read whose location and
+whether it was allowed*, not *under which consent purpose*.
+
+Recorded as **F9** rather than described as a capability. Head **`57651e2`**, 6 files,
++175/−5: §5.2 corrected, F9 added (`OPEN`), a checklist row added (`NOT_MET`) and listed
+in the release decision, evidence record
+`documentation/security/READ-AUDIT-PURPOSE-GAP.md`, README index.
+
+**Not repaired, deliberately.** The fix changes the two read handlers, and both are
+edited by open drafts #16 and #21; a third concurrent edit would conflict with both.
+F9 stays `OPEN` / `NOT_MET`. Recording a gap is not closing it.
+
+**Guard, in both directions.** `test_threat_model_currency.py` pins the overclaim out,
+requires the gap while the code omits the session, and fails if a read row ever carries
+it. Measured **15 → 20 passed**. Three controls applied to the live files and restored
+byte-identically (`959fc13c…` / `bcb8f49f…` / `4c8808cd…`): A (restore the overclaim)
+**2 failed**; B (delete the F9 row) **3 failed**; C (give a `location.read` row the
+session) **1 failed**. C is the load-bearing one — it proves the guard is not a one-way
+string assertion.
+
+**A pre-existing control was fragile, and this change exposed it.**
+`test_release_checklist.py::test_negative_control_an_invented_finding_is_reported`
+synthesised its invented finding as `F9`; with F9 now declared, that insertion became a
+*duplicate* and the control failed. It now uses `F99`, so declaring a finding can never
+silently convert the invention check into a duplicate check. The asserted property is
+unchanged — this is a robustness fix, not a weakened assertion.
+
+**CI on #25 head `57651e2`** — runs `46543506310` (`pull_request`) and the paired `push`
+run, both **`completed/success`**; jobs `Backend tests (PostgreSQL + PostGIS)`,
+`Secret scan`, `Android build`. Read the step log, not the conclusion: the backend job
+reports **`81 passed, 1 warning`** and lists the five new nodes `PASSED`, so the guard
+executes in CI and not only in this sandbox.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch deleted, no
+deployment, no acceptance, no device claim. The DB-backed suite was not run here; CI is
+its authority.
+
 ---
 
 ## R1 — Arkadia
@@ -1008,6 +1076,24 @@ and the venv is `pip install -r backend/requirements.txt` with
 avoids state carried between runs.
 
 ---
+
+
+### R3 — superseding fields (pulse 12)
+
+| Field | Value |
+|---|---|
+| Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-measured 2026-12-01T00:20Z; unchanged since 2026-11-26) |
+| Last verified progress | 2026-12-01T00:14Z (#25 head `57651e2`, pulse 12's own push). Supersedes `19:14:24Z` (pulse 11's push to #25) |
+| Last execution | 2026-12-01T00:07Z–00:40Z (pulse 12: §5.2 purpose claim corrected, F9 recorded, guard made bidirectional, 15 → 20 tests) |
+| Active task ID | `fsn/read-audit-purpose-claim-01` (pulse 12) — `fsn/threat-model-currency-01` (pulse 11) stays recorded |
+| Active PR | #25 (draft) https://github.com/Arkadia-Oversoul-Prism/family-safety-network/pull/25 |
+| Latest tested SHA | #25 head `57651e2` — 20 passed locally for the two doc modules; CI backend job `81 passed` |
+| CI state | head `57651e2`: runs `46543506310` (`pull_request`) and the paired `push` run both `completed/success` (three jobs each). The pulse-11 `UNKNOWN` was an endpoint property, not a repository property — `actions/runs?head_sha=<full sha>` answers normally |
+| Open PR inventory | **16** open drafts (re-measured 2026-12-01T00:20Z) |
+| Open issues | **11** open issues (issue-only count; `GET /issues?state=open` also returns the 16 PRs = 27) |
+| Blockers | 16 drafts awaiting owner draft→ready and human merge; Defect A (two migration heads) and Defect B (#15 vs #21 contract text) need an owner decision; F9's code repair is sequenced behind #16 and #21 |
+| Required human decisions | merge order for the threat-model editors; the #12/#27 chain direction; the #15/#21 authorization-semantics contradiction; the F1 identity-provider replacement; issue #30's schema choice |
+| Next legal action | human review of #25 at head `57651e2`. Merge order unchanged: #25 and #21 in either order, then #16 with its four-row resolution, then #15 with Defect B's. The F9 code repair (write the covering session into the `location.read` row) is a separate bounded change, sequenced after #16 and #21, and is **not** authorized by this pulse |
 
 ## Reconstruction discipline
 
