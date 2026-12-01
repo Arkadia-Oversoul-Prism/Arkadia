@@ -61,6 +61,11 @@ retired. Neither transition is observable from this file.
 | 22 | `…-cycle-22` | #705 |
 | 23 | `…-cycle-23` · `…-cycle-23-home-portal-label-duplication-01` | #705 · #742 |
 | 24 | `…-cycle-24` | #705 |
+| 51 | `…-cycle-51-sonata-queue-composition-01` | #751 |
+
+Cycles 25–50 are recorded inside `#744` and are **not** enumerated here; that PR adds the
+portfolio-state machinery and carries one directory per cycle. This index lists 51 because
+it is the first cycle number free outside `#744`'s block.
 
 Every cycle through 23 has a record. Six cycle numbers — **06, 07, 08, 09, 20, 23** —
 are carried twice, under different directories, by different PRs.
