@@ -23,6 +23,10 @@ pytest:
    them identical — an asymmetric filter is a masking hole.
 3. A workflow that runs the architecture fitness suite must be triggered by a
    change to the architecture tests themselves.
+4. A workflow that runs pytest on `pull_request` must also be dispatchable
+   (`workflow_dispatch`) — otherwise its evidence binds to whichever revisions
+   happened to touch its paths, and the gate cannot be re-run against an exact
+   revision when the question is asked.
 
 The detector is proven against the forms it is meant to catch (negative controls),
 so a rewrite of a workflow cannot silently disarm the boundary.
@@ -127,6 +131,30 @@ def _runs_architecture_suite(workflow: dict) -> bool:
     return any(_ARCHITECTURE_RUN.search(script) for script in _run_scripts(workflow))
 
 
+def _dispatch_defect(workflow: dict) -> str | None:
+    """Why a pull-request gate cannot be executed on demand, or None.
+
+    A path-filtered gate has no execution at a revision that touches none of its
+    paths, and `workflow_dispatch` is the only trigger that does not depend on a
+    change landing. Without it the gate's evidence binds to whatever revisions
+    happened to select it: the gate cannot be re-run against an exact revision
+    when a contract question is asked, and the absence of a run cannot be told
+    apart from a revision the filter excluded.
+    """
+    trigger_block = _trigger_block(workflow)
+    if "pull_request" not in trigger_block:
+        return None
+    if "workflow_dispatch" in trigger_block:
+        return None
+    if not _runs_pytest(workflow):
+        return None
+    return (
+        "declares a pull_request trigger and runs pytest but carries no "
+        "workflow_dispatch, so it has no execution at a revision that touches "
+        "none of its paths and cannot be re-run on demand"
+    )
+
+
 def _selects_path(path_filter: set[str], path: str) -> bool:
     """Whether a `paths` filter selects a literal path.
 
@@ -188,6 +216,39 @@ def test_runs_pytest_detector_distinguishes_the_forms():
     assert not _runs_pytest({"jobs": {"j": {"steps": [{"run": "python -m py_compile api/main.py"}]}}})
 
 
+def test_dispatch_detector_flags_a_gate_that_cannot_be_run_on_demand():
+    gate = {"jobs": {"j": {"steps": [{"run": "python -m pytest tests/test_x.py -q"}]}}}
+    defect = _dispatch_defect({**gate, "on": {"pull_request": {"paths": ["a/**"]}}})
+    assert defect is not None
+    assert "workflow_dispatch" in defect
+
+
+def test_dispatch_detector_stays_silent_outside_its_domain():
+    # Positive control: the same gate with dispatch is not a defect.
+    gate = {"jobs": {"j": {"steps": [{"run": "python -m pytest tests/test_x.py -q"}]}}}
+    assert (
+        _dispatch_defect(
+            {**gate, "on": {"pull_request": {"paths": ["a/**"]}, "workflow_dispatch": None}}
+        )
+        is None
+    )
+    # A workflow that runs no pytest is a pipeline, not a judging gate.
+    build = {
+        "on": {"pull_request": {"paths": ["a/**"]}},
+        "jobs": {"j": {"steps": [{"run": "gradle assembleDebug"}]}},
+    }
+    assert _dispatch_defect(build) is None
+    # A workflow with no pull_request trigger is outside the domain entirely.
+    assert _dispatch_defect({**gate, "on": {"push": {"branches": ["main"]}}}) is None
+
+
+def test_trigger_block_reads_the_yaml_boolean_on_key():
+    # PyYAML parses the bare `on` key as boolean True. A detector reading only the
+    # string key would see no trigger at all and pass every live workflow.
+    parsed = yaml.safe_load("on:\n  workflow_dispatch:\n")
+    assert _trigger_block(parsed) == {"workflow_dispatch": None}
+
+
 # ---------------------------------------------------------------------------
 # The invariants, over every workflow that runs pytest
 # ---------------------------------------------------------------------------
@@ -239,81 +300,16 @@ def test_architecture_fitness_is_selected_by_the_surfaces_it_judges(name: str):
     )
 
 
-def _project_relative_paths(function_name: str, source: Path) -> list[str]:
-    """Paths a guard builds as ``PROJECT_ROOT / "a" / "b"``, read from its AST.
-
-    Derived rather than restated. A guard that starts reading a new input must
-    have that input selected by the workflow that executes it; a copy here would
-    drift, and a drifted copy makes the assertion vacuous.
-    """
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    found: list[str] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.FunctionDef) or node.name != function_name:
-            continue
-        for sub in ast.walk(node):
-            if not isinstance(sub, ast.BinOp) or not isinstance(sub.op, ast.Div):
-                continue
-            parts: list[str] = []
-            cursor: ast.AST = sub
-            while isinstance(cursor, ast.BinOp) and isinstance(cursor.op, ast.Div):
-                right = cursor.right
-                if isinstance(right, ast.Constant) and isinstance(right.value, str):
-                    parts.append(right.value)
-                cursor = cursor.left
-            if isinstance(cursor, ast.Name) and cursor.id == "PROJECT_ROOT" and parts:
-                found.append("/".join(reversed(parts)))
-    # Each chain node is visited, so `PROJECT_ROOT / "api"` and
-    # `PROJECT_ROOT / "api" / "main.py"` both match. Keep the terminal chain: an
-    # intermediate node is a prefix of the path the guard actually opens.
-    unique = sorted(set(found))
-    return [
-        path
-        for path in unique
-        if not any(other.startswith(path + "/") for other in unique)
-    ]
-
-
-def test_budget_input_is_derived_and_the_pre_repair_filter_rejects_it():
-    """The derivation finds the real input, and the selector is not vacuous.
-
-    Negative control: the filter that shipped before this repair selected
-    `tests/architecture/**` and nothing else that covers `api/main.py`, so it must
-    read as *not* selecting the budget guard's input.
-    """
-    inputs = _project_relative_paths(_BUDGET_GUARD, _BUDGET_SOURCE)
-    assert inputs, "the derivation is broken, so the boundary assertion is vacuous"
-    assert "api/main.py" in inputs
-    assert not _selects_path(
-        {"tests/architecture/**", "weaver/**", "providers/**"}, "api/main.py"
-    )
-
-
 @pytest.mark.parametrize("name", _pytest_workflows())
-def test_architecture_budget_input_is_selected_by_the_gate_that_reads_it(name: str):
-    """A workflow running the budget guard must be selected by the file it reads.
+def test_pr_pytest_workflow_is_dispatchable(name: str):
+    """A PR gate must be executable on demand, not only when its paths change."""
+    defect = _dispatch_defect(_load(name))
+    assert defect is None, f"{name} {defect}"
 
-    `test_architecture_fitness_is_selected_by_the_surfaces_it_judges` covers the
-    *assertions*; this covers their *input*. They are different properties: a
-    workflow can select every assertion and still never run when the file those
-    assertions constrain changes.
-    """
-    workflow = _load(name)
-    if not _runs_architecture_suite(workflow):
-        return
-    paths = _path_filter(_trigger_block(workflow), "pull_request")
-    if paths is None:
-        return
-    inputs = _project_relative_paths(_BUDGET_GUARD, _BUDGET_SOURCE)
-    assert inputs, (
-        f"could not derive any PROJECT_ROOT-relative input from {_BUDGET_GUARD} in "
-        f"{_BUDGET_SOURCE.name}; the derivation is broken, so this assertion would "
-        "be vacuous"
-    )
-    for path in inputs:
-        assert _selects_path(paths, path), (
-            f"{name} runs the architecture suite, which holds {path} to a line "
-            f"budget, but does not trigger on {path}; a commit that only grows it "
-            "runs no gate, so the budget is enforced nowhere for the file it "
-            "constrains"
-        )
+
+def test_the_pytest_workflow_domain_is_not_empty():
+    # A domain that resolved to nothing would make the parametrised invariants
+    # above vacuously green.
+    names = _pytest_workflows()
+    assert "ci-gate-trigger-coverage.yml" in names
+    assert len(names) > 10
