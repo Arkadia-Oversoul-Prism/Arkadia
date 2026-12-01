@@ -1049,6 +1049,121 @@ another PR's subject.
 **Next legal action:** the four sibling pairs need a per-pair content resolution by their owners;
 then draft→ready for the queue and human merge. #686 itself now only needs human review at
 `d3a15c06`.
+### Pulse 15 — 2026-12-01T03:06Z– (fresh reconstruction; every repository re-measured, none inherited)
+
+**Selection: no repository holds an agent-legal implementation task this pulse. The bounded work
+performed was evidence reconciliation at the current base, plus this record.** The fairness rule was
+still evaluated first, from live clocks with each pulse's own writes excluded:
+
+| Repository | Oldest non-pulse clock | Source |
+|---|---|---|
+| FSN | `2026-11-30T10:14:43Z` | #31 |
+| Arkadia | `2026-11-30T18:14:33Z` | the #680 human merge on `main` |
+| Sonata | `2026-11-30T18:18:12Z` | #16 |
+
+FSN is oldest, so the rule selects FSN. FSN was then **re-derived, not inherited** (pulse 14's own
+lesson): **16** open drafts, **11** open issues (`#9 #11 #13 #20 #22 #24 #26 #28 #30 #32 #34`), every
+issue referenced by an open draft, and the four recorded human decisions unchanged (Defect A / Defect
+B, F9 sequenced behind #16 and #21, the F1 identity-provider replacement, issue #30's schema choice).
+→ **FSN BLOCKED**, the rule rotates.
+
+Sonata re-measured: **9** drafts, **1** issue (#1, the mission — not a task); S2 is licensing-gated and
+S5's contract is unverified, both human. → **Sonata BLOCKED.**
+
+Arkadia re-measured at `main` `2790f3f7`: **68** open PRs, all drafts; **10** open issues, none
+bounded; `main` green (`test`, `posture-currency`, `engineering-scheduler`, `console-contract`,
+`boot-syntax`, `Full-history secret scan` all `success`, `weaver_evolution` `skipped`). → **Arkadia
+BLOCKED**; its remaining work is human merge plus the four pair resolutions below.
+
+**1. Supersession re-derived at the current base — pulse 03's measurement re-executed, not quoted.**
+
+All 741 `refs/pull/*/head` were fetched and the 68 open heads diffed against `main` `2790f3f7`:
+
+| Result | Count |
+|---|---|
+| head is an ancestor of `main` (`ahead=0`) | **0** |
+| content fully present in `main` (`files=0`) | **0** |
+
+The oracle was validated against two hand-checked cases before its aggregate was trusted (pulse 03's
+recorded failure mode): `#753` → **1** file, matching `pulls/753`'s `changed_files: 1`; `#686` → **6**
+files, matching `pulls/686`'s `changed_files: 6`. **No open PR is closable as already-landed on this
+evidence.**
+
+**2. The contention graph grew, and the conflict set did not.**
+
+| Base | Contended paths | Pairs | Clean | Conflict |
+|---|---|---|---|---|
+| `8f746f9e` (pulse 03) | 16 | 18 | 14 | 4 |
+| `2790f3f7` (this pulse) | **16** | **21** | **14** | **4** |
+
+The three new pairs are all clean (`#701+#711`, `#682+#684`, `#717+#721` territory), and the four
+conflicting pairs are **exactly the four already recorded** — `#681+#687`
+(`tests/test_gate2_production_observation.py`), `#684+#747`
+(`docs/control-plane/parallel-ui/lane-state.json`), `#689+#728`
+(`.github/workflows/canonical-render-browser-smoke.yml`), `#702+#752`
+(`tests/test_ci_gate_trigger_coverage.py`). Measured with `git merge-tree --write-tree`, which reports
+conflicts by file without a worktree.
+
+**3. The four pairs are blocked on *authority*, not on a missing content decision.**
+
+Pulse 13 measured each pair in both directions: the second merge conflicts either way, so ordering
+cannot resolve them. This pulse adds the missing half of that argument. A conflict-free reconciliation
+has exactly two shapes, and neither is agent-legal here:
+
+| Remedy | Why it is out of bounds |
+|---|---|
+| rebase the later side onto the earlier | needs a **force-push** — forbidden by directive §14 and by the repository contract |
+| merge one sibling into the other, close the loser | imports another PR's content into a reviewed diff and requires a **closure decision** on another author's PR |
+
+So the pairs are `HUMAN_DECISION_REQUIRED`. This is a sharper statement than "content decision": the
+content is a union in each case (verified for `#702+#752`, whose only overlap is one module-docstring
+region), and what is actually missing is an authority that may force-push or consolidate.
+
+**4. The `api/main.py` budget was re-composed at the current base, and its gate gap re-verified.**
+
+| Tree | Lines (budget 2600) |
+|---|---|
+| `main` `2790f3f7` | **2597** |
+| #701 alone | 2593 |
+| #711 alone | 2597 |
+| #717 alone | 2592 |
+| #729 alone | 2598 |
+| all four composed (701→711→717→729) | **2589** |
+
+Reproduces pulse 03's composed figure of 2589 exactly; the composition is conflict-free and **under
+budget**, so no single merge breaches the invariant.
+
+The *enforcement* gap is still open at the current base, and re-derived rather than assumed:
+`grep -rln "tests/architecture" .github/workflows/` → **`provider-routing.yml` only**; its `paths`
+filter names `tests/architecture/**` and **no** `api/main.py` and no `api/**`; and the three workflows
+that do name `api/main.py` (`n-atlas-developer-lab.yml`, `openapi-security-metadata.yml`,
+`executive-office-identity-governance.yml`) run no architecture suite. A commit that only grows
+`api/main.py` therefore runs the budget assertion **nowhere** — 3 lines of headroom with four drafts
+changing the file. This is #752's own defect and #752 repairs it, so it is **owned**; no new PR was
+opened for it.
+
+**5. New live staleness found on `main`, recorded not repaired.**
+
+`docs/control-plane/parallel-ui/lane-state.json` on `main` lists **#669** under `unassigned_open_prs`
+as an open draft, while `pulls/669` is `state=closed`, `merged=true`, closed
+`2026-11-20T06:22:32Z`. `scripts/lane_state.py --check` exits **0** on `2790f3f7` because that field is
+written and printed but **judged nowhere** (the same write-only-field class recorded earlier for
+`head_sha`). The data is stale, the guard cannot see it, and the file is owned by **two** open drafts
+(#684, #747) — a third concurrent edit is exactly the conflict pulse 13 recorded for a third S3 edit.
+Recorded, not repaired.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch created or deleted, no
+force-push, no rebase, no consolidation of any pair, no edit of `lane-state.json`, no deployment, no
+acceptance, no device claim. `api/main.py` was not modified.
+
+**Next legal action:** the four pairs need an authority that may force-push or consolidate (or an
+owner-side content edit on one branch); then draft→ready for the 68 and human merge under GOV-04.
+`#686` needs only human review at `d3a15c06`; `#755` remains the first merge in the #755→#754 order.
+
+**Method note (cheap to reuse):** `git merge-tree --write-tree <a> <b>` answers "does this pair
+conflict, and on which file" without a worktree, so 21 pairs cost seconds instead of 21 checkouts. It
+reports the *tree*, not a commit — a follow-on merge of a third branch needs a real worktree, as the
+`api/main.py` composition above did.
 
 ---
 
@@ -1127,6 +1242,28 @@ reimplemented.
 | Blockers | four sibling pairs need **content** resolution (#681/#687, #689/#728, #684/#747, #702/#752 — ordering cannot resolve them, measured at pulse 13); 68 drafts await owner draft→ready + human merge |
 | Required human decisions | per-pair content resolution for those four; draft→ready for the queue; merge execution (GOV-04) |
 | Next legal action | the four content resolutions by their owners; then draft→ready + human merge. #686 now only needs human review at `d3a15c06`. No agent merge, force-push, or draft→ready |
+### R1 / R2 / R3 — superseding fields (pulse 15)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T03:07Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Last verified progress | 2026-11-30T18:14:33Z (human merge of #680). No new Arkadia PR and no new commit on any Arkadia branch this pulse — the only write is this ledger |
+| Arkadia | Last execution | 2026-12-01T03:06Z– (pulse 15: full reconstruction of three repositories, supersession + contention + budget re-derived at the current base) |
+| Arkadia | Active task ID | `arkadia/open-pr-reconciliation-measurement-15` (pulse 15, reconciliation only) — `arkadia/pr686-stale-base-resolution-01` (pulse 14) stays recorded |
+| Arkadia | Active branch | `docs/portfolio-weaver-ledger-01` (#753) only; no implementation branch was opened this pulse |
+| Arkadia | Latest tested SHA | `main` `2790f3f7` — 68 heads diffed (0 superseded), 21 pairs composed (14 clean / 4 conflict), `api/main.py` composed **2589/2600**, `lane_state.py --check` exit **0** |
+| Arkadia | Open PR inventory | **68**, all drafts (re-measured 2026-12-01T03:07Z). Contended paths **16**, pairs **21** — the pair count grew from 18 at `8f746f9e` while the conflict set stayed the same four |
+| Arkadia | Blockers | the four pairs are blocked on **authority** (force-push or consolidation), not on a missing content decision — see pulse 15 §3; 68 drafts await owner draft→ready + human merge |
+| Arkadia | Next legal action | an authority that may force-push/consolidate resolves a pair, or an owner edits one side; then draft→ready + human merge. #686 needs only human review at `d3a15c06`; #755 first, then #754 |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T03:07Z; unchanged since 2026-11-26) |
+| Sonata | Status | **BLOCKED for implementation**, re-derived: 9 open drafts, 1 open issue (#1, the mission); S2 licensing and S5's contract are human decisions. No Sonata write this pulse |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T03:07Z; unchanged since 2026-11-26) |
+| FSN | Status | **BLOCKED for implementation**, re-derived from the 11 issues against the 16 open drafts; the four recorded human decisions are unchanged. No FSN write this pulse |
+| FSN | Next legal action | human review of #25 at `57651e2`; merge order #25 and #21 either order, then #16, then #15 |
+
+**New finding this pulse (recorded, not repaired):** `main`'s `lane-state.json` lists **merged** #669
+as an open draft in `unassigned_open_prs`, and `lane_state.py --check` cannot see it because the field
+is judged nowhere. The file is owned by #684 and #747, so a third edit was not made.
 
 ---
 
