@@ -1,5 +1,5 @@
 /**
- * The Arkana Interface — one unified agentic canvas chat UI.
+ * The Arkana Interface — one conversation, in one frame.
  *
  * Arkana, Weaver, Workspace and the Engineering Lab were four surfaces with
  * four different frames: a conversation shell, an orchestration page, a
@@ -9,20 +9,22 @@
  * This is the one frame all four now render:
  *
  *   ┌──────────────────────────────────────────────────────────────┐
- *   │ Arkadia Chief · entry lens · status                          │
- *   ├───────────────────────────────┬──────────────────────────────┤
- *   │ conversation (the ask)        │ agentic canvas (the work)    │
- *   │ — page-owned or the Chief's   │ — lanes, canvas read, work   │
- *   ├───────────────────────────────┴──────────────────────────────┤
- *   │ expandable panels · composer dock · inspector                │
+ *   │ conversation — the ask, and the answer to it                   │
+ *   ├──────────────────────────────────────────────────────────────┤
+ *   │ expandable panels · composer dock · inspector                 │
  *   └──────────────────────────────────────────────────────────────┘
  *
  * It is a *frame*, not an engine. The conversation belongs to the surface
- * that owns it (Arkana's mode engine, the workspace's capability tokens), or
- * to `ChiefConversation` when the surface has none. The chrome — the single
- * navigation column, the header, the identity block — belongs to the one
- * canonical `Shell`; a surface publishes its rail to that shell through
- * `useSurfaceChrome`, so this frame renders no navigation of its own.
+ * that owns it, or to `ChiefConversation` when the surface has none. The
+ * chrome — the single navigation column, the header, the identity block —
+ * belongs to the one canonical `Shell`; a surface publishes its rail to that
+ * shell through `useSurfaceChrome`, so this frame renders no navigation of its
+ * own.
+ *
+ * No banner, no lens strip and no capability inventory: the shell's header
+ * already names the surface, and a turn names the capability it is about from
+ * the prompt itself (`lib/intent.ts`). The interface never makes the user
+ * select a mode, nor read a list of lanes, to find out what they can ask.
  *
  * The layout is `WorkspaceShell`, unchanged: the panels slot, the composer
  * dock, and the inspector as an inline column above 1280px and a sheet below
@@ -30,21 +32,11 @@
  */
 import { type ReactNode } from "react";
 import { WorkspaceShell } from "../../workspace/WorkspaceShell";
-import { CHIEF } from "../../../lib/arkadiaChief";
 import { ChiefConversation } from "./ChiefConversation";
-import { ArkanaWorkCanvas, type WorkItem } from "./ArkanaWorkCanvas";
 import "./arkana-interface.css";
 
 /** The four unified entry lenses, plus the project-scoped SolSpire lens. */
 export type ArkanaEntry = "workspace" | "arkana" | "weaver" | "lab" | "solspire";
-
-const ENTRIES: Array<{ id: ArkanaEntry; label: string }> = [
-  { id: "workspace", label: "Converse" },
-  { id: "arkana", label: "Arkana" },
-  { id: "weaver", label: "Weaver" },
-  { id: "lab", label: "Lab" },
-  { id: "solspire", label: "Project" },
-];
 
 export function ArkanaInterface({
   entry,
@@ -54,7 +46,6 @@ export function ArkanaInterface({
   panels,
   inspector,
   status,
-  work,
 }: {
   /** Which lens of the one interface this surface is. */
   entry: ArkanaEntry;
@@ -68,50 +59,29 @@ export function ArkanaInterface({
   panels?: ReactNode;
   /** The contextual inspector — live state about the work in front of you. */
   inspector?: ReactNode;
-  /** The live status line this lens reports. */
+  /** The live status line this lens reports to the one shell. */
   status?: string;
-  /** Work the owning surface reports as in flight. */
-  work?: WorkItem[];
 }) {
   return (
-    <div className="aki-root" data-testid="arkana-interface">
-      <header className="aki-chief" data-testid="arkana-interface-chief">
-        <span className="aki-chief-orb" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <p className="aki-chief-name">{CHIEF.name}</p>
-          <p className="aki-chief-summary">{CHIEF.summary}</p>
-        </div>
-        <div className="aki-chief-meta">
-          <span className="aki-status" data-testid="arkana-interface-status">
-            <span className="aki-status-dot" aria-hidden="true" />
-            {status ?? "Online"}
-          </span>
-          {/* Reading-order labels, not controls: the shell owns navigation, so
-              naming the lenses here must not become a second way to move. */}
-          <ol className="aki-lenses" aria-label="Unified interface lens">
-            {ENTRIES.map((item) => (
-              <li
-                key={item.id}
-                className={"aki-lens " + (item.id === entry ? "is-current" : "")}
-                aria-current={item.id === entry ? "true" : undefined}
-              >
-                {item.label}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </header>
-
+    <div
+      className="aki-root"
+      data-testid="arkana-interface"
+      data-lens={entry}
+      data-status={status}
+    >
       <WorkspaceShell panels={panels} composer={composer} inspector={inspector}>
-        <div className="aki-split">
-          <section className="aki-conversation" aria-label="Conversation">
-            {children ?? <ChiefConversation entry={entry} />}
-          </section>
-
-          <aside className="aki-canvas" aria-label="Agentic canvas" data-testid="arkana-interface-canvas">
-            {canvas ?? <ArkanaWorkCanvas entry={entry} work={work} />}
+        <section className="aki-conversation" aria-label="Conversation">
+          {children ?? <ChiefConversation entry={entry} />}
+        </section>
+        {canvas ? (
+          <aside
+            className="aki-canvas"
+            aria-label="Surface canvas"
+            data-testid="arkana-interface-canvas"
+          >
+            {canvas}
           </aside>
-        </div>
+        ) : null}
       </WorkspaceShell>
     </div>
   );
