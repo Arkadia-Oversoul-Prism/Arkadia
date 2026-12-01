@@ -24,6 +24,9 @@ import { streamArkana, type ArkanaMessage } from "../../../lib/arkana";
 import { ApiError } from "../../../lib/apiClient";
 import { CHIEF, CHIEF_VERIFIED, chiefPreamble } from "../../../lib/arkadiaChief";
 import { useOptionalProjectContext } from "../../../lib/projectContext";
+import { useAuth } from "../../../contexts/AuthContext";
+import { useRouter } from "../../../lib/router";
+import { proposeMission, targetsFromInstruction } from "../../../lib/missionHandoff";
 import MarkdownViewer from "../MarkdownViewer";
 import { ReadAloud } from "../../ReadAloud";
 
@@ -58,6 +61,28 @@ export function ChiefConversation({
   const project = useOptionalProjectContext();
   const projectName = project?.activeProject?.name ?? null;
   const projectId = project?.activeProjectId ?? null;
+  const { user } = useAuth();
+  const { navigate } = useRouter();
+
+  /**
+   * Carry this turn into the Lab as a *draft* mission.
+   *
+   * This is the one action that closes the instruction → mission loop, and it
+   * deliberately stops short of creating anything: it writes the objective and
+   * the paths the instruction named, then navigates. The operator still presses
+   * Create mission, Authorize and Execute in the Lab. A button that created a
+   * session here would make a human authorization a side effect of a click in a
+   * chat, which is exactly the boundary the mission workspace exists to hold.
+   */
+  function proposeFromTurn(content: string) {
+    const uid = user?.uid ?? null;
+    if (!uid) {
+      setError("Sign in to propose a mission — a mission is recorded against an identity.");
+      return;
+    }
+    proposeMission(content, targetsFromInstruction(content), uid, entry);
+    navigate("engineering-lab");
+  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -179,6 +204,19 @@ export function ChiefConversation({
               {turn.role === "assistant" && turn.content ? (
                 <div className="aki-chat-actions">
                   <ReadAloud text={turn.content} label="Listen" testId={`chief-listen-${turn.id}`} />
+                </div>
+              ) : null}
+              {turn.role === "user" && turn.content ? (
+                <div className="aki-chat-actions">
+                  <button
+                    type="button"
+                    className="aki-btn"
+                    data-testid={`chief-propose-mission-${turn.id}`}
+                    title="Open the Engineering Lab with this instruction as a draft mission. Nothing is created or authorized until you press Create mission."
+                    onClick={() => proposeFromTurn(turn.content)}
+                  >
+                    Propose mission
+                  </button>
                 </div>
               ) : null}
             </li>
