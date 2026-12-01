@@ -1,0 +1,197 @@
+{
+  "approved_sha": null,
+  "blockers": [
+    {
+      "detail": "Merge and deploy remain stopped. Release controller returns AWAITING_AUTHORITY.",
+      "owner": "founder",
+      "reason": "GOV-03 / GOV-04 / AEAS / Worker Contract / adapter contradiction unresolved"
+    },
+    {
+      "detail": "Constitutional. Proposed patch recorded, not applied. grep -c ACCEPTED contracts.py = 0.",
+      "owner": "founder",
+      "reason": "Defect A requires a 13->14 state change"
+    },
+    {
+      "detail": "No required status checks. Release controller refuses to merge.",
+      "owner": "founder",
+      "reason": "main branch is unprotected"
+    },
+    {
+      "detail": "executeBounded pins requires_write:false and kind:'read'; tests enforce it. Backend supports writes (runtime.py:504).",
+      "owner": "founder",
+      "reason": "Console cannot request a write; write-capable missions need a decision"
+    }
+  ],
+  "canonical_pr": 758,
+  "completed_units": [
+    "phase0-reconstruct",
+    "defect-register",
+    "execution-adapter",
+    "authority-ladder",
+    "mission-state",
+    "mission-runner",
+    "release-controller",
+    "regression-baseline",
+    "wire-adapter-default",
+    "wire-mission-runner-to-scheduler",
+    "unify-console-shell",
+    "push-implementation-branch",
+    "open-canonical-pr"
+  ],
+  "cycle": 4,
+  "evidence": [
+    {
+      "full_suite": "265 failed, 3249 passed, 28 skipped, 82 errors",
+      "kind": "baseline_measured",
+      "main_sha": "7d9114a16d4784413d41142d1fad5a8107a6410a",
+      "note": "Pristine tree, stashed. Failures are environmental (missing starlette.testclient, fastapi, node_modules), not product debt."
+    },
+    {
+      "delta": "+33 passed, +2 xfailed, 0 new failures",
+      "full_suite": "265 failed, 3282 passed, 28 skipped, 2 xfailed, 82 errors",
+      "kind": "after_change",
+      "note": "Identical failure and error counts to baseline. Node identity unchanged."
+    },
+    {
+      "finding": "LEGAL_TRANSITIONS has 0 edges into COMPLETED; BFS from all 13 states reaches COMPLETED from none",
+      "kind": "defect_a_measured",
+      "status": "BLOCKED - constitutional change, human authority"
+    },
+    {
+      "finding": "scheduler permissions contents:read; dry_run default true; cron 0 7-17 * * *",
+      "kind": "defect_b_measured",
+      "status": "BLOCKED - workflow permission change, human authority"
+    },
+    {
+      "adapter_opt_in": "ARKADIA_ENGINEERING_LIVE_ADAPTER",
+      "dry_run_is_not_completion": true,
+      "fallback": "NullExecutionAdapter when unset",
+      "full_suite_current": "266 failed, 3323 passed, 28 skipped, 2 xfailed, 82 errors",
+      "full_suite_pristine": "266 failed, 3236 passed, 28 skipped, 86 errors",
+      "kind": "cycle2_wiring",
+      "node_identity": "0 new failures; 4 pre-existing collection errors resolved",
+      "runner_wired": "weaver/delivery_cycle.py -> scheduler step 'Persistent delivery cycle'"
+    },
+    {
+      "cause": "archive/legacy_python/weaver.py shadowed the weaver package once archive/legacy_python/test_gemini.py was collected",
+      "effect": "4 pre-existing collection errors resolved; 0 new failures",
+      "fix": "pytest.ini norecursedirs = archive",
+      "kind": "pytest_path_shadowing_fixed"
+    },
+    {
+      "from_sha": "7d9114a16d4784413d41142d1fad5a8107a6410a",
+      "kind": "main_moved",
+      "note": "50+ commits landed between cycles, including #757 which already unified the console shell. Phase 4's frame work was therefore NOT rebuilt; the loop gap was closed instead.",
+      "to_sha": "a257562f8cd9ae546eebb828ad8ebabadcb3ec27"
+    },
+    {
+      "full_suite": "282 failed, 4013 passed, 28 skipped, 2 xfailed, 92 errors",
+      "kind": "baseline_measured",
+      "main_sha": "a257562f8cd9ae546eebb828ad8ebabadcb3ec27",
+      "note": "Pristine tree at a257562, stashed. 374 failing/erroring nodes."
+    },
+    {
+      "delta": "0 new failures, 0 resolved - node-level comm diff of 374 nodes identical on both trees",
+      "full_suite": "282 failed, 4013 passed, 28 skipped, 2 xfailed, 92 errors",
+      "kind": "after_change",
+      "note": "Console: tsc --noEmit + vite build pass (180 modules). 32 console tests pass incl. 15 new handoff tests. Python: 66 passed, 2 xfailed."
+    },
+    {
+      "finding": "At a257562: 13 states, COMPLETED inbound edges = [], terminal states ABORTED/COMPLETED/EXPIRED",
+      "kind": "defect_a_reconfirmed",
+      "status": "BLOCKED - constitutional change, human authority, still unapplied"
+    },
+    {
+      "finding": "Instruction -> mission was not wired. ChiefConversation 'reads and streams; it never authorizes or executes'; MissionWorkspace objective was a hardcoded default. No handoff existed.",
+      "kind": "gap_identified",
+      "status": "CLOSED - lib/missionHandoff.ts + Chief 'Propose mission' + Lab seeding"
+    },
+    {
+      "finding": "No preview generation exists anywhere in lab/ or api/ (grep for preview_url/create_preview returns nothing). The mandate's 'working preview' step has no implementation.",
+      "kind": "gap_identified",
+      "status": "OPEN - not built"
+    },
+    {
+      "finding": "Console pins requires_write:false and operations kind:'read' only; tests enforce it. Backend supports writes (runtime.py:504) but the console cannot request one.",
+      "kind": "gap_identified",
+      "status": "OPEN - deliberate boundary, needs founder decision on write-capable missions"
+    },
+    {
+      "branch": "ada-001-cycle3",
+      "commits": [
+        "d918cba4",
+        "13d5d61c",
+        "d1274327",
+        "598ec052",
+        "8b0242ea",
+        "0de1fe80"
+      ],
+      "files_changed": 16,
+      "kind": "pushed",
+      "note": "Pushed via GitHub API (no git credentials in the sandbox). Branch created at a257562f, six commits, PR #758 opened as draft.",
+      "pr": 758,
+      "pr_url": "https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/758",
+      "sha": "0de1fe80ef5e81dacbd825fb346970eb3b019c93"
+    }
+  ],
+  "history": [
+    {
+      "actor": "agent",
+      "from": "INTENT",
+      "note": "ADA-001 mandate received",
+      "to": "MISSION_CREATED"
+    },
+    {
+      "actor": "agent",
+      "from": "MISSION_CREATED",
+      "note": "bounded mission authorization: inspect, implement non-conflicting, prepare release candidate",
+      "to": "AUTHORIZED"
+    },
+    {
+      "actor": "agent",
+      "from": "AUTHORIZED",
+      "note": "Phase 0 reconstruction + defect register",
+      "to": "PLANNED"
+    },
+    {
+      "actor": "agent",
+      "from": "PLANNED",
+      "note": "5 modules implemented, 35 tests, 0 regressions",
+      "to": "EXECUTING"
+    },
+    {
+      "actor": "agent",
+      "from": "EXECUTING",
+      "note": "cycle 2 wiring: adapter opt-in + delivery cycle on the scheduler path",
+      "to": "EXECUTING"
+    },
+    {
+      "actor": "agent",
+      "from": "EXECUTING",
+      "note": "cycle 3: console mission handoff closes the instruction -> mission loop",
+      "to": "EXECUTING"
+    },
+    {
+      "actor": "agent",
+      "from": "EXECUTING",
+      "note": "cycle 4: branch ada-001-cycle3 pushed, PR #758 opened as draft. No merge, no deploy.",
+      "to": "EXECUTING"
+    }
+  ],
+  "implementation_branch": "ada-001-cycle3",
+  "implementation_sha": "0de1fe80ef5e81dacbd825fb346970eb3b019c93",
+  "main_sha": "a257562f8cd9ae546eebb828ad8ebabadcb3ec27",
+  "merge_sha": null,
+  "mission_id": "ARK-ADA-001",
+  "next_execution": "preview-generation - the mandate's 'working preview' step has no implementation at all",
+  "open_units": [
+    "defect-a-completed-reachability",
+    "defect-b-scheduler-permissions",
+    "preview-generation",
+    "pr-backlog-integration"
+  ],
+  "phase": "EXECUTING",
+  "production_url": "https://arkadia-qzu4.onrender.com",
+  "production_verified": false,
+  "schema": "arkadia.mission-state/v1"
+}
