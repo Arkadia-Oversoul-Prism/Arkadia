@@ -33,6 +33,7 @@ import { Panel } from "../ui";
 import { ApiError } from "../../lib/apiClient";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProjectContext } from "../../lib/projectContext";
+import { clearMissionDraft, readMissionDraft } from "../../lib/missionHandoff";
 import {
   appendProjectTurn,
   composeLabOutcomeTurn,
@@ -155,6 +156,25 @@ export function MissionWorkspace() {
   const [role, setRole] = useState<AgentRole>("SENTINEL");
   const [objective, setObjective] = useState("Read-only investigation of repository entry points");
   const [targets, setTargets] = useState("README.md");
+  /**
+   * Seed the form from a mission the conversation proposed.
+   *
+   * The draft is consumed on read: it pre-fills the objective and the paths the
+   * instruction named, then is discarded so a reload does not re-apply an
+   * instruction the operator has already seen and possibly edited. Nothing is
+   * created here — Create mission, Authorize and Execute remain three separate
+   * human acts below.
+   */
+  const [seededFrom, setSeededFrom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    const draft = readMissionDraft(uid);
+    if (!draft) return;
+    setObjective(draft.objective);
+    if (draft.targets.length) setTargets(draft.targets.join(", "));
+    setSeededFrom(draft.from);
+    clearMissionDraft();
+  }, [uid]);
   const [returnState, setReturnState] = useState<"idle" | "returning" | "returned" | "failed">("idle");
   const [returnNote, setReturnNote] = useState<string | null>(null);
 
@@ -764,6 +784,17 @@ export function MissionWorkspace() {
             className="mt-1 w-full rounded border border-line bg-ink px-2 py-1.5 text-sm text-white disabled:opacity-50"
           />
         </label>
+
+        {seededFrom ? (
+          <p
+            className="mt-3 rounded border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-white/70"
+            data-testid="mission-seeded-from"
+          >
+            Objective proposed from the <span className="font-mono text-gold">{seededFrom}</span>{" "}
+            conversation. It is a draft: nothing is created or authorized until you press Create
+            mission, then Authorize.
+          </p>
+        ) : null}
 
         <div className="mt-4 rounded-lg border border-azure/25 bg-azure/5 p-3" data-testid="mission-scope-preview">
           <div className="flex flex-wrap items-center justify-between gap-2">
