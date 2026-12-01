@@ -950,6 +950,106 @@ device acceptance stay `NOT TESTED` here.
 The other 63 drafts are individually mergeable onto `main` today and await owner
 draft→ready plus human merge. Nothing in this pulse is a merge, deployment, or acceptance.
 
+### Pulse 14 — 2026-12-01T02:06Z–02:50Z
+
+**Selection: Arkadia — by rotation past a re-measured FSN BLOCKED, and the selected task was
+pulse 13's own named next-legal-action.**
+
+Clocks measured from open-PR `updated_at` / default-branch head with each pulse's own writes
+excluded: **FSN `2026-11-30T10:14:43Z` (#31) < Arkadia `2026-11-30T18:14:33Z` (the #680 human
+merge on `main`) < Sonata `2026-11-30T18:18:12Z` (#16)**. Pulse 12's push to FSN #25
+(`2026-12-01T00:17:48Z`) and pulse 13's commit to Arkadia #753 (`2026-12-01T01:14:24Z`) are the
+pulses' own writes and do not count as engineering progress. Default-branch heads are unchanged
+from pulse 13: Arkadia `main` `2790f3f7`, Sonata `feature/sonata-tts-app` `7c4e6a64`, FSN `main`
+`18c72973`.
+
+**FSN re-measured, not inherited — this ledger records that FSN's BLOCKED verdict was wrong three
+pulses running, so the verdict was re-derived from the PR bodies rather than from the issue list.**
+
+- **16** open drafts, **11** open issues, every issue referenced by an open draft.
+- All 16 PR bodies were re-read for observations their own authors recorded and declined:
+
+| Recorded by | Observation | Classification |
+|---|---|---|
+| #16 | `GET /v1/health` runs `SELECT 1` + `PostGIS_Version()` unthrottled | changes **probe semantics** — a deployment/probe-contract change, not agent-legal |
+| #29 | `erase_account_data` raises `ForeignKeyViolation` | **issue #30, `HUMAN_DECISION_REQUIRED`** (three schema options) |
+| #25 (pulse 12) | **F9** — the `location.read` row carries no consent session | recorded-not-repaired, sequenced behind #16 and #21, **both still open** |
+| #23 | widening the TLS scheme-list acceptance | deliberate security-control decision |
+| #27 | guardian/minor consent boundaries | product and legal decision |
+
+- FSN CI is **readable and `main` is green**: `FSN CI` `push` **`completed/success`** on
+  `18c729735fd428622ea70b76571aa38e518a9774` via `actions/runs?head_sha=<full sha>`;
+  `commits/<sha>/check-runs` still returns **403 `Resource not accessible by integration`**. The
+  endpoint distinction recorded at pulse 11 still holds.
+
+→ **FSN BLOCKED on human decisions for this pulse**; the rule rotates. Sonata was re-measured for
+completeness — **9** drafts, all `MERGEABLE` / `SUCCESS` in one GraphQL rollup — and holds no
+unowned defect (S2 licensing and S5's contract are human decisions).
+
+**Work performed — one bounded reconciliation: #686's stale base resolved.**
+
+Pulse 13's own next-legal-action named this unit: #686 was the **only** draft of 68 that could not
+merge onto `main` (`mergeable: false`, `mergeable_state: dirty`, base `fd0a4fdc`, 8 commits
+behind). It was reproduced first, in a detached worktree at `refs/pull/686/head` `330f5874`:
+merging `main` conflicted on **exactly one file** — `AGENTS.md`, one region, in the GOV-04 block.
+
+**Why the resolution is mechanically determined rather than a governance judgement:**
+
+| | Carries |
+|---|---|
+| `fd0a4fdc` (this branch's base) | `## GOV-04 — bounded merge delegation (authorized; activation pending)` + *"GOV-03 human-only execution remains the active rule until this GOV-04 amendment is independently reviewed and human-merged…"* |
+| `main` (later human merge **`aef65542`**, #724) | `## GOV-04 — bounded merge delegation (ACTIVE 2026-11-24; PR #722)` + the post-activation body |
+
+`main`'s record is taken because it is the **later human-merged governance evidence**; keeping the
+pre-activation wording would deny a human merge that actually happened. No governance sentence was
+authored, invented, or softened — this is the recorded *loss-restoration* class, not a
+reinterpretation. This branch's own contribution, its new
+`## A tracked artifact turns a read-model leak into a published one (secret-hygiene)` section (37
+lines), is preserved **verbatim**.
+
+**Proof in both directions — the check that a merge-loss resolution needs:**
+
+```
+git diff origin/main -- AGENTS.md          -> 37 insertions(+), 0 deletions(-)
+git diff refs/remotes/pr/686 -- AGENTS.md  -> 4 insertions(+), 2 deletions(-)
+```
+
+The first says the resolved file is `main` **plus this PR's section only**, so `main`'s governance
+text is byte-identical. The second says the only content replaced is the two superseded governance
+lines. The PR's total diff is still the same **6 files**; no scope was added.
+
+| Gate | Result |
+|---|---|
+| `python scripts/agents_md_encoding_audit.py` | `alterations=0`, `oracle_reproduced=True`, Cyrillic `0 -> 0`, **exit 1** — identical to the `main` baseline measured this pulse, so the insert-only constraint holds |
+| `pytest tests/test_repository_remote_redaction.py` | **18 passed** |
+| `pytest tests/test_agents_md_encoding_adjudication.py` | **21 passed, 2 skipped** |
+| `pytest tests/architecture` | **11 passed** |
+| `git ls-files \| python3 scripts/cp10_mutation_boundary_policy.py --judge` | **PASS**, exit 0 |
+| `py_compile` `weaver/recon.py`, `lab/observatory/git.py` | OK |
+
+**GitHub agrees the conflict is gone.** Head `330f5874` → **`d3a15c06`** (a **fast-forward** push to
+the PR's own branch; no force-push, no push to `main`), merge-base `fd0a4fdc` → `2790f3f7` (= `main`),
+`mergeable` `false`/`dirty` → **`true`**/`unstable` → after CI, **16/16 check-runs
+`completed/success`**, including `lab-security-contract` (the gate that executes this PR's own
+guard), `validate` (the CP10 gate), `test`, `boot-syntax`, `console-contract`,
+`trigger-coverage`, `verdict-step-integrity`, `posture-currency`, `provider-routing` (full suite),
+`Full-history secret scan`, `provider-forensics`, `mvp2-validation`, `bundle-beta-evidence`,
+`native-arkadia-golden-workflow`, `beta-beta-01-english`, `beta-beta-02-hausa`.
+
+**Inventory unchanged: 68 open drafts.** No PR was opened, closed, or converted to ready this pulse.
+#686 is no longer the odd one out — **all 68 are now individually mergeable onto `main`**; the four
+sibling pairs still need a per-pair content resolution (pulse 13 measured that ordering cannot
+resolve them).
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch deleted, no rebase of
+any other branch, no deployment, no acceptance, no device claim. The four contended pairs
+(#681/#687, #689/#728, #684/#747, #702/#752) were not touched — each is a content decision on
+another PR's subject.
+
+**Next legal action:** the four sibling pairs need a per-pair content resolution by their owners;
+then draft→ready for the queue and human merge. #686 itself now only needs human review at
+`d3a15c06`.
+
 ---
 
 ## R1 — Arkadia
@@ -1009,6 +1109,24 @@ mutation boundary admits `docs/control-plane/portfolio/…` (verified
 **Residual workstreams — unchanged from pulse 03, not re-derived this pulse:** R482 / R572 /
 R499 were revalidated by execution at pulse 03 (136 passed, 0 failed); nothing was
 reimplemented.
+
+### R1 — superseding fields (pulse 14)
+
+| Field | Value |
+|---|---|
+| Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T02:08Z; unchanged since 2026-11-30T18:14:33Z) |
+| Last verified progress | 2026-11-30T18:14:33Z (`main` advanced by the human merge of #680). No new Arkadia PR since #755 (2026-11-30T17:19:26Z); pulse 14 produced a **commit on an existing branch** (#686 → `d3a15c06`), not a new PR |
+| Last execution | 2026-12-01T02:06Z–02:50Z (pulse 14: #686's stale base resolved, two-directional proof, audit + 4 gate suites, CI polled to 16/16) |
+| Active task ID | `arkadia/pr686-stale-base-resolution-01` (pulse 14) — `arkadia/open-pr-queue-composition-01` (pulse 13) stays recorded |
+| Active branch | `security/weaver-recon-remote-userinfo-redaction-01` (#686, head `d3a15c06`); `docs/portfolio-weaver-ledger-01` carries this ledger only |
+| Active PR | #686 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/686 — ledger PR #753 also open |
+| Latest tested SHA | #686 head `d3a15c06` — redaction **18 passed**, adjudication **21 passed/2 skipped**, architecture **11 passed**, CP10 **PASS**, audit `alterations=0`, `py_compile` OK; CI **16/16 `completed/success`** |
+| CI state | #686 `d3a15c06`: **16/16 check-runs `completed/success`** (2026-12-01T02:47Z), including `lab-security-contract`, `validate`, `test`, `boot-syntax`, `provider-routing`, `Full-history secret scan` |
+| Open PR inventory | **68** open PRs, **all drafts** (re-measured 2026-12-01T02:08Z). **All 68 are now individually mergeable onto `main`** — #686 was the sole exception and is repaired |
+| Open issues | **10** open issues (unchanged): #748, #732, #590, #453, #402, #345, #269, #209, #77, #7 |
+| Blockers | four sibling pairs need **content** resolution (#681/#687, #689/#728, #684/#747, #702/#752 — ordering cannot resolve them, measured at pulse 13); 68 drafts await owner draft→ready + human merge |
+| Required human decisions | per-pair content resolution for those four; draft→ready for the queue; merge execution (GOV-04) |
+| Next legal action | the four content resolutions by their owners; then draft→ready + human merge. #686 now only needs human review at `d3a15c06`. No agent merge, force-push, or draft→ready |
 
 ---
 
