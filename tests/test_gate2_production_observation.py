@@ -27,10 +27,16 @@ unfiltered so the query predicate cannot reintroduce the omission.
 """
 
 import ast
+import http.server
+import threading
 from pathlib import Path
 
 from scripts.gate2_production_observation import (
+    ALIAS_WARMUP_ATTEMPTS,
+    ALIAS_WARMUP_DELAY,
+    COLD_START_MARKER,
     DEPLOYMENT_SCAN_PAGES,
+    ERROR_BODY_LIMIT,
     KNOWN_FRONTENDS,
     MARKER_APP,
     MARKER_APPS,
@@ -42,7 +48,10 @@ from scripts.gate2_production_observation import (
     classify_sg04,
     classify_source_lineage,
     frontend_of,
+    head,
+    is_cold_start,
     lineage_closed,
+    observe_alias,
     production_deployments,
     production_deployments_within,
 )
