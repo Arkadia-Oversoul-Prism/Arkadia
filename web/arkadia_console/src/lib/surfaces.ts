@@ -109,6 +109,11 @@ export const SURFACES: SurfaceDef[] = [
   {
     id: "workspace",
     requiresAuth: true,
+    // Reachable, but not a sidebar destination: it is the Converse lens of the
+    // one Arkana Interface, so the navigation says what the product is rather
+    // than listing the lenses inside it. `nav: false` keeps the route, the
+    // router alias and the composition root case exactly as they are.
+    nav: false,
     name: "Workspace",
     boundary: "Arkana + Solariun",
     summary:
@@ -188,6 +193,9 @@ export const SURFACES: SurfaceDef[] = [
   {
     id: "engineering-lab",
     requiresAuth: true,
+    // A lens of the one interface, reachable at its own route; not a second
+    // destination in the sidebar.
+    nav: false,
     name: "Engineering Lab",
     boundary: "Knowledge OS + Engineering Lab",
     summary: "Technical operations, task state, provider status, and evidence.",
@@ -222,6 +230,9 @@ export const SURFACES: SurfaceDef[] = [
   {
     id: "weaver",
     requiresAuth: true,
+    // A lens of the one interface, reachable at its own route; not a second
+    // destination in the sidebar.
+    nav: false,
     name: "Weaver",
     boundary: "Weaver",
     summary: "Governed execution and orchestration. Proposal, approval, execution, verification.",

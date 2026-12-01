@@ -1,15 +1,16 @@
 /*
- * The Arkana Interface — one frame, two regions.
+ * The Arkana Interface — one frame, one conversation.
  *
  * Built entirely on the Crystal Glass tokens declared in `index.css`. No colour
  * literal appears here: the interface inherits the design system rather than
  * declaring a second palette, which is what keeps the four entry lenses reading
  * as one product.
  *
- * Regions: (A) the conversation — what you ask; (B) the agentic canvas — what
- * the work is. Above 1440px they sit side by side; below it the canvas stacks
- * under the conversation so a narrow viewport never squeezes the ask into a
- * 300px column.
+ * There is no lens strip and no capability inventory in this frame: a turn names
+ * the capability it is about from the prompt, so the interface never makes the
+ * user read a list of lanes to find out what they can ask. A surface that
+ * contributes its own canvas (Weaver's orchestration, the Lab's evidence) gets
+ * the aside below; every other surface is one full-width conversation.
  */
 
 .aki-root {
@@ -87,44 +88,7 @@
   box-shadow: 0 0 8px -1px currentColor;
 }
 
-.aki-lenses {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
-.aki-lens {
-  border-radius: 999px;
-  border: 1px solid var(--cg-glass-border);
-  padding: 2px 8px;
-  font-family: var(--cg-font-mono, ui-monospace, monospace);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--cg-dim);
-}
-
-.aki-lens.is-current {
-  border-color: rgba(224, 182, 74, 0.45);
-  background: rgba(224, 182, 74, 0.1);
-  color: var(--cg-champagne);
-}
-
-/* ── Two regions ──────────────────────────────────────────────────────── */
-
-.aki-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  width: 100%;
-}
-
-@media (min-width: 1440px) {
-  .aki-split {
-    grid-template-columns: minmax(0, 1fr) 344px;
-  }
-}
+/* ── One region: the conversation ────────────────────────────────────── */
 
 .aki-conversation {
   display: flex;

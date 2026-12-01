@@ -645,7 +645,6 @@ export function WorkspacePage() {
       panels={panels}
       composer={composer}
       status={sending ? activity + "…" : "Arkana · Solariun canvas"}
-      work={sending ? [{ id: "turn", label: activity, state: "running" }] : undefined}
     >
       {turns.length === 0 ? (
         <div className="cg-welcome" data-testid="workspace-welcome">
