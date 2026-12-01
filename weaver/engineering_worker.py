@@ -18,7 +18,28 @@ from weaver.attention_bus import (
     classify_event,
 )
 from weaver.engineering_router import EngineeringRouter
-from weaver.execution_adapter import ExecutionAdapter, ExecutionRequest, NullExecutionAdapter
+from weaver.execution_adapter import (
+    ExecutionAdapter,
+    ExecutionRequest,
+    NullExecutionAdapter,
+    default_adapter,
+)
+
+#: Explicit opt-in for live (mutating) execution.
+#:
+#: Absent or any value other than "1"/"true"/"yes"/"on" → the worker falls back
+#: to ``default_adapter(live=False)``, i.e. ``NullExecutionAdapter``. The default
+#: behaviour is therefore unchanged for every existing caller: a live mutation
+#: still requires a deliberate, nameable act, never an omission.
+LIVE_ADAPTER_ENV = "ARKADIA_ENGINEERING_LIVE_ADAPTER"
+
+_TRUE = frozenset({"1", "true", "yes", "on"})
+
+
+def live_adapter_enabled() -> bool:
+    """True only when the operator has explicitly opted into live execution."""
+    return os.environ.get(LIVE_ADAPTER_ENV, "").strip().lower() in _TRUE
+
 
 LIFECYCLE_PHASES = (
     "WAKE",
@@ -45,7 +66,18 @@ class EngineeringWorker:
         adapter: ExecutionAdapter | None = None,
     ) -> None:
         self.router = EngineeringRouter(repo_root=repo_root, session_id=session_id, dry_run=dry_run)
-        self.adapter = adapter or NullExecutionAdapter()
+
+        # An explicitly passed adapter always wins — tests and callers keep
+        # injecting one without the environment mattering at all.
+        if adapter is not None:
+            self.adapter: ExecutionAdapter = adapter
+            self.adapter_source = "injected"
+        else:
+            live = live_adapter_enabled()
+            self.adapter = default_adapter(live=live)
+            self.adapter_source = (
+                f"env:{LIVE_ADAPTER_ENV}" if live else f"default (opt-in {LIVE_ADAPTER_ENV} unset)"
+            )
         self.dry_run = dry_run
 
     def run(self) -> dict[str, Any]:
@@ -59,6 +91,8 @@ class EngineeringWorker:
             result = {
                 **route,
                 "contract_id": CONTRACT_ID,
+                "adapter": self.adapter.name,
+                "adapter_source": self.adapter_source,
                 "lifecycle_phases": list(LIFECYCLE_PHASES),
                 "phases_completed": phases_completed,
                 "worker": "STOPPED",
@@ -83,6 +117,8 @@ class EngineeringWorker:
         result = {
             **route,
             "contract_id": CONTRACT_ID,
+            "adapter": self.adapter.name,
+            "adapter_source": self.adapter_source,
             "lifecycle_phases": list(LIFECYCLE_PHASES),
             "phases_completed": phases_completed,
             "worker": "STOPPED_AT_REVIEW",
