@@ -833,6 +833,123 @@ executes in CI and not only in this sandbox.
 deployment, no acceptance, no device claim. The DB-backed suite was not run here; CI is
 its authority.
 
+### Pulse 13 — 2026-12-01T01:06Z– (executed: queue-wide composition at current `main`)
+
+**Selection: Arkadia.** Clocks from open-PR `updated_at` / default-branch head with each
+pulse's own pushes excluded: **FSN `2026-11-30T10:14:43Z` (#31) < Arkadia
+`2026-11-30T18:14:33Z` (the #680 merge on `main`) < Sonata `2026-11-30T18:18:12Z` (#16)**.
+FSN held the oldest clock and was re-measured, not inherited, and is BLOCKED — see R3.
+Arkadia is the next-oldest **and** the only one of the three whose remaining work is
+verifiable in this sandbox, so it was selected.
+
+**What this pulse did that no prior pulse had done: it merged the queue.** Pulses 03 and 07
+measured contended *paths* and a four-PR cohort. Neither answered the question a merge
+decision actually needs — *can these drafts merge onto today's `main`, and does the result
+pass the gates?* Both are now measured by execution.
+
+**1. Every draft against `main` individually** (`main` `2790f3f7`, 68 open drafts, all
+`base.ref == main`). Worktree reset to `main` before each merge:
+
+```
+clean=67 conflict=1
+CONFLICT 686 AGENTS.md
+```
+
+**#686 is the only draft that cannot merge onto `main` today.** `pulls/686` →
+`mergeable: false`, `mergeable_state: dirty`, base `fd0a4fdc`, and `git merge-base` against
+`main` is `fd0a4fdc` — **8 commits behind**. `AGENTS.md` is touched by **no other open PR**
+(`grep` over all 68 file lists: only #686), so this is a *stale-base* conflict with `main`
+itself, not a sibling-PR conflict. #686 is the `weaver/recon.py::git_identity` userinfo
+redaction change; it needs a rebase or a `main` merge on its branch, both of which are
+owner/authority actions here (a rebase needs a force-push, which §10 forbids an agent).
+
+**2. The whole queue in ascending PR order.** One worktree at `main`, `git merge` each head
+in turn, aborting on conflict and continuing:
+
+```
+clean=63 conflict=5
+686 AGENTS.md
+687 tests/test_gate2_production_observation.py
+728 .github/workflows/canonical-render-browser-smoke.yml
+747 docs/control-plane/parallel-ui/lane-state.json
+752 tests/test_ci_gate_trigger_coverage.py
+```
+
+Four of the five are single-file sibling pairs; the fifth is #686 above.
+
+**3. Correction to pulse 03 — merge *order* is not the remedy for those four pairs.** Pulse
+03 recorded four conflicting pairs as needing "an owner ordering decision". Measured in
+**both** directions, each pair conflicts either way:
+
+| order | result |
+|---|---|
+| #687 then #681 | first ok, second **CONFLICT** `tests/test_gate2_production_observation.py` |
+| #728 then #689 | first ok, second **CONFLICT** `.github/workflows/canonical-render-browser-smoke.yml` |
+| #747 then #684 | first ok, second **CONFLICT** `docs/control-plane/parallel-ui/lane-state.json` |
+| #752 then #702 | first ok, second **CONFLICT** `tests/test_ci_gate_trigger_coverage.py` |
+
+Ordering cannot resolve these. Each needs a **content resolution** on one side, which is an
+owner decision, not a scheduling one. Recording the distinction matters: an ordering
+instruction would have sent a human into a merge that conflicts anyway.
+
+**4. The composed tree was executed, not assumed.** After the 63 clean merges, on the
+composed worktree (261 merge-ancestry commits, 0 dirty files):
+
+| gate | result |
+|---|---|
+| `python -m py_compile api/main.py` | **OK** |
+| `python3 -m pytest tests/architecture -q` | **11 passed** |
+| governance guards (lane-currency ×2, m02a, boot-syntax wiring, repo-hygiene, pr-wave) | **229 passed** |
+| `git ls-files \| python3 scripts/cp10_mutation_boundary_policy.py --judge` | **PASS**, exit 0 |
+| `wc -l api/main.py` | **2589** / 2600 |
+
+For comparison, the same five guard modules on `main` alone give **177 passed**; the extra
+52 are #736's `tests/test_pr_wave_dry_run.py`, which the composed tree carries and which
+passes there.
+
+**5. The `api/main.py` budget is not this queue's blocker — measured, not assumed.** Only
+**4 of 68** open drafts touch `api/main.py` at all, and their net effect is *negative*:
+
+| PR | + | − |
+|---|---:|---:|
+| #701 | 15 | 19 |
+| #711 | 2 | 2 |
+| #717 | 1 | 6 |
+| #729 | 22 | 21 |
+| **net** | **40** | **48** |
+
+Net **−8**, which is why the composed tree reads 2589. The 3-line headroom at `main` (2597)
+is real but no open PR consumes it. Contention overall is low: 334 path-touches across
+**316 distinct paths**, only **15** paths touched by more than one open PR.
+
+**6. Sonata S0 discrepancy, measured — the installed build is not this tree.** The
+directive's device observations include "a more natural online neural voice" and an
+`UnknownHostException`. `app/src/debug/AndroidManifest.xml` **does** declare
+`android.permission.INTERNET` (deliberately, for the MockWebServer instrumented suites),
+while `app/src/main/AndroidManifest.xml` declares none and `R11` fails the build if it
+returns. A **release** APK built from this tree therefore cannot open a socket, so an
+observed online voice or DNS failure must come from a **debug** build or a different tree.
+Recorded as an S0 repository/installed-build discrepancy; no code changed for it.
+
+**FSN re-measured and BLOCKED (not inherited):** `main` `18c72973` unchanged; 16 open
+drafts; all **11** open issues map to an open draft (spot-verified #30 → #29, whose body
+reproduces the `ForeignKeyViolation`); F9 (read-audit purpose) remains recorded-not-repaired
+and is sequenced behind #16 and #21, both still open; F1 (identity provider), F7
+(certificate pinning) and F8 (Play Integrity) are human-gated or need Play Console
+credentials. `FSN CI` on `main` `18c7297` is `push` **`completed/success`**
+(2026-11-26T08:22:37Z) — readable via `actions/runs?head_sha=`, still `403` via
+`commits/<sha>/check-runs`.
+
+**Not done, deliberately:** no merge, no draft converted to ready, no branch deleted, no
+rebase of #686 (force-push is forbidden), no deployment, no acceptance, no device claim. The
+Android SDK and a physical device remain absent, so Sonata's instrumented suites and any F3
+device acceptance stay `NOT TESTED` here.
+
+**Next legal action:** #686 needs its stale-base conflict resolved by its owner (rebase or a
+`main` merge). The four sibling pairs need a per-pair content resolution, not an ordering.
+The other 63 drafts are individually mergeable onto `main` today and await owner
+draft→ready plus human merge. Nothing in this pulse is a merge, deployment, or acceptance.
+
 ---
 
 ## R1 — Arkadia
@@ -872,6 +989,26 @@ its authority.
 GOV-04 bounded merge delegation (designated operator, fail-closed); CP10
 mutation boundary admits `docs/control-plane/portfolio/…` (verified
 `--judge` exit 0 at `8f746f9e`).
+
+---
+
+### R1 — superseding fields (pulse 13)
+
+| Field | Value |
+|---|---|
+| Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T01:10Z; unchanged since 2026-11-30T18:14:33Z) |
+| Last verified progress | 2026-11-30T18:14:33Z (`main` advanced by the human merge of #680). No agent progress since; #755 (17:19:26Z) is the newest open head |
+| Last execution | 2026-12-01T01:06Z– (pulse 13: 68/68 drafts tested against `main`, full queue composed, composed tree gated) |
+| Active task ID | `arkadia/open-pr-queue-composition-01` (pulse 13) — `arkadia/cp10-mie-android-surface-01` (pulse 09) stays recorded |
+| Latest tested SHA | composed tree of 63 clean merges on `main` `2790f3f7` (artefact, not a branch): architecture **11 passed**, governance guards **229 passed**, CP10 **PASS**, `py_compile` OK, `api/main.py` **2589** |
+| Open PR inventory | **68** open drafts (re-measured 2026-12-01T01:10Z). **67 merge cleanly onto `main` individually; #686 does not** |
+| Blockers | #686 stale base (`fd0a4fdc`, 8 behind, `mergeable: false`/`dirty`, conflicts on `AGENTS.md`); four sibling pairs conflict in **both** orders; 68 drafts await owner draft→ready + human merge |
+| Required human decisions | per-pair content resolution for (#681,#687), (#689,#728), (#684,#747), (#702,#752); #686 rebase or `main` merge; draft→ready for the queue; merge execution (GOV-04) |
+| Next legal action | #686 owner-side rebase; then the four content resolutions; then draft→ready + human merge for the remaining 63. No agent merge, rebase (force-push), or draft→ready |
+
+**Residual workstreams — unchanged from pulse 03, not re-derived this pulse:** R482 / R572 /
+R499 were revalidated by execution at pulse 03 (136 passed, 0 failed); nothing was
+reimplemented.
 
 ---
 
@@ -1094,6 +1231,19 @@ avoids state carried between runs.
 | Blockers | 16 drafts awaiting owner draft→ready and human merge; Defect A (two migration heads) and Defect B (#15 vs #21 contract text) need an owner decision; F9's code repair is sequenced behind #16 and #21 |
 | Required human decisions | merge order for the threat-model editors; the #12/#27 chain direction; the #15/#21 authorization-semantics contradiction; the F1 identity-provider replacement; issue #30's schema choice |
 | Next legal action | human review of #25 at head `57651e2`. Merge order unchanged: #25 and #21 in either order, then #16 with its four-row resolution, then #15 with Defect B's. The F9 code repair (write the covering session into the `location.read` row) is a separate bounded change, sequenced after #16 and #21, and is **not** authorized by this pulse |
+
+### R2 / R3 — superseding fields (pulse 13)
+
+| Repository | Field | Value |
+|---|---|---|
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T01:15Z; unchanged since 2026-11-26) |
+| Sonata | Last verified progress | 2026-11-30T18:18:12Z (#16). No agent progress this pulse; Sonata was not selected |
+| Sonata | Status | **BLOCKED for implementation.** 9 open drafts; 1 open issue (#1, the mission, not a task); S1 text work is complete on #15/#16; S3/S4 sit in open drafts #12/#13/#10, so a third concurrent S3 edit would conflict as FSN's F9 did; S2 blocked on model licensing (human), S5 on an unverified contract |
+| Sonata | New S0 finding (pulse 13) | `app/src/debug/AndroidManifest.xml` declares `INTERNET` by design; `app/src/main/AndroidManifest.xml` declares none and `R11` fails the build if it returns. A release APK from this tree **cannot** open a socket, so the directive's observed "online neural voice" / `UnknownHostException` implies a **debug** build or a different tree. Repository/installed-build discrepancy, not a repo defect |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-measured 2026-12-01T01:12Z; unchanged since 2026-11-26) |
+| FSN | Status | **BLOCKED for implementation**, re-measured not inherited. 16 open drafts; all **11** open issues map to an open draft (#30 → #29 spot-verified); F9 recorded-not-repaired and sequenced behind #16 and #21, both still open; F1/F7/F8 human-gated or credential-blocked |
+| FSN | CI state | `main` `18c7297` → `FSN CI` `push` **`completed/success`** (2026-11-26T08:22:37Z) via `actions/runs?head_sha=<full sha>`; `commits/<sha>/check-runs` still `403` |
+| FSN | Next legal action | human review of #25 at `57651e2`; unchanged merge order (#25 and #21 either order, then #16, then #15) |
 
 ## Reconstruction discipline
 
