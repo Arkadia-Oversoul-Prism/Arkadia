@@ -23,7 +23,8 @@ export type SurfaceId =
   | "operator"
   | "n-atlas"
   | "about"
-  | "login";
+  | "login"
+  | "signup";
 
 export interface SurfaceDef {
   id: SurfaceId;
@@ -75,7 +76,14 @@ export interface SurfaceDef {
  * are the surrounding surfaces. The ids are stable because the shell orders by
  * them — a group is a declaration here, never a hardcoded list in a component.
  */
-export type SurfaceGroupId = "workspace" | "converse" | "build" | "cognition" | "field" | "system";
+export type SurfaceGroupId =
+  | "workspace"
+  | "interface"
+  | "converse"
+  | "build"
+  | "cognition"
+  | "field"
+  | "system";
 
 export interface SurfaceGroupDef {
   id: SurfaceGroupId;
@@ -84,6 +92,12 @@ export interface SurfaceGroupDef {
 
 export const SURFACE_GROUPS: SurfaceGroupDef[] = [
   { id: "workspace", label: "Workspace" },
+  // Arkana, the Workspace, Weaver and the Engineering Lab are four entry lenses
+  // of ONE interface (`components/arkana/interface/ArkanaInterface.tsx`), so
+  // they are grouped as one destination here rather than reading as four
+  // products. The routes stay declared — each is a real, addressable entry — but
+  // the navigation says what they are: one agentic canvas, four ways in.
+  { id: "interface", label: "Arkana Interface" },
   { id: "converse", label: "Converse" },
   { id: "build", label: "Build" },
   { id: "cognition", label: "Cognition" },
@@ -105,7 +119,7 @@ export const SURFACES: SurfaceDef[] = [
     // unrouted path is unchanged, so an unknown link still lands on Home.
     path: "/workspace",
     accent: "text-teal",
-    group: "workspace",
+    group: "interface",
   },
   {
     id: "home",
@@ -135,7 +149,7 @@ export const SURFACES: SurfaceDef[] = [
     summary: "Conversational intelligence and synthesis over the shared spine.",
     path: "/arkana",
     accent: "text-emerald",
-    group: "converse",
+    group: "interface",
   },
   {
     id: "reasomate",
@@ -179,7 +193,7 @@ export const SURFACES: SurfaceDef[] = [
     summary: "Technical operations, task state, provider status, and evidence.",
     path: "/engineering-lab",
     accent: "text-azure",
-    group: "build",
+    group: "interface",
   },
   {
     id: "solspire",
@@ -213,7 +227,7 @@ export const SURFACES: SurfaceDef[] = [
     summary: "Governed execution and orchestration. Proposal, approval, execution, verification.",
     path: "/weaver",
     accent: "text-violet",
-    group: "build",
+    group: "interface",
   },
   {
     id: "settings",
@@ -266,6 +280,21 @@ export const SURFACES: SurfaceDef[] = [
     boundary: "ARKADIA",
     summary: "Authenticate against the canonical Arkadia backend.",
     path: "/login",
+    accent: "text-gold",
+    nav: false,
+  },
+  {
+    id: "signup",
+    // The archived Prism's Living Gate carried "Create free Arkadia profile"
+    // (`pages/NodeEntry.tsx`), and the console's inventory reconciled that
+    // route to sign-in only. Signing in without a way to create an account is
+    // a closed door for every new user, so creation is its own declared
+    // surface — the *same* Firebase identity provider, never a second
+    // identity system.
+    name: "Create account",
+    boundary: "ARKADIA",
+    summary: "Create the canonical Arkadia identity — one profile across every surface.",
+    path: "/signup",
     accent: "text-gold",
     nav: false,
   },

@@ -56,7 +56,13 @@ export function WorkspaceShell({
   composer,
   panels,
 }: {
-  inspector: ReactNode;
+  /**
+   * The contextual inspector. Absent renders no inspector region at all — the
+   * unified Arkana Interface mounts the shell for a surface that contributes no
+   * inspector, and an empty region would read as "nothing is true yet" rather
+   * than "this lens publishes no live state here".
+   */
+  inspector?: ReactNode;
   children: ReactNode;
   composer: ReactNode;
   /**
@@ -109,11 +115,13 @@ export function WorkspaceShell({
         </div>
       </div>
 
-      {inspectorInline ? (
+      {inspectorInline && inspector ? (
         <aside className="cg-inspector" aria-label="Context and live state">
           {inspector}
         </aside>
-      ) : (
+      ) : null}
+
+      {!inspectorInline && inspector ? (
         <button
           type="button"
           className="cg-sheet-btn cg-inspector-trigger"
@@ -124,7 +132,7 @@ export function WorkspaceShell({
         >
           Context
         </button>
-      )}
+      ) : null}
 
       {!inspectorInline && inspectorOpen ? (
         <div className="cg-sheet" id="cg-inspector-sheet" role="dialog" aria-modal="true" aria-labelledby={`${titleId}-i`}>

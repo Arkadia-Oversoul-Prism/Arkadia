@@ -93,6 +93,14 @@ export const PATH_ALIASES: Record<string, SurfaceId> = {
   "/knowledge-os": "knowledge",
   "/gate": "login",
   "/living-gate": "login",
+  // The archived Living Gate's creation copy ("Create free Arkadia profile")
+  // addressed `NodeEntry`, whose inventory disposition is "Adapt → sign-in".
+  // Sign-in alone left new users outside the product, so creation is its own
+  // declared surface (`signup`) and both archived entry paths reconcile to it
+  // rather than falling through to `home`. Neither collides with a declared
+  // path or a backend route.
+  "/create-node": "signup",
+  "/join": "signup",
   // The retired operator bundle answered `/n-atlas-tester` directly. The view it
   // rendered is now a surface of this application at `/n-atlas-lab`, so the
   // inbound path reconciles to that surface instead of falling through to `home`.

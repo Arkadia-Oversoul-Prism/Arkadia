@@ -147,6 +147,7 @@ function IdentityBlock({ onNavigate }: { onNavigate: (id: SurfaceId) => void }) 
             Sign out
           </button>
         ) : (
+          <>
           <button
             onClick={() => onNavigate("login")}
             data-testid="nav-sign-in"
@@ -154,6 +155,17 @@ function IdentityBlock({ onNavigate }: { onNavigate: (id: SurfaceId) => void }) 
           >
             Sign in
           </button>
+          {/* A new user must be able to enter the product, so creation is
+              reachable from the one identity block rather than only from the
+              sign-in page a visitor has no reason to open. */}
+          <button
+            onClick={() => onNavigate("signup")}
+            data-testid="nav-sign-up"
+            className="font-mono text-[10px] uppercase tracking-widest text-gold/70 transition hover:text-gold"
+          >
+            Create account
+          </button>
+          </>
         )}
         <span className="ml-auto flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-white/25">
           <span

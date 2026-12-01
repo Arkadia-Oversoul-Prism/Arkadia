@@ -37,7 +37,11 @@ import { isKnowledgeSearchData, recordDetail, recordTitle } from "./knowledge/kn
 import type { KnowledgeSearchData } from "./knowledge/knowledgeContracts";
 import MarkdownViewer from "../components/arkana/MarkdownViewer";
 import { ArkanaThreadHistory } from "../components/arkana/ArkanaThreadHistory";
-import { WorkspaceShell } from "../components/workspace/WorkspaceShell";
+// The unified Arkana Interface — the one frame Arkana, Weaver, the Workspace
+// and the Engineering Lab all render. The workspace contributes its own
+// conversation (capability tokens, project threading, evidence) and the frame
+// supplies the Chief, the agentic canvas and the layout.
+import { ArkanaInterface } from "../components/arkana/interface/ArkanaInterface";
 import { useSurfaceChrome } from "../lib/surfaceChrome";
 import { LabRepositoryContext } from "../components/lab/LabRepositoryContext";
 import { LabSessionList } from "../components/lab/LabSessionList";
@@ -635,10 +639,13 @@ export function WorkspacePage() {
   });
 
   return (
-    <WorkspaceShell
+    <ArkanaInterface
+      entry="workspace"
       inspector={<Inspector context={inspectorContext} />}
       panels={panels}
       composer={composer}
+      status={sending ? activity + "…" : "Arkana · Solariun canvas"}
+      work={sending ? [{ id: "turn", label: activity, state: "running" }] : undefined}
     >
       {turns.length === 0 ? (
         <div className="cg-welcome" data-testid="workspace-welcome">
@@ -726,6 +733,6 @@ export function WorkspacePage() {
           <div ref={endRef} />
         </div>
       )}
-    </WorkspaceShell>
+    </ArkanaInterface>
   );
 }

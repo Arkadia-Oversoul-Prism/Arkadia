@@ -27,6 +27,7 @@ import { KnowledgePage } from "./pages/KnowledgePage";
 import { WeaverPage } from "./pages/WeaverPage";
 import { AboutPage } from "./pages/AboutPage";
 import { SignInPage } from "./pages/SignInPage";
+import { SignUpPage } from "./pages/SignUpPage";
 import { OperatorPage } from "./pages/OperatorPage";
 import { NAtlasTesterPage } from "./pages/NAtlasTesterPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
@@ -41,6 +42,17 @@ function AuthThreshold({ onNavigate }: { onNavigate: (id: SurfaceId, section?: s
           This surface reads protected contracts. Authentication is required; there is no anonymous
           view of the content behind it.
         </p>
+        <a
+          href="/signup"
+          data-testid="auth-threshold-signup"
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate("signup");
+          }}
+          className="mt-4 mr-3 inline-block rounded border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-white/60"
+        >
+          Create an account
+        </a>
         <a
           href="/login"
           data-testid="auth-threshold-signin"
@@ -111,6 +123,13 @@ function Surfaces() {
         return <AboutPage />;
       case "login":
         return <SignInPage onNavigate={handleNavigate} />;
+      case "signup":
+        // The creation path used to be absent: the product could authenticate
+        // an existing account but never create one, so a new user had no way in.
+        // It is its own declared surface — the same Firebase identity
+        // provider as sign-in — and it navigates through the same wrapper, so a
+        // completed creation returns to the destination sign-in would have.
+        return <SignUpPage onNavigate={handleNavigate} />;
       default:
         return <HomePage onNavigate={navigate} />;
     }
