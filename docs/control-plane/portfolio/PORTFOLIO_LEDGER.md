@@ -1239,6 +1239,15 @@ gate-design decision for the owner, and the directive forbids closing work to re
 **Not done for other reasons:** the stale `unassigned_open_prs` entry recorded by pulse 15 was not repaired —
 its file is still owned by #684 and #747, and a third concurrent edit is the recorded conflict hazard.
 
+**CI on this pulse's head `0c1fec51`** (read 2026-12-01T04:12Z, 6 check-runs): `Full-history secret scan`,
+`provider-forensics` and `beta-beta-01-english` **success**; `native-arkadia-golden-workflow` **skipped**;
+`beta-beta-02-hausa` and `bundle-beta-evidence` **fail**. Classified **environmental, by contrast**: this head is
+docs-only, and on the previous head `a8401f15` the *opposite* beta job failed (`beta-beta-01-english`) while
+`beta-beta-02-hausa` passed — the same pair alternating on the same tree shape, which is not attributable to a
+documentation change. The failing job's own log records
+`"reason": "external runtime did not return usable inference"`, and `bundle-beta-evidence` exists only to require
+both language evidence files; it is derived from that same external runtime.
+
 ---
 
 ## R1 — Arkadia
