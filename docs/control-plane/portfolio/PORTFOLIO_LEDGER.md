@@ -2332,3 +2332,114 @@ avoids state carried between runs.
   invariants stay green because `mie-android/` is not tracked there. Reporting
   "6 nodes red" from a `main`-side control would have been a fabricated stronger
   result. State which tree each control ran on.
+
+---
+
+### Pulse 22 — 2026-12-01T11:06Z– (fresh reconstruction; Sonata selected on the oldest clock, and an unowned defect found in the function #15 owns)
+
+**Selection: Sonata — the oldest engineering clock, re-measured from head commits.**
+
+| Repository | Newest open-PR head commit (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| **Sonata** | **2026-12-01T05:12:58Z** | #16 (pulse 17's own repair) |
+| FSN | 2026-12-01T06:12:50Z | #16 (pulse 18's own repair) |
+| Arkadia | 2026-12-01T10:16:42Z | #756 (pulse 21's own repair) |
+
+Excluded as portfolio documentation: Arkadia #753 (`10:18:30Z`, this ledger) and Sonata #17 (`08:25:51Z`, `docs/queue-composition-8-drafts-01`). A head-commit date cannot be moved by a comment, so it remains the strongest available fairness clock (pulse 20's method).
+
+Live state re-measured, not inherited. All three repositories are accessible to this credential (`gh api user` -> `Arkadia-Oversoul-Prism`):
+
+| Repository | Default branch | Base SHA | Open PRs | Open issues |
+|---|---|---|---|---:|---:|
+| Arkadia | `main` | `2790f3f7` (unchanged since 2026-11-30T18:14:33Z) | **69** | **10** |
+| Sonata | `feature/sonata-tts-app` | `7c4e6a64` (unchanged since 2026-11-26) | **9** | **1** |
+| FSN | `main` | `18c72973` (unchanged since 2026-11-26) | **16** | **11** |
+
+All three base SHAs are unchanged from pulse 21, so nothing measured at them has been invalidated by a base move.
+
+**Sonata was not blocked, and the recorded verdicts disagree about why.** Pulses 19 and 20 recorded Sonata as "not selected"; pulses 15 and 16 recorded it **BLOCKED** on S2 (model licensing) and S5 (an unverified contract). Both are statements about the *issue queue* and the *directive phases*, and neither is a statement about the nine open PRs' own residual lists. Per the pulse-18 lesson, the nine bodies were read for observations their own authors recorded and declined.
+
+**A residual that four pulses walked past was measured stale, not inherited.** #9, #10, #11 and #13 each carry the identical "Follow-up recorded, not performed" note: the committed `ci-evidence.log` "now sits at the base bytes". Measured this pulse: **0 of the 9** open PRs touches `ci-evidence.log` in its diff (`pulls/N/files`), which is consistent with the note — the de-collision commits already removed it. So the class is closed and no repair is owed. Recording this stops a future pulse from chasing it a fifth time.
+
+**Work performed — one bounded S1 repair, continuing #15 (no new PR).**
+
+`sentenceCase` exists to fix one of the directive's own device observations — "uppercase headings spoken unnaturally" — by lowercasing an all-caps line. It kept known acronyms verbatim and, after #15's earlier revision, slash-joined initialisms. It had **no category for the first-person pronoun**, which is the one English word that is always capitalised wherever it falls in a sentence.
+
+Reproduced on both #16's head (`4537f9b`) and #15's head (`49dd264`) before any change:
+
+| Input | Before | After |
+|---|---|---|
+| `THEY SAW ME AND I LEFT` | `They saw me and i left` | `They saw me and I left` |
+| `SHE SAID I'D LEFT` | `She said i'd left` | `She said I'd left` |
+| `WE KNOW I'LL COME` | `We know i'll come` | `We know I'll come` |
+| `PART I` | `Part i` | `Part I` |
+| `I AM HERE` (control) | `I am here` | `I am here` |
+
+`I AM HERE` was already correct **only because it is the first word**, which is why the defect survived: the input a reader is most likely to try by hand passes. The last row is the same rule from the other side — the numeral `I` in a part or chapter number is also always capital.
+
+**Owner: #15.** `sentenceCase` is the function #15's diff already modified (its slash/initialism handling lives there), and #15's body describes its own subject as "correct heading, acronym, punctuation, and text normalization". The defect appears in **no** PR body, **no** `SONATA_KNOWN_LIMITATIONS` entry, and **no** test (`grep -rn pronoun` over `*.kt`/`*.md` returns only an unrelated note about `US`). It is therefore unowned, and continuing the owner is the directive's first preference — not a tenth Sonata draft.
+
+**Why the obvious shorthand is wrong, measured rather than argued.** A prefix match ("a word starting with I") reddens `THE ITEM IS HERE` -> `The Item is here` and `I'M SURE IT IS` -> `I'm sure It is`. The repair is an explicit set (`I`, `I'M`, `I'D`, `I'LL`, `I'VE`). It is also **not** an `ACRONYMS` entry, because that set is emitted verbatim and would have produced `I'M` rather than `I'm`.
+
+Head **`038fcf5`**, 3 files, **+196 / -0** — purely additive, no line of #15's existing behaviour rewritten.
+
+**Measured** (`ci/run-ci.sh --check`, JDK 21 + kotlinc 1.9.22 + the nine pinned classpath jars, provisioned fresh this pulse):
+
+| Tree | Result |
+|---|---|
+| parent `49dd264` | `total_tests=459 job1_exit=0 job2_exit=0` |
+| this change `038fcf5` | `total_tests=465 job1_exit=0 job2_exit=0` |
+
+`459 + 6` — the six added nodes, nothing else moved.
+
+**Two negative controls, each reddening only its own nodes, source restored byte-identically (`sha256 2c54c190…`) both times:**
+
+| Control | Reverted | Result |
+|---|---|---|
+| A | the source change alone, tests kept | `Tests run: 19, Failures: 3` — exactly the three defect assertions (`... and [i] left`, `Part [i]`, `... said [i]'d left`); all three controls pass |
+| B | the predicate widened to `startswith("I")` | `Tests run: 19, Failures: 2` — the set-membership control plus one further mid-line case |
+
+The set-membership control was **rejected once for being non-discriminating.** Its first form used `ITEMS ONE` / `ITALY IS FAR`, where the `I`-word is the *first* word — so the pronoun branch and the ordinary branch produce the same output and a prefix match would have passed it. It was rewritten to place its `I`-words mid-line (`THE ITEM IS HERE`, `WE READ INDEX`), which is the only position where the control bites. A control that cannot tell the repair from the bug is not a control.
+
+**Composition measured in both orders, not assumed.** #16 also edits `TextNormalizer.kt`:
+
+| Order | Unmerged files | Composed harness |
+|---|---:|---:|---|
+| `038fcf5` then #16 | **0** | `total_tests=476 job1_exit=0 job2_exit=0` |
+| #16 then `038fcf5` | **0** | `total_tests=476 job1_exit=0 job2_exit=0` |
+
+`476 = 459 + 11 (#16's) + 6 (this)`. Textual cleanliness would have proven only that the hunks land; the composed tree was executed.
+
+**Not done, deliberately:** no merge, no draft->ready (Sonata's 9 drafts remain drafts), no branch deleted, no force-push, no rebase, no deployment, no acceptance, no device claim. Nothing was written to Arkadia or FSN source this pulse; the only other write is this ledger.
+
+**Next legal action:** human review of Sonata #15 at `038fcf5`. Sonata's remaining recorded gaps are `Main St.` -> "Main Saint" (`expandAbbreviations`), `I-95` mid-line, `1950` (a context model), S2 (model licensing) and S5 (an unverified contract) — the last two are human decisions. Arkadia and FSN remain blocked on the human decisions recorded in their pulse-21 rows.
+
+**Lesson.** *"The repository is blocked"* was derived from the directive's phase list and the issue queue, and it was wrong for a defect sitting in the function the oldest-clock PR had already touched. Two cheap habits would have found it sooner: read the **open PR bodies' own residual lists** (pulse 18's lesson, still not applied to Sonata), and probe the **behaviour** rather than reading the source — every defect here is one `clean()` call away, and the one input a reviewer tries by hand (`I AM HERE`) is exactly the input that passes.
+
+
+### R1 / R2 / R3 — superseding fields (pulse 22)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T11:06Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Status | **not selected this pulse.** 69 open PRs (all drafts), 10 open issues. Newest engineering head is #756 at `2026-12-01T10:16:42Z` (pulse 21's repair); not re-measured here |
+| Arkadia | Blockers | unchanged: the four authority-bound conflicting pairs (#681/#687, #689/#728, #684/#747, #702/#752); draft->ready for the queue; merge execution (GOV-04) |
+| Arkadia | Next legal action | human review of #688 then #756; the four pair resolutions; draft->ready + human merge. #755 first, then #754; #686 needs only human review at `d3a15c06` |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T11:06Z on `feature/sonata-tts-app`; unchanged since 2026-11-26) |
+| Sonata | Last verified progress | **2026-12-01T11:2xZ** — #15 head advanced `49dd264` -> `038fcf5` by this pulse's repair. Supersedes `2026-12-01T05:12:58Z` (#16, pulse 17) |
+| Sonata | Last execution | 2026-12-01T11:06Z– (pulse 22: three repositories reconstructed; nine Sonata bodies read for residual lists; toolchain re-provisioned; one S1 repair on #15 with two controls and a two-order composition) |
+| Sonata | Active task ID | `sonata/shouted-line-pronoun-01` (pulse 22) — `sonata/double-zero-year-is-thousands-01` (pulse 17) stays recorded |
+| Sonata | Active branch | `fix/normalizer-punctuation-truth-01` (#15, head `038fcf5`); `docs/queue-composition-8-drafts-01` (#17) is portfolio documentation |
+| Sonata | Active PR | #15 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/15 — body updated with the continuation and its "Not covered" list extended |
+| Sonata | Latest tested SHA | #15 head `038fcf5` — `ci/run-ci.sh --check` **465 tests, job1 0, job2 0**; controls A `19/3 failed` and B `19/2 failed`; composed with #16 in both orders **476 tests, both jobs 0** |
+| Sonata | CI state | `038fcf5` — read once at 11:17Z as **`in_progress`** (5 check-runs: `JVM verification`, `Build Release APK` x2, `Instrumented tests (API 34 emulator)` x2; 3 runs: `Sonata CI` push, `Build Sonata APK` push + pull_request). Recorded as **NOT CLAIMED** at that reading; an `in_progress` job is a snapshot, not a verdict (pulse 17's lesson) |
+| Sonata | Blockers | S2 neural voice blocked on model licensing (human decision); S5 STT blocked on an unverified contract; device validation needs hardware. **No agent-legal implementation blocker remains for S1 text normalisation** — pulse 15/16's BLOCKED verdict is superseded for this class |
+| Sonata | Required human decisions | model/licence choice for S2; merge of the 9 green drafts (human-only) |
+| Sonata | Next legal action | human review of #15 at `038fcf5`; then #16 at `4537f9b`. Remaining recorded gaps: `Main St.` -> "Main Saint", `I-95` mid-line, `1950`, S2, S5 |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T11:06Z; unchanged since 2026-11-26) |
+| FSN | Status | **not selected this pulse.** 16 open PRs, 11 open issues. Newest engineering head is #16 at `2026-12-01T06:12:50Z` (pulse 18's repair); not re-measured here |
+| FSN | Next legal action | human review of FSN #16 at `4810482d`; then #25 / #21 in either order |
+
+**Not re-measured this pulse, and not presented as this pulse's observation:** Arkadia's 21-pair contention graph, the four conflicting pairs, the composed `api/main.py` budget (2589/2600), the #696/#752 asymmetry, the `lane_state.py` `unassigned_open_prs` finding, and pulses 17/18's Sonata/FSN CI results. They were measured at base SHAs that have not moved, but nothing in them was re-executed here.
+
+**Toolchain note (re-measured this pulse, cheap to reuse).** `openjdk-21-jdk-headless` is the only JDK in the apt index (`openjdk-17-jdk-headless` is absent), and Kotlin 1.9.22 runs on JRE 21 with `-jvm-target 17`. `kotlin-compiler-1.9.22.zip` must be extracted into a writable directory (`/tmp/tools`, not `/opt/tools`, which is root-owned) and the launcher scripts need `chmod +x` after a Python-based unzip. Of the nine classpath jars, `room-common-2.6.1` and `annotation-jvm-1.7.1` are served **only** by `dl.google.com/dl/android/maven2`; `repo1.maven.org` returns 404 for both. `annotation-jvm-1.7.1.jar` must be saved as `annotation-1.7.1.jar`, the name `ci/run-ci.sh` puts on the classpath. With that, `ci/run-ci.sh --check` reproduces the recorded baselines exactly (459 on #15's parent, 452 on #16's head).
