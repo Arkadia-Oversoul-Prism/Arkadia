@@ -1499,6 +1499,13 @@ close #696 on its own merit. #755 remains the first merge in the #755→#754 ord
 review at `d3a15c06`. The four authority-bound conflicting pairs and draft→ready for 68 drafts remain
 human decisions.
 
+**Clock note — this pulse's own writes moved Arkadia's `updated_at`.** Posting the two evidence
+comments advanced `#696` and `#752` `updated_at` to ~`2026-12-01T07:2xZ`, so the next pulse will read
+Arkadia as the *most recently* progressed repository unless it excludes a pulse's own commentary. The
+`last_verified_progress` recorded above (`04:13:24Z`) is the last **engineering** push, not the comment.
+This is the same self-reading trap already recorded for `pushed_at` (pulse 02/03): a comment is not
+progress, and the fairness clock must be measured from engineering writes.
+
 **Lesson.** *"Duplicate"* is a claim about coverage, and it can be measured in both directions. Running
 each PR's guard against the *other* PR's tree turns an inherited "choose one, do not land both" into a
 measured asymmetry: one repair implies the other's invariant, the other does not imply its own, and the
