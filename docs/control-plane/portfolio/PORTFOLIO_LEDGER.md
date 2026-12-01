@@ -1248,6 +1248,12 @@ documentation change. The failing job's own log records
 `"reason": "external runtime did not return usable inference"`, and `bundle-beta-evidence` exists only to require
 both language evidence files; it is derived from that same external runtime.
 
+Then, three minutes later on this pulse's next head `4f5d1d07` (the same docs-only change plus this paragraph),
+**all three of those checks pass** — `beta-beta-01-english`, `beta-beta-02-hausa` and `bundle-beta-evidence` —
+while `Full-history secret scan` and `provider-forensics` stay `success` and `native-arkadia-golden-workflow`
+alone remains pending. A pair that fails and then recovers within three minutes on a tree whose only delta is a
+markdown append is the same external runtime, and it is not attributable to the change.
+
 ---
 
 ## R1 — Arkadia
