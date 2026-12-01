@@ -7,7 +7,7 @@
 
 | Item | State |
 |---|---|
-| Backend | **LIVE** — https://arkadia-kw64.onrender.com |
+| Backend | **LIVE** — https://arkadia-qzu4.onrender.com (canonical; ADR-016) |
 | Phase 0 — Endpoint migration | **COMPLETE** |
 | Workstream B | **COMPLETE** — SQLite durability in production |
 | Gate B | **CLOSED** |
@@ -21,15 +21,19 @@
 
 ---
 
-## ⚠ One Manual Action Required Before Deploying Frontend
+## Deployment target
 
-`web/public_prism/.env.production` could not be updated by the agent (env file protection).
+The canonical production origin is `https://arkadia-qzu4.onrender.com` under ADR-016,
+recorded in `architecture/runtime_manifest.yaml`. The host named here before
+2026-11-24 was `arkadia-kw64.onrender.com`, which that manifest marks
+`legacy_noncanonical`; the change is a correction of a retired target, not a new
+deployment.
 
-**Before the next Vercel frontend deploy, set:**
-```
-VITE_API_URL=https://arkadia-kw64.onrender.com
-```
-Either in the Vercel dashboard under Environment Variables, or by updating `.env.production` manually.
+The manual frontend step recorded here previously (set `VITE_API_URL` in the Vercel
+dashboard for `web/public_prism/.env.production`) is **obsolete and cannot be
+performed**: the Prism tree was archived by `c081d200` and Vercel was disconnected
+from this repository. The active application is `web/arkadia_console`, served by the
+canonical origin above.
 
 ---
 
@@ -90,7 +94,7 @@ Assume these are facts. Do not re-verify them.
 - `knowledge/pipeline.py` — `ingest()` is the entry point; duplicate-detection makes it idempotent.
 - `knowledge/context_engine.py` — `assemble_context()` is the retrieval entry point.
 - Semantic search, knowledge graph, timeline, and embeddings all exist.
-- All production references point to `https://arkadia-kw64.onrender.com`.
+- Canonical production origin: `https://arkadia-qzu4.onrender.com` (ADR-016; recorded in `architecture/runtime_manifest.yaml`). Retired hosts (`arkadia-kw64.onrender.com`, `arkadia-n26k.onrender.com`) survive only as historical mentions; the native console's pinned build default still names the retired host and is tracked as a separate proposed change.
 
 Do not rebuild any of these.
 
@@ -178,16 +182,22 @@ If any were introduced by this checkpoint: resolve them or record them explicitl
 
 - Architecture fitness tests: **11/11**
 - Full suite: **9 failed / 1414 passed / 20 skipped / 1 error**. The recorded set is the
-  **10 failing/error nodes** a live run reports (`tests/fixtures/baseline_node_set.txt`);
+  **8 failing/error nodes** a live run reports (`tests/fixtures/baseline_node_set.txt`);
   8 entries previously recorded as debt now pass and were removed, their origin kept in
   `tests/fixtures/superseded_baseline_node_set_18.txt`.
   Classified baseline debt — not attributable to new work unless the node *set* changes.
+  > **Superseded 2026-11-22** (`test-hygiene/solspire-r1-governance-pins-01`): the counts
+  > above are the 2026-10-04 measurement of a 10-node recorded set. The two
+  > `tests/test_solspire_r1_governance_convergence.py` nodes were test-side pins, not product
+  > debt, and were repaired. Three `tests/test_steward_filter.py` entries repaired on
+  > 2026-10-09 by `d8679b49` were removed the same day; the recorded set is now 5 nodes.
 - Baseline fingerprint:
   `sha256("\n".join(sorted(FAILED/ERROR node ids)) + "\n")` =
-  `9a54f5b478d1135f27ab9e54d95706f03eae1ceb5d4c1f3ae075bffc4208ab38`
-  (node-set fingerprint `124bfdfd…`). Earlier published pairs (`a59453b8…`, `9a35c812…`,
-  `4d84e7eb…`, `da2ec262…`, `a578a766…`/`8036fc06…`, and `6c7bf821…`/`2bc35996…` when the
-  two archived-surface gate nodes were retired) are superseded — do not reuse them. See
+  `9222b226f3b09a285781472bafbb10463a4b79d3bc5a5a4c04d04ffea66bbd72`
+  (node-set fingerprint `1063cf1f…`). Earlier published pairs (`a59453b8…`, `9a35c812…`,
+  `4d84e7eb…`, `da2ec262…`, `a578a766…`/`8036fc06…`, `6c7bf821…`/`2bc35996…` when the
+  two archived-surface gate nodes were retired, `9a54f5b4…`/`124bfdfd…` for the 10-node
+  set, and `0ec3c110…`/`e7405d23…` for the 8-node set) are superseded — do not reuse them. See
   `docs/control-plane/evidence/gate-hygiene-baseline-node-set-live-reconciliation-01/`.
 - Gate-2 production parity: **BLOCKED on provider auth** (Vercel Deployment Protection).
   External boundary, not a repository task. Do not re-run the pass expecting a different

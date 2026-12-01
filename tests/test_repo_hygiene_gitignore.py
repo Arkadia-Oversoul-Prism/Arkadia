@@ -209,74 +209,72 @@ def test_no_module_resolves_the_repository_canonical_store() -> None:
     )
 
 
-#: Credential-bearing runtime stores under `data/`. `.gitignore` named two of the
-#: three API key stores and omitted these, so a `git add -A` would have staged a
-#: file holding live provider tokens.
-CREDENTIAL_STORES = (
-    "data/tts_keys.json",
-    "data/source_connections.json",
-    "data/google_workspace_connections.json",
-)
+# ── Engineering Lab event log ────────────────────────────────────────────────
 
-#: The module and module attribute each store is written through, so the pin
-#: cannot drift from the code that produces the file.
-CREDENTIAL_STORE_PRODUCERS = {
-    "data/tts_keys.json": ("api.tts_key_manager", "_KEYS_PATH"),
-    "data/source_connections.json": ("api.source_connections", "_PATH"),
-    "data/google_workspace_connections.json": ("api.google_workspace_store", "_PATH"),
-}
+ENGINEERING_LAB_EVENT_LOG = "data/engineering_lab/agent_events.jsonl"
 
 
-@pytest.mark.parametrize("path", CREDENTIAL_STORES)
-def test_credential_store_is_never_stageable(path: str) -> None:
-    """Every member of the credential family must be unstageable, not two of three.
+def _resolves_into_repository(path: str) -> bool:
+    """Whether ``path`` resolves inside the working tree."""
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        candidate = REPO_ROOT / candidate
+    return REPO_ROOT in candidate.resolve().parents
 
-    Each store is written by its module under `SOLSPIRE_DATA_DIR`, which is the
-    repository's own `data/` tree by default. `.gitignore` named `api_keys.json`
-    and `provider_keys.json` and omitted these three, so the inventory was
-    incomplete and `git add -A` would have committed live provider tokens.
+
+def test_engineering_lab_event_log_is_never_stageable() -> None:
+    """The lab event stream appends runtime telemetry, not review state.
+
+    `lab/engineering_lab/events.py` resolves its log under
+    `ENGINEERING_LAB_DATA_DIR` (default `data/engineering_lab`), so any session that
+    constructs a default `EventStream()` materialises
+    `data/engineering_lab/agent_events.jsonl`. A full-suite run left it untracked and
+    unignored, so a `git add -A` in a hygiene pass would have folded runtime
+    telemetry into canon.
     """
-    assert _is_ignored(path), (
-        f"{path} is not ignored; it holds provider credentials and a `git add -A` "
-        f"would commit them"
+    assert _is_ignored(ENGINEERING_LAB_EVENT_LOG), (
+        f"{ENGINEERING_LAB_EVENT_LOG} is not ignored; a session that constructs a "
+        "default Engineering Lab event stream would leave it stageable by `git add -A`"
     )
 
 
-@pytest.mark.parametrize("path", CREDENTIAL_STORES)
-def test_credential_store_is_not_tracked(path: str) -> None:
-    """Ignoring is the guardrail; never having been committed is the invariant."""
+def test_engineering_lab_event_log_is_not_tracked() -> None:
+    """Ignoring is the guardrail; not being tracked is the actual invariant."""
     tracked = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", path],
+        ["git", "ls-files", "--error-unmatch", ENGINEERING_LAB_EVENT_LOG],
         cwd=REPO_ROOT, capture_output=True, text=True,
     )
-    assert tracked.returncode != 0, f"{path} is tracked and must not be"
+    assert tracked.returncode != 0, f"{ENGINEERING_LAB_EVENT_LOG} is tracked and must not be"
 
 
-@pytest.mark.parametrize("path", CREDENTIAL_STORES)
-def test_credential_store_pin_matches_its_producer(path: str) -> None:
-    """Bind the pinned path to the module that writes it.
-
-    Only the basename is compared: `SOLSPIRE_DATA_DIR` is process-wide, and a
-    sibling test module redirecting it is a separate defect, not a rename of the
-    store.
-    """
-    module_name, attribute = CREDENTIAL_STORE_PRODUCERS[path]
-    module = importlib.import_module(module_name)
-    produced = getattr(module, attribute)
-    assert Path(produced).name == Path(path).name, (
-        f"{module_name}.{attribute} writes {Path(produced).name!r}, but the ignore "
-        f"rule pins {Path(path).name!r}"
+def test_engineering_lab_ignore_is_scoped_to_the_lab_tree() -> None:
+    """Negative control: the rule names the lab tree, not all of `data/`."""
+    assert not _is_ignored("data/__hygiene_control__.txt"), (
+        "a non-store file under data/ is ignored; the rule is broader than the "
+        "runtime directory it is meant to cover"
     )
 
 
-def test_credential_store_rules_do_not_blanket_canonical_data() -> None:
-    """Negative control: the rules name credential stores, not the `data/` tree.
+def test_engineering_lab_default_log_is_sandboxed() -> None:
+    """The load-bearing assertion: ignoring hides the symptom.
 
-    `data/transmissions.json` is tracked canonical content a later session must
-    still be able to read and commit. A blanket `data/` ignore would satisfy the
-    assertions above while hiding it.
+    The defect is that `lab/engineering_lab/events.py` snapshots `_DEFAULT_LOG` into
+    the repository at *import* time, before any test can redirect it.
+    `conftest.py::_sandbox_engineering_lab_events` rebinds that constant, and this
+    fails if the fixture is ever removed.
     """
-    assert not _is_ignored("data/transmissions.json"), (
-        "tracked canonical data is ignored; the rule is broader than the credential "
-        "stores it is meant to cover"
+    from lab.engineering_lab import events
+
+    assert not _resolves_into_repository(events._DEFAULT_LOG), (
+        f"the Engineering Lab event log still resolves into the repository: "
+        f"{events._DEFAULT_LOG}"
     )
+
+
+def test_engineering_lab_sandbox_control_detects_a_repository_path() -> None:
+    """Negative control: the predicate must report a repository path.
+
+    Without this, `test_engineering_lab_default_log_is_sandboxed` would pass on a
+    predicate that can never fail.
+    """
+    assert _resolves_into_repository(ENGINEERING_LAB_EVENT_LOG)

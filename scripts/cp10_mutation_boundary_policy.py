@@ -77,6 +77,20 @@ LEGIT = re.compile(
     # is enumerated rather than left to the generic rules. The trailing slash keeps
     # it from over-admitting lookalike roots such as `arkadia-webview-poc-evil/`.
     r"|arkadia-webview-poc/"
+    # mie-android/ is the standalone Musical Intention Engine Studio Android client
+    # (Kotlin sources, Gradle build, AndroidManifest, resources), introduced by
+    # PR #754, built by .github/workflows/mie-studio-{android,apk}.yml. Same
+    # omission class as arkadia-console-android/ and arkadia-webview-poc/: the tree
+    # is tracked while this allowlist omitted it, so three fitness tests are red on
+    # the #754 tree (test_allowlist_admits_every_tracked_top_level_prefix,
+    # test_allowlist_covers_every_tracked_surface,
+    # test_delegated_verdict_admits_every_tracked_surface — measured 3 failed /
+    # 73 passed there against 76 passed on main) and the CP10 gate would reject the
+    # next ordinary commit touching the tree. It is a first-class product surface
+    # (a companion Android client), not scratch space, so it is enumerated rather
+    # than left to the generic rules. The trailing slash keeps it from over-admitting
+    # lookalike roots such as `mie-android-evil/` or `mie-androidx/`.
+    r"|mie-android/"
     r"|app/|architecture/|arkana_rasa/|arkana_space/|bot/|codex/|collective/"
     r"|corpus/|forge/|governance/|openclaw/|orchestration/|providers/|sanctum/|static/"
     # opportunity_radar/ carries the SAPZ capture MVP persisted state

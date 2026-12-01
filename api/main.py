@@ -10,6 +10,9 @@ import hmac
 import httpx
 import threading
 import uuid as _uuid_mod
+
+# 5xx copy helper — its own module because this file is at its line budget.
+from api.http_failure import internal_failure_detail as _internal_failure_detail
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, HTTPException, Depends
@@ -17,6 +20,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 import os as _os
+
+from api import github_corpus
 
 # ── Arkadia auth + node registry ─────────────────────────────────────────────
 # In production (ENVIRONMENT=production) an auth import failure is a fatal
@@ -51,7 +56,6 @@ logger = logging.getLogger("arkadia")
 
 GITHUB_REPO    = "Arkadia-Oversoul-Prism/Arkadia"
 GITHUB_BRANCH  = "main"
-GITHUB_TOKEN   = os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN", "")
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
 SOVEREIGN_KEY  = os.environ.get("SOVEREIGN_KEY", "")
 _is_production = os.environ.get("ENVIRONMENT", "").strip().lower() == "production"
@@ -500,33 +504,24 @@ def _is_readable(path: str) -> bool:
 # ── GitHub helpers ────────────────────────────────────────────────────────────
 
 def GH_HEADERS() -> dict:
-    h = {"Accept": "application/vnd.github.v3+json"}
-    if GITHUB_TOKEN:
-        h["Authorization"] = f"Bearer {GITHUB_TOKEN}"
-    return h
+    return github_corpus.headers()
 
 
 async def _fetch_github_tree() -> list[dict]:
     url = f"https://api.github.com/repos/{GITHUB_REPO}/git/trees/{GITHUB_BRANCH}?recursive=1"
-    async with httpx.AsyncClient(timeout=15) as client:
-        resp = await client.get(url, headers=GH_HEADERS())
-        resp.raise_for_status()
+    payload = await github_corpus.get_json(url, timeout=15)
     return [
-        item for item in resp.json().get("tree", [])
+        item for item in payload.get("tree", [])
         if item.get("type") == "blob" and _is_corpus_file(item.get("path", ""))
     ]
 
 
 async def _fetch_raw(path: str) -> tuple[str, str | None]:
-    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}"} if GITHUB_TOKEN else {}
     url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{GITHUB_BRANCH}/{path}"
-    async with httpx.AsyncClient(timeout=12) as client:
-        try:
-            resp = await client.get(url, headers=headers)
-            resp.raise_for_status()
-            return resp.text, None
-        except Exception as e:
-            return "", str(e)
+    try:
+        return await github_corpus.get_text(url, timeout=12), None
+    except Exception as e:
+        return "", str(e)
 
 
 async def _build_scrolls(tree_items: list[dict]) -> dict:
@@ -774,12 +769,7 @@ async def _push_image_to_github(image_b64: str, filename: str) -> str:
 
 # ── Gemini call ───────────────────────────────────────────────────────────────
 
-GEMINI_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-flash-latest",
-    "gemini-2.0-flash-lite",
-    "gemini-2.0-flash",
-]
+from kernel.gemini_models import GEMINI_MODELS
 
 
 async def _gemini_chat(messages: list[dict], system: str, api_key: str | None = None) -> str:
@@ -890,12 +880,16 @@ async def health():
 async def sources():
     cached = _cache.get("scrolls") or {}
     github_live = any(v.get("source") == "github" for v in cached.values())
+    credential = github_corpus.credential_state()
     return {
         "sources": [
             {
                 "name": "github",
-                "configured": bool(GITHUB_REPO),
-                "authenticated": bool(GITHUB_TOKEN),
+                "configured": bool(github_corpus.token()),
+                # Acceptance, not presence: a rejected credential is reported as
+                # rejected rather than as "authenticated" because the env var is set.
+                "authenticated": credential == "accepted",
+                "credential_state": credential,
                 "live": github_live,
                 "repo": GITHUB_REPO,
                 "branch": GITHUB_BRANCH,
@@ -1381,11 +1375,10 @@ async def commune_resonance(request: Request):
                        "notes_retrieved": memory_meta.get("notes_retrieved", 0),
                        "source": memory_meta.get("source", "knowledge_os"), "injected": bool(memory_block)},
         }
-    except Exception as e:
-        logger.error(f"Gemini error: {e}")
+    except Exception:
         return JSONResponse(
             status_code=502,
-            content={"error": "Oracle field disruption.", "detail": str(e)},
+            content={"error": "Oracle field disruption.", "detail": _internal_failure_detail("Oracle resonance")},
         )
 
 
@@ -1730,8 +1723,8 @@ async def echoes_feed():
 
 
 
-@app.post("/api/webhook/github")
-async def github_webhook(request: Request):
+@app.post("/api/webhook/github", operation_id="github_webhook_api_webhook_github_post")
+async def github_webhook_corpus_resync(request: Request):
     """GitHub push webhook — triggers immediate corpus re-ingestion.
     Configure in GitHub repo → Settings → Webhooks → Payload URL → /api/webhook/github
     """
@@ -1773,8 +1766,11 @@ async def github_tree():
     try:
         tree = await _fetch_github_tree()
         return {"total": len(tree), "files": tree}
-    except Exception as e:
-        return JSONResponse(status_code=502, content={"error": str(e)})
+    except Exception:
+        return JSONResponse(
+            status_code=502,
+            content={"error": _internal_failure_detail("Spiral Codex GitHub tree")},
+        )
 
 
 # ── File Upload for Spiral Codex ──────────────────────────────────────────────
@@ -1970,9 +1966,8 @@ async def personal_ingest_file(request: Request):
             "note": result,
             "message": f"'{file_name}' ingested into your personal Knowledge OS vault.",
         }
-    except Exception as e:
-        logger.warning(f"[PERSONAL-INGEST] pipeline failed for {file_name}: {e}")
-        raise HTTPException(status_code=500, detail=f"Knowledge pipeline ingestion failed: {e}")
+    except Exception:
+        raise HTTPException(status_code=500, detail=_internal_failure_detail(f"Ingest of {file_name!r}"))
 
 
 @app.post("/api/personal/ingest-note")
@@ -2004,8 +1999,8 @@ async def personal_ingest_note(request: Request):
         logger.info(f"[PERSONAL-NOTE] ingested: {title!r} ({len(content)} chars, user={user_id[:8]}…)")
         return {"status": "ingested", "title": title, "note": result,
                 "message": "Personal capture ingested into your Knowledge OS vault."}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Knowledge pipeline ingestion failed: {e}")
+    except Exception:
+        raise HTTPException(status_code=500, detail=_internal_failure_detail("Personal note ingestion"))
 
 
 # ── Living Larder Orders ──────────────────────────────────────────────────────
@@ -2187,9 +2182,8 @@ async def text_to_speech(request: Request):
 
         logger.info(f"[TTS] engine={engine_used} voice={voice_key} {speed}× → {len(audio_bytes)} bytes")
 
-    except Exception as e:
-        logger.error(f"[TTS] Synthesis failed: {e}")
-        raise HTTPException(status_code=502, detail=f"TTS synthesis failed: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail=_internal_failure_detail("TTS synthesis"))
 
     from fastapi.responses import Response as _Response
     return _Response(
@@ -2398,8 +2392,8 @@ async def run_tool_endpoint(
 
     try:
         result = tool.run(payload)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail=_internal_failure_detail("Tool execution"))
     return result
 
 
@@ -2526,9 +2520,8 @@ async def agent_spawn(request: Request, user: dict = Depends(_require_auth)):
             }
         except HTTPException:
             raise
-        except Exception as e:
-            logger.exception("[SPAWN/ORACLE] Gemini call failed")
-            raise HTTPException(status_code=502, detail=f"Oracle error: {e}")
+        except Exception:
+            raise HTTPException(status_code=502, detail=_internal_failure_detail("Oracle reply"))
 
     # ── Kernel agents: queue for background worker ────────────────────────────
     kernel_intent = {
@@ -2557,9 +2550,8 @@ async def agent_spawn(request: Request, user: dict = Depends(_require_auth)):
             "source":  source,
             "poll_url": f"/api/job/{job_id}",
         }
-    except Exception as e:
-        logger.exception("[SPAWN] Failed to enqueue job")
-        raise HTTPException(status_code=500, detail=f"Spawn failed: {e}")
+    except Exception:
+        raise HTTPException(status_code=500, detail=_internal_failure_detail("Spawn enqueue"))
 
 
 # ──────────────────────────────────────────────────────────────────────
