@@ -525,6 +525,61 @@ def test_delegated_verdict_admits_webview_poc_and_rejects_lookalikes():
         assert rc != 0, f"{path} must stay outside the boundary"
 
 
+# ---------------------------------------------------------------------------
+# `mie-android/` is the standalone Musical Intention Engine Studio Android
+# client (Kotlin sources, Gradle build, AndroidManifest, resources), introduced
+# by PR #754 together with its own build workflows. The allowlist omitted it, so
+# the three completeness fitness tests were red on the #754 tree (measured 3
+# failed / 73 passed there against 76 passed on main) and the next ordinary
+# commit touching the tree would have failed CP10. It is pinned here so a future
+# removal of the entry reddens the same change that removes it.
+# ---------------------------------------------------------------------------
+_MIE_ANDROID_CHANGESET = [
+    "mie-android/README.md",
+    "mie-android/app/build.gradle.kts",
+    "mie-android/app/src/main/AndroidManifest.xml",
+    "mie-android/app/src/main/java/com/arkadia/mie/MainActivity.kt",
+    "mie-android/app/src/main/java/com/arkadia/mie/TrackStore.kt",
+    "mie-android/app/src/main/java/com/arkadia/mie/WavFile.kt",
+    "mie-android/app/src/test/java/com/arkadia/mie/WavFileTest.kt",
+    ".github/workflows/mie-studio-android.yml",
+    ".github/workflows/mie-studio-apk.yml",
+]
+
+
+def test_mie_android_surface_is_legitimate():
+    ok, msg = evaluate_changed_paths(["mie-android/README.md"])
+    assert ok is True, msg
+
+
+def test_shipped_mie_android_changeset_passes_policy():
+    """The exact change set PR #754 ships must pass the gate it runs under."""
+    ok, msg = evaluate_changed_paths(_MIE_ANDROID_CHANGESET)
+    assert ok is True, msg
+
+
+def test_mie_android_admission_is_not_overbroad():
+    """Admitting the tree must not admit its lookalikes or any unknown root."""
+    for path in (
+        "mie-android-evil/x.py",
+        "mie-androidx/README.md",
+        ".mie-android/README.md",
+        "mie_android/README.md",
+    ):
+        ok, msg = evaluate_changed_paths([path])
+        assert ok is False, f"{path} should still be rejected ({msg})"
+
+
+def test_delegated_verdict_admits_mie_android_and_rejects_lookalikes():
+    """The CLI the workflow executes must reach the same verdict as the API."""
+    for path in _MIE_ANDROID_CHANGESET:
+        rc, out = _run_judge(path)
+        assert rc == 0, f"{path} must be admitted by the delegated judge: {out}"
+    for path in ("mie-android-evil/x.py", "mie-androidx/README.md"):
+        rc, out = _run_judge(path)
+        assert rc != 0, f"{path} must stay outside the boundary"
+
+
 def test_research_and_schemas_admission_is_not_overbroad():
     """Admitting those trees must not weaken the boundary elsewhere.
 
