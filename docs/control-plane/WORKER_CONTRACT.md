@@ -65,3 +65,9 @@ M09 **defines** the contract. It does not activate unbounded autonomous executio
 ## Merge authority — GOV-03 (2026-11-16)
 
 Merge execution is human-only. Weaver may assess PR eligibility against the M1–M13 rubric and prepare evidence, but cannot execute a merge. The machine contract expresses this as `merge: human_only`, `merge_assessment: weaver_eligibility_only`, and `merge_execution: human_only`. `ForbiddenMergeAdapter` remains the runtime refusal boundary. Deployment and acceptance are independently human-only.
+
+## GOV-04 policy declaration (ACTIVE for designated operator; worker actuator still disabled)
+
+PR #722 was human-merged on 2026-11-24 (merge commit `fd0a4fdc081064b2074aab9e17b4c7841736dd9f`). The bounded protected-API policy is active for the designated reconciliation operator under the canonical authorization record. This does not commission a worker merge actuator: `ForbiddenMergeAdapter` remains fail-closed until separately implemented and verified. Deployment and acceptance remain human-only.
+
+The bounded GitHub merge policy is active for the designated reconciliation operator, as recorded in `docs/control-plane/evidence/gov-04-bounded-merge-delegation/AUTHORIZATION.md`. The worker's `ForbiddenMergeAdapter` remains fail-closed; no automated worker merge actuator is commissioned. Deployment and acceptance remain human-only.

@@ -203,3 +203,9 @@ At the end of this workstream window, leave its PR in a truthful state and a det
 GOV-03 supersedes the execution-delegation language in GOV-01/GOV-02 and the corresponding sections of this contract. GOV-01's M1–M13 criteria are retained as the Weaver assessment rubric only. Where older text suggests delegated merge execution, this GOV-03 rule controls.
 
 The four lane ownership boundaries and the existing one-open-PR-per-lane rule are unchanged. This amendment changes merge execution only; it does not authorize implementation scope expansion or deployment.
+
+## GOV-04 — bounded merge delegation (ACTIVE 2026-11-24; PR #722)
+
+PR #722 was human-merged at `fd0a4fdc081064b2074aab9e17b4c7841736dd9f`; GOV-04 is active within the exact scope of its canonical authorization record. The first post-activation inventory returned 44 open PRs, all drafts, and no merge was executed. Owners must explicitly ready drafts. No auto-merge, protection bypass, direct push, deployment, or acceptance. Reserved decisions and runtime worker capability remain human-only/fail-closed.
+
+The user-authorized GOV-04 amendment is active following human merge of PR #722. The designated reconciliation operator may execute only exact-head, protected GitHub merges satisfying the canonical authorization record. Drafts require owner action; reserved decisions, deployment, acceptance, and runtime worker merge remain human-only/fail-closed.

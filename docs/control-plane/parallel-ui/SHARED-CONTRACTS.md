@@ -158,3 +158,9 @@ Verified on the live tree: planting `apiRequest<VersionInfo>("/api/invented/rout
 GOV-03 supersedes the execution-delegation language in GOV-01/GOV-02 and the corresponding sections of this contract. GOV-01's M1–M13 criteria are retained as the Weaver assessment rubric only. Where older text suggests delegated merge execution, this GOV-03 rule controls.
 
 This amendment changes merge execution only. Lane ownership, the one-open-PR-per-lane constraint, the review and branch-protection rules, and the existing interface-request process are unchanged, and no implementation scope expansion or deployment is authorized here. A successful merge is not deployment verification or acceptance.
+
+## GOV-04 — bounded merge delegation (ACTIVE 2026-11-24; PR #722)
+
+PR #722 was human-merged at `fd0a4fdc081064b2074aab9e17b4c7841736dd9f`. The bounded policy is active for the designated reconciliation operator using normal protected GitHub merges and every exact-head gate in `docs/control-plane/evidence/gov-04-bounded-merge-delegation/AUTHORIZATION.md`. Drafts require owner action; no silent readiness changes. Reserved decisions and unknowns remain human-only. No auto-merge, bypass, deployment, or acceptance; worker runtime remains fail-closed.
+
+GOV-03's former human-only execution restriction is superseded by active GOV-04 for the designated reconciliation operator, subject to every exact-head and protected-API gate in the canonical authorization record. Governance/reserved decisions, deployment, acceptance, and the runtime worker actuator remain human-only or fail-closed.
