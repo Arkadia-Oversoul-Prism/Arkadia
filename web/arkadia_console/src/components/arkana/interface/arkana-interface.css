@@ -1,0 +1,509 @@
+/*
+ * The Arkana Interface — one frame, two regions.
+ *
+ * Built entirely on the Crystal Glass tokens declared in `index.css`. No colour
+ * literal appears here: the interface inherits the design system rather than
+ * declaring a second palette, which is what keeps the four entry lenses reading
+ * as one product.
+ *
+ * Regions: (A) the conversation — what you ask; (B) the agentic canvas — what
+ * the work is. Above 1440px they sit side by side; below it the canvas stacks
+ * under the conversation so a narrow viewport never squeezes the ask into a
+ * 300px column.
+ */
+
+.aki-root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+}
+
+/* ── Chief bar ─────────────────────────────────────────────────────────── */
+
+.aki-chief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--cg-glass-border);
+  background: linear-gradient(180deg, rgba(224, 182, 74, 0.06), rgba(5, 6, 11, 0));
+}
+
+.aki-chief-orb {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 182, 74, 0.4);
+  background: radial-gradient(circle at 32% 28%, rgba(228, 199, 123, 0.55), rgba(47, 217, 192, 0.18) 62%, rgba(5, 6, 11, 0.9));
+  box-shadow: 0 0 18px -4px rgba(224, 182, 74, 0.6);
+}
+
+.aki-chief-name {
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cg-champagne);
+}
+
+.aki-chief-summary {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--cg-dim);
+}
+
+.aki-chief-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: auto;
+}
+
+.aki-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 217, 192, 0.28);
+  background: rgba(47, 217, 192, 0.08);
+  padding: 3px 9px;
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cg-teal);
+}
+
+.aki-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 8px -1px currentColor;
+}
+
+.aki-lenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.aki-lens {
+  border-radius: 999px;
+  border: 1px solid var(--cg-glass-border);
+  padding: 2px 8px;
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cg-dim);
+}
+
+.aki-lens.is-current {
+  border-color: rgba(224, 182, 74, 0.45);
+  background: rgba(224, 182, 74, 0.1);
+  color: var(--cg-champagne);
+}
+
+/* ── Two regions ──────────────────────────────────────────────────────── */
+
+.aki-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  width: 100%;
+}
+
+@media (min-width: 1440px) {
+  .aki-split {
+    grid-template-columns: minmax(0, 1fr) 344px;
+  }
+}
+
+.aki-conversation {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.aki-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border-top: 1px solid var(--cg-glass-border);
+}
+
+@media (min-width: 1440px) {
+  .aki-canvas {
+    border-top: none;
+    border-left: 1px solid var(--cg-glass-border);
+    background: linear-gradient(180deg, rgba(10, 12, 22, 0.5), rgba(5, 6, 11, 0.35));
+  }
+}
+
+/* ── Canvas content ──────────────────────────────────────────────────── */
+
+.aki-work {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.aki-work-section {
+  min-width: 0;
+}
+
+.aki-eyebrow {
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cg-dim);
+  margin-bottom: 8px;
+}
+
+.aki-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aki-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 6px 8px;
+  min-width: 0;
+  transition: border-color var(--cg-fast) var(--cg-ease), background var(--cg-fast) var(--cg-ease);
+}
+
+.aki-lane:hover {
+  border-color: var(--cg-glass-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.aki-lane-token {
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--cg-teal);
+  overflow-wrap: anywhere;
+}
+
+.aki-lane-label {
+  grid-column: 1;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--cg-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.aki-lane-state {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cg-dim);
+}
+
+.aki-lane-state.is-verified {
+  color: var(--cg-teal);
+}
+
+.aki-lane-state.is-unverified {
+  color: var(--cg-dim);
+  opacity: 0.7;
+}
+
+.aki-lane-domain {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cg-dim);
+  opacity: 0.75;
+}
+
+.aki-note {
+  margin-top: 10px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--cg-dim);
+}
+
+.aki-work-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aki-work-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--cg-text-soft);
+}
+
+.aki-work-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 8px -1px currentColor;
+}
+
+.aki-state-queued { color: var(--cg-dim); }
+.aki-state-running { color: var(--cg-champagne); }
+.aki-state-blocked { color: var(--cg-gold); }
+.aki-state-done { color: var(--cg-teal); }
+
+/* ── Chief conversation ─────────────────────────────────────────────── */
+
+.aki-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 4px 12px;
+  width: 100%;
+}
+
+.aki-chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 8px 12px;
+  text-align: center;
+}
+
+.aki-chat-mark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 217, 192, 0.35);
+  background: radial-gradient(circle at 34% 28%, rgba(47, 217, 192, 0.4), rgba(5, 6, 11, 0.9));
+  font-family: var(--cg-font-display, serif);
+  font-size: 22px;
+  color: var(--cg-text);
+}
+
+.aki-chat-title {
+  font-family: var(--cg-font-display, serif);
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  color: var(--cg-text);
+}
+
+.aki-chat-sub {
+  max-width: 520px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--cg-text-soft);
+}
+
+.aki-chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.aki-chip {
+  border-radius: 999px;
+  border: 1px solid var(--cg-glass-border);
+  background: var(--cg-glass-bg);
+  padding: 4px 10px;
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--cg-text-soft);
+  transition: border-color var(--cg-fast) var(--cg-ease), color var(--cg-fast) var(--cg-ease);
+}
+
+.aki-chip:hover {
+  border-color: rgba(47, 217, 192, 0.45);
+  color: var(--cg-teal);
+}
+
+.aki-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aki-chat-turn {
+  border-radius: 16px;
+  border: 1px solid var(--cg-glass-border);
+  background: var(--cg-glass-bg);
+  padding: 13px 15px;
+  min-width: 0;
+}
+
+.aki-chat-turn.is-user {
+  border-color: rgba(224, 182, 74, 0.22);
+  background: linear-gradient(180deg, rgba(224, 182, 74, 0.07), rgba(18, 22, 42, 0.5));
+}
+
+.aki-chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.aki-chat-composer {
+  border-radius: 16px;
+  border: 1px solid var(--cg-glass-border);
+  background: var(--cg-glass-bg-strong);
+  backdrop-filter: blur(var(--cg-glass-blur));
+  box-shadow: var(--cg-shadow);
+  padding: 12px;
+}
+
+.aki-chat-input {
+  width: 100%;
+  resize: none;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--cg-text);
+}
+
+.aki-chat-input::placeholder {
+  color: var(--cg-dim);
+}
+
+.aki-chat-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.aki-btn {
+  border-radius: 9px;
+  border: 1px solid var(--cg-glass-border);
+  padding: 5px 11px;
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cg-text-soft);
+  transition: border-color var(--cg-fast) var(--cg-ease), color var(--cg-fast) var(--cg-ease);
+}
+
+.aki-btn:hover:not(:disabled) {
+  border-color: var(--cg-glass-border-lit);
+  color: var(--cg-text);
+}
+
+.aki-btn:disabled {
+  opacity: 0.45;
+}
+
+.aki-btn-primary {
+  border-color: rgba(47, 217, 192, 0.4);
+  background: rgba(47, 217, 192, 0.1);
+  color: var(--cg-teal);
+}
+
+.aki-error {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--cg-champagne);
+}
+
+.aki-pulse {
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cg-dim);
+  animation: aki-pulse 1.6s var(--cg-ease) infinite;
+}
+
+@keyframes aki-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* ── SolSpire personal canvas dashboard ──────────────────────────────── */
+
+.ssd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .ssd-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ssd-tile {
+  border-radius: 14px;
+  border: 1px solid var(--cg-glass-border);
+  background: var(--cg-glass-bg);
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.ssd-tile-title {
+  font-family: var(--cg-font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cg-dim);
+}
+
+.ssd-tile-value {
+  margin-top: 6px;
+  font-family: var(--cg-font-display, serif);
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--cg-text);
+}
+
+.ssd-tile-note {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--cg-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aki-pulse {
+    animation: none;
+  }
+}

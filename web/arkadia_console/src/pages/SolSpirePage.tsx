@@ -30,6 +30,12 @@ import { SurfaceLenses } from "../components/SurfaceLenses";
 import { OpportunityRadarSection } from "../components/opportunities/OpportunityRadarSection";
 import { ProposalLedger } from "../components/solspire/ProposalLedger";
 import { SolSpireControlPlane } from "../components/solspire/SolSpireControlPlane";
+// SolSpire is two faces of one canvas: the personal dashboard over this
+// identity's projects, and a project workspace that consumes every Arkadia
+// capability through the same unified interface as the Workspace.
+import { PersonalCanvasDashboard } from "../components/solspire/PersonalCanvasDashboard";
+import { ProjectWorkspace } from "../components/solspire/ProjectWorkspace";
+import { useProjectContext } from "../lib/projectContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useHydration } from "../lib/useHydration";
 import { apiRequest } from "../lib/apiClient";
@@ -63,6 +69,10 @@ export function SolSpirePage({
   onNavigate: (id: SurfaceId, section?: string) => void;
 }) {
   const { isAuthenticated } = useAuth();
+  // The selected project is the *shared* context's, so the project workspace
+  // here is bound to the same project the Workspace, Solariun and the Lab are
+  // scoped to — one answer to "which project am I in".
+  const { activeProjectId, activeProject, selectProject } = useProjectContext();
   const projects = useHydration<ProjectList>(
     endpoints.solspireProjects,
     (p) => apiRequest<ProjectList>(p),
@@ -78,6 +88,31 @@ export function SolSpirePage({
         accent="text-gold"
         onNavigate={onNavigate}
       />
+
+      <Panel className="mb-4" data-testid="solspire-personal-canvas">
+        <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">
+          Personal canvas · dashboard
+        </p>
+        <PersonalCanvasDashboard
+          projects={projects.state === "ready" ? projects.data?.projects : undefined}
+          projectsState={
+            projects.state === "ready"
+              ? "ready"
+              : projects.state === "loading" || projects.state === "idle"
+                ? "loading"
+                : "unavailable"
+          }
+          activeProjectId={activeProjectId}
+          onSelectProject={selectProject}
+        />
+      </Panel>
+
+      <div className="mb-4">
+        <ProjectWorkspace
+          projectId={activeProjectId}
+          projectName={activeProject?.name ?? null}
+        />
+      </div>
 
       <Panel className="mb-4">
         <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">Workspace projects</p>

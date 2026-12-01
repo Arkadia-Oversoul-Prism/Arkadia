@@ -90,6 +90,20 @@ export function SignInPage({ onNavigate }: { onNavigate: (id: SurfaceId, section
             {identityState === "backend-unavailable" && (
               <p className="text-xs text-amber-200/60">Arkadia is temporarily unreachable.</p>
             )}
+            {/* Sign-in without a creation path is a closed door for every new
+                user. The creation surface is the same Firebase identity
+                provider, not a second identity system. */}
+            <p className="pt-1 text-center text-[11.5px] text-white/40">
+              New to Arkadia?{" "}
+              <button
+                type="button"
+                data-testid="signin-go-signup"
+                onClick={() => onNavigate("signup")}
+                className="text-gold/80 underline-offset-2 transition hover:text-gold"
+              >
+                Create an account
+              </button>
+            </p>
           </form>
         )}
       </Panel>

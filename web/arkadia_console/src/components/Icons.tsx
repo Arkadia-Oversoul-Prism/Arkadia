@@ -254,6 +254,17 @@ export function IconReasoMate() {
   );
 }
 
+/** Create account — a node entering the field. */
+export function IconSignUp() {
+  return (
+    <Svg>
+      <circle cx="10" cy="9" r="3.2" />
+      <path d="M4.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6" />
+      <path d="M18 7.5v6M15 10.5h6" />
+    </Svg>
+  );
+}
+
 /** The surface → icon map. One table, so a new surface cannot ship iconless. */
 export const SURFACE_ICONS: Record<SurfaceId, () => JSX.Element> = {
   workspace: IconWorkspace,
@@ -271,5 +282,6 @@ export const SURFACE_ICONS: Record<SurfaceId, () => JSX.Element> = {
   operator: IconOperator,
   about: IconAbout,
   login: IconLogin,
+  signup: IconSignUp,
   "n-atlas": IconProbe,
 };

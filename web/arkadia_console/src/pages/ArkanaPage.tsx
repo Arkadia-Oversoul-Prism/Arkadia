@@ -9,7 +9,10 @@ import type { KnowledgeSearchData } from "./knowledge/knowledgeContracts";
 import { ArkanaThreadHistory } from "../components/arkana/ArkanaThreadHistory";
 import { ReadAloud } from "../components/ReadAloud";
 import MarkdownViewer from "../components/arkana/MarkdownViewer";
-import { ArkanaShell } from "../components/arkana/shell/ArkanaShell";
+// The unified Arkana Interface. Arkana's mode engine supplies the
+// conversation and the composer; the frame supplies the Chief, the agentic
+// canvas and the one layout every surface shares.
+import { ArkanaInterface } from "../components/arkana/interface/ArkanaInterface";
 import { useSurfaceChrome } from "../lib/surfaceChrome";
 
 type ArkanaMode = "research" | "reason" | "create" | "plan";
@@ -343,7 +346,12 @@ export function ArkanaPage() {
   });
 
   return (
-    <ArkanaShell composer={composer}>
+    <ArkanaInterface
+      entry="arkana"
+      composer={composer}
+      status={sending ? activityLabel : selectedMode ? selectedMode.label + " mode active" : "Choose a mode"}
+      work={sending ? [{ id: "turn", label: activityLabel, state: "running" }] : undefined}
+    >
       {empty ? (
         <div className="arkana-empty" data-testid="arkana-empty">
           <div className="arkana-mark" aria-hidden>
@@ -470,6 +478,6 @@ export function ArkanaPage() {
           </div>
         </div>
       )}
-    </ArkanaShell>
+    </ArkanaInterface>
   );
 }

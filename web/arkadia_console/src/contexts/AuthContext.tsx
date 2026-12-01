@@ -13,7 +13,14 @@ import {
   useEffect,
   useState,
 } from "react";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  User,
+} from "firebase/auth";
 import { auth, firebaseConfigured } from "../lib/firebase";
 import { apiRequest, ApiError, setApiAuthToken } from "../lib/apiClient";
 import { endpoints } from "../lib/endpoints";
@@ -45,6 +52,12 @@ interface AuthContextValue {
   identityState: IdentityState;
   identityError: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  /**
+   * Create an account, then hydrate the same canonical profile every surface
+   * reads. This is the *same* Firebase identity provider, not a second
+   * identity system: there is one `/api/me` profile per verified uid.
+   */
+  signUp: (email: string, password: string, displayName?: string) => Promise<void>;
   signOutNow: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   isAuthenticated: boolean;
@@ -153,6 +166,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(auth, email, password);
   }, []);
 
+  const signUp = useCallback(
+    async (email: string, password: string, displayName?: string) => {
+      if (!auth) throw new Error("Authentication is not configured on this deployment.");
+      setIdentityError(null);
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      const name = (displayName ?? "").trim();
+      if (name) {
+        // The display name is a profile label, not a credential: a failed update
+        // must never invalidate an account that was actually created.
+        try {
+          await updateProfile(credential.user, { displayName: name });
+        } catch {
+          /* the account exists; the label falls back to the email */
+        }
+      }
+      const token = await credential.user.getIdToken();
+      await fetchProfile(token);
+    },
+    [fetchProfile],
+  );
+
   const signOutNow = useCallback(async () => {
     setApiAuthToken(null);
     setProfile(null);
@@ -174,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         identityState,
         identityError,
         signIn,
+        signUp,
         signOutNow,
         refreshProfile,
         isAuthenticated: user !== null && identityState === "ready",

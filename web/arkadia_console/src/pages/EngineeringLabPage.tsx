@@ -1,4 +1,7 @@
 import { Page, Panel, Facts, ContractState } from "../components/ui";
+// The Lab is a lens of the one unified Arkana Interface: the frame supplies
+// the Chief conversation and the agentic canvas around this evidence surface.
+import { ArkanaInterface } from "../components/arkana/interface/ArkanaInterface";
 import { LabCapabilityDisclosure } from "../components/lab/LabCapabilityDisclosure";
 import { LabSessionList } from "../components/lab/LabSessionList";
 import { LabAuthorityReadings } from "../components/lab/LabAuthorityReadings";
@@ -33,6 +36,7 @@ export function EngineeringLabPage() {
   const catalog = useHydration<NAtlasCatalog>(endpoints.labNAtlasCatalog, (p) => apiRequest<NAtlasCatalog>(p));
 
   return (
+    <ArkanaInterface entry="lab" status="Engineering Lab">
     <Page
       title="Engineering Lab"
       subtitle="Plan and run bounded engineering work with explicit human authorization. Technical evidence and diagnostics remain available on demand."
@@ -99,5 +103,6 @@ export function EngineeringLabPage() {
         </div>
       </details>
     </Page>
+    </ArkanaInterface>
   );
 }
