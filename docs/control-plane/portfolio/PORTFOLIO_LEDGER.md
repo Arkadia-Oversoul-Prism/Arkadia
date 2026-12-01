@@ -1336,6 +1336,95 @@ unowned. FSN and Arkadia remain blocked on the human decisions recorded in their
 
 ---
 
+### Pulse 18 — 2026-12-01T06:06Z– (fresh reconstruction; FSN's inherited BLOCKED verdict refuted by measurement)
+
+**Selection: Family Safety Network — the oldest clock, and the blocking reason did not survive re-derivation.**
+
+| Repository | Newest open-PR `updated_at` (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| FSN | `2026-12-01T00:17:48Z` | #25 |
+| Arkadia | `2026-12-01T04:13:24Z` | #696 (and #752, same minute) |
+| Sonata | `2026-12-01T05:13:20Z` | #16 (pulse 17's own push) |
+
+Arkadia's `2026-12-01T05:19:58Z` (#753, this ledger) is excluded by the standing convention: a
+portfolio-documentation push is not engineering progress in the repository it lands in. Live counts
+re-measured, not inherited: Arkadia **68** open PRs / **10** issues, Sonata **9** / **1**, FSN **16**
+/ **11**. Base SHAs unchanged: Arkadia `2790f3f7`, Sonata `7c4e6a64`, FSN `18c72973`.
+
+**The refuted verdict.** Pulses 13, 16 and 17 carried FSN as *"BLOCKED for implementation — all 11
+open issues map to an open draft"*. That test is true and incomplete: it asks whether every **issue**
+has an owner, not whether every **recorded residual** does. FSN #16's own record carries one:
+
+> "The budget is charged **before** the authorization decision on these routes […] The four
+> pre-existing read call sites charge *after* `require_membership`; aligning them is a separate
+> bounded change and is not done here."
+
+That is a recorded, unowned, agent-legal defect on the oldest-clock PR — the same shape pulse 17 used
+to refute Sonata's BLOCKED verdict. Continuing the owner is the directive's first preference, so this
+is a commit on #16's branch, not a seventeenth FSN draft.
+
+**The recorded count was also wrong.** Measured at `main` @ `18c72973`, read call sites charging after
+`require_membership` number **two** — `member_location` and `device_last_location`. The other two read
+sites the record named (`list_members`, `list_sharing`) were *added* by #16 and already charge first.
+The "four" was a miscount; corrected in the doc, the PR body and here.
+
+**Work performed — one bounded F1/F2 repair.** Base `977d6f4b` (#16 head), branch
+`fsn/route-rate-limit-coverage-01`, new head `4810482d7c00cd3fdc79b51eeece75a248bae51d`.
+
+| Path | Change |
+|---|---|
+| `backend/app/routes.py` | both read routes charge `read` before the lookup and the authorization decision |
+| `backend/tests/test_route_rate_limit_coverage.py` | ordering invariant derived from source at test time + its detector control + three behaviour tests |
+| `documentation/security/RATE-LIMIT-COVERAGE.md` | count corrected, invariant recorded, measured results |
+
+Why it is a defect and not a style preference: `require_membership` answers `404` for another family,
+so a charge placed *after* it is never reached on a refusal. A caller holding a compromised token
+could therefore enumerate family, member and device ids without spending any budget — the exact F2
+risk ("a compromised token could enumerate or flood") the PR exists to close.
+
+**Measured** (PostgreSQL 15 + PostGIS 3.3 in Docker, `alembic upgrade head`, `pytest tests/ -q -rEf`,
+a clean database per measurement):
+
+| Tree | Result |
+|---|---|
+| `main` @ `18c72973` (re-measured on a fresh `fsn_main` database) | **61 passed** |
+| branch before this pulse (`977d6f4b`) | **74 passed** |
+| branch now (`4810482d`) | **79 passed** |
+
+`74 + 5 = 79`; the five are exactly the added nodes. `alembic check` → *No new upgrade operations
+detected*; `app.openapi()` → 18 paths, 18 schemas (unchanged).
+
+**Negative control** — source reverted (`backend/app/routes.py` only), tests kept, then restored
+byte-identically: `5 failed, 13 passed`. The two probe tests fail with `assert 404 == 429` — the
+refusal is returned and the budget is never charged. The ordering invariant and its detector control
+also redden (the control edits the repaired source, so it cannot run on the reverted tree). The
+thirteen that pass are the pre-existing twelve plus the refusal-code control, so the file is not
+failing wholesale.
+
+**CI on `4810482d`.** First read at 06:16Z: both `FSN CI` runs `in_progress`, recorded as **NOT CLAIMED**.
+Re-read at 06:18Z: run `46588723684` (`pull_request`) and run `46588717718` (`push`) both
+`completed/success`, all three jobs each (`Backend tests (PostgreSQL + PostGIS)`, `Android build`,
+`Secret scan`). The pending reading is superseded, not restated.
+
+**Not done, deliberately:** no merge, no draft→ready, no branch deleted, no force-push, no rebase, no
+deployment, no acceptance, no device claim. Nothing was written to Arkadia or Sonata source this
+pulse; the only other write is this ledger.
+
+**Next legal action:** human review of FSN #16 at `4810482d`. Two FSN residuals stay **not** repaired
+and are not agent-legal as written: `GET /v1/health` running `SELECT 1` and `SELECT PostGIS_Version()`
+on every unauthenticated call (caching the version or splitting readiness changes probe semantics),
+and F8's process-local limiter (store choice). Issue #30's schema choice, the F1 identity-provider
+replacement, and Defects A/B remain human decisions.
+
+**Lesson.** *"Every issue is owned"* is not *"no legal task remains"*. A repository's remaining work
+also lives in the **"not covered" sections of its own open PRs**, and those are the cheapest legal
+continuations because the owner, the base and the harness already exist. Re-deriving blocked-ness
+means reading the owning PR's residual list, not only the issue queue — and re-counting any figure
+that list asserts, because a miscount inside a "recorded, not repaired" note will be inherited as
+fact by every later pulse that quotes it.
+
+---
+
 ## R1 — Arkadia
 
 | Field | Value |
@@ -1721,6 +1810,24 @@ avoids state carried between runs.
 | FSN | Status | **BLOCKED for implementation**, re-measured not inherited. 16 open drafts; all **11** open issues map to an open draft (#30 → #29 spot-verified); F9 recorded-not-repaired and sequenced behind #16 and #21, both still open; F1/F7/F8 human-gated or credential-blocked |
 | FSN | CI state | `main` `18c7297` → `FSN CI` `push` **`completed/success`** (2026-11-26T08:22:37Z) via `actions/runs?head_sha=<full sha>`; `commits/<sha>/check-runs` still `403` |
 | FSN | Next legal action | human review of #25 at `57651e2`; unchanged merge order (#25 and #21 either order, then #16, then #15) |
+
+### R3 — superseding fields (pulse 18)
+
+| Field | Value |
+|---|---|
+| Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T06:10Z; unchanged since 2026-11-26) |
+| Last verified progress | 2026-12-01T06:13Z (#16 head `4810482d`, pulse 18's own push). Supersedes `2026-12-01T00:14Z` (#25, pulse 12) |
+| Last execution | 2026-12-01T06:06Z– (pulse 18: read-budget ordering repaired on #16, ordering invariant + detector control added, count corrected, full backend suite executed on a clean PostGIS database, negative control run) |
+| Active task ID | `fsn/read-budget-ordering-01` (pulse 18) — `fsn/read-audit-purpose-claim-01` (pulse 12) and `fsn/threat-model-currency-01` (pulse 11) stay recorded |
+| Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/family-safety-network/pull/16 |
+| Latest tested SHA | `4810482d7c00cd3fdc79b51eeece75a248bae51d` (#16 head) — **79 passed** on a clean database; `main` @ `18c72973` re-measured at **61 passed** on its own clean database |
+| CI state | Read via `actions/runs?head_sha=<full sha>` (the `check-runs` endpoint still answers `403 Resource not accessible by integration` for this credential). At 2026-12-01T06:16Z both runs (`pull_request`, `push`) were `in_progress` and were recorded as **NOT CLAIMED**; re-read at 2026-12-01T06:18Z, **both runs are `completed/success`** (run `46588723684` `pull_request`, run `46588717718` `push`), each with all three jobs green: `Backend tests (PostgreSQL + PostGIS)`, `Android build`, `Secret scan`. The pending reading is superseded — an `in_progress` job is a snapshot, not a verdict |
+| Open PR inventory | **16** open drafts (re-measured 2026-12-01T06:10Z) |
+| Open issues | **11** (issue-only; `GET /issues?state=open` returns the 16 PRs too = 27) |
+| Blockers | 16 drafts awaiting owner draft→ready and human merge; Defect A (two migration heads) and Defect B (#15 vs #21 contract text) need an owner decision; F9's code repair is sequenced behind #16 and #21 |
+| Required human decisions | merge order for the threat-model editors; the #12/#27 chain direction; the #15/#21 authorization-semantics contradiction; the F1 identity-provider replacement; issue #30's schema choice |
+| Next legal action | human review of #16 at `4810482d`. Merge order unchanged: #25 and #21 in either order, then #16 with its four-row resolution, then #15 with Defect B's. **Not** agent-legal: `GET /v1/health` probe semantics, F8's limiter store, issue #30's schema choice, the F1 identity-provider replacement |
+| Correction carried forward | The FSN status lines in the pulse-13 block say FSN is "BLOCKED for implementation" because all 11 issues map to a draft. That test is true and insufficient — see pulse 18. The status is **continuation available on #16**, not blocked |
 
 ## Reconstruction discipline
 
