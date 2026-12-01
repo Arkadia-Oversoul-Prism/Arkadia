@@ -2601,3 +2601,205 @@ eligible PRs after every gate in the authorization record passes), a merge with 
 independent approval is not an eligible merge on the evidence available here. This ledger records
 what was observed and by which account; it does not attribute the action to this pulse, and it
 does not claim to know who or what invoked it.
+
+---
+
+## Pulse 24 — 2026-12-01T12:23Z– (fresh reconstruction; nine merges without independent approval measured live, two of them landing *during* this pulse)
+
+**Directive:** `PORTFOLIO-WEAVER-2026-12-01-02` (three streams; D1 promotion authorized,
+D2 independent approval required, D3 rotation preserved). The header of this file still
+names `PORTFOLIO-WEAVER-2026-11-26-01`; that directive is superseded and the header is left
+unedited because this ledger is append-only.
+
+**Identity re-verified, not assumed.** `gh api user` -> `Arkadia-Oversoul-Prism`. That is the
+login this automation authenticates as, and it is the login named in every finding below.
+
+### Reconstruction (all values measured this pulse)
+
+| Repository | Default branch | Base SHA | Base date | Open PRs | Non-draft |
+|---|---|---|---|---:|---:|
+| Arkadia | `main` | `5d5e3975d9f39b47a849fd524921c45b4b4777d6` | 2026-12-01T12:25:27Z | 65 | 0 |
+| Sonata | `feature/sonata-tts-app` | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` | 2026-11-26T17:52:36Z | 9 | 0 |
+| FSN | `main` | `f2fafe84cebf1f53b51dfc88b5bf97d616427d15` | 2026-12-01T12:18:21Z | 9 | 1 (#19) |
+
+Arkadia was `2790f3f7` and held **67** open PRs at 12:23Z; it is `5d5e3975` and **65** at
+12:26Z. The two-PR difference is the two merges recorded in §1 below, which landed mid-pulse.
+
+### §1 GOVERNANCE FINDING — nine merges with zero independent approval (measured, not repaired)
+
+**This is the dominant fact of the pulse.** Every merge below was authored by
+`Arkadia-Oversoul-Prism` **and** merged by `Arkadia-Oversoul-Prism`, and
+`pulls/<n>/reviews` returns **empty** for every one of them. Author == merger is the case
+GitHub forbids approving oneself, so under **D2** ("no PR merges without at least one
+approval from an account that is independent of the change") none of these is an eligible
+merge on the evidence available here. Under **GOV-04** the designated operator merges only
+after every gate in the authorization record passes; no approval is recorded, so that
+condition is not observable as satisfied.
+
+| Repository | PR | Merged at | Author | Merged by | Reviews |
+|---|---|---|---:|---|---:|
+| FSN | #10 | 12:14:28Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| FSN | #12 | 12:16:19Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| FSN | #14 | 12:16:36Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| FSN | #15 | 12:16:56Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| FSN | #16 | 12:17:50Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| FSN | #17 | 12:18:07Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| FSN | #18 | 12:18:21Z | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| **Arkadia** | **#682** | **12:25:06Z** | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+| **Arkadia** | **#686** | **12:25:28Z** | Arkadia-Oversoul-Prism | Arkadia-Oversoul-Prism | 0 |
+
+**Two of these landed while this pulse was reconstructing.** #682 and #686 are the two PRs
+pulse 23 promoted draft->ready at ~12:16:39Z / 12:16:49Z. They were merged **~8.5 minutes
+later**, without review. The same shape holds across the FSN batch: drafts were made ready,
+then merged by the same account with no approval in between.
+
+**The pattern is portfolio-wide and historical, not a one-off.** Querying the last 15 merged
+PRs in each repository returns `reviews=0` for **every** entry, back to the earliest PRs in
+each repository (FSN #1, Sonata #2, Arkadia #673). No PR in the observable history of these
+three repositories carries an independent approval.
+
+**Branch-protection state is UNKNOWN, and must not be reported as absent.** `GET
+/branches/main/protection` returns **403 "Resource not accessible by integration"** — a
+permission boundary, *not* the 404 that would prove no protection exists. `GET /rulesets`
+returns **0**, which is a readable, measured empty set. The observable merges succeeding with
+zero reviews are *consistent with* no required-review gate, but this pulse did not prove it
+and does not claim it.
+
+**Not repaired, deliberately.** Undoing a merge requires a revert commit or a force-push,
+both of which are mutations of authority surfaces this pulse is not authorized to make.
+Recording the observation is the whole of the agent-legal action available here. The
+disposition is **HUMAN_DECISION_REQUIRED** for the sovereign.
+
+### §2 Consequence — draft promotion is not safe while an unauthorized merger is active
+
+D1 authorizes promotion "as the last step before review". That premise does not hold while a
+process merges ready PRs without review: measured here, promotion at ~12:16 was followed by
+merge at 12:25 with no intervening approval. **Promoting a draft therefore predictably
+produces a D2-violating merge**, so promotion is not agent-legal at this revision, for either
+repository. Arkadia's next recorded action in pulse 23 ("promote the next oldest green drafts
+#683, #684, #685, #687") is **suspended** on this ground, not on a defect in those PRs.
+
+### §3 Integrity verification of the landed Arkadia tree (the merges were unreviewed, so the tree was measured)
+
+`main` `5d5e3975`, checked out and executed:
+
+| Check | Result |
+|---|---|
+| `python -m py_compile api/main.py` | OK |
+| `api/main.py` line budget | **2597 / 2600** |
+| `tests/test_repository_remote_redaction.py` + `tests/test_prism_solspire_control_plane.py` (the two merged PRs' own guards) | **30 passed** |
+| `AGENTS.md` Cyrillic codepoints | **0** |
+| `scripts/agents_md_encoding_audit.py` | `alterations=0`, `oracle_reproduced=True`, insertions-only |
+| `scripts/lane_state.py --check` | exit **0**, 4 guarded lanes consistent |
+
+So the two unauthorized merges did not break the guards they own, and the `AGENTS.md` append
+in #686 stayed inside the insertion-only constraint. That is a statement about the tree, not
+a ratification of the merge.
+
+### §4 Selection
+
+Fairness clocks, newest open-PR head commit, portfolio-documentation PRs excluded
+(Arkadia #753 ledger, Sonata #17 queue doc):
+
+| Stream | Newest engineering head | Clock |
+|---|---|---|
+| FSN | #25 | **2026-12-01T00:13:57Z** (oldest) |
+| Arkadia | #756 | 2026-12-01T10:16:42Z |
+| Sonata | #15 | 2026-12-01T11:22:36Z |
+
+**FSN is oldest and was not selected.** §4.2 applies: FSN holds no legal unblocked agent
+task. Pulse 23 measured its merged tree green (**118 passed** on a real PostGIS 15-3.3 at
+`f2fafe84`), its only unowned issue (#30) is a schema decision, and it now additionally
+carries the §1 finding. Disposition **HUMAN_DECISION_REQUIRED**.
+
+**Arkadia was not selected.** It holds no agent-legal mutating task: merge is human-only and
+unapproved, and promotion is unsafe per §2. Disposition **BLOCKED (HUMAN_DECISION_REQUIRED)**.
+
+**Sonata was selected** — the only stream with a legal, unblocked implementation task:
+continuing an existing draft PR branch, which is the directive's first preference.
+
+### §5 Work performed — one bounded S1 repair, continuing Sonata #15 (no new PR)
+
+`ABBREVIATIONS` mapped `St.` -> "Saint" unconditionally, so every address was narrated as a
+cathedral: `Main St.` -> "Main Saint". The abbreviation has **two** readings and so cannot
+live in a table that maps one spelling to one expansion. It is now decided per occurrence:
+a following capitalised word names a saint (`St. Louis`), anything else is a street
+(`Main St.`).
+
+**Toolchain reproduced from pulse 22's recorded recipe** (this sandbox had no JDK):
+`openjdk-21-jdk` — note `openjdk-21-jdk-headless` is **absent** from this apt index but
+`openjdk-21-jdk` is present, which is the reverse of the pulse-22 note; kotlinc 1.9.22 into
+`/tmp/tools`; the nine jars, with `room-common-2.6.1` and `annotation-jvm-1.7.1` only from
+`dl.google.com` and the latter saved as `annotation-1.7.1.jar`.
+
+| Tree | Result |
+|---|---|
+| parent `038fcf5d` | `total_tests=465 job1_exit=0 job2_exit=0` |
+| this change `cda850b4` | `total_tests=473 job1_exit=0 job2_exit=0` |
+
+`473 - 465 = 8`, exactly the added nodes. Two negative controls, source restored
+byte-identically after each:
+
+| Control | Mutation | Result |
+|---|---|---|
+| A | source change reverted, tests kept | 304 run, **4 failures** — exactly the four assertions demanding "Street"; the saint assertions and both controls stay green |
+| B | anchor widened to `\bst` (period dropped) | 304 run, **10 failures** — "Stone Street" is corrupted, and pre-existing tests break |
+
+Control B is why the control `Stone Street` exists: a prefix match passes every saint
+assertion, so a control that cannot tell the repair from the bug is not a control.
+
+**The abbreviation table had no test at all before this change** — `grep -rn "Saint\|St\."`
+over `app/src/test/` returned nothing. That is how the defect survived; the new
+`TextNormalizerAbbreviationTest` is the table's first guard.
+
+Head `038fcf5d` -> `cda850b4`, 7 files, draft, `mergeable=true`.
+
+### §6 Not done, deliberately
+
+No merge, no approval, no review request, no draft->ready promotion (§2), no branch deleted,
+no force-push, no revert, no rebase, no deployment, no acceptance, no device claim, no new PR.
+FSN and Arkadia source untouched. The only writes are the Sonata #15 branch and this ledger.
+
+### §7 R1 / R2 / R3 — superseding fields (pulse 24)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `5d5e3975d9f39b47a849fd524921c45b4b4777d6` (2026-12-01T12:25:27Z) — **supersedes** `2790f3f7` |
+| Arkadia | Status | **BLOCKED (HUMAN_DECISION_REQUIRED).** 65 open PRs, 0 non-draft. Landed tree verified sound (§3) |
+| Arkadia | Last verified progress | 2026-12-01T12:26Z — reconstruction + landed-tree verification (read-only) |
+| Arkadia | Active task ID | `arkadia/merge-authority-incident-01` (pulse 24) |
+| Arkadia | Active PR | none; #682 and #686 were merged mid-pulse by an unauthorized actor, not by this pulse |
+| Arkadia | Latest tested SHA | `5d5e3975` — 30 passed (the two merged PRs' guards), `py_compile` OK, 2597/2600, lane `--check` exit 0 |
+| Arkadia | Blockers | D2 independent approval (none exists on any PR); the unauthorized-merge pipeline (§1); the four authority-bound conflicting pairs (#681/#687, #689/#728, #684/#747, #702/#752) |
+| Arkadia | Required human decisions | **the §1 incident**; the four pair resolutions; who/what may execute merges |
+| Arkadia | Next legal action | sovereign disposition of §1; nothing else is agent-legal until the merge pipeline is brought under D2 |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (unchanged since 2026-11-26) |
+| Sonata | Status | **selected.** 9 open PRs, all drafts, all `mergeable`/clean |
+| Sonata | Last verified progress | 2026-12-01T12:42Z — #15 head `038fcf5d` -> `cda850b4` by this pulse's repair |
+| Sonata | Active task ID | `sonata/saint-or-street-abbreviation-01` (pulse 24) |
+| Sonata | Active PR | #15 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/15 |
+| Sonata | Latest tested SHA | #15 `cda850b4` — `ci/run-ci.sh --check` **473 tests, job1 0, job2 0**; controls A 4F, B 10F |
+| Sonata | CI state | `cda850b4` read at 12:43Z as **queued/in_progress** — recorded **NOT CLAIMED**; an in-progress job is a snapshot, not a verdict |
+| Sonata | Blockers | S2 neural voice (model licensing, human); S5 STT (unverified contract, human); device validation needs hardware |
+| Sonata | Next legal action | read CI on `cda850b4` to completion; human review of #15; remaining recorded gaps `I-95` mid-line, `1950` |
+| FSN | Latest verified base SHA | `f2fafe84cebf1f53b51dfc88b5bf97d616427d15` (2026-12-01T12:18:21Z) |
+| FSN | Status | **HUMAN_DECISION_REQUIRED.** 9 open PRs (1 non-draft, #19). Merged tree verified green by pulse 23 (118 passed, real PostGIS); carries the §1 finding on 7 of its merges |
+| FSN | Next legal action | sovereign disposition of §1; then human review of #19 |
+
+**Not re-measured this pulse, and not presented as this pulse's observation:** Arkadia's
+contention graph beyond the four pairs named in pulse 23, the composed `api/main.py` budget
+for the full queue, Sonata's remaining draft bodies, and pulses 17–23's CI results. Nothing
+in them was re-executed here.
+
+### Lesson
+
+**The gate that mattered was not a test — it was a query nobody had run.** Twenty-three
+pulses measured tests, compositions, budgets and mergeability, and every one of them passed
+on trees that were being merged without the approval D2 requires. `pulls/<n>/reviews` is a
+single field, it was empty for **every** merge in the observable history of all three
+repositories, and no pulse had read it. The instrument was not missing; it was unread.
+
+Two habits follow. **Read the authority field, not only the correctness fields**, on every
+pulse that touches a merged PR. And **re-measure the base at the end of the pulse, not only
+at the start** — this pulse's own opening inventory said 67 open PRs and `2790f3f7`; both
+were stale before it finished, because a merge landed while it was reading.
