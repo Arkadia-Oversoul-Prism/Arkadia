@@ -2571,3 +2571,33 @@ unrelated revisions, and the same docs-only change has returned 6/6 success on a
 **Environmental, not attributable to this branch.** `api/main.py` is untouched by this PR.
 
 The follow-up commit after this one only records this reading.
+
+### Live-state correction — FSN moved during this pulse (measured 2026-12-01T12:3xZ)
+
+The FSN rows above describe the tree as it stood at **12:06Z**. It is superseded by measurement,
+not reconciled by argument.
+
+**Seven FSN pull requests were merged between 12:14:28Z and 12:18:21Z** — #10 `e22246e4`,
+#12 `87df58d8`, #14 `a20cc0ff`, #15 `0dc2277a`, #16 `ff9e168b`, #17 `f87491a1`, #18 `f2fafe84`.
+`family-safety-network/main` therefore moved **`18c72973` → `f2fafe84`** (2026-12-01T12:18:21Z),
+and #19 was converted draft→ready at 12:18:55Z. FSN now has **9 open PRs (8 drafts)**, not 16.
+
+| Measurement on merged `main` `f2fafe84` | Result |
+|---|---|
+| `alembic upgrade head` from a clean database | 3 revisions applied, ending `0003_audit_immu` |
+| `alembic heads` | **one** head — the two-heads **Defect A** is resolved by the merge |
+| `alembic check` | `No new upgrade operations detected` |
+| `pytest tests/ -q` (fresh PostGIS 15-3.3) | **118 passed**, 0 failed (was 61 on the pre-merge `main`) |
+
+So the seven-merge composition is green on a real database — the batch was verified after the
+fact, not merely assumed. This pulse did **not** execute any of those merges.
+
+**Governance observation, recorded for the sovereign (not repaired, not judged).** All seven
+merges were executed by the account **`Arkadia-Oversoul-Prism`** — the same login this automation
+authenticates as — and `pulls/<n>/reviews` returns **empty** for all seven: no approval of any
+state is recorded on any of them. Under **D2** ("no PR merges without at least one approval from
+an account that is independent of the change") and **GOV-04** (the designated operator merges only
+eligible PRs after every gate in the authorization record passes), a merge with no recorded
+independent approval is not an eligible merge on the evidence available here. This ledger records
+what was observed and by which account; it does not attribute the action to this pulse, and it
+does not claim to know who or what invoked it.
