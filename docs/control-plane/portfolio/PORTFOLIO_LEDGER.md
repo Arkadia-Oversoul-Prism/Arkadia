@@ -1256,6 +1256,78 @@ markdown append is the same external runtime, and it is not attributable to the 
 
 ---
 
+### Pulse 17 — 2026-12-01T05:06Z– (fresh reconstruction; pulse 16's Sonata BLOCKED refuted at source)
+
+**Selection: Sonata — the oldest clock, and the "BLOCKED" verdict did not survive re-derivation.**
+
+| Repository | Newest open-PR `updated_at` (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| Sonata | `2026-11-30T18:18:12Z` | #16 |
+| FSN | `2026-12-01T00:17:48Z` | #25 |
+| Arkadia | `2026-12-01T04:13:22Z` | #752 (and #696, same minute) |
+
+Live counts re-measured, not inherited: Arkadia **68** open PRs / **10** issues; Sonata **9** / **1**;
+FSN **16** / **11**. Base SHAs unchanged since their last observation — Arkadia `2790f3f7`,
+Sonata `7c4e6a64`, FSN `18c72973`.
+
+**The refuted verdict.** Pulse 16 declared Sonata BLOCKED on its only recorded-unowned item, the
+`2000 people` → `20 hundred people` reading, on the reasoning that *"a repair needs a year-context
+signal the pipeline does not carry"*. That reasoning is correct for `1950` (year "nineteen fifty" vs
+quantity "one thousand nine hundred fifty") and **wrong for `2000`**. "Twenty hundred" is not how a
+person says that number in *either* reading, so both readings converge on "two thousand" and no
+context is needed. The rule is bounded to 1900–2099 (`TextNormalizer.kt:408`), so 1900 and 2000 are
+the only double-zero years it can meet.
+
+The recorded item was also **not** an orphan: it sits in #16's own "Not covered" section, and #16 is
+the owning, oldest-clock PR. Continuing the owner is the directive's first preference, so this is a
+commit on #16's branch, not a tenth Sonata draft.
+
+**Work performed — one bounded S1 repair.** Base `35d957f` (`#16` head), branch
+`fix/currency-unit-follows-amount-01`, new head `4537f9b5a8189774be485c491c3f1f11af608953`.
+
+| Input | Before | After |
+|---|---|---|
+| `2000` (year context) | `20 hundred` | `two thousand` |
+| `2000 people` (quantity) | `20 hundred people` | `two thousand people` |
+| `1900`, `1900 people` | `19 hundred…` | unchanged |
+| `2026`, `1999`, `3.2026`, `12026` | — | unchanged |
+
+**Two existing assertions pinned the defect as intended behaviour**, which is why this was a
+test-correcting change and not only a source change: `a year ending in double zero is said as
+hundred` asserted `"20 hundred"` for `"2000"`, and the `a bare year is still split` *control* carried
+the same expectation. Both were corrected; fixing one and leaving the other would have left the class
+in place. The first test is renamed to describe the corrected behaviour (its old name described the
+bug). One node is added for the bare-quantity case.
+
+**Measured with the tracked harness, not asserted** (`ci/run-ci.sh --check`, JDK 17 + kotlinc 1.9.24
++ the nine classpath jars, all resolved from `repo1.maven.org` / `dl.google.com` and preflight-verified
+as real zips):
+
+| Tree | Result |
+|---|---|
+| base `35d957f` | `total_tests=451 job1_exit=0 job2_exit=0` |
+| branch `4537f9b` | `total_tests=452 job1_exit=0 job2_exit=0` |
+
+**Negative control** — source reverted alone, corrected tests kept, then restored byte-identically:
+`Tests run: 23, Failures: 3`, and exactly the three corrected/added assertions redden, each with
+`expected:<[two thousan]d> but was:<[20 hundre]d>`. Nothing else in the class moves, so the repair is
+bound to the defect rather than to the surrounding year rules.
+
+**CI on `4537f9b`, read 2026-12-01T05:17Z:** `JVM verification (app core + narration core)` →
+`completed/success` (the CI execution of the same harness, on the same sources) and the `Sonata CI`
+push run → `completed/success`. Both `Build Sonata APK` runs were still `in_progress` at that instant,
+so APK/Gradle and the emulator instrumented job are **NOT CLAIMED** — recorded as pending, not green.
+
+**Not done, deliberately:** no merge, no draft→ready (Sonata's 9 drafts and FSN's 16 remain drafts),
+no branch deleted, no force-push, no rebase, no deployment, no acceptance, no device claim. Nothing was
+written to FSN or Arkadia source this pulse; the only other write is this ledger.
+
+**Next legal action:** human review of #16 at `4537f9b`. Sonata's remaining recorded gaps are `1950`
+(needs a real context model), S2 (model licensing) and S5 (unverified contract) — all human or
+unowned. FSN and Arkadia remain blocked on the human decisions recorded in their pulse-16 rows.
+
+---
+
 ## R1 — Arkadia
 
 | Field | Value |
@@ -1375,6 +1447,39 @@ is judged nowhere. The file is owned by #684 and #747, so a third edit was not m
 | FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T04:12Z; unchanged since 2026-11-26) |
 | FSN | Status | **BLOCKED**, re-derived by enumerating all 11 issues against the 16 open drafts (every issue referenced by ≥1 draft); four recorded human decisions unchanged |
 | FSN | Next legal action | human review of #25 at `57651e2`; merge order #25 and #21 either order, then #16, then #15 |
+
+### R1 / R2 / R3 — superseding fields (pulse 17)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T05:07Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Last verified progress | 2026-12-01T04:13:22Z (#752). No Arkadia source written this pulse — the only Arkadia write is this ledger |
+| Arkadia | Last execution | 2026-12-01T05:06Z– (pulse 17: three repositories reconstructed, fairness clocks re-measured, Sonata selected) |
+| Arkadia | Active task ID | `arkadia/open-pr-reconciliation-pulse-17` (pulse 17, reconciliation only) — `arkadia/open-pr-reconciliation-duplicate-repair-16` stays recorded |
+| Arkadia | Open PR inventory | **68**, all drafts (re-measured 2026-12-01T05:07Z); **10** open issues. Pulse 16's duplicate-repair finding (#696 / #752) is **not** re-measured this pulse — it is inherited and marked as such |
+| Arkadia | Blockers | unchanged: four authority-bound conflicting pairs; the #696/#752 gate-design choice; 68 drafts awaiting owner draft→ready + human merge |
+| Arkadia | Next legal action | owner picks the #696 or #752 design; the four pair resolutions; draft→ready + human merge (GOV-04). #755 first, then #754; #686 needs only human review at `d3a15c06` |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T05:07Z on default branch `feature/sonata-tts-app`; unchanged since 2026-11-26) |
+| Sonata | Last verified progress | **2026-12-01T05:16Z** — #16 head advanced `35d957f` → `4537f9b` by this pulse's repair. Supersedes `2026-11-30T18:18:12Z` |
+| Sonata | Active task ID | `sonata/double-zero-year-is-thousands-01` (pulse 17) — `sonata/quantity-is-not-a-year-01` (pulse 10) stays recorded |
+| Sonata | Active PR | #16 (draft) https://github.com/Arkadia-Oversoul-Prism/sonata/pull/16 — head `4537f9b`, body updated with the continuation and its stale "Not covered" bullet superseded |
+| Sonata | Latest tested SHA | #16 head `4537f9b` — `ci/run-ci.sh --check` **452 tests, job1 0, job2 0**; negative control 3 failures on exactly the corrected nodes |
+| Sonata | CI state | `JVM verification` **success**, `Sonata CI` push **success** at `4537f9b` (05:17Z). `Build Sonata APK` (×2) `in_progress` — APK/Gradle and instrumented emulator **NOT CLAIMED** |
+| Sonata | Status | **not blocked for this item** — pulse 16's BLOCKED verdict refuted at source (see pulse 17). Remaining: `1950` (needs a context model), S2 licensing (human), S5 contract (unverified) |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T05:07Z; unchanged since 2026-11-26) |
+| FSN | Status | **BLOCKED**, re-derived: 16 open drafts, 11 open issues. The four recorded human decisions are unchanged. No FSN write this pulse |
+| FSN | Next legal action | human review of #25 at `57651e2`; merge order #25 and #21 either order, then #16, then #15 |
+
+**Correction of record:** pulse 16's Sonata row read *"`2000 people` … the file is owned by #15/#16"* and
+drew BLOCKED from it. Ownership was not the obstacle — continuing #16 is the preferred shape — and the
+decidability claim was wrong. Both are corrected here rather than reconciled.
+
+**Inherited, not re-measured this pulse:** Arkadia's 21-pair contention graph, the four conflicting pairs,
+the `api/main.py` composed budget (2589), and the #696/#752 duplication. Pulse 15/16 measured them at the
+same base SHA `2790f3f7`, which has not moved, but this pulse did not re-execute them and does not present
+them as its own observation.
+
+---
 
 ## R2 — Sonata
 
