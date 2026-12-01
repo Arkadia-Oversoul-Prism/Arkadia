@@ -1619,6 +1619,119 @@ The queue carried 68 drafts whose closure status nobody had measured at the curr
 measure it has been open as a draft since 2026-11-28. Run the instrument before recommending a closure, and
 read the diff's **direction** before calling a differing blob "already landed".
 
+### Pulse 21 — 2026-12-01T10:06Z– (fresh reconstruction; Arkadia's "no unowned defect" verdict refuted from the queue's own recorded residuals)
+
+**Selection: Arkadia — the oldest clock, re-measured from head commits, and it held a legal, unowned defect.**
+
+| Repository | Newest open-PR head commit (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| **Arkadia** | **2026-12-01T02:11:05Z** | #686 |
+| Sonata | 2026-12-01T05:12:58Z | #16 (pulse 17's own push) |
+| FSN | 2026-12-01T06:12:50Z | #16 (pulse 18's own push) |
+
+Excluded as portfolio documentation: Arkadia #753 (`09:18:28Z`, this ledger) and Sonata #17
+(`08:25:51Z`, `docs/queue-composition-8-drafts-01`). Base SHAs re-observed and unchanged:
+Arkadia `2790f3f7` (2026-11-30T18:14:33Z), Sonata `7c4e6a64` (2026-11-26T17:52:36Z), FSN
+`18c72973` (2026-11-26T08:22:34Z). Live counts re-measured: Arkadia **68** open PRs / **10**
+issues, Sonata **9** / **1**, FSN **16** / **11**.
+
+**Pulse 20's "Arkadia has no unowned code defect" is corrected.** That verdict was measured on
+three guards (`m02a`, `tests/architecture`, the `api/main.py` budget) and is true of them; it is
+not a statement about the queue. All **68** PR bodies were read for observations their own
+authors recorded and declined, and each was then mapped to an owner **by file**:
+
+| Recorded by | Residual | Owner, by file |
+|---|---|---|
+| #693 | `GET /api/codex/github-tree` → 502, upstream error echoed to anonymous callers | **#701** (`api/main.py` + the corpus reader) |
+| #714 | `research/oversoul_prism_144/test_substrate.py` calls an unimported `transform_node` | **#720** (the file is in its diff) |
+| #685 | `data/engineering_lab/agent_events.jsonl` stageable | **#688** (`.gitignore` + the hygiene guard) |
+| #713 | five further detector offenders | **#712** (`api/lab_routes.py`), **#718** (`api/economic_seam_routes.py`), **#745** (`api/plan_routes.py`) |
+| #734 | `check_ui()` skips a missing UI path | **#734** (same file, recorded as its own bounded decision) |
+| #731 | `GET /api/dashboard/loops` secret-in-URL | human — API-shape change in `api/main.py`, which four PRs already touch |
+
+One residual was **unowned**, and it is a credential-exposure hazard rather than a cosmetic one.
+
+**Work performed — one bounded security-hygiene repair (new PR; no open PR owned it).**
+
+`data/` holds a family of credential-bearing runtime stores. `.gitignore` admitted **two** of the
+three API key stores and omitted three siblings, measured on `main` `2790f3f7`:
+
+| path | `git check-ignore` | writer |
+|---|---|---|
+| `data/tts_keys.json` | **NOT-IGNORED** | `api/tts_key_manager.py:26` — TTS/ElevenLabs keys |
+| `data/source_connections.json` | **NOT-IGNORED** | `api/source_connections.py:24` — declared fields include `token` |
+| `data/google_workspace_connections.json` | **NOT-IGNORED** | `api/google_workspace_store.py:8` — encrypted per-user tokens |
+| `data/api_keys.json` / `data/provider_keys.json` | IGNORED | — |
+
+`git ls-files` → **0** for all three, so nothing is committed; the defect is that a `git add -A`
+would have been — the class already recorded for `data/solspire_projects.db*` (a 357 KB journal
+reached `0bb4a18`), `data/economic_seams.db*` and `data/engineering_lab/`. It is an **incomplete
+inventory**, not a deliberate exclusion: `docs/control-plane/evidence/gate02-07-pr94-95-composability/EVIDENCE.md:159`
+already groups `api_keys.json`, `provider_keys.json` and `tts_keys.json` as one family.
+
+Draft **#756** (`gate-hygiene/credential-store-ignore-family-01`, head `5a57c0d6`, 3 files,
+**+198 / −0**): the three rules in the existing credential block, and ten pins in
+`tests/test_repo_hygiene_gitignore.py` — ignored / not tracked / **each pin bound to the module
+attribute that writes the file** / a scope control that keeps `data/transmissions.json` (tracked
+canonical content) un-ignored.
+
+Measured: hygiene guard **16 → 26 passed**; `git check-ignore` **IGNORED** on all three;
+`git ls-files` **0**; CP10 `--judge` on the changed paths **PASS** (exit 0);
+`tests/architecture` **11 passed**.
+
+**Live negative control on the real `.gitignore`** — the three rules deleted from the working
+tree: `3 failed, 23 passed`, and the three red nodes are exactly
+`test_credential_store_is_never_stageable[…]`. Restored byte-identically (`sha256 874d8785…`) →
+**26 passed**. The not-tracked, producer-bound and scope-control nodes stay green, which is the
+correct discrimination: removing a rule changes stageability, not the writer or the blast radius.
+
+**Composition measured, not assumed.** #688 edits the same two files (it inserts
+`data/engineering_lab/` immediately above the credential block). `git merge-tree --write-tree` →
+exit **0**; a real `git merge` in a detached worktree → **0** unmerged files; the composed tree
+runs `pytest tests/test_repo_hygiene_gitignore.py tests/test_m02a_ci_gate_integrity.py -q` →
+**97 passed**. Recommended order: #688 first, then #756.
+
+**Not done, deliberately:** no merge, no draft→ready, no branch deleted, no force-push, no rebase,
+no deployment, no acceptance, no device claim. No product code, workflow, governance record or
+deployment configuration was touched. No credential value was read, printed or stored.
+
+**Next legal action:** human review of #756 (after #688, which owns the neighbouring block).
+Arkadia's remaining queue work is unchanged and human: the four authority-bound conflicting pairs,
+draft→ready for the 68 drafts, and merge execution under GOV-04.
+
+**Lesson.** *"No unowned defect"* is a claim about a **scan**, and its scope must be named. Pulse 20
+measured three guards and reported a repository-level verdict; the residuals were sitting in the
+bodies of the same 68 PRs. Reading a queue's own "recorded, not repaired" notes is cheap, and
+mapping each note to an owner **by file** is what distinguishes a genuine unowned defect from one a
+sibling draft already carries — three of the six candidates here would have been duplicates had the
+ownership check been skipped.
+
+### R1 / R2 / R3 — superseding fields (pulse 21)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T10:07Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Last verified progress | 2026-12-01T10:16:42Z — #756 head `5a57c0d6` (this pulse's repair). Supersedes pulse 20's `02:11:05Z` (#686) |
+| Arkadia | Last execution | 2026-12-01T10:06Z– (pulse 21: three repositories reconstructed; all 68 Arkadia PR bodies scanned for recorded-unrepaired residuals and mapped to owners by file; one unowned credential-store ignore gap repaired) |
+| Arkadia | Active task ID | `arkadia/credential-store-ignore-family-21` (pulse 21) — `arkadia/duplicate-repair-pair-696-752-19` (pulse 19) stays recorded |
+| Arkadia | Active branch | `gate-hygiene/credential-store-ignore-family-01` (#756); `docs/portfolio-weaver-ledger-01` (#753) carries this ledger |
+| Arkadia | Active PR | #756 (draft) https://github.com/Arkadia-Oversoul-Prism/Arkadia/pull/756 |
+| Arkadia | Latest tested SHA | #756 head `5a57c0d6` — hygiene guard **26 passed**, CP10 `--judge` **PASS**, architecture **11 passed**, composed with #688 **97 passed**; live negative control reddens exactly the three family members |
+| Arkadia | Open PR inventory | **68** at pulse start (re-measured 2026-12-01T10:07Z); **69** after #756 was opened by this pulse. All drafts |
+| Arkadia | Blockers | unchanged: the four authority-bound conflicting pairs (#681/#687, #689/#728, #684/#747, #702/#752); draft→ready for the queue |
+| Arkadia | Required human decisions | the four pair resolutions; draft→ready; merge execution (GOV-04). #756 is new and needs review |
+| Arkadia | Next legal action | human review of #688 then #756; the four pair resolutions; draft→ready + human merge. #755 first, then #754; #686 needs only human review at `d3a15c06` |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T10:07Z on `feature/sonata-tts-app`; unchanged since 2026-11-26) |
+| Sonata | Status | **not selected this pulse.** 9 open drafts, 1 open issue (#1, the mission). Pulse 17's #16 repair (`4537f9b`) is the newest Sonata progress and was not re-measured here |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T10:07Z; unchanged since 2026-11-26) |
+| FSN | Status | **not selected this pulse.** 16 open drafts, 11 open issues. Pulse 18's #16 repair (`4810482d`) is the newest FSN progress and was not re-measured here |
+| FSN | Next legal action | human review of FSN #16 at `4810482d`; then #25 / #21 in either order |
+
+**Not re-measured this pulse, and not presented as this pulse's observation:** the 21-pair
+contention graph, the four conflicting pairs, the composed `api/main.py` budget (2589/2600), the
+`lane_state.py` `unassigned_open_prs` finding, the #696/#752 duplicate-pair measurement, and pulses
+17/18's Sonata/FSN CI results. They were measured at the same base SHAs, which have not moved.
+
 ---
 
 ## R1 — Arkadia
