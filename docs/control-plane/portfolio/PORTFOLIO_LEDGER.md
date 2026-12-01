@@ -1425,6 +1425,88 @@ fact by every later pulse that quotes it.
 
 ---
 
+### Pulse 19 — 2026-12-01T07:06Z– (fresh reconstruction; the #696/#752 duplicate pair re-measured, not inherited)
+
+**Selection: Arkadia — the oldest clock, re-measured.**
+
+| Repository | Newest open-PR `updated_at` (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| Arkadia | `2026-12-01T04:13:24Z` | #696 |
+| Sonata | `2026-12-01T05:13:20Z` | #16 (pulse 17's own push) |
+| FSN | `2026-12-01T06:13:12Z` | #16 (pulse 18's own push) |
+
+Live counts re-measured, not inherited: Arkadia **68** open PRs, Sonata **9**, FSN **16**. Base SHAs
+re-observed and unchanged: Arkadia `2790f3f7`, Sonata `7c4e6a64`, FSN `18c72973`. Default branches:
+Arkadia `main`, Sonata `feature/sonata-tts-app`, FSN `main`.
+
+**Task: re-derive the #696/#752 duplicate-repair pair that pulses 16 and 17 recorded but did not
+re-measure.** Pulse 17 marked it *"inherited, not re-measured"*; pulse 16's verdict was *"choose one of
+#696 / #752 (do not land both — the composed tree holds two gates and no guard objects)"*. Neither had
+measured the composition.
+
+**The defect is real and unowned on `main` `2790f3f7`:**
+
+```
+$ wc -l api/main.py                        -> 2597   (budget 2600, headroom 3)
+$ provider-routing.yml pull_request.paths  -> no "api/main.py" entry
+```
+
+**Measured** (each tree a detached worktree; `PYTHONPATH=archive/legacy_python`):
+
+| Measurement | Result |
+|---|---|
+| #696 (`0de1cf3a`) merged onto `main` `2790f3f7` | clean, **0** unmerged files |
+| #752 (`832bab4d`) merged onto `main` `2790f3f7` | clean, **0** unmerged files |
+| #696 + #752 composed, #752 into #696 | **0** unmerged files; both guards + `tests/architecture` **158 passed** |
+| #696 + #752 composed, #696 into #752 | **0** unmerged files; **158 passed** (order-symmetric) |
+| #696's guard on its own tree | **11 passed** |
+| #752's guard on its own tree | **132 passed** |
+| **#696's guard on #752's tree** (no `architecture-budget.yml`) | **10 passed** |
+| **#752's guard on #696's tree** (provider-routing unchanged) | **1 failed** |
+| #696 control: delete `architecture-budget.yml` | **1 failed** (`test_a_gate_selects_api_changes_and_executes_the_suite`) |
+| #752 control: remove `api/main.py` from `paths` | **1 failed** (`test_architecture_budget_input_is_selected_by_the_gate_that_reads_it[provider-routing.yml]`) |
+
+**The relationship is asymmetric, and both guards are sound.**
+
+- #752 alone satisfies #696's invariant 2 ("some workflow both executes the suite and is selected by
+  `api/main.py`"), because the widened `provider-routing.yml` *is* that workflow. The 11 -> 10 node drop
+  is `test_a_mention_is_an_execution` parametrized over workflows that **exist**; a parametrization with
+  no candidate is not a failure. So #696's dedicated workflow is **not necessary** to repair the defect
+  as both PRs define it.
+- #696 alone does **not** satisfy #752's invariant, which names the workflow that actually executes the
+  architecture suite and requires it to select the file the budget assertion reads.
+- Both guards bite on removal of their own repair, so neither is decoration.
+
+**Cost, measured on the same tree:** `tests/architecture` alone **1.79s** (11 tests) versus the whole
+suite **18.72s to collect alone** (2934 tests, 99 collection errors from absent app dependencies) before
+a single test runs. #696 is therefore a *fast dedicated gate*, not a duplicate of #752's coverage.
+
+**Supersedes pulse 16's guidance.** Pulse 16's "do not land both" rested on an unmeasured premise that
+composing them is harmful. Measured, the composition is clean in either order and both guards pass; the
+duplication is two gates over one suite, which is a **cost** (the architecture suite runs twice on an
+`api/main.py` change) rather than a defect. Revised recommendation, advisory only: **#752 closes the
+invariant; #696 is justified independently as the fast gate.** The choice is the human's.
+
+**Recorded on the owning PRs** (evidence comments, no state change): #696 `issuecomment-7303755061`,
+#752 `issuecomment-7303757255`.
+
+**Not done, deliberately:** no merge, no draft→ready, no PR closure, no branch deletion, no force-push,
+no rebase, no deployment, no acceptance. No source file was written this pulse; the only writes are the
+two comments and this ledger.
+
+**Next legal action:** human choice between the measured options — merge #752 (sufficient), and keep or
+close #696 on its own merit. #755 remains the first merge in the #755→#754 order; #686 needs only human
+review at `d3a15c06`. The four authority-bound conflicting pairs and draft→ready for 68 drafts remain
+human decisions.
+
+**Lesson.** *"Duplicate"* is a claim about coverage, and it can be measured in both directions. Running
+each PR's guard against the *other* PR's tree turns an inherited "choose one, do not land both" into a
+measured asymmetry: one repair implies the other's invariant, the other does not imply its own, and the
+redundant one still carries an independent cost argument. Re-measuring an inherited duplicate verdict is
+cheap; inheriting it is what lets a queue carry two PRs whose relationship nobody can state.
+
+---
+
 ## R1 — Arkadia
 
 | Field | Value |
@@ -1575,6 +1657,33 @@ decidability claim was wrong. Both are corrected here rather than reconciled.
 the `api/main.py` composed budget (2589), and the #696/#752 duplication. Pulse 15/16 measured them at the
 same base SHA `2790f3f7`, which has not moved, but this pulse did not re-execute them and does not present
 them as its own observation.
+
+---
+
+### R1 / R2 / R3 — superseding fields (pulse 19)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T07:06Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Last verified progress | 2026-12-01T04:13:24Z (#696). No Arkadia source written this pulse — the only writes are two PR comments and this ledger |
+| Arkadia | Last execution | 2026-12-01T07:06Z– (pulse 19: three repositories reconstructed, fairness clocks re-measured, the #696/#752 duplicate pair re-measured instead of inherited) |
+| Arkadia | Active task ID | `arkadia/duplicate-repair-pair-696-752-19` (pulse 19, reconciliation only) — `arkadia/open-pr-reconciliation-pulse-17` stays recorded |
+| Arkadia | Active branch | `docs/portfolio-weaver-ledger-01` (#753) only; no implementation branch opened this pulse |
+| Arkadia | Latest tested SHA | `main` `2790f3f7` (`tests/architecture` **11 passed**, 1.79s) plus four detached compositions: #696 alone, #752 alone, #752→#696, #696→#752 (both compositions **158 passed**) |
+| Arkadia | Open PR inventory | **68**, all drafts (re-measured 2026-12-01T07:06Z); **10** open issues. **#696 and #752 re-measured, not inherited**: both merge cleanly onto `main`, both compose cleanly in either order, and the relationship is asymmetric |
+| Arkadia | Blockers | the four authority-bound conflicting pairs; draft→ready for 68 drafts. **The #696/#752 gate-design choice is no longer a blocker** — it is now a measured, presented choice |
+| Arkadia | Required human decisions | **merge #752 (sufficient for the invariant) and keep or close #696 on its own merit as the fast gate** — supersedes pulse 16's "choose one, do not land both"; the four pair resolutions; draft→ready for the queue; merge execution (GOV-04) |
+| Arkadia | Next legal action | human choice between the measured #696/#752 options; then draft→ready + human merge. #755 first, then #754; #686 needs only human review at `d3a15c06` |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T07:06Z on default branch `feature/sonata-tts-app`; unchanged since 2026-11-26) |
+| Sonata | Status | **not selected this pulse.** 9 open drafts, 1 open issue (#1, the mission). Pulse 17's repair to #16 (`4537f9b`) is the newest Sonata progress and was not re-measured here |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T07:06Z; unchanged since 2026-11-26) |
+| FSN | Status | **not selected this pulse.** 16 open drafts, 11 open issues. Pulse 18's repair to #16 (`4810482d`) is the newest FSN progress and was not re-measured here |
+| FSN | Next legal action | human review of FSN #16 at `4810482d`; then #25 / #21 in either order |
+
+**Not re-measured this pulse, and not presented as this pulse's observation:** the 21-pair contention
+graph, the four conflicting pairs, the composed `api/main.py` budget (2589/2600), the `lane_state.py`
+`unassigned_open_prs` finding, and pulse 18's FSN `4810482d` CI result. They were measured at the same
+base SHAs, which have not moved, but only the #696/#752 pair was re-executed here.
 
 ---
 
