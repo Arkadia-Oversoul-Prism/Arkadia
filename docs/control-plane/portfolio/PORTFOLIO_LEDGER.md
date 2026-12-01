@@ -2803,3 +2803,30 @@ Two habits follow. **Read the authority field, not only the correctness fields**
 pulse that touches a merged PR. And **re-measure the base at the end of the pulse, not only
 at the start** — this pulse's own opening inventory said 67 open PRs and `2790f3f7`; both
 were stale before it finished, because a merge landed while it was reading.
+
+### CI on Sonata #15 `cda850b4` — superseding reading (pulse 24, read 2026-12-01T12:52Z)
+
+The §7 table records `cda850b4` as **NOT CLAIMED** from a queued/in_progress snapshot. Re-read
+to completion, that reading is superseded: **5/5 check-runs `completed/success`** —
+`JVM verification (app core + narration core)`, and `Build Release APK` +
+`Instrumented tests (API 34 emulator)` on **both** `push` and `pull_request`.
+
+The JVM job is the one that compiles the changed source **and runs the eight new nodes**, so this
+repair is executed by CI and not only by this sandbox. The APK and emulator jobs exercise the
+Android toolchain and instrumented suite, neither of which this sandbox can run
+(`android_sdk=ABSENT`).
+
+That is CI evidence about the tree. It is **not** a physical-device acceptance claim, and emulator
+tests are not device validation.
+
+### Portfolio heads re-measured at the end of the pulse (the lesson applied)
+
+Per this pulse's own lesson — re-measure the base at the end, not only at the start:
+
+| Repository | Head at 12:26Z | Head at 12:52Z | Moved? |
+|---|---|---|---|
+| Arkadia `main` | `5d5e3975` | `5d5e3975` | no |
+| Sonata `feature/sonata-tts-app` | `7c4e6a64` | `7c4e6a64` | no |
+| FSN `main` | `f2fafe84` | `f2fafe84` | no |
+
+No further merge landed after #686 at 12:25:28Z for the remainder of the pulse.
