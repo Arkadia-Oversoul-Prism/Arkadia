@@ -17,6 +17,7 @@ if that fixture is ever removed.
 """
 from __future__ import annotations
 
+import importlib
 import os
 import subprocess
 import sys

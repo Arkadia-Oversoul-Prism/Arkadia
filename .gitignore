@@ -40,6 +40,14 @@ data/engineering_lab/
 # API key stores (contain sensitive credentials — never commit)
 data/api_keys.json
 data/provider_keys.json
+# Sibling credential stores under the same `SOLSPIRE_DATA_DIR` convention, which
+# the list above omitted: `api/tts_key_manager.py` (TTS/ElevenLabs keys),
+# `api/source_connections.py` (per-source tokens) and
+# `api/google_workspace_store.py` (encrypted per-user tokens). Two of the three
+# key stores were ignored and the third was stageable by `git add -A`.
+data/tts_keys.json
+data/source_connections.json
+data/google_workspace_connections.json
 data/user_keys/
 data/ims_credentials_sealed.json
 
