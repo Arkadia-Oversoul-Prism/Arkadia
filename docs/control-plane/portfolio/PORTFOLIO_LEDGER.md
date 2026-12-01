@@ -2557,3 +2557,17 @@ all 36 non-success contexts collapse to four environmental names plus one owned 
 reporting "28 PRs failing", and re-proving each PR's defect **on today's `main`** rather than
 inheriting the PR body's base-commit measurement — #682's invariant is still unowned nine days
 after it was written, which is the only fact that justifies promoting it now.
+
+### CI on this ledger head `6bde8256` — measured, then classified
+
+`6` check-runs: `Full-history secret scan` success, `provider-forensics` success,
+`beta-beta-01-english` success, `native-arkadia-golden-workflow` skipped, and
+`beta-beta-02-hausa` **failure** with `bundle-beta-evidence` **failure** derived from it.
+
+Read from the job log rather than assumed: `n-atlas-external-beta.yml` run `46644700310` records `"reason": "external runtime did not return usable inference"`,
+and the bundle job's own step only fails because it requires both language evidence files to be
+`PASS`. This is the flake class recorded in pulse 04 — the pair fails per language across
+unrelated revisions, and the same docs-only change has returned 6/6 success on another head.
+**Environmental, not attributable to this branch.** `api/main.py` is untouched by this PR.
+
+The follow-up commit after this one only records this reading.
