@@ -2449,3 +2449,111 @@ The set-membership control was **rejected once for being non-discriminating.** I
 The JVM job is the one that compiles and runs the changed source **and the six new nodes**, so the guard executes in CI and not only in this sandbox. The APK job compiled the changed tree against the Android toolchain and the emulator job ran the instrumented suite, neither of which this sandbox can do (`android_sdk=ABSENT`). That is CI evidence about the tree — **not** a physical-device acceptance claim, and emulator tests are not device validation.
 
 Pulse 17 recorded the same lesson and it held again: an `in_progress` job is a snapshot, not a verdict, and stopping at the first reading would have carried a false negative on a tree that is fully green.
+
+---
+
+## Pulse 23 — 2026-12-01T12:06Z–12:5xZ — FSN measured BLOCKED; Arkadia promoted two verified drafts
+
+**Directive:** `PORTFOLIO-WEAVER-2026-12-01-02` (three streams; D1 draft promotion authorized,
+D2 independent approval required, D3 rotation preserved).
+
+### Selection, from re-measured clocks
+
+Open-PR `updated_at` with portfolio-documentation pushes excluded:
+
+| Stream | Newest engineering head | Clock |
+|---|---|---|
+| **FSN** | #16 `4810482d` | **2026-12-01T06:13:12Z** (oldest) |
+| Arkadia | #756 `5a57c0d6` | 2026-12-01T10:17:05Z |
+| Sonata | #15 `038fcf5d` | 2026-12-01T11:24:48Z |
+
+Base SHAs re-measured live, all unchanged since pulse 22: Arkadia `main`
+`2790f3f7cee496e5d87ec2ac255166c2d2c1b71e`, Sonata `feature/sonata-tts-app`
+`7c4e6a64e39e34685b06e2e1698cf9eb896b9720`, FSN `main`
+`18c729735fd428622ea70b76571aa38e518a9774`.
+
+### FSN — BLOCKED, re-measured rather than inherited
+
+Pulse 18's lesson (read each PR body's own residual list; "every issue has an owner" is not the
+same property) was applied to **all sixteen** FSN bodies before the verdict.
+
+| Measurement | Result |
+|---|---|
+| open drafts | 16 — **all** `MERGEABLE`, **all** `SUCCESS` rollup, **all** draft, **0** approvals |
+| open issues | 11 — ten map to an open draft; **#30 is the only unowned one** |
+| backend suite on `main` `18c72973`, fresh PostGIS 15-3.3 | **61 passed** (matches the recorded baseline) |
+| `GET /v1/health` probe behaviour | 2 statements per unauthenticated call (`SELECT 1`, `SELECT PostGIS_Version()`), unthrottled |
+| residual lists read | #16 health probe, #29 → #30 account-path FK violation, #23 deferred rows, #19 `aapt` assertion |
+
+The two residuals that are not owned by a PR are both recorded **not agent-legal** in this
+ledger's own pulse-18 row: the `GET /v1/health` probe-semantics change and issue #30's
+three-way schema choice. This pulse confirms both, and the behaviour probe shows the health
+residual is exactly what was recorded — two queries per unauthenticated call — so there is no
+unrecorded defect hiding behind the BLOCKED label. **FSN holds no legal unblocked task** and did
+not consume the pulse.
+
+### Arkadia — selected; two drafts verified and promoted
+
+Arkadia's failing rollups were decomposed rather than counted: of the 69 open PRs, the non-success
+checks are exactly `beta-beta-01-english` / `beta-beta-02-hausa` / `bundle-beta-evidence` /
+`native-arkadia-golden-workflow` (the external N-ATLAS provider, flaking per language across
+unrelated revisions) plus `Build MIE / Sonata debug APK` on **#716**, which #719 owns. **No
+unowned non-environmental red**, so no repair was attempted and none was needed.
+
+The queue's real constraint is that **all 69 are drafts and none has an approval** (0 approvals
+across all 101 open PRs in the three repositories). Under D1 the legal step is promotion, one at a
+time, for a PR that is repaired, green on its current head, and conflict-free. Two were verified by
+execution against today's `main` and promoted:
+
+| PR | Head | Defect proven live on `main` | Repair on the branch | Checks at head | Composed with `main` |
+|---|---|---|---|---|---|
+| **#682** Lane 1 advertised-contract control | `ff2cf905` | live loop body replaced with `pass` → **12 passed** (invariant unowned, still true 9 days on) | detector returns reasons; control bites → **1 failed, 11 passed** | **11/11** success | 0 unmerged; 12 passed; lane suites 78; architecture 11; CP10 PASS |
+| **#686** weaver remote-userinfo redaction | `d3a15c06` | `git_identity()` on a `https://x-access-token:ghp_…@…` origin returned the **raw token-bearing URL** | returns `https://github.com/acme/private.git`, `remote_redacted: True`; credential-free origin → `False` | **16/16** success | 0 unmerged; 18 passed; architecture 11; `AGENTS.md` Cyrillic 0, `alterations=0` |
+
+Composed **together** on `main`: 0 unmerged files, **119 passed** across five suites,
+`scripts/lane_state.py --check` exit 0, `py_compile api/main.py` OK, `api/main.py` **2597/2600**
+(neither PR touches it). #682 was additionally composed with its contending sibling **#684**
+(both edit `scripts/lane_state_refresh.py`): 0 unmerged files, 108 passed, `--check` exit 0.
+
+### R1 / R2 / R3 — superseding fields (pulse 23)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T12:0xZ; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Status | **selected.** 69 open PRs, 10 open issues. **Two promoted to ready for review: #682 and #686** |
+| Arkadia | Last verified progress | **2026-12-01T12:4xZ** — #682 and #686 draft→ready, each with re-executed defect proof and composition evidence |
+| Arkadia | Active task ID | `arkadia/draft-promotion-queue-01` (pulse 23) |
+| Arkadia | Active PR | #682 (ready) and #686 (ready); neither merged, both `reviewDecision: none` |
+| Arkadia | Latest tested SHA | `main` `2790f3f7` + #682 `ff2cf905` + #686 `d3a15c06` composed: 119 passed |
+| Arkadia | CI state | #682 `ff2cf905` **11/11** success; #686 `d3a15c06` **16/16** success |
+| Arkadia | Blockers | independent approval (D2) for any merge; the four authority-bound conflicting pairs (#681/#687, #689/#728, #684/#747, #702/#752); environmental beta flakes |
+| Arkadia | Required human decisions | the four pair resolutions; review/approval of the now-ready queue |
+| Arkadia | Next legal action | verify and promote the next oldest green drafts (#683, #684, #685, #687); human review of #682 then #686 |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T12:0xZ; unchanged since 2026-11-26) |
+| Sonata | Status | **not selected** — newest clock of the three. 9 open PRs, all mergeable/SUCCESS/draft; #15 at `038fcf5d` unchanged |
+| Sonata | Next legal action | human review of #15 at `038fcf5d`, then #16 at `4537f9b5`. Remaining recorded gaps: `Main St.` → "Main Saint", `I-95` mid-line, `1950`, S2 licensing, S5 contract |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T12:0xZ; unchanged since 2026-11-26) |
+| FSN | Status | **BLOCKED (HUMAN_DECISION_REQUIRED)**, re-measured: 16 drafts all green/mergeable; `main` suite **61 passed**; the only unowned issue (#30) is a schema decision; the health-probe residual is recorded not agent-legal |
+| FSN | Next legal action | human review of #16 at `4810482d`; then #25 / #21 in either order |
+
+**Not re-measured this pulse, and not presented as this pulse's observation:** Arkadia's 21-pair
+contention graph, the four conflicting pairs' contents, the composed `api/main.py` budget for the
+full queue, and pulses 17/18's Sonata/FSN CI results. They were measured at base SHAs that have
+not moved, but nothing in them was re-executed here.
+
+### Not done, deliberately
+
+No merge (D2 requires an independent approval and none of the 101 open PRs has one), no approval,
+no review request (no reviewer logins configured for this automation), no branch deleted, no
+force-push, no rebase, no deployment, no acceptance, no device claim, no new PR. FSN and Sonata
+source untouched; Arkadia source untouched beyond the two promoted heads.
+
+### Lesson
+
+**Promotion, not repair, was the legal unit** — and the reason is a measurement, not a preference:
+the queue has no unowned red and no approvals, so its binding constraint is the draft bit. Two
+habits made the pulse decidable: decomposing a failing rollup into **check names** (which showed
+all 36 non-success contexts collapse to four environmental names plus one owned job) instead of
+reporting "28 PRs failing", and re-proving each PR's defect **on today's `main`** rather than
+inheriting the PR body's base-commit measurement — #682's invariant is still unowned nine days
+after it was written, which is the only fact that justifies promoting it now.
