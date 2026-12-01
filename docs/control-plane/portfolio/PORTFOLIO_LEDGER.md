@@ -1165,6 +1165,80 @@ conflict, and on which file" without a worktree, so 21 pairs cost seconds instea
 reports the *tree*, not a commit — a follow-on merge of a third branch needs a real worktree, as the
 `api/main.py` composition above did.
 
+### Pulse 16 — 2026-12-01T04:06Z– (fresh reconstruction; fairness clocks re-measured)
+
+**Selection: Arkadia.** The fairness clocks were re-measured live, and pulse 15's table is corrected here
+rather than inherited: it read FSN's clock from `#31` (`10:14:43Z`) alone and therefore omitted FSN `#25`
+(`2026-12-01T00:17:48Z`, pulse 12's own work) and Arkadia `#686` (`2026-12-01T02:23:19Z`, pulse 14's repair).
+
+| Repository | Newest open-PR `updated_at` (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| Sonata | `2026-11-30T18:18:12Z` | #16 |
+| FSN | `2026-12-01T00:17:48Z` | #25 |
+| Arkadia | `2026-12-01T02:23:19Z` | #686 |
+
+Sonata is oldest, so the rule selects Sonata first. It was **re-derived, not inherited**: 9 open drafts and
+**1** open issue (`#1`, the mission statement — not a task). Its only recorded-unowned item is the normalizer
+defect #16 named in its own "Not covered" section (`2000 people` → `20 hundred people`). That judgement was
+**corroborated at source, not accepted**: the year rule is a context-free substitution —
+`TextNormalizer.kt:372`, `t.replace(Regex("(?<![\\d.])(19[0-9]{2}|20[0-9]{2})(?![\\d.])"))` — with no preceding
+or following word check, so *every* 1900–2099 quantity is spoken as a year. A repair needs a year-context signal
+the pipeline does not carry, and the file is owned by #15/#16 whose adjacent rules already required a
+composed-tree execution. → **Sonata BLOCKED for this item; rotation.**
+
+FSN is next and also **BLOCKED**, re-derived: 16 open drafts and 11 open issues, and every issue is referenced
+by at least one open draft (`#34→#35`, `#32→#33`, `#30→#25`, `#28→#29/#30`, `#26→#27`, `#24→#25`, `#22→#23`,
+`#20→#21`, `#13→#14`, `#11→#12/#20/#21`, `#9→#10/#11`). The four recorded human decisions are unchanged.
+
+→ **Arkadia selected** for one bounded reconciliation task.
+
+**Work performed — duplicate-repair detection in the open-PR queue (new; pulse 15 recorded the opposite).**
+
+Pulse 15 recorded the `api/main.py` budget enforcement gap as "#752's own defect and #752 repairs it, so it is
+**owned**; no new PR was opened for it". That is incomplete. **Two open drafts repair the same defect by
+different means**, and they touch disjoint files, so nothing prevents both from landing.
+
+| PR | Head | Files | Means |
+|---|---|---|---|
+| #752 `gate-hygiene/api-main-budget-input-selection-01` | `832bab4dac0e0d44f4b4c9b44c7be627d33d452d` | 3 | adds `api/main.py` and the guard to `provider-routing.yml`'s `paths` filter — a job that already runs `pytest tests/architecture -q` |
+| #696 `gate10/architecture-budget-ci-wiring-01` | `0de1cf3aea7928f261adac794964e771cd4300a7` | 4 | adds a **new** `.github/workflows/architecture-budget.yml` selecting `api/**` and `tests/architecture/**` |
+
+Measured this pulse at `main` `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e`:
+
+- `pytest tests/architecture -q` on `main` → **11 passed in 1.74s**, so the architecture step that #752 makes
+  `api/main.py`-only commits run is already green on `main`.
+- Composed #752 then #696 in a detached worktree from `main`: **zero unmerged files**, composed tree
+  `5b73e5eaaa9ea450da12ad87819f77e9762155b7`, 7 paths against `main`.
+- On that composed tree, `pytest tests/architecture tests/test_ci_gate_trigger_coverage.py
+  tests/test_architecture_budget_ci_wiring.py -q -rEf` → **158 passed in 3.59s**.
+- `grep -rl "tests/architecture" .github/workflows/` on the composed tree → **two** workflows:
+  `architecture-budget.yml` and `provider-routing.yml`.
+
+So neither PR's guard detects the duplication, both are green together, and the composed tree carries **two
+gates for one invariant**. Either PR alone closes the defect.
+
+**One of #696's recorded premises no longer holds, measured not argued.** #696's workflow comment defers to
+`tests/test_ci_gate_trigger_coverage.py`'s note that widening `provider-routing.yml` "would turn every API pull
+request red with debt it did not introduce". At `2790f3f7` that is false: `provider-routing.yml` judges the
+candidate suite against a **merge-base baseline** (`scripts/provider_routing_gate.py --baseline baseline.json
+--candidate candidate.log`), so pre-existing failing nodes cannot redden it, and its architecture step is green
+on `main` (11 passed). What survives of #696's case is **cost**, not redness: the dedicated gate runs one
+~2-second stdlib suite, while `provider-routing` runs the whole suite twice.
+
+**Ordering inputs for #752, re-measured.** `#740` also edits `provider-routing.yml`'s `paths` filter and
+composes with #752 cleanly (`git merge-tree --write-tree` → rc 0, no conflicted file), so the GOV-04 input line
+and the budget input line can land in either order. The recorded `#702`+`#752` conflict on
+`tests/test_ci_gate_trigger_coverage.py` **still reproduces** (`git merge-tree --write-tree` → rc 1, two stages
+for that path).
+
+**Not done, deliberately:** neither PR was closed, neither was claimed to supersede the other, nothing was
+force-pushed or rebased, no draft converted to ready, no merge, no deployment, no acceptance. **This is a
+recommendation, not a closure** — choosing "one dedicated narrow gate" over "one existing broad gate" is a
+gate-design decision for the owner, and the directive forbids closing work to reduce a count.
+
+**Not done for other reasons:** the stale `unassigned_open_prs` entry recorded by pulse 15 was not repaired —
+its file is still owned by #684 and #747, and a third concurrent edit is the recorded conflict hazard.
+
 ---
 
 ## R1 — Arkadia
@@ -1266,6 +1340,26 @@ as an open draft in `unassigned_open_prs`, and `lane_state.py --check` cannot se
 is judged nowhere. The file is owned by #684 and #747, so a third edit was not made.
 
 ---
+
+### R1 / R2 / R3 — superseding fields (pulse 16)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T04:07Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Last verified progress | 2026-12-01T02:23:19Z (#686, pulse 14's repair). Supersedes pulse 15's `18:14:33Z`, which was the #680 merge and omitted the newer #686 write |
+| Arkadia | Last execution | 2026-12-01T04:06Z– (pulse 16: fairness clocks corrected, Sonata's `2000 people` item corroborated at source, duplicate-repair detection across the open queue) |
+| Arkadia | Active task ID | `arkadia/open-pr-reconciliation-duplicate-repair-16` (pulse 16, reconciliation only) — `arkadia/open-pr-reconciliation-measurement-15` stays recorded |
+| Arkadia | Active branch | `docs/portfolio-weaver-ledger-01` (#753) only; no implementation branch opened this pulse |
+| Arkadia | Latest tested SHA | `main` `2790f3f7` (`tests/architecture` **11 passed**) and composed `5b73e5ea` (#752+#696, **158 passed**) |
+| Arkadia | Open PR inventory | **68**, all drafts (re-measured 2026-12-01T04:07Z). New this pulse: **#696 and #752 are a duplicate-repair pair** for the `api/main.py` budget enforcement gap |
+| Arkadia | Blockers | the four recorded conflicting pairs (authority-bound), plus the new #696/#752 gate-design choice; 68 drafts await owner draft→ready and human merge |
+| Arkadia | Required human decisions | choose **one** of #696 / #752 (do not land both — the composed tree holds two gates and no guard objects); the four pair resolutions; draft→ready for the queue; merge execution (GOV-04) |
+| Arkadia | Next legal action | owner picks the #696 or #752 design, then draft→ready + human merge; #755 remains the first merge in the #755→#754 order; #686 needs only human review at `d3a15c06` |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T04:12Z on default branch `feature/sonata-tts-app`; unchanged since 2026-11-26) |
+| Sonata | Status | **BLOCKED**, re-derived: 9 open drafts, 1 open issue (#1, the mission). The `2000 people` defect is now **source-corroborated** at `TextNormalizer.kt:372` (context-free year regex) rather than merely inherited from #16's note; the file is owned by #15/#16 |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T04:12Z; unchanged since 2026-11-26) |
+| FSN | Status | **BLOCKED**, re-derived by enumerating all 11 issues against the 16 open drafts (every issue referenced by ≥1 draft); four recorded human decisions unchanged |
+| FSN | Next legal action | human review of #25 at `57651e2`; merge order #25 and #21 either order, then #16, then #15 |
 
 ## R2 — Sonata
 
