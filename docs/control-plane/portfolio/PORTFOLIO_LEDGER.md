@@ -1512,6 +1512,113 @@ measured asymmetry: one repair implies the other's invariant, the other does not
 redundant one still carries an independent cost argument. Re-measuring an inherited duplicate verdict is
 cheap; inheriting it is what lets a queue carry two PRs whose relationship nobody can state.
 
+### Pulse 20 — 2026-12-01T09:06Z– (fresh reconstruction; the closure question decided for all 68 drafts by content, not by narrative)
+
+**Selection: Arkadia — the oldest clock, re-measured from head commits, not `updated_at`.**
+
+A head-commit date cannot be moved by a comment, so it is the strongest available fairness clock. Measured
+from `refs/pull/*/head` committer dates across all three repositories:
+
+| Repository | Newest open-PR head commit (portfolio-documentation PRs excluded) | Source |
+|---|---|---|
+| **Arkadia** | **2026-12-01T02:11:05Z** | #686 |
+| Sonata | 2026-12-01T05:12:58Z | #16 (pulse 17's own push) |
+| FSN | 2026-12-01T06:12:50Z | #16 (pulse 18's own push) |
+
+Excluded as portfolio documentation: Arkadia #753 (`07:13:11Z`, this ledger) and Sonata #17 (`08:25:51Z`,
+`docs/queue-composition-8-drafts-01`). Base SHAs re-observed and unchanged: Arkadia `2790f3f7`
+(2026-11-30T18:14:33Z), Sonata `7c4e6a64` (2026-11-26T17:52:36Z), FSN `18c72973` (2026-11-26T08:22:34Z).
+Live counts re-measured: Arkadia **68**, Sonata **9**, FSN **16** open PRs; every one a draft.
+
+**Arkadia has no unowned code defect, measured rather than inherited.**
+
+| Guard | Result on `main` `2790f3f7` |
+|---|---|
+| `tests/test_m02a_ci_gate_integrity.py` (CP10 completeness over `git ls-files`) | **76 passed** |
+| `tests/architecture` (incl. `test_api_main_line_count_within_budget`) | **11 passed** |
+| `api/main.py` | **2597** lines (budget 2600) |
+
+The full suite on this tree reports 146 failed / 2720 passed / 23 skipped / 145 errors, and the red set is
+**environmental**: `tests/test_economic_seam_engine.py` fails on `ModuleNotFoundError: No module named
+'requests'`, and the `test_console_endpoint_registry_contract.py` cluster imports the FastAPI app. This is
+the recorded dependency-delta class, not repository debt; it is not comparable to a CI count.
+
+**Task: decide the closure question for the whole queue by content, at the current base.**
+
+Issue #732 asks for "decision classification … with evidence … explicit unknowns", and the cheapest form of
+queue reduction is closing a draft whose work already landed by another route. Pulse 03 recorded *"PR content
+fully present in `main`: 0"* at `8f746f9e` without naming its method. This pulse executed the owning
+instrument — `scripts/pr_integration_oracle.py` (PR #750), which compares each changed path's head blob sha
+against the blob at the base head — on the live queue:
+
+```
+$ cd <worktree at refs/pull/750/head>
+$ python scripts/pr_integration_oracle.py
+68 open PRs  |  CONTRIBUTES=68
+$ python scripts/pr_integration_oracle.py --json
+base_rev 2790f3f7cee4  rows 68  verdicts Counter({'CONTRIBUTES': 68})
+```
+
+**Zero of the 68 open drafts is `INTEGRATED` or `PARTIAL` at `main` `2790f3f7`.** Closure-by-supersession is
+therefore *not* available for any of them on this evidence: the human's remaining path is review and merge,
+not closure. This is a measurement about an instant and a base — a later merge or a new PR invalidates it.
+
+**Base staleness, measured across the same 68** (`git rev-list --count <merge-base>..origin/main`):
+
+| Commits behind `main` | PRs |
+|---|---|
+| 0 (at `main`) | 1 |
+| 1–5 | 7 |
+| 6–25 | 60 (maximum observed: **11**, at base `034d8879`) |
+| 26–100 / >100 | 0 / 0 |
+| unresolvable | 0 |
+
+No draft is stale enough that its `mergeable` field is meaningless, and no head was unresolvable — so the
+`mergeable=true` readings in this ledger remain interpretable. The queue's problem is review throughput, not
+divergence.
+
+**A correction to this pulse's own first reading, kept visible.** `scripts/open_pr_inventory.py` exists on
+`main` (blob `f0d0d14e`, landed in `7a675645`, PR #386) and #694's head carries a **different** blob
+(`ccf1094e`). The first reading of that difference as "#694 has already landed" was wrong, and
+`git diff pr/694:… origin/main:…` shows why: the direction is `-108` lines *from #694 to main*, i.e. **#694
+adds** the `--conflicts` merge-tree composition capability to a script that predates it. A differing blob is
+a difference, not a verdict; only the direction of the diff decides which side is newer. #694 is
+`CONTRIBUTES`, consistent with the oracle.
+
+**The recon cluster, measured for overlap rather than assumed to be a swarm.** Issue #732 requires reuse of
+existing detectors "rather than adding another disconnected detector". Four recon PRs are open and **none is
+stacked on another** (`git merge-base --is-ancestor` → false for #694 against #733/#736/#750; bases
+`bb19aabd` / `fd0a4fdc` / `fd0a4fdc` / `8f746f9e`):
+
+| PR | Adds | Composes the shared inventory? |
+|---|---|---|
+| #694 | `--conflicts` matrix on `scripts/open_pr_inventory.py` (already on `main`) | is the shared module |
+| #733 | `scripts/pr_batch_reconcile.py` (439 lines) | **no** — re-implements `_token`/`_get`/`inventory` |
+| #736 | `scripts/pr_wave_dry_run.py` (317 lines) | **no** — re-implements `_token`/`_get`/`open_pulls` |
+| #750 | `scripts/pr_integration_oracle.py` (319 lines) | **no** — re-implements `_token`/`_get`/`list_open_prs` |
+
+Each answers a *different* question (can it land / do they compose / has it landed / what does it depend on),
+so this is not duplicate work — but three of the four carry their own copy of the GitHub fetch plumbing
+instead of importing the module that already exists on `main`. That is a **composition** defect against
+#732's own constraint, and it is the one agent-legal repair the cluster offers. It was **not** performed:
+repairing it means editing three separate open drafts, which is the scope expansion the directive forbids in
+a single pulse. Recorded as a separate bounded proposal for the owner.
+
+**Not done, deliberately:** no merge, no draft→ready, no PR closure, no branch deletion, no force-push, no
+rebase, no deployment, no acceptance, no new PR. No source file was written this pulse.
+
+**Next legal action:** the queue is human-gated on review, with closure ruled out for all 68 by measurement.
+The measured ordering recommendation stands unchanged: **#755 first, then #754**; #752 closes the
+architecture-budget selection invariant and #696 is justified independently as the fast gate (pulse 19);
+#686 needs only human review at `d3a15c06`. Draft→ready for 68 drafts and merge execution (GOV-04) remain
+the human's.
+
+**Lesson.** *"Has this already landed?"* is a question about **content at a base**, and it is answerable in
+one command — so it should never be answered by narrative, by a PR title, or by a blob that merely *differs*.
+The queue carried 68 drafts whose closure status nobody had measured at the current base; the instrument to
+measure it has been open as a draft since 2026-11-28. Run the instrument before recommending a closure, and
+read the diff's **direction** before calling a differing blob "already landed".
+
 ---
 
 ## R1 — Arkadia
@@ -1691,6 +1798,31 @@ them as its own observation.
 graph, the four conflicting pairs, the composed `api/main.py` budget (2589/2600), the `lane_state.py`
 `unassigned_open_prs` finding, and pulse 18's FSN `4810482d` CI result. They were measured at the same
 base SHAs, which have not moved, but only the #696/#752 pair was re-executed here.
+
+### R1 — superseding fields (pulse 20)
+
+| Repo | Field | Value |
+|---|---|---|
+| Arkadia | Latest verified base SHA | `2790f3f7cee496e5d87ec2ac255166c2d2c1b71e` (re-measured 2026-12-01T09:06Z; unchanged since 2026-11-30T18:14:33Z) |
+| Arkadia | Last verified progress | 2026-12-01T02:11:05Z (#686 head commit — the newest **engineering** push, measured from `refs/pull/*/head` committer dates). Supersedes the 04:13:24Z reading recorded by pulse 19, which was an `updated_at` and therefore comment-movable |
+| Arkadia | Last execution | 2026-12-01T09:06Z– (pulse 20: three repositories reconstructed; Arkadia guards re-executed on `main`; the closure question decided for all 68 drafts by content at the current base) |
+| Arkadia | Active task ID | `arkadia/queue-closure-decision-20` (pulse 20, measurement only) — `arkadia/duplicate-repair-pair-696-752-19` stays recorded |
+| Arkadia | Active branch | `docs/portfolio-weaver-ledger-01` (#753) only; no implementation branch opened this pulse |
+| Arkadia | Latest tested SHA | `main` `2790f3f7` — `tests/test_m02a_ci_gate_integrity.py` **76 passed**, `tests/architecture` **11 passed**, `api/main.py` **2597** lines. Plus one executed instrument at `refs/pull/750/head` over the live queue |
+| Arkadia | Open PR inventory | **68**, all drafts (re-measured 2026-12-01T09:06Z); **10** open issues. **0 of 68 is `INTEGRATED`/`PARTIAL`** at `2790f3f7`; **0** is more than 11 commits behind `main`; **0** heads unresolvable |
+| Arkadia | Blockers | draft→ready for 68 drafts and human merge execution (GOV-04); the four authority-bound conflicting pairs. **Closure-by-supersession is ruled out for all 68** — the cheapest queue-reduction path is measured unavailable, so review throughput is the binding constraint |
+| Arkadia | Required human decisions | draft→ready for the queue; merge execution (GOV-04); the four pair resolutions; the #696/#752 choice as measured by pulse 19 |
+| Arkadia | Next legal action | human review of the queue; ordering recommendation unchanged: **#755 first, then #754**; #752 closes the architecture-budget invariant, #696 justified as the fast gate; #686 needs only human review at `d3a15c06` |
+| Sonata | Latest verified base SHA | `7c4e6a64e39e34685b06e2e1698cf9eb896b9720` (re-observed 2026-12-01T09:06Z on `feature/sonata-tts-app`; unchanged since 2026-11-26) |
+| Sonata | Status | **not selected this pulse.** 9 open drafts, 1 open issue (#1, the mission). Newest engineering push is #16 at `2026-12-01T05:12:58Z` (pulse 17's repair); not re-measured here |
+| FSN | Latest verified base SHA | `18c729735fd428622ea70b76571aa38e518a9774` (re-observed 2026-12-01T09:06Z; unchanged since 2026-11-26) |
+| FSN | Status | **not selected this pulse.** 16 open drafts, 11 open issues. Newest engineering push is #16 at `2026-12-01T06:12:50Z` (pulse 18's repair); not re-measured here |
+| FSN | Next legal action | human review of FSN #16 at `4810482d`; then #25 / #21 in either order |
+
+**Not re-measured this pulse, and not presented as this pulse's observation:** the 21-pair contention
+graph, the four conflicting pairs, the composed `api/main.py` budget (2589/2600), the #696/#752
+asymmetry, and the `lane_state.py` `unassigned_open_prs` finding. They were measured at the same base
+SHAs, which have not moved, but nothing in them was re-executed here.
 
 ---
 
