@@ -23,6 +23,8 @@ on:
       - ".github/workflows/arkadia-engineering-scheduler.yml"
       - "weaver/engineering_router.py"
       - "weaver/engineering_worker.py"
+      - "weaver/mission_runner.py"
+      - "weaver/delivery_cycle.py"
       - "docs/control-plane/trajectory.schema.json"
       - "docs/control-plane/TRAJECTORY-*.yaml"
       - "tests/test_scheduler_trajectory_conformance.py"
@@ -84,6 +86,10 @@ jobs:
           # schedule has no inputs — default dry_run true
           INPUT_DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
           ARKADIA_ENGINEERING_TRAJECTORY: docs/control-plane/TRAJECTORY-CONSOLE-COMPLETION-01.yaml
+          # Explicit opt-in for MUTATING execution. Unset/anything-else keeps the
+          # session on NullExecutionAdapter, so the scheduler does not silently
+          # begin writing code because a variable was forgotten.
+          ARKADIA_ENGINEERING_LIVE_ADAPTER: ${{ vars.ARKADIA_ENGINEERING_LIVE_ADAPTER || 'false' }}
         run: |
           set -e
           SESSION="engineering-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -119,6 +125,39 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Persistent delivery cycle (checkpoint resume)
+        # ADA-001: the worker above routes and stops. Nothing durable survives it,
+        # so every hourly wake starts from zero. MissionRunner already knew how to
+        # resume a checkpoint; this step puts it on the live path — it loads the
+        # durable mission state, dispatches only *eligible* units, never re-dispatches
+        # a settled one, and saves atomically. It cannot merge or deploy.
+        #
+        # It is expected to report NO_EXECUTABLE_CHANGE_SET until a move carries a
+        # real change set: the trajectory is a governance document, not a patch, and
+        # inventing a write set from a spec path would be fabrication. A truthful
+        # NO_DISPATCH is the correct output, not a failure.
+        if: github.event_name != 'pull_request'
+        id: cycle
+        env:
+          ARKADIA_ENGINEERING_LIVE_ADAPTER: ${{ vars.ARKADIA_ENGINEERING_LIVE_ADAPTER || 'false' }}
+        run: |
+          python - << 'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
+          from weaver.delivery_cycle import run_delivery_cycle
+
+          summary = run_delivery_cycle(repo_root=".")
+          Path("ada-001-delivery-cycle.json").write_text(json.dumps(summary, indent=2) + "\n")
+          print("::notice::cycle outcome=%s phase=%s dispatched=%d open=%d"
+                % (summary["outcome"], summary["phase"],
+                   len(summary["dispatched"]), summary["units_open"]))
+          print(json.dumps(summary, indent=2))
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("outcome=%s\n" % summary["outcome"])
+              fh.write("phase=%s\n" % summary["phase"])
+          PY
+
       - name: Upload session evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -126,6 +165,7 @@ jobs:
           name: engineering-session-${{ github.run_id }}
           path: |
             engineering-session-result.json
+            ada-001-delivery-cycle.json
             docs/control-plane/evidence/**
           if-no-files-found: warn
 
@@ -144,6 +184,7 @@ jobs:
           echo "SHA:    ${{ steps.sha.outputs.sha }}"
           echo "Status: ${{ steps.runner.outputs.status }}"
           echo "Move:   ${{ steps.runner.outputs.move }}"
+          echo "Cycle:  ${{ steps.cycle.outputs.outcome }} / ${{ steps.cycle.outputs.phase }}"
           echo "Trigger:${{ github.event_name }}"
           echo "Merge:  FORBIDDEN"
           echo "Deploy: FORBIDDEN"
