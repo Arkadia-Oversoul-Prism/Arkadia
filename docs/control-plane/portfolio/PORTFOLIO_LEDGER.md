@@ -2830,3 +2830,103 @@ Per this pulse's own lesson — re-measure the base at the end, not only at the 
 | FSN `main` | `f2fafe84` | `f2fafe84` | no |
 
 No further merge landed after #686 at 12:25:28Z for the remainder of the pulse.
+
+---
+
+### Pulse 25 — 2026-12-02T15:07Z — directive `PORTFOLIO-WEAVER-MERGE-2026-12-01-03` (D2-AMENDED-2026-12-01-01)
+
+**Identity.** Authenticated as `Arkadia-Oversoul-Prism` (shared org account). Every open PR in all
+three repositories is authored by this login, so an approval from it is self-approval and void
+(§1.3); §3A is the only waiver path and it covers Arkadia docs/tests only.
+
+**Reconstruction — live, three independent methods per repository** (REST `pulls?state=open`,
+`gh pr list --state open --limit 200`, GraphQL `pullRequests(states:[OPEN]){totalCount}`; all three
+agree on 0):
+
+| Repository | Default branch | Head SHA | Head committed | Open PRs | Merged | Closed unmerged | Open issues |
+|---|---|---|---|---|---|---|---|
+| Arkadia | `main` | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` | 2026-12-02T00:18:08Z | **0** | 606 | 139 (none among the 100 most recently updated) | 10 |
+| sonata | `feature/sonata-tts-app` | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` | 2026-12-01T14:13:09Z | **0** | 16 | 0 | 1 |
+| family-safety-network | `main` | `cd53cf3fa1811a6900e88b1530fe72c07222d312` | 2026-12-01T14:17:35Z | **0** | 24 | 0 | 2 |
+
+**Disposition: BACKLOG_EXHAUSTED. Zero eligible PRs; zero merges performed this pulse.** No §3A
+evaluation was possible because no PR exists to evaluate.
+
+**Reconciliation against pulse 24 (live evidence wins).** Pulse 24 recorded Arkadia "65 open PRs,
+0 non-draft" and `BLOCKED`, plus 9 open drafts each in Sonata and FSN. Live state is **0 open in
+all three**. Between pulse 24's last measurement (2026-12-01T12:52Z) and this pulse **97 PRs
+merged** — Arkadia 72, Sonata 9, FSN 16. The pulse-24 rows are superseded, not wrong when written.
+
+**Governance observation — recorded, not adjudicated.** All 97 merges since 2026-12-01T00:00Z carry
+**zero APPROVED reviews** (read per-PR from `pulls/<n>/reviews`). Several are visibly outside §3A's
+scope: Arkadia #758 modified `weaver/execution_adapter.py` (the merge/deploy refusal boundary),
+`.github/workflows/arkadia-engineering-scheduler.yml` and `pytest.ini`; #759 and #757 modified
+`web/arkadia_console/**`. Under this directive those required an independent approval (§3.5) and
+could not have used §3A. This describes merges that already landed; it is not an action of this
+pulse and no revert was attempted (a revert is a PR-shaped change).
+
+**Landed-tree verification — read-only, Arkadia `5d60092`:**
+
+| Check | Result |
+|---|---|
+| `python -m py_compile api/main.py` | OK |
+| `api/main.py` budget | **2589 / 2600** |
+| `AGENTS.md` Cyrillic codepoints | **0** |
+| `tests/test_m02a_ci_gate_integrity.py` | **80 passed** |
+| `tests/architecture` + the guards of #758/#759 | **86 passed, 2 xfailed** |
+| `tests/test_engineering_scheduler_bootstrap.py` | **13 passed**; `ForbiddenMergeAdapter.merge()` still raises `RuntimeError("merge is human-only")` |
+| Full suite `pytest tests/ -q -rEf --continue-on-collection-errors` | **18 failed, 5201 passed, 23 skipped, 2 xfailed, 1 error** (351 s) |
+
+Failing/error node set: **19 nodes**, ids sha256
+`0233a9a1fb6ffa985149d6b60fe52077f8d6f7dd7d37fa794a49856a6afd759d`.
+
+Attribution against `5d5e3975` (pulse 24's verified base), same environment, per file:
+
+| Node(s) | At `5d5e3975` | Now | Classification |
+|---|---|---|---|
+| `test_mission_lifecycle_adapter_contract.py` (10) | 10 failed | 10 failed | pre-existing; environment (needs `web/arkadia_console/node_modules/typescript`) |
+| `test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate` | failed | failed | pre-existing |
+| `test_autonomy.py` (ERROR) | — | error | pre-existing CE-01 module/package collision, sovereign-reserved |
+| `test_prism_ui_inventory_currency.py` (2) | file absent | failed | **new** — added by #707 `143b8448` (5 passed at its own commit); reddened when #704 `574969fb` (merged 78 s later) added `/reasomate` and `/signup` to the console router without updating the inventory |
+| `test_http_error_contract.py` (2) | file absent | failed | **new** — added by #718 `63aedd93`, already red at its own commit (1 failed) |
+| `test_github_webhook_surface_inventory.py` (1) | file absent | failed | **new** — added by #711 `0bbaa879`, already red at its own commit (1 failed) |
+| `test_canonical_browser_report.py::test_the_workflow_does_not_decide_the_verdict_itself` | file absent | failed | **new** — added by #689 `dc33e06a` |
+| `test_aeas05_canonical_frontend_acceptance.py::test_smoke_scores_the_fallback_and_names_the_deployed_revision` | 12 passed | 1 failed | **new** — #728 `d1f935e0`; both its own nodes are red at its own merge commit |
+
+**CI on the three heads** (full 40-character SHAs):
+
+| Repository | Check-runs |
+|---|---|
+| Arkadia `5d60092` | 15 success, 1 skipped, **3 failure** — `browser`, `test`, `console-contract` |
+| sonata `ad9a2089` | 1 success (`JVM verification`), **4 failure** — `Build Release APK` ×2, `Instrumented tests (API 34 emulator)` ×2 |
+| family-safety-network `cd53cf3f` | **NOT OBSERVABLE** — `403 Resource not accessible by integration` |
+
+Arkadia's failing jobs name the same debt measured locally: `test` → `tests/test_http_error_contract.py`
+(2 nodes, verbatim match); `console-contract` → `src/pages/SolspireReconciliation.test.tsx` (3 failed,
+`window.matchMedia is not a function`); `browser` → the canonical render smoke.
+
+**Branch protection is UNKNOWN, not absent.** `GET /branches/<default>/protection` returns **403
+Resource not accessible by integration** in all three repositories; rulesets read **0** for Arkadia
+and sonata, and FSN's ruleset API requires GitHub Pro. Condition 10 could not be verified with this
+credential even had a PR existed.
+
+**Not done, deliberately:** no PR created (§2 A-NEW-PR), no merge, no approval, no review request, no
+draft promotion, no revert, no direct push to `main`, no force-push, no deployment, no acceptance
+claim. The only write is this ledger append on the existing `docs/portfolio-weaver-ledger-01` branch,
+because the ledger is the mandated durable carrier and a PR opened to carry it is prohibited.
+
+**Next legal action:** none inside this directive — the merge backlog is empty. The highest-value
+first work for a directive that authorizes new PRs is the **seven newly-failing nodes** and the
+**three red Arkadia CI jobs**; both are PR-shaped changes and outside this directive's scope.
+
+**Current fields (supersede the pulse-24 table):**
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Head | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` (2026-12-02T00:18:08Z) |
+| Arkadia | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; landed tree verified sound on budget/encoding/boot/CP10; 19-node failing set with 7 nodes new since `5d5e3975`; CI red on 3 jobs |
+| Arkadia | Latest tested SHA | `5d60092` — full suite 18F/5201P/23S/2xfail/1E; guards 86P; CP10 80P |
+| Sonata | Head | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` (2026-12-01T14:13:09Z) |
+| Sonata | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; JVM verification green, APK/emulator jobs red (infrastructure-shaped, not reproduced here) |
+| FSN | Head | `cd53cf3fa1811a6900e88b1530fe72c07222d312` (2026-12-01T14:17:35Z) |
+| FSN | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; CI state **NOT OBSERVABLE** with this credential |
