@@ -3427,3 +3427,19 @@ human opens or re-opens a PR), and does not open a repair PR.
 | family-safety-network | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; `FSN CI` red (dual Alembic heads); `check-runs` 403 but `actions/runs` observable |
 | All three | Branch protection | **UNKNOWN** — `403` on the protection API; rulesets 0 / 0 / 403 |
 | All three | Merges this pulse | **0** — no PR existed to evaluate |
+
+**Addendum to pulse 29 — canonical runtime revision measured after the entry above was written
+(2026-12-03T16:13Z).** The entry's "not measured" list named the provider/deployment boundary; a
+read-only probe was then taken, so that item is superseded by this measurement:
+
+| Probe | Result |
+|---|---|
+| `GET https://arkadia-qzu4.onrender.com/api/version` | HTTP **200**, `schema arkadia.version/v1` |
+| `source_revision` | **`5d60092ab235e49fe59600d9c121b6f2a62c2eba`** — identical to `main` |
+| `revision_source` / `revision_conflict` | `RENDER_GIT_COMMIT` / **false** |
+| `canonical_deployment` | `one_reconciled_deployment` (ADR-016) |
+
+Source-to-runtime consistency therefore **holds at this revision**. It is recorded as an
+`OBSERVED` read-only revision match and nothing more: the endpoint's own `verification_note` states
+that revision metadata is necessary evidence, not proof of correct application behaviour, and this
+pulse performed **no** browser or UI verification, so production acceptance remains **NOT CLAIMED**.
