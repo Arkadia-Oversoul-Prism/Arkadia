@@ -3038,3 +3038,113 @@ node set (cheap, decisive) rather than re-deriving the queue.
 | family-safety-network | Head | `cd53cf3fa1811a6900e88b1530fe72c07222d312` (2026-12-01T14:17:35Z) — unchanged since pulse 25 |
 | family-safety-network | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; CI state **NOT OBSERVABLE** with this credential |
 | All three | Branch protection | **UNKNOWN** — `403` on the protection API; not verifiable with this credential |
+
+---
+
+### Pulse 27 — 2026-12-03T11:06Z — directive `PORTFOLIO-WEAVER-MERGE-2026-12-01-03` (D2-AMENDED-2026-12-01-01)
+
+**Identity.** `gh auth status` -> `GH_TOKEN`, `gh api user` -> `Arkadia-Oversoul-Prism` (shared org
+account). Every PR in all three repositories is authored by this login, so an approval from it is
+self-approval and void (§1.3); §3A is the only waiver path and it covers Arkadia docs/tests only.
+No approval was posted, no review requested, no draft promoted.
+
+**Reconstruction — three independent methods per repository, all agreeing on 0 open:**
+
+| Repository | Default branch | Head SHA | Head committed | Open PRs (REST / `gh pr list` / GraphQL) | Merged lifetime | Closed unmerged | Open issues (excl PRs) |
+|---|---|---|---|---|---|---|---|
+| Arkadia | `main` | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` | 2026-12-02T00:18:08Z | **0 / 0 / 0** | 606 | 139 | 10 |
+| sonata | `feature/sonata-tts-app` | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` | 2026-12-01T14:13:09Z | **0 / 0 / 0** | 16 | 0 | 1 |
+| family-safety-network | `main` | `cd53cf3fa1811a6900e88b1530fe72c07222d312` | 2026-12-01T14:17:35Z | **0 / 0 / 0** | 24 | 0 | 2 |
+
+Open issues are enumerated, not merged: Arkadia `#748, #732, #590, #453, #402, #345, #269, #209,
+#77, #7`; sonata `#1`; FSN `#30, #22`. None is a PR, so none is a merge candidate under this
+directive. (`#22`'s subject — a test for the request-time TLS guard — appears to have been repaired
+by merged PR #23; the issue is still open. Recording an issue's state is not closing it.)
+
+**Disposition: BACKLOG_EXHAUSTED. Zero eligible PRs; zero merges performed; zero §3A evaluations.**
+No PR exists to evaluate against §3's ten conditions, so the exemption path had no candidate.
+
+**Reconciliation against pulse 26 — no drift.** All three default-branch heads are **byte-identical**
+to pulse 26's recorded heads ~8 h later. No PR was opened, merged, closed or reopened in the
+interval. The only Arkadia ref movement since pulse 26 is pulse 26's own ledger push to
+`docs/portfolio-weaver-ledger-01` (`pushed_at` 2026-12-03T03:18:05Z), which is the recording
+surface, not engineering progress. `pushed_at` is unchanged at 03:18:05Z as of this pulse.
+
+**Governance observation — re-measured, recorded, not adjudicated.** Pulse 25 recorded the merge
+wave that emptied the backlog; this pulse re-derived it rather than inheriting it. The 70 Arkadia
+PRs merged between 2026-12-01T12:52Z and 2026-12-02T00:18:08Z carry **0 reviews of any state and 0
+APPROVED reviews** (read per-PR from `pulls/<n>/reviews`, 70/70 measured). Classified by changed
+file path against §3A **A2/A3 only** (A5/A6 not evaluated): **14** are docs/tests-only, **56** are
+outside the exemption's scope — e.g. #758 (`.github/workflows/arkadia-engineering-scheduler.yml`,
+`pytest.ini`, `weaver/*`), #759 and #757 (`web/arkadia_console/**`), #755
+(`scripts/cp10_mutation_boundary_policy.py`), #754 (`mie-android/**` + two workflows), #756
+(`.gitignore`). Under this directive those required an independent approval (§3.5) and could not
+have used §3A. This describes merges that already landed; it is not an action of this pulse. No
+revert was attempted — a revert is a PR-shaped change (§2 A-NEW-PR).
+
+**Landed-tree verification — read-only, Arkadia `5d60092`:**
+
+| Check | Result |
+|---|---|
+| `python -m py_compile api/main.py` | OK |
+| `api/main.py` line budget | **2589 / 2600** |
+| `AGENTS.md` Cyrillic codepoints | **0** |
+| `ForbiddenMergeAdapter().merge(...)` | raises `RuntimeError("merge is human-only")` — the GOV-03 runtime refusal boundary still holds |
+| `tests/architecture` + `tests/test_m02a_ci_gate_integrity.py` | **91 passed** |
+| `scripts/lane_state.py --check` | exit **0**, 4 guarded lanes consistent |
+| Full suite | **18 failed, 5201 passed, 23 skipped, 2 xfailed, 1 error in 353.32 s** |
+| Working tree after the run | clean |
+
+**Debt set independently reproduced — exact match.** `PYTHONPATH=$PWD:$PWD/archive/legacy_python
+pytest tests/ -q -rEf --continue-on-collection-errors` yields **19** failing/error nodes; sorted
+unique `node - reason` lines (prefix stripped, newline-terminated) hash to
+`0233a9a1fb6ffa985149d6b60fe52077f8d6f7dd7d37fa794a49856a6afd759d` — **identical** to pulse 26's
+recorded value. Composition: `test_mission_lifecycle_adapter_contract.py` (10),
+`test_prism_ui_inventory_currency.py` (2), `test_http_error_contract.py` (2),
+`test_ais_w2_living_gate_grove_handoff.py` (1), `test_github_webhook_surface_inventory.py` (1),
+`test_canonical_browser_report.py` (1), `test_aeas05_canonical_frontend_acceptance.py` (1), and the
+`test_autonomy.py` collection ERROR (CE-01 module/package collision, sovereign-reserved).
+
+The outcome line differs from pulse 26 by one node's classification (`5201P/23S` here vs
+`5202P/22S` there); only node identity is stable, and it is identical. **Environment note repeated
+because it mimics a regression:** before `pip install -r requirements.txt`, `fastapi`/`httpx`/`yaml`
+are absent and the same suite reports extra `ERROR`s. Install first, then attribute by node identity.
+
+**CI on the three heads (full 40-character SHAs):**
+
+| Repository | Check-runs |
+|---|---|
+| Arkadia `5d60092ab235e49fe59600d9c121b6f2a62c2eba` | 16 success, 1 skipped, **3 failure** — `browser`, `test`, `console-contract` (unchanged since pulse 25) |
+| sonata `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` | 1 success (`JVM verification`), **4 failure** — `Build Release APK` x2, `Instrumented tests (API 34 emulator)` x2 |
+| family-safety-network `cd53cf3fa1811a6900e88b1530fe72c07222d312` | **NOT OBSERVABLE** — `403 Resource not accessible by integration` |
+
+The red Arkadia jobs name debt already inside the 19-node set; they are pre-existing at this head
+and cannot be attributed to a PR, because there is no open PR. Branch protection is **UNKNOWN**
+(`403` on `branches/<default>/protection` in all three repositories) — not "absent", and not
+"satisfied". It is moot this pulse because no PR exists.
+
+**Not done, deliberately:** no PR created (§2 A-NEW-PR), no merge, no approval, no review request,
+no draft promotion, no revert, no direct push to `main`, no force-push, no deployment, no acceptance
+claim, no source edit in any stream, no issue closed. The only write is this ledger append on the
+existing `docs/portfolio-weaver-ledger-01` branch, because the ledger is the mandated durable
+carrier and a PR opened to carry it is prohibited.
+
+**Next legal action:** none inside this directive — the merge backlog is empty and the trees did not
+move. The highest-value first work for a directive that authorizes new PRs remains the **19-node
+failing set** and the **three red Arkadia CI jobs**; both are PR-shaped and outside this directive's
+scope.
+
+**Current fields (supersede the pulse-26 table):**
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Head | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` (2026-12-02T00:18:08Z) — unchanged since pulse 25 |
+| Arkadia | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; landed tree sound on boot/budget/encoding/refusal boundary/lane consistency; 19-node failing set reproduced exactly |
+| Arkadia | Latest tested SHA | `5d60092` — full suite 18F/5201P/23S/2xfail/1E (353.32 s); node ids `0233a9a1…` (19 nodes) |
+| Arkadia | CI | 3 red jobs (`browser`, `test`, `console-contract`) — pre-existing debt, no PR to attribute them to |
+| Arkadia | Governance | 70 PRs merged 2026-12-01T12:52Z–2026-12-02T00:18Z with 0 reviews; 56/70 outside §3A A2/A3 scope (path-only) |
+| sonata | Head | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` (2026-12-01T14:13:09Z) — unchanged since pulse 25 |
+| sonata | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; JVM verification green; APK/emulator red (not reproduced here — no Android SDK) |
+| family-safety-network | Head | `cd53cf3fa1811a6900e88b1530fe72c07222d312` (2026-12-01T14:17:35Z) — unchanged since pulse 25 |
+| family-safety-network | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; CI state **NOT OBSERVABLE** with this credential |
+| All three | Branch protection | **UNKNOWN** — `403` on the protection API; not verifiable with this credential |
