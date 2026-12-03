@@ -3766,3 +3766,179 @@ opens or re-opens a PR), and does not open a repair PR.
 | family-safety-network | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; `FSN CI` red (dual Alembic heads); `check-runs` 403 but `actions/runs` observable |
 | All three | Branch protection | **UNKNOWN** — `403` on the protection API; rulesets 0 / 0 / 403 |
 | All three | Merges this pulse | **0** — no PR existed to evaluate |
+
+---
+
+### Pulse 32 — 2026-12-03T19:05Z–19:20Z (fresh-sandbox reconstruction)
+
+**Directive:** `PORTFOLIO-WEAVER-MERGE-2026-12-01-03`, `D2_AMENDMENT := D2-AMENDED-2026-12-01-01`.
+**Identity actually used:** `Arkadia-Oversoul-Prism` (`gh api user` → that login; `GITHUB_TOKEN`,
+40-char OAuth). It is also the author of every PR in all three repositories, so no approval this
+pulse could have posted would be independent (§1.3).
+
+#### §1 Reconstruction — three independent queries for the one number that matters
+
+| Repository | Default branch | Head | Head committed | Open PRs |
+|---|---|---|---|---|
+| Arkadia | `main` | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` | 2026-12-02T00:18:08Z | **0** |
+| sonata | `feature/sonata-tts-app` | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` | 2026-12-01T14:13:09Z | **0** |
+| family-safety-network | `main` | `cd53cf3fa1811a6900e88b1530fe72c07222d312` | 2026-12-01T14:17:35Z | **0** |
+
+`0` was not accepted from one source. Measured three ways: `GET /pulls?state=open` → `0` per
+repository; `search/issues q=repo:<r> type:pr state:open` → `0` per repository; org-wide
+`search/issues q=org:Arkadia-Oversoul-Prism type:pr state:open` → **0**. `relational-substrate`
+(a fourth repository the account owns, outside the directive's three streams) also carries **0** open
+PRs. All 25 most recently updated closed PRs in Arkadia are `merged_at != null`; no PR was closed
+unmerged and left recoverable.
+
+**Merge work this pulse: none was possible.** There is no open PR in any stream, so §3 had no subject
+and §0's grant has nothing to execute. Status **BACKLOG_EXHAUSTED**, re-derived, not inherited.
+
+#### §2 A reconstruction hazard this pulse actually hit (new, measured)
+
+`EXECUTION_MODEL := FRESH_SANDBOX_RECONSTRUCTION`, but **the durable ledger is not on `main`.**
+Measured: `main`'s `docs/control-plane/portfolio/PORTFOLIO_LEDGER.md` is **2832** lines and ends at
+pulse 24, recording "65 open PRs, 0 non-draft" and base `5d5e3975`; the branch
+`docs/portfolio-weaver-ledger-01` carries **3768** lines through pulse 31 (last write
+2026-12-03T18:12:32Z, `80b4c8b7`). A default checkout therefore presents a **two-day-stale** ledger
+whose headline number (65) is wrong by 65. This pulse read `main`'s copy first and briefly held that
+stale state before finding the branch; that is the trap, recorded so the next sandbox fetches
+`refs/heads/docs/portfolio-weaver-ledger-01` **before** trusting any count. Durability currently
+depends on an operator remembering a branch name, which is not a property of the carrier.
+
+#### §3 One of the three "red" Arkadia jobs is not a stable red — corrected by measurement
+
+Pulse 31 recorded "3 red jobs (`browser`, `test`, `console-contract`)". Re-measured per check-run at
+`5d60092a`, the three are **not** the same kind of red:
+
+| Check | Check-runs at `5d60092a` | Classification |
+|---|---|---|
+| `browser` | **1 failure** (2026-12-02T00:22:08Z) **+ 2 success** (2026-12-02T06:13:41Z, 2026-12-03T05:12:48Z) + this pulse's dispatch | **INTERMITTENT** |
+| `console-contract` | 1 run, failure (2026-12-02T00:18:34Z) | deterministic observation; not locally re-executed |
+| `test` | 1 run, failure (2026-12-02T00:18:51Z) | deterministic, independently reproduced (§4) |
+
+**Positive control for the intermittent class, run this pulse.** The workflow is dispatchable
+(`workflow_dispatch` is declared), so it was dispatched at `ref=main` — a read-only observation, no
+repository mutation: run **`47182591062`**, created 2026-12-03T19:13:28Z, `completed/success`.
+Its verdict: `routes 9  passed 9  failed 0`, `source revision
+5d60092ab235e49fe59600d9c121b6f2a62c2eba`, `PASS /`, `RESULT: PASS`, revision matched on attempt 1.
+The failing run had `/` alone failing with `page.goto: Timeout 60000ms exceeded` while the other 8
+routes passed; three later runs at the identical SHA render `/` fine. The `/` failure is a cold-start
+timeout, not an application defect — consistent with this pulse's own cold read of `/api/version`
+(38.3 s to first 200) versus `/` afterwards (200, 0.18 s, 1256 bytes). `browser` should not be carried
+forward as a stable red.
+
+#### §4 The `test` red is deterministic and was reproduced without the full suite (new)
+
+`tests/test_http_error_contract.py` was executed in isolation by importing the module with a minimal
+`pytest` stub and calling its **own** `module_disclosures()` — the same detector the assertions use,
+so this is not a re-implementation:
+
+| Module | Measured | Recorded | Verdict |
+|---|---:|---:|---|
+| `api/lab_routes.py` | **5** | 2 | **growth** (3 undisclosed sites) |
+| `api/main.py` | **0** | 6 | **stale record** |
+| `api/plan_routes.py` | **0** | 1 | **stale record** |
+| `api/source_routes.py` | 1 | 2 | shrinking — allowed by the ratchet |
+| `api/arkana_signal_routes.py` / `api/ceo_chat_routes.py` / `api/ims_products.py` | 2 / 1 / 1 | 2 / 1 / 1 | match |
+
+This reproduces CI's two failing nodes exactly (`new exception-text disclosures:
+{'api/lab_routes.py': 5}`; `recorded modules with no remaining disclosure: ['api/main.py',
+'api/plan_routes.py']`). Attribution by blame, not by narrative: the five `api/lab_routes.py` sites
+are `str(exc)` / `f"…{exc}"` handlers dated **2026-10-03, 2026-10-07 and 2026-11-26** — all older than
+the record that undercounts them, so the record never described the source; the `api/main.py` and
+`api/plan_routes.py` repairs landed as **#729** (2026-12-01T19:09:23Z) and **#745**
+(2026-12-01T19:14:06Z) without shrinking the record. `git log -L` on the record block shows it was
+last written by **#718** (`63aedd93`, 2026-12-01T18:38:33Z) and never updated since.
+
+Two facts worth keeping separate: the **record** is stale (a test-maintenance defect), and
+`api/lab_routes.py` really does return caught-exception text from **5** 5xx sites (a copy/security
+defect on an authority surface in `tests/architecture/LAYER_MAP.py`, whose repair is sovereign-gated).
+Fixing only the record would make the gate green while leaving the disclosure in place.
+
+Last green main run of the `test` gate: `24b4d13e`, 2026-12-01T13:15:53Z — but the guard file itself
+arrived at 18:38Z (#718), so the gate was born failing rather than regressing from a green state.
+
+#### §5 `console-contract` — cause read from source, not re-executed
+
+CI: `src/pages/SolspireReconciliation.test.tsx`, 3 of 8 nodes fail, `Test Files 1 failed | 10 passed`,
+with `TypeError: window.matchMedia is not a function` raised in `<WorkspaceShell>`. Source read:
+`web/arkadia_console/src/components/workspace/WorkspaceShell.tsx:41,44` call `window.matchMedia`
+unguarded beyond `typeof window === "undefined"`; `vitest.config.ts` declares **no** `setupFiles`, so
+jsdom (which does not implement `matchMedia`) supplies no stub. `SolSpirePage.tsx` was rewritten by
+**#757** (`a257562f`, 2026-12-01T21:29:50Z), which is the first main run where this file fails — the
+19:17 run failed a *different* step (`Verify the console contract guards`, Python-side) while its
+React tests passed `10/10`.
+
+**Not locally reproduced**: the console suite needs `pnpm install`; this pulse did not install it.
+Classification: **OBSERVED-IN-CI + SOURCE-CAUSED**, not locally executed. Do not upgrade it to
+"reproduced" without running vitest.
+
+#### §6 Canonical-branch defects at the two non-Arkadia heads (re-measured, unchanged)
+
+| Repository | Check-runs at head | Reading |
+|---|---|---|
+| sonata `ad9a2089` | `JVM verification` **1 success**; `Build Release APK` **2 failure**; `Instrumented tests (API 34 emulator)` **2 failure** | unchanged since pulse 25 |
+| family-safety-network `cd53cf3f` | commit `check-runs` → **403**; `actions/runs?branch=main` → `FSN CI` **failure** at `cd53cf3f` and at the five preceding pushes | unchanged; observable through runs, not check-runs |
+
+Pulse 31's canonical-branch findings (sonata `MainActivity.kt` 7 identifiers with 0 declarations; FSN
+dual Alembic heads `0003_audit_immu` and `0003_erasure_identity`) were **not re-derived this pulse**
+and are not restated as this pulse's observation.
+
+#### §7 Production — revision observed, routes rendered, acceptance still NOT CLAIMED
+
+`GET /api/version` → HTTP **200** after **38.29 s** (cold), `source_revision
+5d60092ab235e49fe59600d9c121b6f2a62c2eba` (== `main`), `revision_source RENDER_GIT_COMMIT`,
+`revision_conflict false`. `GET /` with a browser `Accept` → HTTP **200**, 0.18 s, 1256 bytes of SPA
+shell. The dispatched smoke (§3) then rendered **9/9 routes** at that revision. This is the first
+pulse in the 27–32 sequence to perform a **UI/runtime observation** rather than a revision probe
+only; it still does not constitute production acceptance, because rendering is not acceptance.
+
+#### §8 Branch inventory (informational; not a merge backlog)
+
+`git fetch origin '+refs/heads/*:refs/remotes/origin/*'` then `rev-list --count origin/main..<ref>`
+→ **537** remote branches carry commits not on `main` (largest: 144
+`integration/eaa-dispatch-readonly-evidence-current-main`). **Ahead is not unmerged content** — many
+are squash-merged or superseded, and the content-addressed oracle
+(`scripts/pr_integration_oracle.py`) was **not** run this pulse. Recorded only so a future pulse does
+not mistake a branch count for a queue.
+
+#### §9 Merge-gate consequence (recorded, not repaired)
+
+§3.6 remains unsatisfiable for `test` and `console-contract` while they are red on `main` itself: a
+future PR cannot make them green by being correct against its base. Every repair needs a change:
+`test` needs the record reconciled **and** the `api/lab_routes.py` disclosures addressed (authority
+surface → sovereign); `console-contract` needs a `matchMedia` stub in the console test setup.
+§2 A-NEW-PR forbids an agent from opening one, and no open PR exists to attach the change to, so both
+are **HUMAN_DECISION_REQUIRED**. Branch protection stayed **UNKNOWN** this pulse —
+`branches/<default>/protection` → **403 Resource not accessible by integration** in all three
+repositories; Arkadia and sonata rulesets `0`, FSN rulesets `403`. UNKNOWN is not "absent" and is not
+"satisfied".
+
+#### §10 Not done, deliberately
+
+No merge, no approval, no review request, no draft→ready promotion, no revert, no force-push, no
+direct push to `main`, no PR opened, no source edit in any stream, no deployment, no acceptance claim,
+no issue closed, no branch deleted. One non-repository write: a read-only `workflow_dispatch` of the
+existing browser-smoke workflow at `ref=main` (§3), disclosed here because it creates a CI run. The
+only content write is this ledger append on the existing `docs/portfolio-weaver-ledger-01` branch.
+
+#### §11 Current fields (supersede the pulse-31 table)
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Head | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` (2026-12-02T00:18:08Z) — unchanged since pulse 25 |
+| Arkadia | Status | **BACKLOG_EXHAUSTED.** 0 open PRs (3 independent queries) |
+| Arkadia | CI | `browser` **INTERMITTENT** (1F/2P at this SHA, dispatch 3P); `test` **deterministic red** (reproduced §4); `console-contract` **red, source-caused** (§5) |
+| Arkadia | Runtime | `/api/version` 200 → `source_revision == main`; smoke `47182591062` 9/9 routes PASS; acceptance **NOT CLAIMED** |
+| sonata | Head | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` — unchanged |
+| sonata | Status | **BACKLOG_EXHAUSTED.** 1 success / 4 failure check-runs |
+| family-safety-network | Head | `cd53cf3fa1811a6900e88b1530fe72c07222d312` — unchanged |
+| family-safety-network | Status | **BACKLOG_EXHAUSTED.** `FSN CI` red; check-runs 403 |
+| All three | Branch protection | **UNKNOWN** (403) |
+| All three | Merges this pulse | **0** — no PR existed to evaluate |
+
+**Next legal action:** none inside this directive. A later pulse re-derives the three heads and the
+open-PR count (expect `BACKLOG_EXHAUSTED` until a human opens or re-opens a PR), must fetch the
+ledger branch before trusting any count (§2), and must not open a repair PR. The two Arkadia red
+gates stay open as `HUMAN_DECISION_REQUIRED` with the minimal repairs named in §9.
