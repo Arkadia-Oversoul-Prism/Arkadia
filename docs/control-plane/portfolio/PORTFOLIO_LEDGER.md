@@ -3443,3 +3443,164 @@ Source-to-runtime consistency therefore **holds at this revision**. It is record
 `OBSERVED` read-only revision match and nothing more: the endpoint's own `verification_note` states
 that revision metadata is necessary evidence, not proof of correct application behaviour, and this
 pulse performed **no** browser or UI verification, so production acceptance remains **NOT CLAIMED**.
+
+---
+
+### Pulse 30 — 2026-12-03T17:06Z — directive `PORTFOLIO-WEAVER-MERGE-2026-12-01-03` (D2-AMENDED-2026-12-01-01)
+
+**Identity.** `gh auth status` -> `GH_TOKEN`; `gh api user` -> `Arkadia-Oversoul-Prism` (shared org
+account). Every PR in all three repositories is authored by this login, so an approval from it is
+self-approval and void (§1.3); §3A is the only waiver path and it covers Arkadia docs/tests only. No
+approval was posted, no review requested, no draft promoted, no PR created.
+
+**Reconstruction — three independent methods per repository, all agreeing on 0 open:**
+
+| Repository | Default branch | Head SHA | Head committed | Open PRs (REST / `gh pr list` / GraphQL) | Merged lifetime | Closed unmerged | Open issues (excl. PRs) |
+|---|---|---|---|---|---:|---:|---:|
+| Arkadia | `main` | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` | 2026-12-02T00:18:08Z | **0 / 0 / 0** | 606 | 139 | 10 |
+| sonata | `feature/sonata-tts-app` | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` | 2026-12-01T14:13:09Z | **0 / 0 / 0** | 16 | 0 | 1 |
+| family-safety-network | `main` | `cd53cf3fa1811a6900e88b1530fe72c07222d312` | 2026-12-01T14:17:35Z | **0 / 0 / 0** | 24 | 0 | 2 |
+
+Open issues are enumerated, not merged: Arkadia `#7, #77, #209, #269, #345, #402, #453, #590, #732,
+#748`; sonata `#1`; FSN `#22, #30`. None is a PR, so none is a merge candidate under this directive.
+The 139 Arkadia closed-unmerged PRs are historical: the most recently **closed** unmerged one is
+`#567` at **2026-10-27T09:21:04Z**, more than five weeks before the merge wave that emptied the queue.
+There is therefore no recently-blocked PR to revisit under §0.
+
+**Disposition: BACKLOG_EXHAUSTED. Zero eligible PRs; zero merges performed; zero §3A evaluations.**
+§3's ten conditions are vacuous with no PR to evaluate, and the D2 exemption had no candidate, so its
+per-pulse cap of four was unused. Nothing was merged, promoted or approved.
+
+**Reconciliation against pulse 29 — no drift over ~1 h.** All three default-branch heads are
+**byte-identical** to pulse 29's recorded heads. No PR was opened, merged, closed or reopened in the
+interval. The only Arkadia ref movement is pulse 29's own ledger push (`426fc02e`, 2026-12-03T16:13:30Z),
+which is what Arkadia's `pushed_at` `2026-12-03T16:13:31Z` names — the recording surface, not
+engineering progress.
+
+*Correction to this pulse's own first reading.* The unexplained `pushed_at` was first attributed to
+the two `evidence/eden-ops-02-orphan-*` tags. Enumerating **all 801** branch tips by committed date
+(one GraphQL sweep) shows the newest tip is `docs/portfolio-weaver-ledger-01` itself at
+2026-12-03T16:13:30Z, and the next is `main` at 2026-12-02T00:18:08Z; the tags point at 2026-09-28
+commits documented in `docs/architecture/EDEN-OPS-02_IMPLEMENTATION.md`. The branch push explains the
+timestamp and the tag hypothesis does not. No unreferenced engineering branch was pushed today.
+
+**Landed-tree verification — read-only, Arkadia `5d60092`:**
+
+| Check | Result |
+|---|---|
+| `python -m py_compile api/main.py` | OK |
+| `api/main.py` line budget | **2589 / 2600** |
+| `AGENTS.md` Cyrillic codepoints | **0** |
+| `tests/architecture` + `tests/test_m02a_ci_gate_integrity.py` | **91 passed** in 2.18 s |
+| `scripts/lane_state.py --check` | exit **0**, 4 guarded lanes consistent, 0 deferred |
+| `ForbiddenMergeAdapter().merge(...)` | raises `RuntimeError("merge is human-only")` — the GOV-03/GOV-04 runtime refusal boundary still holds |
+| Targeted 8-file debt reproduction | **18 failed, 72 passed, 1 error** in 2.15 s |
+| Failing/error **node set** | **19 nodes**, ids sha256 `0233a9a1fb6ffa985149d6b60fe52077f8d6f7dd7d37fa794a49856a6afd759d` |
+
+The 19-node fingerprint is an **exact** match to pulses 25, 26, 27, 28 and 29, independently
+re-derived here rather than inherited. Dependencies were installed (`pip install -r requirements.txt`)
+**before** measuring, per pulse 26's recorded lesson that skipping the install injects phantom
+`ModuleNotFoundError` ERRORs. Fingerprint convention unchanged: sha256 of the newline-joined, sorted,
+unique node ids with **no** trailing newline (the same 19 ids with one trailing newline hash to
+`65b5c8a8…`, reproduced again this pulse). Composition unchanged:
+`test_mission_lifecycle_adapter_contract.py` (10), `test_prism_ui_inventory_currency.py` (2),
+`test_http_error_contract.py` (2), `test_ais_w2_living_gate_grove_handoff.py` (1),
+`test_github_webhook_surface_inventory.py` (1), `test_canonical_browser_report.py` (1),
+`test_aeas05_canonical_frontend_acceptance.py` (1), and the `test_autonomy.py` collection ERROR
+(CE-01 module/package collision, sovereign-reserved).
+
+**Canonical-branch defects re-verified at the live heads — not inherited from pulse 29.**
+
+*(a) Sonata `feature/sonata-tts-app` still does not compile.* Declaration scan of
+`app/src/main/kotlin/com/arkadia/sonata/MainActivity.kt` at `ad9a2089` (1128 lines), matching
+`^\s*(private|internal)?\s*(lateinit\s+)?(val|var)\s+<name>\b`:
+
+| Identifier | References | Declarations |
+|---|---:|---:|
+| `savingNarration` | 3 | **0** |
+| `saveScope` | 2 | **0** |
+| `narrationEngine` | 4 | **0** |
+| `libraryScope` | 2 | **0** |
+| `libraryStore` | 2 | **0** |
+| `unplayablePaths` | 2 | **0** |
+| `libraryPlayer` | 3 | **0** |
+
+*(b) FSN `main` still cannot migrate — two Alembic heads.* `backend/alembic/versions/` at `cd53cf3f`
+holds `0003_audit_immutability.py` (`revision = "0003_audit_immu"`,
+`down_revision = "0002_retention_idx"`) and `0003_user_erasure_identity.py`
+(`revision = "0003_erasure_identity"`, `down_revision = "0002_retention_idx"`). Two revisions share one
+parent, so `alembic upgrade head` has multiple heads.
+
+**CI at the three heads (full 40-character SHAs):**
+
+| Repository | Check-runs |
+|---|---|
+| Arkadia `5d60092ab235e49fe59600d9c121b6f2a62c2eba` | **16 success, 1 skipped, 3 failure** — `browser`, `test`, `console-contract` |
+| sonata `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` | **1 success** (`JVM verification`), **4 failure** — `Build Release APK` x2, `Instrumented tests (API 34 emulator)` x2 |
+| family-safety-network `cd53cf3fa1811a6900e88b1530fe72c07222d312` | **`FSN CI` failure**, and failure on the three consecutive pushes before it (`09c4560e`, `6e29c0d6`, `67d1c00b`), read from `/actions/runs?branch=main`; `/commits/<sha>/check-runs` still returns `403 Resource not accessible by integration` |
+
+The Arkadia red jobs name debt already inside the 19-node set; they are pre-existing at this head and
+cannot be attributed to a PR, because there is no open PR.
+
+**Governance spot-check — re-measured, not re-adjudicated.** PR `#758` was merged
+2026-12-02T00:18:08Z by `Arkadia-Oversoul-Prism` from head `1fb93793979c432ad3a3cf86c1cd17eab07ba5b8`
+and carries **0 reviews and 0 APPROVED reviews**. At that exact head, `test` and `console-contract`
+were both **red**. This reproduces the pulse-27/28/29 finding on one PR rather than inheriting the
+aggregate; the full 70-PR sweep was not re-run this pulse. No revert was attempted — a revert is a
+PR-shaped change (§2 A-NEW-PR).
+
+**Branch protection.** `branches/<default>/protection` returns **403 Resource not accessible by
+integration** in all three repositories — **UNKNOWN**, not "absent" and not "satisfied". Rulesets read
+**0** for Arkadia and sonata; FSN's ruleset endpoint returns `403` (private repository, plan limit).
+Moot this pulse because no PR exists.
+
+**Production runtime — OBSERVED revision match, acceptance NOT CLAIMED.** Read-only
+`GET https://arkadia-qzu4.onrender.com/api/version` -> HTTP **200**, `schema arkadia.version/v1`,
+`canonical_deployment one_reconciled_deployment`, `source_revision
+5d60092ab235e49fe59600d9c121b6f2a62c2eba` (identical to `main`), `revision_source
+RENDER_GIT_COMMIT`, `revision_conflict false`. Source-to-runtime consistency holds at this revision.
+The endpoint's own `verification_note` states that revision metadata is necessary evidence, not proof
+of correct application behaviour; this pulse performed **no** browser or UI verification, so
+production acceptance remains **NOT CLAIMED**.
+
+**Merge-gate consequence, recorded not repaired.** §3.6 remains unsatisfiable for `console-contract`
+and `test` while they are red on `main` itself: a future PR cannot make them green merely by being
+correct against its base. Repairing that, or either canonical-branch defect, requires a PR, and
+§2 A-NEW-PR forbids an agent from opening one. Disposition for those four defects is
+`HUMAN_DECISION_REQUIRED`; their minimal repairs were named in pulse 28 §5 and did not change:
+
+| # | Defect | Minimal repair |
+|---|---|---|
+| 1 | Arkadia `SolspireReconciliation.test.tsx` — `window.matchMedia` absent in jsdom | add a `matchMedia` stub to the console test setup |
+| 2 | Arkadia `test_http_error_contract.py` — inventory disagrees with source (`api/lab_routes.py` 5 new, `api/main.py`/`api/plan_routes.py` stale) | update the recorded inventory to the measured disclosures |
+| 3 | Sonata `MainActivity.kt` — 3 property declarations lost by merge `80cda8d` | restore the declaration block from parent `f6ca206` |
+| 4 | FSN `alembic/versions` — `0003_audit_immu` and `0003_erasure_identity` both from `0002_retention_idx` | add a merge migration, or re-parent one `0003` |
+
+**Not done, deliberately:** no PR created (§2 A-NEW-PR), no merge, no approval, no review request, no
+draft promotion, no revert, no direct push to `main`, no force-push, no deployment, no acceptance
+claim, no source edit in any stream, no issue closed. The only write is this ledger append on the
+existing `docs/portfolio-weaver-ledger-01` branch, because the ledger is the mandated durable carrier
+and a PR opened to carry it is prohibited.
+
+**Not measured this pulse, and not presented as this pulse's observation:** the full Arkadia suite
+(the targeted 8-file run reproduces the identical 19 nodes and is the cheaper oracle), Sonata's draft
+bodies, FSN's issue-level acceptance criteria, and any UI/browser rendering of the canonical origin.
+
+**Next legal action:** none inside this directive — the merge backlog is empty and no tree moved. A
+later pulse re-derives the three heads and the open-PR count (expect `BACKLOG_EXHAUSTED` until a human
+opens or re-opens a PR), and does not open a repair PR.
+
+**Current fields (supersede the pulse-29 table):**
+
+| Repository | Field | Value |
+|---|---|---|
+| Arkadia | Head | `5d60092ab235e49fe59600d9c121b6f2a62c2eba` (2026-12-02T00:18:08Z) — unchanged since pulse 25 |
+| Arkadia | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; boot/budget/encoding/refusal-boundary/lane checks sound; 19-node failing set reproduced exactly (`0233a9a1…`) |
+| Arkadia | CI | 3 red jobs (`browser`, `test`, `console-contract`) — pre-existing debt, no PR to attribute them to |
+| Arkadia | Runtime | `/api/version` **OBSERVED** `source_revision == main`; production acceptance **NOT CLAIMED** |
+| sonata | Head | `ad9a2089dcf4b42f3f0d6decaa5082f3a50154c9` (2026-12-01T14:13:09Z) — unchanged since pulse 25 |
+| sonata | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; canonical branch does not compile (7 identifiers, 0 declarations); `Build Release APK` and `Instrumented tests` red |
+| family-safety-network | Head | `cd53cf3fa1811a6900e88b1530fe72c07222d312` (2026-12-01T14:17:35Z) — unchanged since pulse 25 |
+| family-safety-network | Status | **BACKLOG_EXHAUSTED.** 0 open PRs; `FSN CI` red (dual Alembic heads); `check-runs` 403 but `actions/runs` observable |
+| All three | Branch protection | **UNKNOWN** — `403` on the protection API; rulesets 0 / 0 / 403 |
+| All three | Merges this pulse | **0** — no PR existed to evaluate |
