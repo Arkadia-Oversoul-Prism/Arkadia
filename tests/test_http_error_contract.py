@@ -32,11 +32,11 @@ The invariant, stated over the API surface:
 3. The recorded disclosure inventory may only shrink: an unlisted module may not
    introduce a site, and a repaired module must be removed from the record.
 
-Deliberately not repaired here (recorded in ``RECORDED_DISCLOSURES``):
-``api/main.py`` and ``api/ceo_chat_routes.py`` are edited by an open pull request,
-``api/lab_routes.py`` is an authority surface in ``tests/architecture/LAYER_MAP.py``
-whose repair is sovereign-gated, and the remaining modules are a separate bounded
-change. Discovery does not authorize a wider sweep.
+Deliberately not repaired here (recorded in ``RECORDED_DISCLOSURES``): the
+remaining modules are separate bounded changes. ``api/lab_routes.py`` was
+repaired under ARK-S1-FOUNDER-AUTH-001 T2 — its 5xx sites now return stable copy
+and log the cause. ``api/main.py`` and ``api/plan_routes.py`` measured zero and
+were pruned from the record; the record may only shrink.
 """
 
 from __future__ import annotations
@@ -62,11 +62,6 @@ RECORDED_DISCLOSURES: dict[str, int] = {
     "api/arkana_signal_routes.py": 2,
     # Payment-provider error text; the provider message may carry a request id.
     "api/ims_products.py": 1,
-    # Authority surface (tests/architecture/LAYER_MAP.py) — sovereign-gated.
-    "api/lab_routes.py": 2,
-    # Boot module, edited by an open pull request; budget-constrained.
-    "api/main.py": 6,
-    "api/plan_routes.py": 1,
     "api/source_routes.py": 2,
 }
 

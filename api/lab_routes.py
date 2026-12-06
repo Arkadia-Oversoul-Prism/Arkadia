@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 import os
 import time
 import uuid
@@ -100,6 +101,8 @@ async def require_lab_auth(request: Request) -> None:
         return None
     await require_auth(request)
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/lab", tags=["Engineering Lab"], dependencies=[Depends(require_lab_auth)])
 
@@ -565,8 +568,9 @@ async def n_atlas_run(body: NAtlasRunBody, user: dict = Depends(require_auth)) -
     except ModelUnavailable as exc:
         get_store().update_run(run_id, user["uid"], state="BLOCKED", result_state="BLOCKED")
         get_event_stream().emit(session_id=body.session_id, run_id=run_id, event_type="BLOCKED",
-                                payload={"provider": "n_atlas", "reason": str(exc)})
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+                                payload={"provider": "n_atlas", "reason": "unavailable"})
+        logger.exception("N-ATLAS generation failed for run %s", run_id)
+        raise HTTPException(status_code=503, detail="N-ATLAS provider unavailable") from exc
 
     response_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
     evaluation = {
@@ -748,7 +752,8 @@ def _project_canvas_policy(session: dict, subject_uid: str) -> SandboxPolicy:
     try:
         assert_container_runtime_ready(image=image, runtime=runtime_name)
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"isolated project runtime unavailable: {exc}") from exc
+        logger.exception("isolated project runtime unavailable (runtime=%s)", runtime_name)
+        raise HTTPException(status_code=503, detail="isolated project runtime unavailable") from exc
     snapshot = create_disposable_workspace(subject_uid, project_id)
     return SandboxPolicy(
         root=snapshot["root"],
@@ -1267,7 +1272,8 @@ async def pr_review_grant(
     except StaleHead as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except GitHubUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        logger.exception("GitHub unavailable while checking review head")
+        raise HTTPException(status_code=503, detail="GitHub unavailable") from exc
 
     authorization = get_runtime().record_authorization(
         subject_ref=user["uid"],
@@ -1348,7 +1354,8 @@ async def pr_review_publish(
     except StaleHead as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except GitHubUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        logger.exception("GitHub unavailable while checking review head")
+        raise HTTPException(status_code=503, detail="GitHub unavailable") from exc
 
     consumed = get_store().consume_authorization(body.authorization_ref, user["uid"])
     if consumed is None:
@@ -1370,7 +1377,8 @@ async def pr_review_publish(
     except RateLimited as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except GitHubUnavailable as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.exception("GitHub review submission failed")
+        raise HTTPException(status_code=502, detail="GitHub review submission failed") from exc
 
     return {
         "action": body.action,
