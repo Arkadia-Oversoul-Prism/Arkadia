@@ -33,10 +33,12 @@ The invariant, stated over the API surface:
    introduce a site, and a repaired module must be removed from the record.
 
 Deliberately not repaired here (recorded in ``RECORDED_DISCLOSURES``): the
-remaining modules are separate bounded changes. ``api/lab_routes.py`` was
-repaired under ARK-S1-FOUNDER-AUTH-001 T2 — its 5xx sites now return stable copy
-and log the cause. ``api/main.py`` and ``api/plan_routes.py`` measured zero and
-were pruned from the record; the record may only shrink.
+remaining modules are separate bounded changes. Under ARK-S1-FOUNDER-AUTH-001
+T2 four of ``api/lab_routes.py``'s five 5xx sites now return stable copy and log
+the cause; the remaining site carries the explicit ``curated-diagnostic`` marker
+because the N-ATLAS provider error frame is the caller's diagnosis.
+``api/main.py`` and ``api/plan_routes.py`` measured zero and were pruned from the
+record; the record may only shrink.
 """
 
 from __future__ import annotations

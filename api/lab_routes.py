@@ -570,7 +570,9 @@ async def n_atlas_run(body: NAtlasRunBody, user: dict = Depends(require_auth)) -
         get_event_stream().emit(session_id=body.session_id, run_id=run_id, event_type="BLOCKED",
                                 payload={"provider": "n_atlas", "reason": "unavailable"})
         logger.exception("N-ATLAS generation failed for run %s", run_id)
-        raise HTTPException(status_code=503, detail="N-ATLAS provider unavailable") from exc
+        # curated-diagnostic: the provider error frame is the caller's diagnosis;
+        # test_natlas_developer_lab pins it so a failed run cannot read as a pass.
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     response_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
     evaluation = {
