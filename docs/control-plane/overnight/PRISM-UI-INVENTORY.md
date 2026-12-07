@@ -44,7 +44,7 @@ Legacy routes are from `archive/.../src/App.tsx`. "Current surface" is the conso
 | `/future-skills` `/challenge` | challenge | `FutureSkillsChallenge.tsx` | — | `UNKNOWN` | Defer | MISSING |
 | `/reset` | reset | `CoherenceReset.tsx` | — | `UNKNOWN` | Defer | MISSING |
 | `/pulse` | pulse | `ArkadianPulse.tsx` | — | `/api/heartbeat` | Defer | MISSING |
-| `/reasomate` | reasomate | `ReasoMatePage.tsx` | — | `/api/messages` | Adapt (Slice C) | MISSING |
+| `/reasomate` | reasomate | `ReasoMatePage.tsx` | `reasomate` → `/reasomate` (inbox/thread over `/api/messages`) | `/api/messages` | Adapt (Slice C) | PARTIAL |
 | `/sci` | sci | `SpiralCommandInterface.tsx` | — | `UNKNOWN` | Defer | MISSING |
 | `/solspire` | solspire | `SolSpireConsole.tsx` | `solspire` → `/enterprise` | `/solspire/projects` etc. | Adapt (Slice D) | PARTIAL |
 | `/solspire/voice` | voice | `SolspireVoice.tsx` | — | `/api/tts` | Defer | MISSING |
@@ -69,6 +69,7 @@ Console surfaces with **no legacy counterpart** (new architecture). Every surfac
 | `weaver` | `/weaver` | `requiresAuth` |
 | `operator` | `/operator` | read-only operator bundle (`/api/jobs`, `/api/tools`, `/api/approvals`) |
 | `n-atlas` | `/n-atlas-lab` | standalone surface; `/n-atlas-tester` is a `PATH_ALIASES` alias |
+| `signup` | `/signup` | public sign-up (tabbed auth surface, `SignUpPage.tsx`); no legacy counterpart |
 
 ### 2.1 Route and suffix conflicts to preserve
 

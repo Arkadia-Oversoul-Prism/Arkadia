@@ -44,6 +44,9 @@ vi.mock("../contexts/AuthContext", () => ({
 
 vi.mock("../lib/projectContext", () => ({
   useProjectContext: () => ({ activeProjectId: null, selectProject: vi.fn() }),
+  // The surface also reads the optional context, which is `null` outside a
+  // provider — the shape this test tree renders in.
+  useOptionalProjectContext: () => null,
 }));
 
 beforeEach(() => {

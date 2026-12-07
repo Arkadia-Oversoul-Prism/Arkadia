@@ -94,12 +94,17 @@ ROUTES = {
     },
     "/arkana": {
         "label": "Arkana",
-        "canvas": ".arkana-main",
+        # Arkana renders through the shared `WorkspaceShell` (`.cg-*`) since the
+        # one-interface unification; the retired `ArkanaShell` (`.arkana-*`) is
+        # no longer mounted, so the old selectors waited for DOM that never
+        # appears.
+        "canvas": ".cg-canvas",
+        # The Arkana lens passes no inspector, so the shell renders none.
         "inspector": None,
-        "composer": ".arkana-composer-inner",
-        "workspace": ".arkana-shell",
-        "grid": False,
-        "composer_aligned": False,
+        "composer": ".cg-composer-inner",
+        "workspace": ".cg-workspace",
+        "grid": True,
+        "composer_aligned": True,
     },
     "/layout-harness.html": {
         "label": "Layout harness (stub identity)",
@@ -112,11 +117,14 @@ ROUTES = {
     },
     "/weaver": {
         "label": "Weaver",
-        "canvas": ".page-column",
+        # Weaver is a lens of the one interface: it renders through
+        # `WorkspaceShell` (`.cg-*`). The `.page-column` page shell it used
+        # before the unification is no longer mounted.
+        "canvas": ".cg-canvas",
         "inspector": None,
         "composer": None,
-        "workspace": ".page-column",
-        "grid": False,
+        "workspace": ".cg-workspace",
+        "grid": True,
         "composer_aligned": False,
         "requires_canvas_readout": True,
     },

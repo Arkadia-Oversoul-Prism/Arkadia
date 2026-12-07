@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // jsdom has no matchMedia; the shell hook needs it (see the setup file).
+    setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     // The behavioural suite asserts bounded render counts, so a runaway loop
     // must fail the test rather than hang the runner.
