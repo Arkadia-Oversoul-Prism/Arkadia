@@ -173,34 +173,72 @@ def test_bundle_download_cannot_select_a_sibling_job_artifact():
     )
 
 
-def test_bundle_download_selects_exact_beta_artifact_ids():
-    """The bundle selects the latest artifact ID for each exact beta name."""
+def test_beta_upload_names_include_the_current_run_attempt():
     workflow = _live_workflow()
-    beta = _beta_artifacts(workflow)
-    assert beta == {"beta-01-english-evidence", "beta-02-hausa-evidence"}
-
-    job = _bundle_job(workflow)
-    selector = next(
-        step for step in job["steps"]
-        if step.get("id") == "select-beta-artifacts"
-    )
-    script = str((selector.get("with") or {}).get("script", ""))
-    assert "listWorkflowRunArtifacts" in script
-    assert "run_id: context.runId" in script
-    assert "artifact.name === name" in script
-    assert "created_at" in script and ".sort(" in script
-    for name in beta:
-        assert name in script
-
-    downloads = [
-        step for step in job["steps"]
-        if "download-artifact" in str(step.get("uses", ""))
+    upload_names = [
+        (step.get("with") or {}).get("name", "")
+        for step in workflow["jobs"]["beta"].get("steps", [])
+        if "upload-artifact" in str(step.get("uses", ""))
     ]
+    assert upload_names == ["${{ matrix.id }}-evidence-attempt-${{ github.run_attempt }}"]
+
+
+def test_bundle_selects_only_exact_current_attempt_artifacts_and_fails_closed():
+    workflow = _live_workflow()
+    job = _bundle_job(workflow)
+    selector = next(step for step in job["steps"] if step.get("id") == "select-beta-artifacts")
+    script = str((selector.get("with") or {}).get("script", ""))
+    assert "context.runAttempt" in script
+    assert "`beta-01-english-evidence-attempt-${attempt}`" in script
+    assert "`beta-02-hausa-evidence-attempt-${attempt}`" in script
+    assert "artifact.name === name" in script
+    assert "matches.length !== 1" in script
+    assert "core.setFailed" in script
+    assert "created_at" not in script and ".sort(" not in script
+
+    downloads = [step for step in job["steps"] if "download-artifact" in str(step.get("uses", ""))]
     assert len(downloads) == 1
     download_with = downloads[0].get("with") or {}
     assert "artifact-ids" in download_with
     assert "pattern" not in download_with
     assert "steps.select-beta-artifacts.outputs.artifact_ids" in download_with["artifact-ids"]
+
+
+def test_selector_rejects_missing_duplicate_and_stale_attempt_artifacts():
+    def select(artifacts, attempt):
+        required = {
+            f"beta-01-english-evidence-attempt-{attempt}",
+            f"beta-02-hausa-evidence-attempt-{attempt}",
+        }
+        chosen = []
+        for name in required:
+            matches = [a for a in artifacts if a["name"] == name and not a.get("expired", False)]
+            if len(matches) != 1:
+                return None
+            chosen.append(matches[0]["id"])
+        return set(chosen)
+
+    old = [
+        {"name": "beta-01-english-evidence-attempt-1", "id": 11},
+        {"name": "beta-02-hausa-evidence-attempt-1", "id": 12},
+    ]
+    current = [
+        {"name": "beta-01-english-evidence-attempt-2", "id": 21},
+        {"name": "beta-02-hausa-evidence-attempt-2", "id": 22},
+    ]
+    assert select(old + current, 2) == {21, 22}
+    assert select(old, 2) is None
+    assert select(current[:1], 2) is None
+    assert select(current + [dict(current[0], id=23)], 2) is None
+    assert select(current + [dict(current[1], expired=True)], 2) == {21, 22}
+
+
+def test_bundle_verify_requires_both_beta_records_to_be_valid_and_pass():
+    script = _verify_step_script(_bundle_job(_live_workflow()))
+    assert "beta-01-english.json" in script and "beta-02-hausa.json" in script
+    assert 'evidence.get("status") != "PASS"' in script
+    assert 'evidence.get("beta_id") != beta_id' in script
+    assert "json.JSONDecodeError" in script
 
 
 def test_bundle_verify_does_not_assert_a_total_file_count():
