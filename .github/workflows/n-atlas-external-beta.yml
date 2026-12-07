@@ -219,12 +219,44 @@ jobs:
     needs: beta
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
-      - name: Download the two beta evidence artifacts
+      - name: Select latest beta artifacts from this workflow run
+        id: select-beta-artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const required = [
+              "beta-01-english-evidence",
+              "beta-02-hausa-evidence",
+            ];
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+            const selected = [];
+            for (const name of required) {
+              const candidates = data.artifacts
+                .filter((artifact) => artifact.name === name && !artifact.expired)
+                .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+              if (candidates.length === 0) {
+                core.setFailed(`Missing beta evidence artifact: ${name}`);
+                return;
+              }
+              // A workflow rerun can leave older artifacts with the same name.
+              // Select the latest producer output for each exact beta artifact name.
+              selected.push(candidates[0]);
+              core.info(`Selected ${name}: artifact ${candidates[0].id}, created ${candidates[0].created_at}`);
+            }
+            core.setOutput("artifact_ids", selected.map((artifact) => artifact.id).join(","));
+      - name: Download only the selected beta artifact IDs
         uses: actions/download-artifact@v4
         with:
+          artifact-ids: ${{ steps.select-beta-artifacts.outputs.artifact_ids }}
           path: evidence
-          pattern: "beta-*-evidence"
           merge-multiple: true
       - name: Verify bundle shape
         run: |
