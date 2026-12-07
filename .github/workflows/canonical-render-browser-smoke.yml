@@ -70,6 +70,11 @@ jobs:
           # event's SHA is exactly the kind of unearned claim this gate exists to
           # prevent.
           echo "ARKADIA_OBSERVED_REVISION=$observed_revision" >> "$GITHUB_ENV"
+          # `id: ready` is consumed as `steps.ready.outputs.*` below. Without these
+          # writes the outputs are empty strings, so `require_revision` never reads
+          # '1' and the revision check compares undefined to undefined.
+          echo "observed_revision=$observed_revision" >> "$GITHUB_OUTPUT"
+          echo "require_revision=$require_revision" >> "$GITHUB_OUTPUT"
 
       - name: Install Playwright Chromium
         run: |
@@ -112,7 +117,17 @@ jobs:
             // This step CAPTURES. It does not decide: the verdict is computed by
             // scripts/canonical_browser_report.py so the pass condition is
             // testable and cannot drift inside a heredoc.
-            const report = { captured_at: new Date().toISOString(), origin: base, source_revision: process.env.ARKADIA_OBSERVED_REVISION || process.env.GITHUB_SHA, routes: [] };
+            // The artifact names the revision the runtime served, and the
+            // repository revision separately, so a `pull_request` event cannot
+            // label an observation with a SHA the deployment never reported.
+            const report = {
+              captured_at: new Date().toISOString(), origin: base,
+              source_revision: process.env.ARKADIA_OBSERVED_REVISION,
+              deployed_revision: process.env.DEPLOYED_REVISION,
+              repository_sha: process.env.REPOSITORY_SHA,
+              require_revision: process.env.REQUIRE_REVISION || '0',
+              routes: []
+            };
             try {
               for (const route of routes) {
                 const page = await browser.newPage();
@@ -144,6 +159,10 @@ jobs:
                   final_url: page.url(), title: await page.title().catch(() => ''),
                   body_characters: bodyText.trim().length, body_preview: bodyText.trim().slice(0, 240),
                   console_errors: errors, page_errors: pageErrors, navigation_error: navigationError,
+                  // The address bar is the only proof of resolution: the SPA rewrite
+                  // serves index.html for a path it cannot resolve, so a 200 with a
+                  // full body can still be the fallback. Scored below via `ok`.
+                  fell_back: finalPath !== route.resolvesTo,
                   failed_responses: failedResponses,
                   screenshot: 'artifacts/canonical-render-browser-smoke/' + route.path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') + '.png'
                 };
