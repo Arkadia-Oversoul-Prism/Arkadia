@@ -318,6 +318,11 @@ def test_detector_bites_on_a_reintroduced_count():
     live["jobs"]["native-golden"]["steps"].append(
         {"uses": "actions/upload-artifact@v4", "with": {"name": "beta-golden-evidence"}}
     )
+    download = next(
+        step for step in _bundle_job(live)["steps"]
+        if "download-artifact" in str(step.get("uses", ""))
+    )
+    download.setdefault("with", {})["pattern"] = "beta-*-evidence"
     assert _inflatable_patterns(live) == ["beta-*-evidence"], (
         "a sibling uploading `beta-golden-evidence` must be reported, or the guard "
         "is a hardcoded pattern rather than a real inventory check"
