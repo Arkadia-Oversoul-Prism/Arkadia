@@ -251,20 +251,14 @@ def test_bundle_verify_does_not_assert_a_total_file_count():
 
 
 def test_bundle_verify_asserts_both_beta_files_are_pass():
-    """The invariant the guard means: both beta files present and each PASS.
-
-    A subset test (`expected - seen`) is required rather than an exact-set match:
-    an exact set is a race against the golden job's concurrent `-evidence` upload,
-    which lands its own files in the same downloaded directory.
-    """
+    """Both named beta records must parse and carry the expected identity and PASS status."""
     script = _verify_step_script(_bundle_job(_live_workflow()))
     assert "beta-01-english.json" in script and "beta-02-hausa.json" in script
-    assert '"PASS"' in script
-    assert "expected - seen" in script, (
-        "the verify step must test for the presence of the beta files, not for an "
-        "exact directory contents"
-    )
-    assert "seen != expected" not in script
+    assert 'evidence.get("status") != "PASS"' in script
+    assert 'evidence.get("beta_id") != beta_id' in script
+    assert "json.JSONDecodeError" in script
+    assert "expected - seen" not in script
+    assert "len(files)" not in script
 
 
 def test_verify_step_filenames_are_derived_from_the_matrix():
@@ -342,8 +336,8 @@ def test_count_detector_is_not_disarmed_by_an_incidental_expected():
     for step in job["steps"]:
         if step.get("name") == "Verify bundle shape":
             step["run"] = script.replace(
-                "if expected - seen",
-                "if len(files) != 2 or expected - seen",
+                "if failures:",
+                "if len(files) != 2 or failures:",
             )
     assert _asserts_bare_file_count(job), (
         "a reintroduced `len(files)` count must be flagged even when the script "
