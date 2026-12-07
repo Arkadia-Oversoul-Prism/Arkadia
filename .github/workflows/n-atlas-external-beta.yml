@@ -188,7 +188,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.id }}-evidence
+          name: ${{ matrix.id }}-evidence-attempt-${{ github.run_attempt }}
           path: evidence/
 
   native-golden:
@@ -219,30 +219,72 @@ jobs:
     needs: beta
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
-      - name: Download the two beta evidence artifacts
+      - name: Select exact current-attempt beta artifacts
+        id: select-beta-artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const attempt = context.runAttempt;
+            const required = [
+              `beta-01-english-evidence-attempt-${attempt}`,
+              `beta-02-hausa-evidence-attempt-${attempt}`,
+            ];
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+            const selected = [];
+            for (const name of required) {
+              const matches = data.artifacts.filter(
+                (artifact) => artifact.name === name && !artifact.expired
+              );
+              if (matches.length !== 1) {
+                core.setFailed(`Expected exactly one current-attempt artifact ${name}; found ${matches.length}`);
+                return;
+              }
+              selected.push(matches[0]);
+              core.info(`Selected current attempt ${attempt}: ${name} (artifact ${matches[0].id})`);
+            }
+            core.setOutput("artifact_ids", selected.map((artifact) => artifact.id).join(","));
+      - name: Download only the selected beta artifact IDs
         uses: actions/download-artifact@v4
         with:
+          artifact-ids: ${{ steps.select-beta-artifacts.outputs.artifact_ids }}
           path: evidence
-          pattern: "beta-*-evidence"
           merge-multiple: true
       - name: Verify bundle shape
         run: |
           test -n "$(find evidence -type f | head -1)"
           python - <<'PY'
-          import glob, json, sys
-          files = sorted(glob.glob("evidence/*.json"))
-          print("evidence files:", files)
-          # Assert the two beta evidence files are present and passing. Deliberately
-          # not a total file count: the golden job's artifact also ends in
-          # `-evidence`, so any count of this directory is a race against that
-          # upload. See EVIDENCE.md.
-          expected = {"beta-01-english.json", "beta-02-hausa.json"}
-          seen = {f.rsplit("/", 1)[-1] for f in files}
-          statuses = {f.rsplit("/", 1)[-1]: json.load(open(f)).get("status") for f in files}
-          print("statuses:", statuses)
-          if expected - seen or any(statuses.get(n) != "PASS" for n in expected):
+          import json, pathlib, sys
+          expected = {
+              "beta-01-english.json": "beta-01-english",
+              "beta-02-hausa.json": "beta-02-hausa",
+          }
+          failures = []
+          for filename, beta_id in expected.items():
+              path = pathlib.Path("evidence") / filename
+              if not path.is_file():
+                  failures.append(f"missing required evidence file: {filename}")
+                  continue
+              try:
+                  evidence = json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError) as exc:
+                  failures.append(f"invalid JSON in {filename}: {exc}")
+                  continue
+              if evidence.get("beta_id") != beta_id:
+                  failures.append(f"{filename}: unexpected beta_id {evidence.get('beta_id')!r}")
+              if evidence.get("status") != "PASS":
+                  failures.append(f"{filename}: status is {evidence.get('status')!r}, expected PASS")
+          if failures:
+              print("\n".join(failures), file=sys.stderr)
               sys.exit(1)
+          print("Both current-attempt beta evidence records are valid and PASS.")
           PY
       - uses: actions/upload-artifact@v4
         with:

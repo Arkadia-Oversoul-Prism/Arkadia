@@ -25,6 +25,8 @@ on:
       - "tests/test_operator_security_verification.py"
       - "docs/verification/OPERATOR_SECURITY_CONTROL.md"
       - "docs/control-plane/evidence/canonical-render-single-runtime-01/**"
+      - ".github/workflows/n-atlas-external-beta.yml"
+      - "tests/test_natlas_beta_evidence_bundle_boundary.py"
       - ".github/workflows/n-atlas-developer-lab.yml"
       - "docs/architecture/NATLAS_DEVELOPER_LAB_V0.1.md"
       # The gate must be selected by changes to itself, or its gate logic can be
@@ -49,6 +51,9 @@ jobs:
           pip install pytest pyyaml
       - name: N-ATLAS provider tests
         run: python -m pytest tests/test_natlas_developer_lab.py -q
+
+      - name: N-ATLAS evidence bundle attempt-selection contract
+        run: python -m pytest tests/test_natlas_beta_evidence_bundle_boundary.py -q
       - name: N-ATLAS self-host contract
         run: python -m pytest tests/test_natlas_selfhost_contract.py -q
       # This gate's `paths` filter selects `tests/test_natlas_selfhost_ci_wiring.py`, so a

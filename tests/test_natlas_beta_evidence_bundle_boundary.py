@@ -173,19 +173,72 @@ def test_bundle_download_cannot_select_a_sibling_job_artifact():
     )
 
 
-def test_bundle_download_selects_exactly_the_beta_evidence_artifacts():
-    """The narrowed pattern still selects both beta artifacts — not zero, not one."""
+def test_beta_upload_names_include_the_current_run_attempt():
     workflow = _live_workflow()
-    beta = _beta_artifacts(workflow)
-    assert beta, "workflow uploads no `beta-*` evidence artifacts"
+    upload_names = [
+        (step.get("with") or {}).get("name", "")
+        for step in workflow["jobs"]["beta"].get("steps", [])
+        if "upload-artifact" in str(step.get("uses", ""))
+    ]
+    assert upload_names == ["${{ matrix.id }}-evidence-attempt-${{ github.run_attempt }}"]
 
-    patterns = _download_patterns(_bundle_job(workflow))
-    assert patterns, "bundle job downloads nothing"
-    for pattern in patterns:
-        matched = {n for n in beta if fnmatch.fnmatch(n, pattern)}
-        assert matched == beta, (
-            f"pattern {pattern!r} selects {sorted(matched)}, expected {sorted(beta)}"
-        )
+
+def test_bundle_selects_only_exact_current_attempt_artifacts_and_fails_closed():
+    workflow = _live_workflow()
+    job = _bundle_job(workflow)
+    selector = next(step for step in job["steps"] if step.get("id") == "select-beta-artifacts")
+    script = str((selector.get("with") or {}).get("script", ""))
+    assert "context.runAttempt" in script
+    assert "`beta-01-english-evidence-attempt-${attempt}`" in script
+    assert "`beta-02-hausa-evidence-attempt-${attempt}`" in script
+    assert "artifact.name === name" in script
+    assert "matches.length !== 1" in script
+    assert "core.setFailed" in script
+    assert "created_at" not in script and ".sort(" not in script
+
+    downloads = [step for step in job["steps"] if "download-artifact" in str(step.get("uses", ""))]
+    assert len(downloads) == 1
+    download_with = downloads[0].get("with") or {}
+    assert "artifact-ids" in download_with
+    assert "pattern" not in download_with
+    assert "steps.select-beta-artifacts.outputs.artifact_ids" in download_with["artifact-ids"]
+
+
+def test_selector_rejects_missing_duplicate_and_stale_attempt_artifacts():
+    def select(artifacts, attempt):
+        required = {
+            f"beta-01-english-evidence-attempt-{attempt}",
+            f"beta-02-hausa-evidence-attempt-{attempt}",
+        }
+        chosen = []
+        for name in required:
+            matches = [a for a in artifacts if a["name"] == name and not a.get("expired", False)]
+            if len(matches) != 1:
+                return None
+            chosen.append(matches[0]["id"])
+        return set(chosen)
+
+    old = [
+        {"name": "beta-01-english-evidence-attempt-1", "id": 11},
+        {"name": "beta-02-hausa-evidence-attempt-1", "id": 12},
+    ]
+    current = [
+        {"name": "beta-01-english-evidence-attempt-2", "id": 21},
+        {"name": "beta-02-hausa-evidence-attempt-2", "id": 22},
+    ]
+    assert select(old + current, 2) == {21, 22}
+    assert select(old, 2) is None
+    assert select(current[:1], 2) is None
+    assert select(current + [dict(current[0], id=23)], 2) is None
+    assert select(current + [dict(current[1], expired=True)], 2) == {21, 22}
+
+
+def test_bundle_verify_requires_both_beta_records_to_be_valid_and_pass():
+    script = _verify_step_script(_bundle_job(_live_workflow()))
+    assert "beta-01-english.json" in script and "beta-02-hausa.json" in script
+    assert 'evidence.get("status") != "PASS"' in script
+    assert 'evidence.get("beta_id") != beta_id' in script
+    assert "json.JSONDecodeError" in script
 
 
 def test_bundle_verify_does_not_assert_a_total_file_count():
@@ -198,20 +251,14 @@ def test_bundle_verify_does_not_assert_a_total_file_count():
 
 
 def test_bundle_verify_asserts_both_beta_files_are_pass():
-    """The invariant the guard means: both beta files present and each PASS.
-
-    A subset test (`expected - seen`) is required rather than an exact-set match:
-    an exact set is a race against the golden job's concurrent `-evidence` upload,
-    which lands its own files in the same downloaded directory.
-    """
+    """Both named beta records must parse and carry the expected identity and PASS status."""
     script = _verify_step_script(_bundle_job(_live_workflow()))
     assert "beta-01-english.json" in script and "beta-02-hausa.json" in script
-    assert '"PASS"' in script
-    assert "expected - seen" in script, (
-        "the verify step must test for the presence of the beta files, not for an "
-        "exact directory contents"
-    )
-    assert "seen != expected" not in script
+    assert 'evidence.get("status") != "PASS"' in script
+    assert 'evidence.get("beta_id") != beta_id' in script
+    assert "json.JSONDecodeError" in script
+    assert "expected - seen" not in script
+    assert "len(files)" not in script
 
 
 def test_verify_step_filenames_are_derived_from_the_matrix():
@@ -271,6 +318,11 @@ def test_detector_bites_on_a_reintroduced_count():
     live["jobs"]["native-golden"]["steps"].append(
         {"uses": "actions/upload-artifact@v4", "with": {"name": "beta-golden-evidence"}}
     )
+    download = next(
+        step for step in _bundle_job(live)["steps"]
+        if "download-artifact" in str(step.get("uses", ""))
+    )
+    download.setdefault("with", {})["pattern"] = "beta-*-evidence"
     assert _inflatable_patterns(live) == ["beta-*-evidence"], (
         "a sibling uploading `beta-golden-evidence` must be reported, or the guard "
         "is a hardcoded pattern rather than a real inventory check"
@@ -289,8 +341,8 @@ def test_count_detector_is_not_disarmed_by_an_incidental_expected():
     for step in job["steps"]:
         if step.get("name") == "Verify bundle shape":
             step["run"] = script.replace(
-                "if expected - seen",
-                "if len(files) != 2 or expected - seen",
+                "if failures:",
+                "if len(files) != 2 or failures:",
             )
     assert _asserts_bare_file_count(job), (
         "a reintroduced `len(files)` count must be flagged even when the script "
