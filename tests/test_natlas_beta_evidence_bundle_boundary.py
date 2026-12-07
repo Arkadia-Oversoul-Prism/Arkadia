@@ -173,19 +173,34 @@ def test_bundle_download_cannot_select_a_sibling_job_artifact():
     )
 
 
-def test_bundle_download_selects_exactly_the_beta_evidence_artifacts():
-    """The narrowed pattern still selects both beta artifacts — not zero, not one."""
+def test_bundle_download_selects_exact_beta_artifact_ids():
+    """The bundle selects the latest artifact ID for each exact beta name."""
     workflow = _live_workflow()
     beta = _beta_artifacts(workflow)
-    assert beta, "workflow uploads no `beta-*` evidence artifacts"
+    assert beta == {"beta-01-english-evidence", "beta-02-hausa-evidence"}
 
-    patterns = _download_patterns(_bundle_job(workflow))
-    assert patterns, "bundle job downloads nothing"
-    for pattern in patterns:
-        matched = {n for n in beta if fnmatch.fnmatch(n, pattern)}
-        assert matched == beta, (
-            f"pattern {pattern!r} selects {sorted(matched)}, expected {sorted(beta)}"
-        )
+    job = _bundle_job(workflow)
+    selector = next(
+        step for step in job["steps"]
+        if step.get("id") == "select-beta-artifacts"
+    )
+    script = str((selector.get("with") or {}).get("script", ""))
+    assert "listWorkflowRunArtifacts" in script
+    assert "run_id: context.runId" in script
+    assert "artifact.name === name" in script
+    assert "created_at" in script and ".sort(" in script
+    for name in beta:
+        assert name in script
+
+    downloads = [
+        step for step in job["steps"]
+        if "download-artifact" in str(step.get("uses", ""))
+    ]
+    assert len(downloads) == 1
+    download_with = downloads[0].get("with") or {}
+    assert "artifact-ids" in download_with
+    assert "pattern" not in download_with
+    assert "steps.select-beta-artifacts.outputs.artifact_ids" in download_with["artifact-ids"]
 
 
 def test_bundle_verify_does_not_assert_a_total_file_count():
