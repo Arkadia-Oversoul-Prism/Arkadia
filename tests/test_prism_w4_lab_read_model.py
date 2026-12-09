@@ -107,7 +107,8 @@ def test_lab_page_separates_authorized_mission_controls_from_the_read_model():
     contract = _read(CONSOLE / "src" / "components" / "lab" / "missionContract.ts")
     disclosure = _read(CONSOLE / "src" / "components" / "lab" / "LabCapabilityDisclosure.tsx")
 
-    assert "<MissionWorkspace />" in page
+    # Mounted with or without props — the surface passes the shared router down.
+    assert re.search(r"<MissionWorkspace(?:\s[^>]*)?/>", page), "MissionWorkspace is not mounted"
     assert "<LabSessionList />" in page
     assert "<LabCapabilityDisclosure />" in page
     assert "authorizeSession" in workspace

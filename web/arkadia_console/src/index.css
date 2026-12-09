@@ -519,11 +519,15 @@ body {
 }
 
 @layer base {
+  /* `summary` is focusable but is not in the UA element set above, so a
+     `<details>` disclosure — the diagnostics and evidence panels — would
+     otherwise fall back to the UA ring. */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  summary:focus-visible {
     @apply outline outline-2 outline-offset-2 outline-emerald/65;
   }
 }
@@ -1496,7 +1500,3 @@ body {
   color: rgba(255, 255, 255, 0.7);
 }
 
-.cg-diagnostics > summary:focus-visible {
-  outline: 2px solid rgba(228, 199, 123, 0.6);
-  outline-offset: 2px;
-}
