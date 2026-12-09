@@ -458,7 +458,7 @@ export function Shell({
           ref={mainRef}
           tabIndex={-1}
           aria-label={`${SURFACE_BY_ID[current].name} content`}
-          className="min-w-0 flex-1 focus:outline-none"
+          className="flex min-w-0 flex-1 flex-col focus:outline-none"
         >
           {/*
             The surface's context rail, rendered by the one shell.

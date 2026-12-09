@@ -33,6 +33,7 @@ import { Panel } from "../ui";
 import { ApiError } from "../../lib/apiClient";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProjectContext } from "../../lib/projectContext";
+import type { SurfaceId } from "../../lib/surfaces";
 import { clearMissionDraft, readMissionDraft } from "../../lib/missionHandoff";
 import {
   appendProjectTurn,
@@ -142,7 +143,13 @@ function StateChip({ state }: { state: string }) {
   );
 }
 
-export function MissionWorkspace() {
+export function MissionWorkspace({
+  onNavigate,
+}: {
+  /** Used to send the operator to the surface that selects a project, rather than
+   *  pointing at a rail this surface does not render. */
+  onNavigate?: (id: SurfaceId, section?: string) => void;
+} = {}) {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
 
@@ -848,6 +855,69 @@ export function MissionWorkspace() {
           </p>
         </div>
 
+        {/*
+          Session scope, stated *before* the authorization control. The Lab used
+          to say only "select a project in the rail", and this surface renders no
+          rail: the instruction named a control the operator could not see. The
+          three concepts are stated apart here — selected, lifecycle, and what
+          this session will actually be bound to.
+        */}
+        <div
+          className="mt-4 rounded-lg border border-line bg-ink/40 px-3 py-3"
+          data-testid="mission-session-scope"
+        >
+          <p className="font-mono text-[10px] uppercase tracking-widest text-white/40">Session scope</p>
+          <dl className="mt-2 grid grid-cols-[minmax(0,7rem)_1fr] gap-x-3 gap-y-1.5 text-xs">
+            <dt className="font-mono text-[10px] uppercase tracking-widest text-white/35">selected</dt>
+            <dd className="min-w-0 break-words text-white/75">
+              {activeProject ? (
+                <span>
+                  {activeProject.name}
+                  <span className="ml-2 font-mono text-[10px] text-white/30">{activeProject.id}</span>
+                </span>
+              ) : (
+                <span className="text-white/45">none selected</span>
+              )}
+            </dd>
+            <dt className="font-mono text-[10px] uppercase tracking-widest text-white/35">lifecycle</dt>
+            <dd className="min-w-0 break-words text-white/60">
+              {activeProject ? (activeProject.status ?? "UNKNOWN") : "— "}
+              <span className="ml-2 text-[11px] text-white/30">project status, not a binding</span>
+            </dd>
+            <dt className="font-mono text-[10px] uppercase tracking-widest text-white/35">session</dt>
+            <dd className="min-w-0 break-words" data-testid="mission-session-binding">
+              {session ? (
+                <span className="text-white/75">
+                  {session.project_ref ? `bound to ${session.project_ref}` : "UNBOUND — this session carries no project_ref"}
+                  <span className="ml-2 font-mono text-[10px] text-white/30">{session.session_id}</span>
+                </span>
+              ) : activeProjectId && canBindProject && workspaceRef ? (
+                <span className="text-white/60">
+                  will bind to {activeProjectId} in workspace {workspaceRef.id} when created
+                </span>
+              ) : activeProjectId ? (
+                <span className="text-gold/80">
+                  will be created UNBOUND — the canonical workspace could not be read, so no binding is claimed
+                </span>
+              ) : (
+                <span className="text-white/45">will be created UNBOUND — no project is selected</span>
+              )}
+            </dd>
+          </dl>
+          {!activeProject ? (
+            onNavigate ? (
+              <button
+                type="button"
+                onClick={() => onNavigate("projects")}
+                data-testid="mission-select-project"
+                className="mt-3 rounded border border-white/20 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white/60 transition hover:border-gold/40 hover:text-white"
+              >
+                Select a project
+              </button>
+            ) : null
+          ) : null}
+        </div>
+
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
@@ -916,7 +986,7 @@ export function MissionWorkspace() {
             ? canBindProject
               ? `Project binding: this session is created with project_ref = ${activeProjectId} and the canonical workspace ${workspaceRef?.id}.`
               : `Project ${activeProjectId} is selected, but the canonical workspace could not be read, so the session is created unbound rather than claiming a binding the server would refuse.`
-            : "No project is selected, so a session is created unbound. Select a project in the rail to bind it."}
+            : "No project is selected, so a session is created unbound. Select a project in Projects or Solariun to bind it."}
         </p>
 
         {returnNote ? (

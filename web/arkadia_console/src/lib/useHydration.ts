@@ -58,6 +58,16 @@ export function useHydration<T>(
   path: string,
   fetcher: (path: string) => Promise<T>,
   deps: unknown[] = [],
+  /**
+   * `false` holds the read at `idle` without issuing it.
+   *
+   * A protected read issued before an identity is known can only produce a 401:
+   * it is a guaranteed failure, it logs a console error on every cold load, and
+   * the `auth-required` state it produces is then immediately replaced when the
+   * identity settles. Callers that know the identity gate the read with this
+   * flag instead. Default `true` — every existing call site is unchanged.
+   */
+  enabled = true,
 ): Hydration<T> {
   const [state, setState] = useState<HydrationState>("idle");
   const [data, setData] = useState<T | null>(null);
@@ -67,6 +77,12 @@ export function useHydration<T>(
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
+    if (!enabled) {
+      setState("idle");
+      setError(null);
+      setData(null);
+      return;
+    }
     let cancelled = false;
     setState("loading");
     setError(null);
@@ -87,7 +103,7 @@ export function useHydration<T>(
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, nonce, ...deps]);
+  }, [path, nonce, enabled, ...deps]);
 
   return { state, data, error, reload };
 }

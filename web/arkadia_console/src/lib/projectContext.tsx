@@ -158,14 +158,23 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     }
   });
 
-  // Both reads are the canonical contracts, re-run when identity settles so a
+  // Both reads are owner-scoped and both re-run when the identity settles, so a
   // sign-in does not leave the console holding an unauthenticated empty list.
-  const projects = useHydration<unknown>(endpoints.solspireProjects, (p) => apiRequest<unknown>(p), [
+  // They are gated on the identity rather than issued optimistically: a read
+  // spent before it is known can only 401, and every cold load of every surface
+  // logged two of those.
+  const projects = useHydration<unknown>(
+    endpoints.solspireProjects,
+    (p) => apiRequest<unknown>(p),
+    [isAuthenticated],
     isAuthenticated,
-  ]);
-  const workspace = useHydration<unknown>(endpoints.solspireWorkspace, (p) => apiRequest<unknown>(p), [
+  );
+  const workspace = useHydration<unknown>(
+    endpoints.solspireWorkspace,
+    (p) => apiRequest<unknown>(p),
+    [isAuthenticated],
     isAuthenticated,
-  ]);
+  );
 
   const projectRows = useMemo(() => readProjectRows(projects.data), [projects.data]);
   const projectCount = useMemo(

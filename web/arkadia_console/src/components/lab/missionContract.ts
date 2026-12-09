@@ -59,6 +59,13 @@ export interface LabSession {
   objective: string;
   authorization_ref?: string | null;
   repository_ref?: string | null;
+  /**
+   * The project this session is bound to. Served by `api/lab_routes.py` (it is
+   * the field the outcome-return path resolves and the field `LabSessionList`
+   * already reads), but absent from this interface — which is why the mission
+   * workspace could not state the session's own binding.
+   */
+  project_ref?: string | null;
   created_at?: string;
   updated_at?: string;
 }

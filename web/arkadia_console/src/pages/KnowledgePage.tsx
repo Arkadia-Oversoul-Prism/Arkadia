@@ -35,6 +35,22 @@ export function KnowledgePage() {
 
   return (
     <Page title="Knowledge OS" subtitle="Continuity, memory, and the knowledge graph — the shared memory substrate.">
+      {/*
+        Stated because it is the one scope this surface does NOT share: the
+        knowledge routes accept an optional `project_id` filter, but this page
+        reads the whole vault for the identity and passes none. A reader who
+        selected a project in Solariun could otherwise assume these counts are
+        that project's.
+      */}
+      <p
+        className="mb-4 rounded border border-line bg-ink/40 px-3 py-2 text-xs leading-relaxed text-white/45"
+        data-testid="knowledge-scope-note"
+      >
+        <span className="font-mono text-[10px] uppercase tracking-widest text-white/35">Scope · </span>
+        this identity&apos;s whole vault. These reads are not filtered by the project selected in
+        Solariun or Projects; per-project filtering exists on the knowledge API but is not applied here.
+      </p>
+
       <Panel>
         <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">Vault status</p>
         {status.state === "ready" && status.data ? (

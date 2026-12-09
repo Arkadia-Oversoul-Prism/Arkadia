@@ -329,7 +329,7 @@ export function ArkanaOverlay({
     const lines = [
       isAuthenticated ? "AUTHENTICATED" : "AUTH REQUIRED",
       `SURFACE · ${SURFACE_BY_ID[surface].name}`,
-      activeProjectId ? `PROJECT · ${activeProject?.name ?? activeProjectId}` : "PROJECT · NONE",
+      activeProjectId ? `SELECTED PROJECT · ${activeProject?.name ?? activeProjectId}` : "SELECTED PROJECT · NONE",
     ];
     if (activeProjectId) {
       lines.push(`PROJECT DATA · ${snapshot.state.toUpperCase()}`);
@@ -342,9 +342,21 @@ export function ArkanaOverlay({
         lines.push(`UNAVAILABLE · ${snapshot.unavailable.join(", ")}`);
       }
     }
-    lines.push("BOUNDED CONTEXT · NO FULL-CORPUS DUMP");
+    // The overlay streams one live thread scoped per turn. It creates no stored
+    // thread and re-binds none, so the thread's own project binding is stated as
+    // absent rather than inferred from the selection.
+    lines.push("THREAD BINDING · NOT PERSISTED BY THIS SURFACE");
     return lines;
   }, [isAuthenticated, surface, activeProjectId, activeProject?.name, snapshot]);
+
+  // The context pack is collapsible: it is orientation, not conversation, and on
+  // a phone it took 266px of an 844px viewport, leaving the thread a 170px
+  // window. Open by default where there is room, closed where there is not.
+  const [contextOpen, setContextOpen] = useState(
+    () => typeof window === "undefined" || typeof window.matchMedia !== "function"
+      ? true
+      : window.matchMedia("(min-width: 768px)").matches,
+  );
 
   if (!open) return null;
 
@@ -387,8 +399,29 @@ export function ArkanaOverlay({
           </button>
         </div>
 
-        <div className="arkana-overlay-context" data-testid="arkana-overlay-context-pack">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">Current context</p>
+        {/*
+          The context pack is a disclosure, not a fixed header. It states the
+          surface and the selected project in its summary — the two facts that
+          must stay visible — and holds the counts and the explanation behind the
+          toggle, so a long conversation gets the height instead of the
+          orientation block.
+        */}
+        <details
+          className="arkana-overlay-context"
+          data-testid="arkana-overlay-context-pack"
+          open={contextOpen}
+          onToggle={(event) => setContextOpen((event.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className="arkana-overlay-context-summary">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">Current context</span>
+            <span className="arkana-overlay-context-scope">
+              {SURFACE_BY_ID[surface].name} ·{" "}
+              {activeProjectId ? (activeProject?.name ?? activeProjectId) : "no project selected"}
+            </span>
+            <span className="arkana-overlay-context-toggle" aria-hidden="true">
+              {contextOpen ? "Hide" : "Show"}
+            </span>
+          </summary>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {contextLines.map((line) => (
               <span
@@ -401,10 +434,10 @@ export function ArkanaOverlay({
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-white/40">
             {activeProjectId
-              ? "Fetched project records are summarised into each turn as bounded context. Missing sources remain visible."
-              : "No project is selected, so this turn is scoped to the surface only."}
+              ? "Fetched project records are summarised into each turn as bounded context. Missing sources remain visible. The selected project is the scope of the next turn; this overlay stores no thread of its own, so no stored thread is created or re-bound by opening it."
+              : "No project is selected, so this turn is scoped to the surface only. Select a project in Solariun or Projects to scope the turn to it."}
           </p>
-        </div>
+        </details>
 
         <div className="arkana-overlay-body">
           <div className="arkana-overlay-thread" data-testid="arkana-overlay-thread">

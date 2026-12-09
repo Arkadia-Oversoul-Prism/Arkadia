@@ -104,7 +104,7 @@ function Surfaces() {
       case "solariun":
         return <SolariunPage section={route.section} onNavigate={navigate} />;
       case "engineering-lab":
-        return <EngineeringLabPage />;
+        return <EngineeringLabPage onNavigate={navigate} />;
       case "solspire":
         return <SolSpirePage section={route.section} onNavigate={navigate} />;
       case "knowledge":

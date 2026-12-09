@@ -64,7 +64,12 @@ export function WorkspaceShell({
    */
   inspector?: ReactNode;
   children: ReactNode;
-  composer: ReactNode;
+  /**
+   * The surface's composer. Absent renders no dock at all — a surface that
+   * contributes no composer must not reserve a sticky strip of vertical space
+   * over its own content.
+   */
+  composer?: ReactNode;
   /**
    * The expandable execution/inspection panels, rendered between the canvas and
    * the composer dock.
@@ -110,9 +115,19 @@ export function WorkspaceShell({
           </div>
         ) : null}
 
-        <div className="cg-composer-dock">
-          <div className="cg-composer-inner">{composer}</div>
-        </div>
+        {/*
+          The dock is rendered only when the surface contributes a composer.
+          It is `position: sticky` with an opaque gradient, so an empty one is
+          not neutral: it floats over the scrolling canvas and cuts the panel
+          beneath it. The Engineering Lab, Weaver and the SolSpire project
+          workspace contribute no composer, and each measured an empty 30px
+          sticky bar over its own content.
+        */}
+        {composer ? (
+          <div className="cg-composer-dock" data-testid="workspace-composer-dock">
+            <div className="cg-composer-inner">{composer}</div>
+          </div>
+        ) : null}
       </div>
 
       {inspectorInline && inspector ? (

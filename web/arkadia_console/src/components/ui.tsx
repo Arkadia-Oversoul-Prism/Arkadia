@@ -109,7 +109,17 @@ export function Facts({ rows }: { rows: Array<{ label: string; value: ReactNode 
     <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-4 gap-y-2.5 text-sm">
       {rows.map((row) => (
         <div key={row.label} className="contents">
-          <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{row.label}</dt>
+          {/*
+           * `min-w-0 break-words` on the label too: the track is capped at 10rem,
+           * so a label that is one long token — a contract key such as
+           * `template_configuration_is_not_live_proof` — overflowed its track and
+           * took the *document* to 441px on a 390px viewport (measured on the
+           * Solariun runtime canvas). The cap is unchanged; the label wraps
+           * inside it.
+           */}
+          <dt className="min-w-0 break-words font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
+            {row.label}
+          </dt>
           {/*
            * `min-w-0 break-words`: this column holds arbitrary contract readings,
            * including long unbroken tokens — a 40-char revision SHA, an `EVD-…`

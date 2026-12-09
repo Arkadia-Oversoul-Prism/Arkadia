@@ -25,7 +25,13 @@
 .cg-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: 100%;
+  /* The shell's `<main>` is a column flex container. A percentage min-height
+     does not resolve through the auto-height wrappers between it and here, so
+     the workspace claimed only its content height and the composer dock floated
+     mid-page (measured on /arkana: 690px of a 840px main). Growing as a flex
+     item is what puts the dock on the viewport's bottom edge. */
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
 }
 
@@ -174,7 +180,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /*
