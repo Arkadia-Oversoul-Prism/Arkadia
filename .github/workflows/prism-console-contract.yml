@@ -227,13 +227,14 @@ jobs:
         # Off by default: it doubles the browser time. A manual dispatch with
         # `capture_base` produces the pair a reviewer needs to check that the
         # "after" state is a repair rather than a description.
-        if: ${{ inputs.capture_base }}
+        if: ${{ always() && inputs.capture_base }}
         working-directory: web/arkadia_console
         env:
           # Passed through `env`, never interpolated into the script body.
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           REV="${BASE_SHA:-origin/main}"
+          trap 'git worktree remove /tmp/surface-base --force >/dev/null 2>&1 || true' EXIT
           git worktree add --detach /tmp/surface-base "$REV"
           ln -s "$PWD/node_modules" /tmp/surface-base/web/arkadia_console/node_modules
           ( cd /tmp/surface-base/web/arkadia_console && \

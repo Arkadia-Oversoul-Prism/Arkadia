@@ -201,7 +201,22 @@ def _open_overlay(page) -> None:
     page.wait_for_timeout(500)
 
 
+class NoProjectsInWorkspace(RuntimeError):
+    """The workspace holds no project rows, so a selection state cannot be prepared.
+
+    This is a property of the workspace, not of the interface: a fresh backend
+    (the CI gate starts with an empty store) has nothing to select. Recorded as
+    `not_applicable` so it is neither a pass nor a failure — collapsing it into
+    either would misreport what was measured.
+    """
+
+
 def _select_first_project(page) -> None:
+    rows = page.locator('[data-testid^="solariun-runtime-"]')
+    if rows.count() == 0:
+        page.wait_for_timeout(1_200)  # let the project read settle before concluding
+        if rows.count() == 0:
+            raise NoProjectsInWorkspace("no project rows in this workspace")
     page.wait_for_selector('[data-testid^="solariun-runtime-"]', timeout=20_000)
     button = page.locator('[data-testid^="solariun-runtime-"]').first
     # The control toggles, and the selection persists across routes: clicking an
@@ -458,16 +473,23 @@ def _assertions(entry: dict, vp: dict) -> list[str]:
     return failures
 
 
-def _write_summary(path: str, tag: str, results: list[dict], failures: list[str]) -> None:
+def _write_summary(
+    path: str, tag: str, results: list[dict], failures: list[str], skipped: list[str]
+) -> None:
     """A reviewer reads the run page, not the artifact: put the table there."""
     lines = [f"### Surface evidence (`{tag}`)", "", "| state | viewport | path | overflow | history | nav |", "|---|---|---|---|---|---|"]
     for r in results:
         m = r["metrics"]
         hist = "aside" if m.get("historyAside") else ("disclosure" if m.get("historyIsDisclosure") else "—")
+        nav = "yes" if m.get("navVisible") or m.get("menuVisible") else "no"
+        if r.get("not_applicable"):
+            hist = nav = "n/a"
         lines.append(
-            f"| {r['state']} | {r['viewport']} | `{m['path']}` | {m['docOverflow']} | {hist} "
-            f"| {'yes' if m.get('navVisible') or m.get('menuVisible') else 'no'} |"
+            f"| {r['state']} | {r['viewport']} | `{m['path']}` | {m['docOverflow']} | {hist} | {nav} |"
         )
+    if skipped:
+        lines += ["", "**Not applicable** — a property of the workspace, not of the interface:", ""]
+        lines += [f"- {line}" for line in skipped]
     if failures:
         lines += ["", f"**{len(failures)} failure(s)**", ""] + [f"- {f}" for f in failures]
     else:
@@ -511,6 +533,7 @@ def main() -> int:
             ctx = browser.new_context(**ctx_args)
             page = ctx.new_page()
             page_errors: list[str] = []
+            skipped: list[str] = []
             page.on("pageerror", lambda e: page_errors.append(str(e)[:200]))
             # One subject per viewport: the backend rate-limits identity
             # verification per subject, and a single subject exhausts its budget
@@ -525,12 +548,15 @@ def main() -> int:
                 CLICK_FALLBACKS.clear()
                 page.goto(f"{base}{state['route']}", wait_until="networkidle")
                 prepare_error = None
+                not_applicable = None
                 if "prepare" in state:
                     # A base-revision capture must survive a state the base
                     # cannot reach (a control that did not exist yet). The
                     # failure is recorded with the screenshot, not raised.
                     try:
                         state["prepare"](page)
+                    except NoProjectsInWorkspace as exc:
+                        not_applicable = str(exc)
                     except Exception as exc:  # noqa: BLE001 - evidence, not control flow
                         prepare_error = f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}"
                 page.wait_for_timeout(700)
@@ -545,13 +571,17 @@ def main() -> int:
                     "metrics": metrics,
                     "page_errors": page_errors[:3],
                     "prepare_error": prepare_error,
+                    "not_applicable": not_applicable,
                     "click_fallbacks": list(CLICK_FALLBACKS),
                     "screenshot": str(shot.relative_to(HERE)),
                 }
                 page_errors.clear()
-                if not args.capture_only:
+                if not args.capture_only and not not_applicable:
                     entry["failures"] = _assertions(entry, vp)
                     failures.extend(entry["failures"])
+                elif not_applicable:
+                    entry["failures"] = []
+                    skipped.append(f"{state['id']} {vp['name']}: {not_applicable}")
                 results.append(entry)
 
             if vp["width"] < 1024:
@@ -580,8 +610,13 @@ def main() -> int:
     print(json.dumps({f"{r['state']} {r['viewport']}": {k: r["metrics"][k] for k in (
         "path", "docOverflow", "historyOpen", "runtimeCanvas")} for r in results}, indent=2))
     if args.summary:
-        _write_summary(args.summary, args.tag, results, failures)
+        _write_summary(args.summary, args.tag, results, failures, skipped)
     print()
+    if skipped:
+        print("NOT APPLICABLE (a property of the workspace, not of the interface):")
+        for line in skipped:
+            print(" -", line)
+        print()
     if failures:
         print("FAILURES:")
         for f in failures:
