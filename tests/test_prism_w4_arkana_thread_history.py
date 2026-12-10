@@ -61,8 +61,12 @@ def registry_anchored(paths: list[str]) -> bool:
 
 
 #: The exported component is the shell the Arkana surface mounts on *every* visit,
-#: including anonymous ones.
-EXPORTED_COMPONENT = "export function ArkanaThreadHistory()"
+#: including anonymous ones. Matched on the name and the opening paren, not on the
+#: full signature: the component takes an optional `compact` prop (the drawer
+#: renders the same slice tighter than the page rail), and a pin that hard-codes
+#: an empty parameter list stops extracting the body the moment the signature
+#: gains one — which reads as "the read moved" when nothing about the read moved.
+EXPORTED_COMPONENT = "export function ArkanaThreadHistory("
 
 
 def exported_component_body(text: str) -> str:

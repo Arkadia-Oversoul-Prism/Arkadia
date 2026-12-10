@@ -305,14 +305,14 @@ export function Shell({
   }, [current]);
 
   return (
-    <div className="relative flex min-h-screen bg-ink text-white">
+    <div className="relative flex min-h-screen flex-col bg-ink text-white">
       <div className="aurora-bg" />
 
       {showTestIdentityBanner ? (
         <div
           data-testid="test-identity-banner"
           role="status"
-          className="fixed inset-x-0 top-0 z-[60] bg-amber-500/90 px-3 py-1 text-center font-mono text-[10px] uppercase tracking-widest text-black"
+          className="w-full shrink-0 bg-amber-500/90 px-3 py-1 text-center font-mono text-[10px] uppercase tracking-widest text-black"
         >
           Disposable test identity — dev-mode only. Not real Firebase authentication.
         </div>
@@ -326,9 +326,18 @@ export function Shell({
         Skip to content
       </a>
 
+      <div className="flex min-h-0 flex-1">
       {/* ── Desktop sidebar ─────────────────────────────────────────────── */}
       <aside
-        className="relative z-20 hidden w-[264px] shrink-0 flex-col border-r border-white/[0.07] p-4 md:flex"
+        /*
+          Pinned, not merely tall. The sidebar is a flex child of a row that is as
+          tall as the surface, so a long surface scrolled the navigation off the
+          top of the window: measured on the Solariun runtime canvas with its
+          contract expanded, `nav-home` sat at -2329px. Sticky keeps the one
+          navigation column reachable for the whole document, capped at the
+          viewport so it scrolls internally rather than overflowing.
+        */
+        className="sticky top-0 z-20 hidden max-h-[100dvh] w-[264px] shrink-0 flex-col self-start overflow-y-auto border-r border-white/[0.07] p-4 md:flex"
         style={{
           background:
             "linear-gradient(180deg, rgba(10,12,22,0.92) 0%, rgba(5,6,11,0.96) 100%)",
@@ -480,6 +489,8 @@ export function Shell({
             children
           )}
         </main>
+      </div>
+
       </div>
 
       {/* ── Mobile drawer ───────────────────────────────────────────────── */}

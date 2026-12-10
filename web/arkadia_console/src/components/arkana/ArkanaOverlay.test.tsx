@@ -26,6 +26,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import { ArkanaOverlay, buildOverlayPreamble } from "./ArkanaOverlay";
+import { endpoints } from "../../lib/endpoints";
 import { Shell } from "../Shell";
 import { SurfaceChromeProvider } from "../../lib/surfaceChrome";
 
@@ -255,6 +256,106 @@ describe("ArkanaOverlay turn transport", () => {
 
     const [, , , projectId] = mocks.streamArkana.mock.calls[0];
     expect(projectId).toBe("proj-1");
+  });
+});
+
+describe("live conversation vs stored threads", () => {
+  const THREADS = {
+    threads: [
+      {
+        uuid: "thread-1",
+        title: "Stored conversation",
+        project_id: "proj-1",
+        updated_at: "2026-12-09T09:00:00Z",
+        created_at: "2026-12-09T08:00:00Z",
+      },
+    ],
+  };
+  const MESSAGES = {
+    messages: [{ role: "arkana", content: "A recorded turn from storage", created_at: "2026-12-09T09:00:00Z" }],
+  };
+
+  function serveThreads() {
+    mocks.useHydration.mockImplementation((path: string) => {
+      if (path === endpoints.arkanaThreads) {
+        return { state: "ready", data: THREADS, error: null, reload: vi.fn() };
+      }
+      if (path.includes("/messages")) {
+        return { state: "ready", data: MESSAGES, error: null, reload: vi.fn() };
+      }
+      return { state: "ready", data: { threads: [] }, error: null, reload: vi.fn() };
+    });
+  }
+
+  function openHistory() {
+    const disclosure = screen.getByTestId("arkana-overlay-history-disclosure") as HTMLDetailsElement;
+    // `matchMedia` reports no match under jsdom, so the disclosure starts closed
+    // — which is the narrow-viewport default this drawer wants anyway.
+    if (!disclosure.open) {
+      disclosure.open = true;
+      fireEvent(disclosure, new Event("toggle"));
+    }
+    return disclosure;
+  }
+
+  it("does not call this drawer a persistent thread", () => {
+    render(<ArkanaOverlay open onClose={() => {}} surface="workspace" />);
+
+    const eyebrow = screen.getByTestId("arkana-overlay-live-eyebrow").textContent ?? "";
+    expect(eyebrow.toLowerCase()).toContain("live turn");
+    // The retired claim. A drawer that streams a per-visit turn and binds no
+    // stored thread must not be titled as one.
+    expect(document.body.textContent ?? "").not.toContain("Persistent Arkana thread");
+  });
+
+  it("labels the transcript as this visit's conversation, not the stored history", () => {
+    render(<ArkanaOverlay open onClose={() => {}} surface="workspace" />);
+
+    const note = screen.getByTestId("arkana-overlay-live-note").textContent ?? "";
+    expect(note).toContain("This conversation");
+    expect(note).toContain("does not perform");
+    expect(screen.getByTestId("arkana-overlay-thread").getAttribute("aria-label")).toBe(
+      "Live conversation",
+    );
+  });
+
+  it("puts the stored threads behind a disclosure that states it is read-only and not resumable", () => {
+    render(<ArkanaOverlay open onClose={() => {}} surface="workspace" />);
+
+    const disclosure = screen.getByTestId("arkana-overlay-history-disclosure");
+    expect(disclosure.tagName).toBe("DETAILS");
+    // Closed by default where there is no room for a side column.
+    expect((disclosure as HTMLDetailsElement).open).toBe(false);
+    const summary = disclosure.querySelector("summary")?.textContent ?? "";
+    expect(summary).toContain("Stored threads");
+    expect(summary).toContain("read-only");
+    const note = screen.getByTestId("arkana-overlay-history-note").textContent ?? "";
+    expect(note).toContain("does not resume");
+  });
+
+  it("expanding a stored thread shows its turns without touching the live conversation", () => {
+    serveThreads();
+    render(<ArkanaOverlay open onClose={() => {}} surface="workspace" />);
+
+    const liveBefore = screen.getByTestId("arkana-overlay-thread").textContent ?? "";
+    const input = screen.getByTestId("arkana-overlay-input") as HTMLTextAreaElement;
+    expect(input.value).toBe("");
+
+    openHistory();
+    fireEvent.click(screen.getByTestId("arkana-thread-thread-1"));
+
+    // The recorded turn is visible…
+    expect(screen.getByTestId("arkana-thread-messages").textContent).toContain(
+      "A recorded turn from storage",
+    );
+    // …inside the stored-thread pane only. The live transcript is unchanged and
+    // the composer is untouched: reading history does not resume it.
+    const live = screen.getByTestId("arkana-overlay-thread");
+    expect(live.textContent).not.toContain("A recorded turn from storage");
+    expect(live.textContent ?? "").toBe(liveBefore);
+    expect(input.value).toBe("");
+    // No turn was streamed by merely reading history.
+    expect(mocks.streamArkana).not.toHaveBeenCalled();
   });
 });
 

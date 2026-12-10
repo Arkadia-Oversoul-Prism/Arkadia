@@ -140,6 +140,27 @@
   overscroll-behavior: contain;
 }
 
+.arkana-overlay-live-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px dashed color-mix(in srgb, theme("colors.line") 80%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: theme("colors.white" / 42%);
+}
+
+.arkana-overlay-live-note-label {
+  font-family: theme("fontFamily.mono");
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: theme("colors.emerald" / 70%);
+}
+
 .arkana-overlay-empty {
   max-width: 34rem;
   font-size: 0.875rem;
@@ -149,22 +170,79 @@
 
 .arkana-overlay-history {
   border-top: 1px solid theme("colors.line");
-  padding: 1rem 1.25rem;
+  background: color-mix(in srgb, theme("colors.ink") 55%, transparent);
+  /* Collapsed by default below 1024px: the summary costs one line, where an
+     open read-only pane used to take 196px of an 844px viewport and read as if
+     it were the current conversation. */
+  flex: 0 0 auto;
+}
+
+.arkana-overlay-history-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+  padding: 0.7rem 1.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.arkana-overlay-history-summary::-webkit-details-marker {
+  display: none;
+}
+
+.arkana-overlay-history-title {
+  font-family: theme("fontFamily.mono");
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: theme("colors.white" / 55%);
+}
+
+.arkana-overlay-history-title::before {
+  content: "▸ ";
+  color: theme("colors.white" / 35%);
+}
+
+.arkana-overlay-history[open] .arkana-overlay-history-title::before {
+  content: "▾ ";
+}
+
+.arkana-overlay-history-scope {
+  font-size: 0.6875rem;
+  color: theme("colors.white" / 35%);
+}
+
+.arkana-overlay-history-body {
+  padding: 0 1.25rem 0.9rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* Below 1024px the history is a bounded strip under the thread, not a
-     sibling that can grow and squeeze it. */
-  flex: 0 1 auto;
-  max-height: 40%;
+  /* A bounded strip under the thread, never a sibling that can squeeze it. */
+  max-height: 38vh;
+}
+
+.arkana-overlay-history-note {
+  margin-bottom: 0.6rem;
+  font-size: 0.6875rem;
+  line-height: 1.55;
+  color: theme("colors.white" / 40%);
 }
 
 @media (min-width: 1024px) {
   .arkana-overlay-history {
+    display: flex;
+    flex-direction: column;
     width: 20rem;
     flex: none;
     max-height: none;
     border-top: 0;
     border-left: 1px solid theme("colors.line");
+  }
+
+  .arkana-overlay-history-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
   }
 }
 
