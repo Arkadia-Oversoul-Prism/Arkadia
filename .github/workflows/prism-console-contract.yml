@@ -234,15 +234,6 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           REV="${BASE_SHA:-origin/main}"
-          # Teardown must not be able to fail the step: a running vite server keeps
-          # writing into the worktree, and `git worktree remove` then exits 255
-          # ("Directory not empty") on a capture that already succeeded.
-          cleanup() {
-            [ -f /tmp/surface-base-vite.pid ] && kill "$(cat /tmp/surface-base-vite.pid)" 2>/dev/null || true
-            rm -rf /tmp/surface-base
-            git worktree prune
-          }
-          trap cleanup EXIT
           git worktree add --detach /tmp/surface-base "$REV"
           ln -s "$PWD/node_modules" /tmp/surface-base/web/arkadia_console/node_modules
           ( cd /tmp/surface-base/web/arkadia_console && \
@@ -254,6 +245,16 @@ jobs:
             --tag before \
             --capture-only \
             --summary "$GITHUB_STEP_SUMMARY"
+          # Stop the base server before the step ends: it keeps writing into the
+          # worktree, and a removal that races it fails on a capture that already
+          # succeeded. Removal itself is a separate `always()` step so it cannot
+          # change this step's verdict.
+          kill "$(cat /tmp/surface-base-vite.pid)" 2>/dev/null || true
+      - name: Remove the base-revision worktree
+        if: ${{ always() && inputs.capture_base }}
+        run: |
+          rm -rf /tmp/surface-base || true
+          git worktree prune || true
       - name: Upload layout evidence
         if: always()
         uses: actions/upload-artifact@v4
