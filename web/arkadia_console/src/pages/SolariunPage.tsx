@@ -112,10 +112,14 @@ export function SolariunPage({
     (p) => apiRequest<ProjectList>(p),
     [isAuthenticated],
   );
-  const selectedProject =
-    projects.state === "ready" && projects.data
-      ? (projects.data.projects.find((p) => p.id === activeProjectId) ?? null)
-      : null;
+  // `ready` means the request resolved, not that it resolved to a project list:
+  // a misrouted origin answers with the SPA fallback, and a partial payload has no
+  // `projects` key. Reading through it crashed this whole surface into its error
+  // boundary instead of reporting an unreadable project list.
+  const projectRows = Array.isArray(projects.data?.projects) ? projects.data.projects : null;
+  const selectedProject = projectRows
+    ? (projectRows.find((p) => p.id === activeProjectId) ?? null)
+    : null;
   const owner = OWNING_SURFACE[section];
 
   return (
@@ -153,9 +157,7 @@ export function SolariunPage({
         <SolariunOverview
           projects={projects}
           activeProjectName={
-            projects.state === "ready" && projects.data
-              ? (projects.data.projects.find((p) => p.id === activeProjectId)?.name ?? null)
-              : null
+            projectRows?.find((p) => p.id === activeProjectId)?.name ?? null
           }
           onNavigate={onNavigate}
         />
@@ -214,11 +216,16 @@ export function SolariunPage({
           <Panel>
             <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">Projects</p>
             {projects.state === "ready" && projects.data ? (
-              projects.data.count === 0 ? (
+              projectRows === null ? (
+                <p className="text-sm text-white/50">
+                  The project list could not be read. This is not an empty workspace — reload to
+                  retry.
+                </p>
+              ) : projectRows.length === 0 ? (
                 <p className="text-sm text-white/50">No projects yet in this workspace.</p>
               ) : (
                 <ul className="flex flex-col gap-2">
-                  {projects.data.projects.map((p) => (
+                  {projectRows.map((p) => (
                     <li
                       key={p.id}
                       className={`rounded border p-3 ${

@@ -161,6 +161,24 @@ def _try_click(page, selector: str, timeout: int = 4_000) -> bool:
     return True
 
 
+def _tap_until(page, selector: str, path: str, attempts: int = 2, timeout: int = 12_000) -> bool:
+    """Tap a control until the route it owns is reached, or say it was not.
+
+    A lens switch mounts its content asynchronously, so a single tap with a short
+    visibility wait can land before the control exists. Retrying is what makes
+    `reached` a measurement of the navigation rather than of the timing.
+    """
+    for _ in range(attempts):
+        if not _try_click(page, selector, timeout):
+            continue
+        try:
+            page.wait_for_function("(p) => location.pathname === p", arg=path, timeout=timeout)
+            return True
+        except Exception:  # noqa: BLE001 - retried, then reported
+            page.wait_for_timeout(600)
+    return page.evaluate("() => location.pathname") == path
+
+
 def _click(page, selector: str, timeout: int = 8_000) -> None:
     """A real pointer click, falling back to the element's own click handler.
 
@@ -330,7 +348,7 @@ def _nav_walk(page, base: str, out: Path, vp: dict, tag: str, results: list) -> 
     ):
         page.goto(f"{base}/solariun", wait_until="networkidle")
         page.wait_for_timeout(800)
-        reached = _try_click(page, f'[data-testid="surface-lens-{lens}"]')
+        reached = _tap_until(page, f'[data-testid="surface-lens-{lens}"]', f"/solariun/{lens}")
         page.wait_for_timeout(700)
         lens_metrics = page.evaluate(MEASURE_JS)
         lens_shot = out / f"nav-walk-solariun-lens-{name}_{vp['name']}_{tag}.png"
@@ -346,11 +364,7 @@ def _nav_walk(page, base: str, out: Path, vp: dict, tag: str, results: list) -> 
                 "screenshot": str(lens_shot.relative_to(HERE)),
             }
         )
-        _try_click(page, f'[data-testid="{owner}"]')
-        try:
-            page.wait_for_function("(p) => location.pathname === p", arg=f"/{name}", timeout=8_000)
-        except Exception:  # noqa: BLE001 - recorded as `reached: False`, not fatal
-            pass
+        _tap_until(page, f'[data-testid="{owner}"]', f"/{name}")
         page.wait_for_timeout(900)
         metrics = page.evaluate(MEASURE_JS)
         shot = out / f"nav-walk-{name}_{vp['name']}_{tag}.png"
@@ -444,6 +458,24 @@ def _assertions(entry: dict, vp: dict) -> list[str]:
     return failures
 
 
+def _write_summary(path: str, tag: str, results: list[dict], failures: list[str]) -> None:
+    """A reviewer reads the run page, not the artifact: put the table there."""
+    lines = [f"### Surface evidence (`{tag}`)", "", "| state | viewport | path | overflow | history | nav |", "|---|---|---|---|---|---|"]
+    for r in results:
+        m = r["metrics"]
+        hist = "aside" if m.get("historyAside") else ("disclosure" if m.get("historyIsDisclosure") else "—")
+        lines.append(
+            f"| {r['state']} | {r['viewport']} | `{m['path']}` | {m['docOverflow']} | {hist} "
+            f"| {'yes' if m.get('navVisible') or m.get('menuVisible') else 'no'} |"
+        )
+    if failures:
+        lines += ["", f"**{len(failures)} failure(s)**", ""] + [f"- {f}" for f in failures]
+    else:
+        lines += ["", "No contract failures." if tag == "after" else "Base revision captured (not asserted)."]
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", required=True)
@@ -452,6 +484,11 @@ def main() -> int:
         "--capture-only",
         action="store_true",
         help="Capture without asserting (used for the base revision).",
+    )
+    parser.add_argument(
+        "--summary",
+        default=None,
+        help="Append a markdown table of the run to this file (e.g. $GITHUB_STEP_SUMMARY).",
     )
     parser.add_argument("--subject", default="ao005-layout-evidence")
     parser.add_argument("--identity-label", default="DISPOSABLE TEST IDENTITY (dev-mode, not Firebase)")
@@ -542,6 +579,8 @@ def main() -> int:
 
     print(json.dumps({f"{r['state']} {r['viewport']}": {k: r["metrics"][k] for k in (
         "path", "docOverflow", "historyOpen", "runtimeCanvas")} for r in results}, indent=2))
+    if args.summary:
+        _write_summary(args.summary, args.tag, results, failures)
     print()
     if failures:
         print("FAILURES:")

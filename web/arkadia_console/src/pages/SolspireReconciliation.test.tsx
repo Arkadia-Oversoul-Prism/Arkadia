@@ -126,3 +126,36 @@ describe("SolSpirePage — section-addressed field surface", () => {
     expect(screen.getByText(/is not a lens of this surface/)).toBeTruthy();
   });
 });
+
+/**
+ * A resolved request is not a project list.
+ *
+ * Measured in the browser at 390x844: the dev server did not proxy `/solspire`,
+ * so the read came back as the SPA's `index.html` with a 200. `useHydration`
+ * reported `ready`, `SolariunPage` read `.projects` through the payload, and the
+ * whole surface fell into its error boundary ("Solariun could not render") — a
+ * crash that reports nothing about the actual condition. The list may be empty,
+ * and it may be unreadable; those are different states and both must render.
+ */
+describe("a project payload that is not a list", () => {
+  const unreadable = { state: "ready", data: { detail: "Authentication required" }, error: null, reload: vi.fn() };
+
+  beforeEach(() => {
+    mocks.useHydration.mockImplementation((path: string) => {
+      if (path === "/solspire/projects") return unreadable;
+      return { state: "loading", data: null, error: null, reload: vi.fn() };
+    });
+  });
+
+  it("renders Solariun's scope as unestablished instead of crashing the surface", () => {
+    expect(() => render(<SolariunPage section="overview" onNavigate={() => {}} />)).not.toThrow();
+    // The surface is still a surface: its lens strip is present.
+    expect(screen.getByTestId("solariun-lenses")).toBeTruthy();
+  });
+
+  it("reports the projects lens as unreadable, not as an empty workspace", () => {
+    render(<SolariunPage section="projects" onNavigate={() => {}} />);
+    expect(screen.getByText(/could not be read/)).toBeTruthy();
+    expect(screen.queryByText(/No projects yet/)).toBeNull();
+  });
+});
