@@ -30,6 +30,30 @@ tree does not carry the test ids or the fixes, so the only claim a before run
 makes is "this is what the base rendered". That is what makes a before/after
 pair honest — the same harness, two trees, no assertion tuned to either.
 
+Measured pair (base `bf7875f2` vs branch head), phone 390x844, the drawer on
+Solariun:
+
+  * transcript 159px -> 358-549px; the stored threads were a 320px sibling
+    column and are now a disclosure (a 20rem side column at >=1024px);
+  * the live eyebrow is absent on the base and names the live turn after;
+  * the Engineering Lab and Weaver lenses are unreachable by tap on the base
+    (`reached: False` for both the lens step and the owner control) and reachable
+    after.
+
+Two caveats this harness states about itself, because each one can be mistaken
+for a product claim:
+
+  * `long-scroll` cannot reproduce the unpinned sidebar on the base tree: the
+    base has no runtime-contract disclosure to lengthen the page, so the state is
+    short there and the sidebar never scrolls out. The defect is in the shell
+    CSS, which is identical on both trees, and was measured directly on the
+    pre-fix branch: `nav-home` at -2329px with the contract expanded.
+  * a `before` run measures the base's *absence* of the test ids, so a field
+    that reads `null`/`false` there may mean "no marker", not "no element". The
+    history pane is measured through the legacy `aside.arkana-overlay-history`
+    selector as well, which is why the pair above describes the same element on
+    both trees.
+
 Output: `render_evidence/surfaces_<tag>.json` plus one screenshot per
 (state, viewport).
 """
@@ -79,6 +103,11 @@ MEASURE_JS = """() => {
   const panel = q('.arkana-overlay-panel');
   const thread = q('[data-testid="arkana-overlay-thread"]');
   const history = q('[data-testid="arkana-overlay-history-disclosure"]');
+  // The base revision rendered the same history as a plain sibling column with
+  // no marker of its own. Measured as well, so the before/after pair describes
+  // the same thing on both trees instead of reading `false` on the base merely
+  // because the disclosure testid is new.
+  const legacyHistory = q('aside.arkana-overlay-history');
   const diagnostics = q('[data-testid="runtime-diagnostics"]');
   return {
     path: location.pathname,
@@ -92,7 +121,10 @@ MEASURE_JS = """() => {
     closeVisible: vis(q('[data-testid="arkana-overlay-close"]')),
     liveEyebrow: (q('[data-testid="arkana-overlay-live-eyebrow"]')?.textContent || '').trim().slice(0, 80),
     liveNote: (q('[data-testid="arkana-overlay-live-note"]')?.textContent || '').trim().slice(0, 200),
-    historyPresent: Boolean(history),
+    historyPresent: Boolean(history) || Boolean(legacyHistory),
+    historyAside: legacyHistory
+      ? (() => { const b = legacyHistory.getBoundingClientRect(); return { y: Math.round(b.y), h: Math.round(b.height) }; })()
+      : null,
     historyOpen: history ? history.open === true : null,
     historyIsDisclosure: history ? history.tagName === 'DETAILS' : null,
     scopeText: (q('[data-testid="solariun-project-scope"]')?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 400),
@@ -110,6 +142,23 @@ MEASURE_JS = """() => {
 # Every click that needed the fallback, for the current state. An asserting run
 # must record none: a real pointer click has to land.
 CLICK_FALLBACKS: list[str] = []
+
+
+def _try_click(page, selector: str, timeout: int = 4_000) -> bool:
+    """Click if the control exists. A revision without it is recorded, not fatal.
+
+    The base revision has no lens tab, so a capture-only run must be able to
+    describe that absence instead of dying before it writes its evidence.
+    """
+    try:
+        page.wait_for_selector(selector, state="visible", timeout=timeout)
+    except Exception:  # noqa: BLE001 - the absence is the observation
+        return False
+    try:
+        page.click(selector, timeout=timeout)
+    except Exception:  # noqa: BLE001
+        return False
+    return True
 
 
 def _click(page, selector: str, timeout: int = 8_000) -> None:
@@ -281,7 +330,7 @@ def _nav_walk(page, base: str, out: Path, vp: dict, tag: str, results: list) -> 
     ):
         page.goto(f"{base}/solariun", wait_until="networkidle")
         page.wait_for_timeout(800)
-        _click(page, f'[data-testid="surface-lens-{lens}"]')
+        reached = _try_click(page, f'[data-testid="surface-lens-{lens}"]')
         page.wait_for_timeout(700)
         lens_metrics = page.evaluate(MEASURE_JS)
         lens_shot = out / f"nav-walk-solariun-lens-{name}_{vp['name']}_{tag}.png"
@@ -290,14 +339,18 @@ def _nav_walk(page, base: str, out: Path, vp: dict, tag: str, results: list) -> 
             {
                 "state": f"nav-walk-solariun-lens-{name}",
                 "viewport": vp["name"],
+                "note": "" if reached else "the lens control is absent on this revision",
                 "expected_path": f"/solariun/{lens}",
                 "reached": lens_metrics["path"] == f"/solariun/{lens}",
                 "metrics": lens_metrics,
                 "screenshot": str(lens_shot.relative_to(HERE)),
             }
         )
-        _click(page, f'[data-testid="{owner}"]')
-        page.wait_for_function("(p) => location.pathname === p", arg=f"/{name}", timeout=20_000)
+        _try_click(page, f'[data-testid="{owner}"]')
+        try:
+            page.wait_for_function("(p) => location.pathname === p", arg=f"/{name}", timeout=8_000)
+        except Exception:  # noqa: BLE001 - recorded as `reached: False`, not fatal
+            pass
         page.wait_for_timeout(900)
         metrics = page.evaluate(MEASURE_JS)
         shot = out / f"nav-walk-{name}_{vp['name']}_{tag}.png"
@@ -339,6 +392,11 @@ def _assertions(entry: dict, vp: dict) -> list[str]:
         if "does not perform" not in m["liveNote"].lower():
             failures.append(
                 f"{where}: the live note does not state what the drawer will not do ({m['liveNote']!r})"
+            )
+        if m.get("historyAside"):
+            failures.append(
+                f"{where}: stored threads are still an unlabelled sibling column "
+                f"({m['historyAside']['h']}px), not a disclosure"
             )
         if not m["historyIsDisclosure"]:
             failures.append(f"{where}: stored threads are not a disclosure")
