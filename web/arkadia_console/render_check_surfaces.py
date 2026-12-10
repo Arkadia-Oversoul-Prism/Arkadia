@@ -603,7 +603,8 @@ def main() -> int:
         "capture_only": args.capture_only,
         "results": results,
         "failures": failures,
-        "verdict": "PASS" if not failures else "FAIL",
+        # A capture-only run asserts nothing, so it cannot claim a verdict.
+        "verdict": ("CAPTURED" if args.capture_only else ("PASS" if not failures else "FAIL")),
     }
     (OUT / f"surfaces_{args.tag}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
