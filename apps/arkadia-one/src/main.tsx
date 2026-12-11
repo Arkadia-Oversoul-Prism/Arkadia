@@ -1,0 +1,15 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { AuthProvider, ProjectProvider } from "./canonical";
+import { ArkadiaOneApp } from "./ArkadiaOneApp";
+import "./index.css";
+
+ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+  <React.StrictMode>
+    <AuthProvider>
+      <ProjectProvider>
+        <ArkadiaOneApp />
+      </ProjectProvider>
+    </AuthProvider>
+  </React.StrictMode>,
+);

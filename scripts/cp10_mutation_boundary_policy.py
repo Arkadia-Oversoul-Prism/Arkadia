@@ -49,6 +49,13 @@ LEGIT = re.compile(
     # exactly three rejected tracked paths, all under alxai/). It is a first-class
     # product surface, not scratch space, so it is enumerated explicitly.
     r"\.github/|web/|api/|solspire/|kernel/|weaver/|lab/|tests/|docs/|scripts/|alxai/"
+    # apps/ carries isolated, independently built product surfaces. Arkadia One
+    # (apps/arkadia-one) is the authenticated project-to-evidence slice, built by
+    # its own Vercel project from apps/arkadia-one/vercel.json. Enumerated in the
+    # same change that introduces the tree so the completeness invariant
+    # (test_allowlist_covers_every_tracked_surface) stays green and CP10 does not
+    # reject the next ordinary commit touching it.
+    r"|apps/"
     # google_workspace/ is the Weaver Google Workspace Attention Bus Apps Script surface introduced by PR #311.
     r"|google_workspace/"
     r"|enterprises/|knowledge/|spiral_grove/|android/|arkadia-android/|sonata-android/"

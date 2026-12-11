@@ -1,0 +1,135 @@
+/**
+ * Arkadia One's thin API layer.
+ *
+ * Every path is composed from the canonical endpoint registry and every
+ * request goes through the canonical authenticated transport. The two
+ * additions are request *shapes* the console's mission contract does not
+ * expose yet:
+ *
+ *  * a bounded read/list task (the console helper only emits `read`), and
+ *  * the GIT_STATUS repository observation with the session id attached, so
+ *    the backend can enforce the session-scoped `git_status` grant.
+ *
+ * Neither creates a route, a store or an authority path.
+ */
+import {
+  apiRequest,
+  authorizeSession,
+  createSession,
+  endpoints,
+  getGatewayView,
+  getSessionView,
+  registerAgent,
+} from "../canonical";
+import type { LabRunResult } from "../canonical";
+
+export const READ_ONLY_OPERATIONS = ["read", "list", "git_status"] as const;
+export type ReadOnlyOperation = (typeof READ_ONLY_OPERATIONS)[number];
+
+export interface BoundedReadOperation {
+  kind: "read" | "list";
+  target: string;
+}
+
+export interface RepositoryChange {
+  code: string;
+  label: string;
+  path: string;
+  original_path?: string | null;
+  staged: boolean;
+  unstaged: boolean;
+}
+
+export interface RepositoryObservationSection {
+  status: "observed" | "empty" | "unavailable";
+  reason: string | null;
+  files?: RepositoryChange[];
+  count?: number | null;
+  truncated?: boolean;
+  text?: string;
+  chars?: number;
+}
+
+export interface RepositoryObservation {
+  schema: string;
+  observed_at: string;
+  repository: {
+    branch: string | null;
+    head: string | null;
+    short_head: string | null;
+    remote: string | null;
+    remote_redacted: boolean;
+    status: string | null;
+    reason: string | null;
+    clean: boolean | null;
+  };
+  changes: RepositoryObservationSection;
+  diff: {
+    unstaged: RepositoryObservationSection;
+    staged: RepositoryObservationSection;
+  };
+  boundary: string;
+}
+
+function sessionAction(sessionId: string, action: "execute"): string {
+  return `${endpoints.labSessions}/${encodeURIComponent(sessionId)}/${action}`;
+}
+
+/**
+ * Execute one bounded read/list task on the existing Lab execute route.
+ *
+ * `requires_write` is a literal false and the operation kinds are the closed
+ * read-only pair. GIT_STATUS is never sent here: project sessions admit
+ * read/list, and repository observation is the authorized read-only git path.
+ */
+export function executeReadOnly(
+  sessionId: string,
+  objective: string,
+  operations: BoundedReadOperation[],
+  acceptance: string[],
+): Promise<LabRunResult> {
+  return apiRequest<LabRunResult>(sessionAction(sessionId, "execute"), {
+    method: "POST",
+    body: JSON.stringify({
+      objective,
+      operations: operations.map((operation) => ({
+        kind: operation.kind,
+        target: operation.target,
+        description: `${operation.kind} observation`,
+      })),
+      acceptance,
+      requires_write: false,
+    }),
+  });
+}
+
+/**
+ * Read the canonical workspace repository through the Lab's bounded read-only
+ * git boundary. Passing `session_id` makes the backend require a usable human
+ * grant that names `git_status` for this exact session.
+ */
+export function observeRepository(sessionId: string): Promise<RepositoryObservation> {
+  return apiRequest<RepositoryObservation>(
+    `${endpoints.labRepository}?session_id=${encodeURIComponent(sessionId)}`,
+  );
+}
+
+export interface MissionApi {
+  registerAgent: typeof registerAgent;
+  createSession: typeof createSession;
+  authorizeSession: typeof authorizeSession;
+  getSessionView: typeof getSessionView;
+  getGatewayView: typeof getGatewayView;
+  executeReadOnly: typeof executeReadOnly;
+  observeRepository: typeof observeRepository;
+}
+
+export const realMissionApi: MissionApi = {
+  registerAgent,
+  createSession,
+  authorizeSession,
+  getSessionView,
+  getGatewayView,
+  executeReadOnly,
+  observeRepository,
+};

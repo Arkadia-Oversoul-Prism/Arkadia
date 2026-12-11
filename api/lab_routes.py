@@ -140,7 +140,10 @@ async def engineering_loop() -> dict:
 # -- AEAS-01 P0.3: read-only repository & change inspection -------------------
 
 @router.get("/engineering/repository")
-async def engineering_repository(user: dict = Depends(require_auth)) -> dict:
+async def engineering_repository(
+    session_id: str | None = None,
+    user: dict = Depends(require_auth),
+) -> dict:
     """Observe branch, source revision, working-tree changes, and the real diff.
 
     This is the Lab's inspectable-engineering-output reading: what the tree
@@ -149,7 +152,20 @@ async def engineering_repository(user: dict = Depends(require_auth)) -> dict:
     (``workspace_root()``), never a client-supplied path, and performs no
     repository mutation of any kind — the response's ``boundary`` field states
     the envelope it stayed inside.
+
+    ``session_id`` is optional and additive. When supplied, the observation is
+    treated as this mission's GIT_STATUS operation: the session must belong to
+    the caller and carry a usable human authorization naming ``git_status``.
+    The authorization check is the same dispatch-point gate bounded execution
+    uses, so GIT_STATUS cannot be reached by a client-side convention.
     """
+    if session_id:
+        try:
+            get_runtime().require_operation(session_id, user["uid"], "git_status")
+        except KeyError:
+            raise HTTPException(status_code=404, detail="session not found")
+        except BoundaryViolation as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
     return observe_repository(workspace_root())
 
 

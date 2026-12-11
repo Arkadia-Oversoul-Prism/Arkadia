@@ -1,0 +1,92 @@
+# Arkadia One
+
+The authenticated project-to-evidence vertical slice:
+
+```
+sign in -> select an existing project -> create a bounded mission
+-> explicitly authorize -> execute read-only work -> inspect real evidence
+-> reload and resume the server-confirmed mission
+```
+
+## What this app is
+
+This is an isolated Vite/React/TypeScript application at `apps/arkadia-one`. It
+is a **surface**, not a second backend. It imports the canonical contracts from
+`web/arkadia_console/src`:
+
+| Concern | Canonical module |
+|---|---|
+| identity | `contexts/AuthContext.tsx` (Firebase; backend verifies the ID token) |
+| project + workspace | `lib/projectContext.tsx` |
+| transport and endpoint registry | `lib/apiClient.ts`, `lib/endpoints.ts` |
+| mission lifecycle | `components/lab/missionContract.ts` |
+| run/evidence types | `components/lab/labRunTrace.ts` |
+
+No authentication provider, project database, mission store or authorization
+system is created here.
+
+## Local development
+
+```bash
+cd apps/arkadia-one
+corepack pnpm install
+corepack pnpm run dev     # http://localhost:5200
+```
+
+The Vite dev server proxies `/api` and `/solspire` to `http://localhost:8000`.
+
+## Build
+
+```bash
+cd apps/arkadia-one
+corepack pnpm run build   # tsc --noEmit && vite build
+corepack pnpm test        # vitest run
+```
+
+## Vercel project
+
+- **Root directory:** `apps/arkadia-one`
+- **Framework:** Vite
+- **Install command:** `pnpm install --frozen-lockfile`
+- **Build command:** `pnpm run build`
+- **Output directory:** `dist`
+
+These values are recorded in `apps/arkadia-one/vercel.json`. The app is
+configured to build independently; creating or deploying the Vercel project is a
+human decision and is not performed by this branch.
+
+## Environment variables
+
+Public client configuration only. Never commit secrets or service-account
+credentials.
+
+| Variable | Purpose |
+|---|---|
+| `VITE_FIREBASE_API_KEY` | Firebase Web API key |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Firebase auth domain |
+| `VITE_FIREBASE_PROJECT_ID` | Firebase project id |
+| `VITE_FIREBASE_APP_ID` | Firebase Web app id |
+| `VITE_API_BASE_URL` | Optional cross-origin Arkadia API base; same-origin when unset |
+
+A deployment may instead replace `public/firebase-config.js` with
+`window.__ARKADIA_FIREBASE_CONFIG__ = { apiKey, authDomain, projectId, appId }`.
+
+There is no development authentication bypass in a production bundle. The
+disposable test-identity seam in the canonical `AuthContext` is gated by
+`import.meta.env.DEV` and an explicit `VITE_ARKADIA_TEST_IDENTITY=1` opt-in, and
+a production backend rejects its unsigned token.
+
+## Read-only boundary
+
+The mission execution capability is exactly `READ`, `LIST` and `GIT_STATUS`.
+
+- `READ` and `LIST` are sent to the existing Lab bounded-execute route with
+  `requires_write: false`. The session must be project-bound to the selected
+  project and the canonical workspace.
+- `GIT_STATUS` is the existing read-only repository observation
+  (`GET /api/lab/engineering/repository`). The request carries the session id,
+  so the backend enforces a usable session-scoped grant naming `git_status`.
+- No write, commit, push, merge, deploy or self-authorization control exists.
+
+A run stops at `READY_FOR_REVIEW` / `VERIFYING`. The surface renders that as a
+proposal awaiting human review, never as acceptance or completion.
