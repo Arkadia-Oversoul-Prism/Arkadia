@@ -59,6 +59,7 @@ export interface LabSession {
   objective: string;
   authorization_ref?: string | null;
   repository_ref?: string | null;
+  project_ref?: string | null;
   created_at?: string;
   updated_at?: string;
 }

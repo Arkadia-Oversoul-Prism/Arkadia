@@ -987,6 +987,20 @@ class EngineeringLabRuntime:
             ) from exc
         return operations
 
+    def require_operation(
+        self, session_id: str, subject_ref: str, operation_kind: str
+    ) -> set[str]:
+        """Fail closed unless this session's human grant names *operation_kind*.
+
+        Public form of the dispatch-point gate for read-only routes that are not
+        a bounded task but still require an explicit grant — currently the
+        repository observation used for GIT_STATUS. Resolving the session here
+        means a missing or foreign session is a ``KeyError`` the caller maps to
+        404; every authorization failure is a ``BoundaryViolation``.
+        """
+        session = self.get_session(session_id, subject_ref)
+        return self._require_authorization_for(session, subject_ref, operation_kind)
+
     def _agent_loop_dispatch_guard(
         self, session: dict[str, Any], subject_ref: str
     ) -> Any:
