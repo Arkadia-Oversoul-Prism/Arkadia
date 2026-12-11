@@ -51,9 +51,16 @@ Dev mode: credentials absent → unsigned JWT decode with explicit warning. Cred
 
 ### CORS production lock (api/main.py)
 
-**Rule:** When `ENVIRONMENT=production` and `CORS_ALLOWED_ORIGINS` is unset, the only allowed origin is `https://arkadia-qzu4.onrender.com` (the canonical origin under ADR-016, per `api/main.py`). Localhost never appears in production defaults. The rule as written before 2026-11-24 named `https://arkadia-kw64.onrender.com`, which `architecture/runtime_manifest.yaml` records as `legacy_noncanonical` — that was wrong about the code and is superseded here.
+**Rule:** `https://arkadia-one.vercel.app` (the canonical Arkadia One frontend) is
+always admitted, in addition to every origin configured in
+`CORS_ALLOWED_ORIGINS`. When the env var is unset and `ENVIRONMENT=production`,
+the defaults are the canonical Render API origin
+`https://arkadia-qzu4.onrender.com` plus the Arkadia One frontend. Localhost never
+appears in production. The env var adds origins; it cannot remove the canonical
+first-party origin. Wildcards are still banned.
 
-Override via `CORS_ALLOWED_ORIGINS` env var (comma-separated). Do not hardcode new origins in the default list.
+Override/add via `CORS_ALLOWED_ORIGINS` env var (comma-separated). Do not add a
+second hardcoded frontend origin without the same explicit-origin review.
 
 ## Accepted residual risks
 
@@ -65,7 +72,7 @@ Override via `CORS_ALLOWED_ORIGINS` env var (comma-separated). Do not hardcode n
 Set these env vars in Render before enabling `ENVIRONMENT=production`:
 - `FIREBASE_SERVICE_ACCOUNT_JSON` (required)
 - `SOVEREIGN_KEY` (required)
-- `CORS_ALLOWED_ORIGINS` (recommended — defaults to Render URL if unset)
+- `CORS_ALLOWED_ORIGINS` (optional additional origins; canonical Render and Arkadia One origins are always admitted)
 
 ## ADR
 

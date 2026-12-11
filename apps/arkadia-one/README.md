@@ -68,6 +68,11 @@ credentials.
 | `VITE_FIREBASE_APP_ID` | Firebase Web app id |
 | `VITE_API_BASE_URL` | Optional cross-origin Arkadia API base; same-origin when unset |
 
+For the canonical deployment, set `VITE_API_BASE_URL=https://arkadia-qzu4.onrender.com`
+in the Vercel project. The Render backend must admit
+`https://arkadia-one.vercel.app`; `api/main.py` always includes that exact origin
+in addition to any `CORS_ALLOWED_ORIGINS` values.
+
 A deployment may instead replace `public/firebase-config.js` with
 `window.__ARKADIA_FIREBASE_CONFIG__ = { apiKey, authDomain, projectId, appId }`.
 

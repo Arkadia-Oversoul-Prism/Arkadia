@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 import os as _os
 
 from api import github_corpus
+from api.cors_policy import resolve_cors_origins
 
 # ── Arkadia auth + node registry ─────────────────────────────────────────────
 # In production (ENVIRONMENT=production) an auth import failure is a fatal
@@ -246,32 +247,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Arkadia Mind — Cycle 11", lifespan=lifespan)
 
 # ── CORS — explicit origin list (Phase 0 hardening) ──────────────────────────
-# Wildcard origins are banned. In production, set CORS_ALLOWED_ORIGINS to a
-# comma-separated list of permitted origins. In development the default list
-# covers localhost and the canonical Render deployment.
-#
-# Example (Render env var):
-#   CORS_ALLOWED_ORIGINS=https://arkadia-qzu4.onrender.com,https://your-custom-domain.com
-_cors_env = os.environ.get("CORS_ALLOWED_ORIGINS", "").strip()
-if _cors_env:
-    # Explicit override — use exactly what is configured
-    _CORS_ORIGINS: list[str] = [o.strip() for o in _cors_env.split(",") if o.strip()]
-elif _is_production:
-    # Production without explicit config: lock to known frontend origins.
-    # localhost origins must never be allowed in production — they would permit
-    # any localhost-based request to make credentialed cross-origin calls.
-    # Canonical single-origin production runtime: frontend and API share this origin.
-    _CORS_ORIGINS = [
-        "https://arkadia-qzu4.onrender.com",
-    ]
-else:
-    # Development: include localhost variants for convenience
-    _CORS_ORIGINS = [
-        "http://localhost:5000",
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "https://arkadia-qzu4.onrender.com",
-    ]
+# The allowlist policy lives in api/cors_policy.py so the composition root stays
+# within its line budget and the origin decision has one tested source.
+_CORS_ORIGINS: list[str] = resolve_cors_origins()
 logger.info("[CORS] allowed origins: %s", _CORS_ORIGINS)
 
 app.add_middleware(
