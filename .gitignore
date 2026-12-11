@@ -30,6 +30,12 @@ data/solspire_projects.db*
 # lane commit, which is what this rule and its guard exist to prevent.
 data/economic_seams.db*
 
+# The Knowledge OS store (`knowledge/db.py`) is the same shape: an untracked
+# WAL-mode database, so a local session that reaches it materialises `-wal` and
+# `-shm` siblings that the `*.db` rule does not cover. Measured in a rendered-UI
+# verification session: `knowledge/arkadia.db-wal` was stageable.
+knowledge/arkadia.db*
+
 # The Engineering Lab event stream appends to
 # `data/engineering_lab/agent_events.jsonl` (`lab/engineering_lab/events.py`
 # snapshots the directory at import time). A full-suite run materialises it, so a

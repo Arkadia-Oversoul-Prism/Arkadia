@@ -128,10 +128,23 @@ def test_authorization_is_surfaced_as_human_originated():
     assert "merge_prohibited" in _read(CONTRACT) or "merge" in _read(CONTRACT)
 
 
+def _mission_mount(page: str) -> "re.Match[str] | None":
+    """The ``<MissionWorkspace ... />`` mount, with or without props.
+
+    The invariant is *mounted, not merely imported* — the surface passes the
+    shared router down as ``onNavigate`` so the Lab can send an operator to the
+    project selector instead of naming a rail it does not render. Pinning the
+    propless literal made that prop a test failure rather than a behaviour.
+    """
+    return re.search(r"<MissionWorkspace(?:\s[^>]*)?/>", page)
+
+
 def test_workspace_is_mounted_on_the_engineering_lab_surface():
     page = _read(PAGE)
     assert "MissionWorkspace" in page
-    assert "<MissionWorkspace />" in page, "the workspace must actually render, not merely be imported"
+    assert _mission_mount(page) is not None, "the workspace must actually render, not merely be imported"
+    # Negative control: an import alone must not satisfy the mount assertion.
+    assert _mission_mount('import { MissionWorkspace } from "./MissionWorkspace";') is None
 
 
 def test_substrate_event_stream_is_rendered_not_narrated():
@@ -545,7 +558,9 @@ def test_engineering_lab_leads_with_mission_control_and_discloses_diagnostics():
     """Mission Control is primary; existing technical surfaces remain reachable on demand."""
     page = _read(PAGE)
     workspace = _read(WORKSPACE)
-    mission_at = page.index("<MissionWorkspace />")
+    mount = _mission_mount(page)
+    assert mount is not None, "Mission Control must be mounted"
+    mission_at = mount.start()
     details_at = page.index("<details", mission_at)
     details_end = page.index("</details>", details_at)
     diagnostics = page[details_at:details_end]

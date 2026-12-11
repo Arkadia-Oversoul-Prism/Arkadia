@@ -61,6 +61,13 @@ on:
   # revision on demand (it runs the workflow file from the dispatched ref, so
   # `ref=main` yields an execution at the current main SHA).
   workflow_dispatch:
+    inputs:
+      capture_base:
+        description: >-
+          Also capture the pull request's base revision, so the run carries a
+          before/after pair instead of only the after state.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -187,6 +194,67 @@ jobs:
             --require-authenticated \
             --identity-label "DISPOSABLE TEST IDENTITY (dev-mode, not Firebase)"
           python exercise_mission_workspace.py --base-url http://127.0.0.1:5200
+      - name: Surface evidence (rendered, authenticated test identity)
+        # The layout harness answers one question at four routes: is the
+        # conversation canvas the widest region. This answers the other one a
+        # review asked for: is the product coherent *across* surfaces, including
+        # the states that only exist after an interaction -- a project selected,
+        # the runtime contract expanded, the Arkana drawer open over a surface,
+        # its stored-thread list expanded, and the phone walk through all five
+        # surfaces and both Solariun lenses. Eight states x three viewports,
+        # asserted, with the measured boxes and one screenshot per (state,
+        # viewport) uploaded below.
+        working-directory: web/arkadia_console
+        run: |
+          # The servers the previous step started are still running; bring one
+          # back only if a step boundary or a retry lost it.
+          curl -sf http://127.0.0.1:8000/health >/dev/null || {
+            ( cd ../.. && ENVIRONMENT=development PYTHONPATH=. \
+                python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --lifespan off \
+                > /tmp/surface-backend.log 2>&1 & )
+            for i in $(seq 1 90); do curl -sf http://127.0.0.1:8000/health >/dev/null && break; sleep 1; done
+          }
+          curl -sf http://127.0.0.1:5200/ >/dev/null || {
+            ( VITE_ARKADIA_TEST_IDENTITY=1 pnpm exec vite --port 5200 --strictPort --host 127.0.0.1 \
+                > /tmp/surface-vite.log 2>&1 & )
+            for i in $(seq 1 60); do curl -sf http://127.0.0.1:5200/ >/dev/null && break; sleep 1; done
+          }
+          python render_check_surfaces.py \
+            --base-url http://127.0.0.1:5200 \
+            --tag after \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Surface evidence - base revision for the before/after pair
+        # Off by default: it doubles the browser time. A manual dispatch with
+        # `capture_base` produces the pair a reviewer needs to check that the
+        # "after" state is a repair rather than a description.
+        if: ${{ always() && inputs.capture_base }}
+        working-directory: web/arkadia_console
+        env:
+          # Passed through `env`, never interpolated into the script body.
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          REV="${BASE_SHA:-origin/main}"
+          git worktree add --detach /tmp/surface-base "$REV"
+          ln -s "$PWD/node_modules" /tmp/surface-base/web/arkadia_console/node_modules
+          ( cd /tmp/surface-base/web/arkadia_console && \
+            VITE_ARKADIA_TEST_IDENTITY=1 pnpm exec vite --port 5201 --strictPort --host 127.0.0.1 \
+              > /tmp/surface-base-vite.log 2>&1 & echo $! > /tmp/surface-base-vite.pid )
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5201/ >/dev/null && break; sleep 1; done
+          python render_check_surfaces.py \
+            --base-url http://127.0.0.1:5201 \
+            --tag before \
+            --capture-only \
+            --summary "$GITHUB_STEP_SUMMARY"
+          # Stop the base server before the step ends: it keeps writing into the
+          # worktree, and a removal that races it fails on a capture that already
+          # succeeded. Removal itself is a separate `always()` step so it cannot
+          # change this step's verdict.
+          kill "$(cat /tmp/surface-base-vite.pid)" 2>/dev/null || true
+      - name: Remove the base-revision worktree
+        if: ${{ always() && inputs.capture_base }}
+        run: |
+          rm -rf /tmp/surface-base || true
+          git worktree prune || true
       - name: Upload layout evidence
         if: always()
         uses: actions/upload-artifact@v4

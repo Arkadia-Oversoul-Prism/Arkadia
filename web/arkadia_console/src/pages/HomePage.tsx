@@ -76,6 +76,9 @@ function WorkspaceOverview({ onNavigate }: { onNavigate: (id: SurfaceId, section
   const projects = useHydration<ProjectList>(endpoints.solspireProjects, (p) => apiRequest<ProjectList>(p), [
     isAuthenticated,
   ]);
+  // `ready` does not imply a project list: a misrouted origin answers with the
+  // SPA fallback, and reading `.projects` through that crashed the surface.
+  const projectRows = Array.isArray(projects.data?.projects) ? projects.data.projects : null;
 
   return (
     <div className="mb-8 grid gap-4 lg:grid-cols-2">
@@ -92,11 +95,15 @@ function WorkspaceOverview({ onNavigate }: { onNavigate: (id: SurfaceId, section
           </button>
         </div>
         {projects.state === "ready" && projects.data ? (
-          projects.data.count === 0 ? (
+          projectRows === null ? (
+            <p className="text-sm text-white/50">
+              The project list could not be read. This is not an empty workspace — reload to retry.
+            </p>
+          ) : projectRows.length === 0 ? (
             <p className="text-sm text-white/50">No projects yet — create one to begin.</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {projects.data.projects.slice(0, 5).map((p) => (
+              {projectRows.slice(0, 5).map((p) => (
                 <li key={p.id} className="rounded border border-line bg-ink/40 p-3">
                   <button
                     type="button"

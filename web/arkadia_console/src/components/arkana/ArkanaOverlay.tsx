@@ -3,9 +3,9 @@
  *
  * The archived Prism mounted a single `ArkanaOverlay` at the top of its
  * experience (`archive/frontend/arkadia-prism/web/public_prism/src/components/
- * solspire/SolSpireExperience.tsx`): a persistent Arkana thread reachable from
- * *any* lens, carrying a bounded snapshot of the current surface and project
- * into each turn. The console had no equivalent — Arkana was reachable only by
+ * solspire/SolSpireExperience.tsx`): an Arkana drawer reachable from *any*
+ * lens, carrying a bounded snapshot of the current surface and project into
+ * each turn. The console had no equivalent — Arkana was reachable only by
  * navigating to the `/arkana` surface, so a question about the view in front of
  * you meant leaving it. This component restores that capability **without**
  * restoring the archived Prism wholesale and **without** a second conversation
@@ -32,6 +32,14 @@
  * *stated in the overlay* (a context pack) and *carried into the turn* as a
  * bounded preamble — never as an unbounded corpus. A project whose runtime
  * context cannot be read is reported as `unavailable`, never as empty.
+ *
+ * Live turn vs stored thread. This drawer streams a turn for the current visit.
+ * It does not create, open, resume, or append to a stored thread — that is a
+ * separate act the backend owns — so the interface says so in three places
+ * rather than letting one word ("persistent") imply the two are the same
+ * conversation: the header names a live turn, the transcript is labelled as
+ * this visit's conversation, and the stored threads sit behind their own
+ * disclosure, marked read-only and explicitly not resumable here.
  *
  * Lifecycle. The overlay is a real dialog: it traps nothing it should not,
  * closes on Escape and on a backdrop click, moves focus into the composer on
@@ -329,7 +337,7 @@ export function ArkanaOverlay({
     const lines = [
       isAuthenticated ? "AUTHENTICATED" : "AUTH REQUIRED",
       `SURFACE · ${SURFACE_BY_ID[surface].name}`,
-      activeProjectId ? `PROJECT · ${activeProject?.name ?? activeProjectId}` : "PROJECT · NONE",
+      activeProjectId ? `SELECTED PROJECT · ${activeProject?.name ?? activeProjectId}` : "SELECTED PROJECT · NONE",
     ];
     if (activeProjectId) {
       lines.push(`PROJECT DATA · ${snapshot.state.toUpperCase()}`);
@@ -342,9 +350,30 @@ export function ArkanaOverlay({
         lines.push(`UNAVAILABLE · ${snapshot.unavailable.join(", ")}`);
       }
     }
-    lines.push("BOUNDED CONTEXT · NO FULL-CORPUS DUMP");
+    // The overlay streams one live thread scoped per turn. It creates no stored
+    // thread and re-binds none, so the thread's own project binding is stated as
+    // absent rather than inferred from the selection.
+    lines.push("THREAD BINDING · NOT PERSISTED BY THIS SURFACE");
     return lines;
   }, [isAuthenticated, surface, activeProjectId, activeProject?.name, snapshot]);
+
+  // The context pack is collapsible: it is orientation, not conversation, and on
+  // a phone it took 266px of an 844px viewport, leaving the thread a 170px
+  // window. Open by default where there is room, closed where there is not.
+  // The stored-thread list is a side column only where there is room for one.
+  // Collapsed below that breakpoint, so the transcript is not competing with a
+  // read-only pane for the height.
+  const [historyOpen, setHistoryOpen] = useState(
+    () => typeof window === "undefined" || typeof window.matchMedia !== "function"
+      ? true
+      : window.matchMedia("(min-width: 1024px)").matches,
+  );
+
+  const [contextOpen, setContextOpen] = useState(
+    () => typeof window === "undefined" || typeof window.matchMedia !== "function"
+      ? true
+      : window.matchMedia("(min-width: 768px)").matches,
+  );
 
   if (!open) return null;
 
@@ -366,8 +395,11 @@ export function ArkanaOverlay({
       <div className="arkana-overlay-panel">
         <div className="arkana-overlay-head">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald/70">
-              Persistent Arkana thread
+            <p
+              className="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald/70"
+              data-testid="arkana-overlay-live-eyebrow"
+            >
+              Live turn · no stored thread attached
             </p>
             <h2 id={titleId} className="mt-1 flex items-center gap-2 font-display text-lg text-white/90">
               <span className="text-emerald/80">
@@ -387,8 +419,29 @@ export function ArkanaOverlay({
           </button>
         </div>
 
-        <div className="arkana-overlay-context" data-testid="arkana-overlay-context-pack">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">Current context</p>
+        {/*
+          The context pack is a disclosure, not a fixed header. It states the
+          surface and the selected project in its summary — the two facts that
+          must stay visible — and holds the counts and the explanation behind the
+          toggle, so a long conversation gets the height instead of the
+          orientation block.
+        */}
+        <details
+          className="arkana-overlay-context"
+          data-testid="arkana-overlay-context-pack"
+          open={contextOpen}
+          onToggle={(event) => setContextOpen((event.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className="arkana-overlay-context-summary">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">Current context</span>
+            <span className="arkana-overlay-context-scope">
+              {SURFACE_BY_ID[surface].name} ·{" "}
+              {activeProjectId ? (activeProject?.name ?? activeProjectId) : "no project selected"}
+            </span>
+            <span className="arkana-overlay-context-toggle" aria-hidden="true">
+              {contextOpen ? "Hide" : "Show"}
+            </span>
+          </summary>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {contextLines.map((line) => (
               <span
@@ -401,17 +454,28 @@ export function ArkanaOverlay({
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-white/40">
             {activeProjectId
-              ? "Fetched project records are summarised into each turn as bounded context. Missing sources remain visible."
-              : "No project is selected, so this turn is scoped to the surface only."}
+              ? "Fetched project records are summarised into each turn as bounded context. Missing sources remain visible. The selected project is the scope of the next turn; this overlay stores no thread of its own, so no stored thread is created or re-bound by opening it."
+              : "No project is selected, so this turn is scoped to the surface only. Select a project in Solariun or Projects to scope the turn to it."}
           </p>
-        </div>
+        </details>
 
         <div className="arkana-overlay-body">
-          <div className="arkana-overlay-thread" data-testid="arkana-overlay-thread">
+          <div
+            className="arkana-overlay-thread"
+            data-testid="arkana-overlay-thread"
+            aria-label="Live conversation"
+          >
+            <p className="arkana-overlay-live-note" data-testid="arkana-overlay-live-note">
+              <span className="arkana-overlay-live-note-label">This conversation</span>
+              <span>
+                Streamed for this visit. Opening or resuming a stored thread is a separate act this
+                drawer does not perform — stored threads are below, read-only.
+              </span>
+            </p>
             {turns.length === 0 ? (
               <p className="arkana-overlay-empty" data-testid="arkana-overlay-empty">
                 Ask Arkana about what you are looking at. The turn is scoped to this surface
-                {activeProjectId ? " and the active project" : ""}.
+                {activeProjectId ? " and the selected project" : ""}.
               </p>
             ) : (
               <ul className="flex flex-col gap-3">
@@ -443,9 +507,31 @@ export function ArkanaOverlay({
             <div ref={endRef} />
           </div>
 
-          <aside className="arkana-overlay-history" aria-label="Conversation history">
-            <ArkanaThreadHistory />
-          </aside>
+          {/*
+            A disclosure, not a sibling column: below 1024px the history used to
+            take 196px of an 844px viewport and read as if it were the current
+            conversation. Collapsed there, it costs one line and the transcript
+            keeps the height; the summary and the note state that these are
+            stored threads, read-only, and not resumable from here.
+          */}
+          <details
+            className="arkana-overlay-history"
+            data-testid="arkana-overlay-history-disclosure"
+            open={historyOpen}
+            onToggle={(event) => setHistoryOpen((event.currentTarget as HTMLDetailsElement).open)}
+          >
+            <summary className="arkana-overlay-history-summary">
+              <span className="arkana-overlay-history-title">Stored threads</span>
+              <span className="arkana-overlay-history-scope">read-only · separate from this turn</span>
+            </summary>
+            <div className="arkana-overlay-history-body">
+              <p className="arkana-overlay-history-note" data-testid="arkana-overlay-history-note">
+                Read-only. Expanding a thread shows the turns it recorded; it does not resume that
+                thread or connect it to the composer above.
+              </p>
+              <ArkanaThreadHistory compact />
+            </div>
+          </details>
         </div>
 
         <div className="arkana-overlay-composer">

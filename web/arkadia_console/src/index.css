@@ -519,11 +519,15 @@ body {
 }
 
 @layer base {
+  /* `summary` is focusable but is not in the UA element set above, so a
+     `<details>` disclosure — the diagnostics and evidence panels — would
+     otherwise fall back to the UA ring. */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  summary:focus-visible {
     @apply outline outline-2 outline-offset-2 outline-emerald/65;
   }
 }
@@ -1426,7 +1430,8 @@ body {
 .cg-surface-rail {
   display: grid;
   grid-template-columns: 1fr;
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
 }
 
@@ -1453,3 +1458,45 @@ body {
 .cg-surface-rail-content {
   min-width: 0;
 }
+
+/*
+ * A technical diagnostics disclosure (raw contracts, evidence payloads).
+ * Same interaction as the workspace panel summary — a real `<details>`, so it
+ * is keyboard-operable and its content stays in the document — but quieter, so
+ * it reads as an appendix rather than as primary content.
+ */
+.cg-diagnostics {
+  border-top: 1px solid var(--cg-glass-border);
+  padding-top: 0.75rem;
+}
+
+.cg-diagnostics > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--cg-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cg-diagnostics > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cg-diagnostics > summary::before {
+  content: "▸";
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.cg-diagnostics[open] > summary::before {
+  content: "▾";
+}
+
+.cg-diagnostics > summary:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
+

@@ -146,12 +146,12 @@ function AuthenticatedThreadHistory({ compact }: { compact?: boolean }) {
   );
 }
 
-export function ArkanaThreadHistory() {
+export function ArkanaThreadHistory({ compact }: { compact?: boolean } = {}) {
   const { loading, isAuthenticated } = useAuth();
 
   if (loading) {
     return (
-      <ThreadHistoryFrame>
+      <ThreadHistoryFrame compact={compact}>
         <Loading label="Verifying identity…" />
       </ThreadHistoryFrame>
     );
@@ -159,11 +159,11 @@ export function ArkanaThreadHistory() {
 
   if (!isAuthenticated) {
     return (
-      <ThreadHistoryFrame>
+      <ThreadHistoryFrame compact={compact}>
         <ContractState state="auth-required" />
       </ThreadHistoryFrame>
     );
   }
 
-  return <AuthenticatedThreadHistory />;
+  return <AuthenticatedThreadHistory compact={compact} />;
 }

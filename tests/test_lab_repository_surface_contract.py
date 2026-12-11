@@ -169,8 +169,12 @@ def test_mission_workspace_is_the_first_child_of_the_page() -> None:
     """
     page = _read(LAB_PAGE)
 
-    mission = page.find("<MissionWorkspace />")
-    assert mission != -1, "MissionWorkspace is not mounted"
+    # Mounted with or without props: the surface passes the shared router down so
+    # an operator can be sent to the project selector. The invariant is the
+    # mount and its position, not the propless literal.
+    mount = re.search(r"<MissionWorkspace(?:\s[^>]*)?/>", page)
+    assert mount is not None, "MissionWorkspace is not mounted"
+    mission = mount.start()
 
     open_index, _ = _engineering_details_span(page)
     assert mission < open_index, (
@@ -182,7 +186,7 @@ def test_mission_workspace_is_the_first_child_of_the_page() -> None:
     tag_end = page.find(">", page_open)
     assert tag_end != -1, "the <Page> opening tag is unterminated"
     first_child = page[tag_end + 1 :].lstrip()
-    assert first_child.startswith("<MissionWorkspace />"), (
+    assert re.match(r"<MissionWorkspace(?:\s[^>]*)?/>", first_child), (
         "MissionWorkspace must be the first child of <Page>; found "
         f"{first_child[:40]!r} instead"
     )

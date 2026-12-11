@@ -19,6 +19,7 @@ import { LabRepositoryContext } from "../components/lab/LabRepositoryContext";
 import { useHydration } from "../lib/useHydration";
 import { apiRequest } from "../lib/apiClient";
 import { endpoints } from "../lib/endpoints";
+import type { SurfaceId } from "../lib/surfaces";
 import type { NAtlasCatalog } from "../lib/types";
 
 /** The runtime's own loop definition, read directly from the overview response.
@@ -29,7 +30,12 @@ function readLoopStages(overview: Record<string, unknown> | null): string[] {
   return Array.isArray(loop) ? loop.filter((stage): stage is string => typeof stage === "string") : [];
 }
 
-export function EngineeringLabPage() {
+export function EngineeringLabPage({
+  onNavigate,
+}: {
+  /** The Lab is a lens of one application: it links out rather than duplicating a surface. */
+  onNavigate?: (id: SurfaceId, section?: string) => void;
+} = {}) {
   const overview = useHydration<Record<string, unknown>>(endpoints.labEngineeringOverview, (p) =>
     apiRequest<Record<string, unknown>>(p),
   );
@@ -41,7 +47,7 @@ export function EngineeringLabPage() {
       title="Engineering Lab"
       subtitle="Plan and run bounded engineering work with explicit human authorization. Technical evidence and diagnostics remain available on demand."
     >
-      <MissionWorkspace />
+      <MissionWorkspace onNavigate={onNavigate} />
 
       <details
         className="mb-4 rounded-lg border border-line bg-ink/40"

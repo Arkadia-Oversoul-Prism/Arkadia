@@ -112,6 +112,14 @@ export function SolariunPage({
     (p) => apiRequest<ProjectList>(p),
     [isAuthenticated],
   );
+  // `ready` means the request resolved, not that it resolved to a project list:
+  // a misrouted origin answers with the SPA fallback, and a partial payload has no
+  // `projects` key. Reading through it crashed this whole surface into its error
+  // boundary instead of reporting an unreadable project list.
+  const projectRows = Array.isArray(projects.data?.projects) ? projects.data.projects : null;
+  const selectedProject = projectRows
+    ? (projectRows.find((p) => p.id === activeProjectId) ?? null)
+    : null;
   const owner = OWNING_SURFACE[section];
 
   return (
@@ -149,45 +157,107 @@ export function SolariunPage({
         <SolariunOverview
           projects={projects}
           activeProjectName={
-            projects.state === "ready" && projects.data
-              ? (projects.data.projects.find((p) => p.id === activeProjectId)?.name ?? null)
-              : null
+            projectRows?.find((p) => p.id === activeProjectId)?.name ?? null
           }
           onNavigate={onNavigate}
         />
       )}
 
       {section === "projects" && (
-        <Panel>
-          <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">Projects</p>
-          {projects.state === "ready" && projects.data ? (
-            projects.data.count === 0 ? (
-              <p className="text-sm text-white/50">No projects yet in this workspace.</p>
+        <>
+          {/*
+            Three different things are called "the project" in this product: the
+            one selected here, the one whose lifecycle status is active, and the
+            one a specific conversation or Lab session is bound to. Stating them
+            apart is the point of this panel — a project marked active is not
+            thereby the project a session belongs to.
+          */}
+          <Panel className="mb-4" data-testid="solariun-project-scope">
+            <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">Project scope</p>
+            <Facts
+              rows={[
+                {
+                  label: "selected",
+                  value: selectedProject ? (
+                    <span>
+                      {selectedProject.name}
+                      <span className="ml-2 font-mono text-[10px] text-white/30">{selectedProject.id}</span>
+                    </span>
+                  ) : (
+                    <span className="text-white/45">
+                      none — select a project below to scope Solariun, Arkana, the Lab and SolSpire to it
+                    </span>
+                  ),
+                },
+                {
+                  label: "lifecycle",
+                  value: selectedProject ? (
+                    <span>
+                      {selectedProject.status ?? "UNKNOWN"}
+                      <span className="ml-2 text-[11px] text-white/35">project status, not a session binding</span>
+                    </span>
+                  ) : (
+                    <span className="text-white/35">—</span>
+                  ),
+                },
+                {
+                  label: "session binding",
+                  value: (
+                    <span className="text-white/45">
+                      not established here — each conversation and Lab session carries its own scope, shown
+                      where that session lives
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </Panel>
+
+          <Panel>
+            <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-white/40">Projects</p>
+            {projects.state === "ready" && projects.data ? (
+              projectRows === null ? (
+                <p className="text-sm text-white/50">
+                  The project list could not be read. This is not an empty workspace — reload to
+                  retry.
+                </p>
+              ) : projectRows.length === 0 ? (
+                <p className="text-sm text-white/50">No projects yet in this workspace.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {projectRows.map((p) => (
+                    <li
+                      key={p.id}
+                      className={`rounded border p-3 ${
+                        activeProjectId === p.id ? "border-emerald/40 bg-emerald/5" : "border-line bg-ink/40"
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-sm text-white/85">{p.name}</p>
+                        <button
+                          type="button"
+                          onClick={() => selectProject(activeProjectId === p.id ? null : p.id)}
+                          aria-pressed={activeProjectId === p.id}
+                          data-testid={`solariun-runtime-${p.id}`}
+                          className={`shrink-0 rounded border px-2 py-1 font-mono text-[10px] uppercase tracking-widest transition ${
+                            activeProjectId === p.id
+                              ? "border-emerald/40 text-emerald"
+                              : "border-white/15 text-white/50 hover:text-white/80"
+                          }`}
+                        >
+                          {activeProjectId === p.id ? "Selected" : "Select"}
+                        </button>
+                      </div>
+                      <p className="font-mono text-[11px] text-white/40">{p.status ?? "active"}</p>
+                    </li>
+                  ))}
+                </ul>
+              )
             ) : (
-              <ul className="flex flex-col gap-2">
-                {projects.data.projects.map((p) => (
-                  <li key={p.id} className="rounded border border-line bg-ink/40 p-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="text-sm text-white/85">{p.name}</p>
-                      <button
-                        type="button"
-                        onClick={() => selectProject(activeProjectId === p.id ? null : p.id)}
-                        aria-pressed={activeProjectId === p.id}
-                        data-testid={`solariun-runtime-${p.id}`}
-                        className="shrink-0 rounded border border-white/15 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-white/50 hover:text-white/80"
-                      >
-                        Runtime
-                      </button>
-                    </div>
-                    <p className="font-mono text-[11px] text-white/40">{p.status ?? "active"}</p>
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : (
-            <ContractState state={projects.state} error={projects.error?.message} onRetry={projects.reload} />
-          )}
-        </Panel>
+              <ContractState state={projects.state} error={projects.error?.message} onRetry={projects.reload} />
+            )}
+          </Panel>
+        </>
       )}
 
       {section === "projects" && activeProjectId && (

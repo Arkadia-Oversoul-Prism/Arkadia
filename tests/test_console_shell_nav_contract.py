@@ -324,6 +324,11 @@ def test_shell_is_mounted_exactly_once():
         # `index.html`, and is not in the production entry graph — the same
         # sanctioned exception as the two entries above.
         "web/arkadia_console/src/components/arkana/ArkanaOverlay.test.tsx",
+        # The shell's own layout test mounts the real `Shell` to measure the
+        # banner's layering and the navigation column's pinning. Same sanctioned
+        # exception: test-only, not reachable from `index.html`, not in the
+        # production entry graph.
+        "web/arkadia_console/src/components/Shell.test.tsx",
     }
     importers = [name for name, src in _ts_sources().items() if "<Shell" in src]
     assert set(importers) == sanctioned, f"<Shell> is mounted in {importers}"

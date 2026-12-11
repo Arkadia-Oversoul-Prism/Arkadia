@@ -29,6 +29,17 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      // The SolSpire control plane is mounted at `/solspire`, not under `/api`.
+      // Unproxied, a dev server answers `/solspire/projects` with the SPA
+      // fallback: the console then parses HTML as JSON and renders its "could not
+      // render" boundary, so the browser gates exercised a path no real origin
+      // serves. Production is unaffected — FastAPI serves the SPA and the API
+      // from one origin.
+      "/solspire": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 });

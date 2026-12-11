@@ -44,6 +44,17 @@ ECONOMIC_SEAMS_FAMILY = (
     f"{ECONOMIC_SEAMS_DB}-shm",
 )
 
+#: The canonical Knowledge OS store (`knowledge/db.py`). A local session that
+#: reaches it — a seeded fixture, an ingest, a test — leaves the same family.
+KNOWLEDGE_DB = "knowledge/arkadia.db"
+
+KNOWLEDGE_FAMILY = (
+    KNOWLEDGE_DB,
+    f"{KNOWLEDGE_DB}-journal",
+    f"{KNOWLEDGE_DB}-wal",
+    f"{KNOWLEDGE_DB}-shm",
+)
+
 
 def _is_ignored(path: str) -> bool:
     """Ask git itself, so the assertion tracks any equivalent ignore rule."""
@@ -116,6 +127,38 @@ def test_economic_seams_ignore_is_scoped_to_the_store_family() -> None:
     assert not _is_ignored("data/__hygiene_control__.txt"), (
         "a non-store file under data/ is ignored; the rule is broader than the "
         "runtime database it is meant to cover"
+    )
+
+
+@pytest.mark.parametrize("path", KNOWLEDGE_FAMILY)
+def test_knowledge_store_is_never_stageable(path: str) -> None:
+    """The Knowledge OS store's family must be as unstageable as the others.
+
+    `knowledge/db.py` opens the store in WAL mode, so a session that reaches it
+    materialises `-wal`/`-shm` siblings next to it. Measured in a rendered-UI
+    verification session that seeded projects and a stored thread: both sidecars
+    were untracked and stageable, i.e. the `*.db` rule covered only the database.
+    """
+    assert _is_ignored(path), (
+        f"{path} is not ignored; a session that reaches the Knowledge OS store "
+        f"would leave it stageable by `git add -A`"
+    )
+
+
+def test_knowledge_store_is_not_tracked() -> None:
+    """Ignoring is the guardrail; not being tracked is the actual invariant."""
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", KNOWLEDGE_DB],
+        cwd=REPO_ROOT, capture_output=True, text=True,
+    )
+    assert tracked.returncode != 0, f"{KNOWLEDGE_DB} is tracked and must not be"
+
+
+def test_knowledge_ignore_is_scoped_to_the_store_family() -> None:
+    """Negative control: the rule names the store, not the whole `knowledge/` tree."""
+    assert not _is_ignored("knowledge/__hygiene_control__.py"), (
+        "a non-store file under knowledge/ is ignored; the rule is broader than "
+        "the runtime database it is meant to cover"
     )
 
 
