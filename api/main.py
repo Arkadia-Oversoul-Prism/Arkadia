@@ -246,32 +246,54 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Arkadia Mind — Cycle 11", lifespan=lifespan)
 
 # ── CORS — explicit origin list (Phase 0 hardening) ──────────────────────────
-# Wildcard origins are banned. In production, set CORS_ALLOWED_ORIGINS to a
-# comma-separated list of permitted origins. In development the default list
-# covers localhost and the canonical Render deployment.
+# Wildcard origins are banned. The canonical Arkadia One frontend is a fixed
+# first-party origin and is always admitted. CORS_ALLOWED_ORIGINS may add more
+# comma-separated origins; it never removes the canonical first-party origin.
 #
 # Example (Render env var):
 #   CORS_ALLOWED_ORIGINS=https://arkadia-qzu4.onrender.com,https://your-custom-domain.com
-_cors_env = os.environ.get("CORS_ALLOWED_ORIGINS", "").strip()
-if _cors_env:
-    # Explicit override — use exactly what is configured
-    _CORS_ORIGINS: list[str] = [o.strip() for o in _cors_env.split(",") if o.strip()]
-elif _is_production:
-    # Production without explicit config: lock to known frontend origins.
-    # localhost origins must never be allowed in production — they would permit
-    # any localhost-based request to make credentialed cross-origin calls.
-    # Canonical single-origin production runtime: frontend and API share this origin.
-    _CORS_ORIGINS = [
-        "https://arkadia-qzu4.onrender.com",
+ARKADIA_ONE_ORIGIN = "https://arkadia-one.vercel.app"
+_CANONICAL_API_ORIGIN = "https://arkadia-qzu4.onrender.com"
+
+
+def resolve_cors_origins(
+    configured: str | None = None, *, production: bool | None = None
+) -> list[str]:
+    """Return the explicit CORS origin allowlist.
+
+    ``configured`` defaults to ``CORS_ALLOWED_ORIGINS``. The canonical Arkadia
+    One origin is always present, so a production env override cannot silently
+    lock the first-party frontend out; configured origins are preserved.
+    """
+    if production is None:
+        production = os.environ.get("ENVIRONMENT", "").strip().lower() == "production"
+    if configured is None:
+        configured = os.environ.get("CORS_ALLOWED_ORIGINS", "")
+
+    origins = [
+        origin.strip()
+        for origin in configured.split(",")
+        if origin.strip() and origin.strip() != "*"
     ]
-else:
-    # Development: include localhost variants for convenience
-    _CORS_ORIGINS = [
-        "http://localhost:5000",
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "https://arkadia-qzu4.onrender.com",
-    ]
+    if not origins:
+        if production:
+            # Canonical single-origin production runtime: frontend and API share
+            # this origin. Localhost must never appear in production defaults.
+            origins = [_CANONICAL_API_ORIGIN]
+        else:
+            origins = [
+                "http://localhost:5000",
+                "http://localhost:5173",
+                "http://localhost:3000",
+                _CANONICAL_API_ORIGIN,
+            ]
+
+    if ARKADIA_ONE_ORIGIN not in origins:
+        origins.append(ARKADIA_ONE_ORIGIN)
+    return origins
+
+
+_CORS_ORIGINS: list[str] = resolve_cors_origins()
 logger.info("[CORS] allowed origins: %s", _CORS_ORIGINS)
 
 app.add_middleware(

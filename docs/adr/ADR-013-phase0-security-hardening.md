@@ -117,6 +117,11 @@ When `CORS_ALLOWED_ORIGINS` is not set:
 
 **Why:** Wildcard CORS combined with state-mutating endpoints (spawn, write, forge) is CSRF attack surface. Explicit origins enforce the same-origin policy intention and prevent arbitrary third-party sites from making credentialed requests to the API. Production localhost leakage would also allow a compromised developer machine to call the production API from a browser.
 
+**Superseding note (2026-12-11):** The canonical Arkadia One frontend
+`https://arkadia-one.vercel.app` is now always admitted in addition to the
+origins in `CORS_ALLOWED_ORIGINS`. The env var adds origins; it does not remove
+the canonical first-party origin. Wildcards remain banned.
+
 ---
 
 ## Consequences
