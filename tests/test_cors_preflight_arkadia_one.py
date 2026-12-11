@@ -10,7 +10,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import ARKADIA_ONE_ORIGIN, app, resolve_cors_origins
+from api.cors_policy import ARKADIA_ONE_ORIGIN, resolve_cors_origins
+from api.main import app
 
 client = TestClient(app)
 

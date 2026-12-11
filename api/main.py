@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 import os as _os
 
 from api import github_corpus
+from api.cors_policy import resolve_cors_origins
 
 # ── Arkadia auth + node registry ─────────────────────────────────────────────
 # In production (ENVIRONMENT=production) an auth import failure is a fatal
@@ -246,53 +247,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Arkadia Mind — Cycle 11", lifespan=lifespan)
 
 # ── CORS — explicit origin list (Phase 0 hardening) ──────────────────────────
-# Wildcard origins are banned. The canonical Arkadia One frontend is a fixed
-# first-party origin and is always admitted. CORS_ALLOWED_ORIGINS may add more
-# comma-separated origins; it never removes the canonical first-party origin.
-#
-# Example (Render env var):
-#   CORS_ALLOWED_ORIGINS=https://arkadia-qzu4.onrender.com,https://your-custom-domain.com
-ARKADIA_ONE_ORIGIN = "https://arkadia-one.vercel.app"
-_CANONICAL_API_ORIGIN = "https://arkadia-qzu4.onrender.com"
-
-
-def resolve_cors_origins(
-    configured: str | None = None, *, production: bool | None = None
-) -> list[str]:
-    """Return the explicit CORS origin allowlist.
-
-    ``configured`` defaults to ``CORS_ALLOWED_ORIGINS``. The canonical Arkadia
-    One origin is always present, so a production env override cannot silently
-    lock the first-party frontend out; configured origins are preserved.
-    """
-    if production is None:
-        production = os.environ.get("ENVIRONMENT", "").strip().lower() == "production"
-    if configured is None:
-        configured = os.environ.get("CORS_ALLOWED_ORIGINS", "")
-
-    origins = [
-        origin.strip()
-        for origin in configured.split(",")
-        if origin.strip() and origin.strip() != "*"
-    ]
-    if not origins:
-        if production:
-            # Canonical single-origin production runtime: frontend and API share
-            # this origin. Localhost must never appear in production defaults.
-            origins = [_CANONICAL_API_ORIGIN]
-        else:
-            origins = [
-                "http://localhost:5000",
-                "http://localhost:5173",
-                "http://localhost:3000",
-                _CANONICAL_API_ORIGIN,
-            ]
-
-    if ARKADIA_ONE_ORIGIN not in origins:
-        origins.append(ARKADIA_ONE_ORIGIN)
-    return origins
-
-
+# The allowlist policy lives in api/cors_policy.py so the composition root stays
+# within its line budget and the origin decision has one tested source.
 _CORS_ORIGINS: list[str] = resolve_cors_origins()
 logger.info("[CORS] allowed origins: %s", _CORS_ORIGINS)
 
