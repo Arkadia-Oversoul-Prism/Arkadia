@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import ssl
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -41,7 +43,11 @@ REQUIRED_WORKER_CHECKS = (
     "image_present",
     "smoke_test_passed",
     "work_root_writable",
+    "state_store_writable",
 )
+
+_IMAGE_DIGEST_RE = re.compile(r"^.+@sha256:[0-9a-fA-F]{64}$")
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 
 
 class RuntimeWorkerError(RuntimeError):
@@ -113,12 +119,23 @@ class RuntimeClient:
         problems: list[str] = []
         if not self.base_url:
             problems.append("worker URL is not configured")
-        elif not self.base_url.startswith(("https://", "http://")):
-            problems.append("worker URL must be an http(s) URL")
+        else:
+            parsed = urlsplit(self.base_url)
+            if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+                problems.append("worker URL must be an http(s) URL with a host")
+            elif (
+                parsed.scheme == "http"
+                and parsed.hostname not in _LOOPBACK_HOSTS
+                and os.environ.get("ARKADIA_RUNTIME_WORKER_ALLOW_INSECURE_HTTP") != "1"
+            ):
+                problems.append(
+                    "worker URL must use https for non-loopback hosts; "
+                    "set ARKADIA_RUNTIME_WORKER_ALLOW_INSECURE_HTTP=1 only for a controlled test"
+                )
         if not self.signing_key:
             problems.append("worker signing key is not configured")
-        if not self.image or "@sha256:" not in self.image:
-            problems.append("SOLSPIRE_AGENT_IMAGE is not pinned by digest")
+        if not self.image or not _IMAGE_DIGEST_RE.fullmatch(self.image):
+            problems.append("SOLSPIRE_AGENT_IMAGE is not pinned by a full sha256 digest")
         return problems
 
     # -- health -------------------------------------------------------------
@@ -135,6 +152,10 @@ class RuntimeClient:
         for name in REQUIRED_WORKER_CHECKS:
             if not checks.get(name):
                 problems.append(f"worker check '{name}' is not satisfied")
+        if health.get("image_digest") != self.image:
+            problems.append("worker image digest does not match SOLSPIRE_AGENT_IMAGE")
+        if health.get("key_id") != self.key_id:
+            problems.append("worker key id does not match ARKADIA_RUNTIME_WORKER_KEY_ID")
         return problems
 
     def health(self) -> dict[str, Any]:
@@ -149,7 +170,10 @@ class RuntimeClient:
                     "runtime_available": False,
                     "image_present": False,
                     "smoke_test_passed": False,
+                    "state_store_writable": False,
                 },
+                "image_digest": None,
+                "key_id": None,
                 "last_successful_health_check": None,
                 "failure_reason": "worker URL is not configured",
             }
@@ -170,7 +194,10 @@ class RuntimeClient:
                     "runtime_available": False,
                     "image_present": False,
                     "smoke_test_passed": False,
+                    "state_store_writable": False,
                 },
+                "image_digest": None,
+                "key_id": None,
                 "last_successful_health_check": None,
                 "failure_reason": f"worker health request failed: {type(exc).__name__}",
             }

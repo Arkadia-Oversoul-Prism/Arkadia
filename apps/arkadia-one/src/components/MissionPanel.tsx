@@ -761,7 +761,22 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
               </div>
               <div>
                 <dt>image digest</dt>
-                <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.image_digest_configured ? "pinned" : "missing"}</dd>
+                <dd>
+                  {runtimeHealth.capabilities?.isolated_execution?.detail?.image_digest_configured ? "pinned" : "missing"}
+                  {runtimeHealth.capabilities?.isolated_execution?.detail?.image_digest_matches === false
+                    ? " · worker mismatch"
+                    : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>worker key</dt>
+                <dd>
+                  {runtimeHealth.capabilities?.isolated_execution?.detail?.key_id_matches === false
+                    ? "mismatch"
+                    : runtimeHealth.capabilities?.isolated_execution?.detail?.key_id_matches === true
+                      ? "matched"
+                      : "unknown"}
+                </dd>
               </div>
               <div>
                 <dt>image</dt>
@@ -776,10 +791,16 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
                 <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.smoke_test_passed ? "passed" : "not passed"}</dd>
               </div>
               {runtimeHealth.capabilities?.isolated_execution?.detail?.transport === "worker" ? (
-                <div>
-                  <dt>work root</dt>
-                  <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.work_root_writable ? "writable" : "not writable"}</dd>
-                </div>
+                <>
+                  <div>
+                    <dt>work root</dt>
+                    <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.work_root_writable ? "writable" : "not writable"}</dd>
+                  </div>
+                  <div>
+                    <dt>state store</dt>
+                    <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.state_store_writable ? "writable" : "not writable"}</dd>
+                  </div>
+                </>
               ) : null}
             </dl>
           </>

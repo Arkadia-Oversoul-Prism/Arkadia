@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
 import tempfile
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -126,6 +128,7 @@ def test_health_reports_configured_runtime(tmp_path):
         "image_present": True,
         "smoke_test_passed": True,
         "work_root_writable": True,
+        "state_store_writable": True,
     }
     assert payload["last_successful_health_check"]
 
@@ -143,6 +146,7 @@ def test_valid_request_returns_signed_observations_and_cleans_up(tmp_path):
     payload = json.loads(body)
     assert status == 200
     assert payload["state"] == "COMPLETED"
+    assert payload["materialized_digest"] == payload["snapshot_digest"]
     assert payload["observations"][0]["content"] == "hello"
     assert payload["observations"][1]["entries"][0]["name"] == "app.py"
     verify_response_signature(
@@ -152,7 +156,8 @@ def test_valid_request_returns_signed_observations_and_cleans_up(tmp_path):
         body=body,
         signature=headers["X-Arkadia-Signature"],
     )
-    assert list(tmp_path.iterdir()) == []
+    assert not any(path.is_dir() for path in tmp_path.iterdir())
+    assert (tmp_path / "state.db").exists()
 
 
 def test_unsigned_request_is_rejected(tmp_path):
@@ -251,13 +256,14 @@ def test_failed_read_is_reported_as_blocked_and_cleans_up(tmp_path):
     assert payload["state"] == "BLOCKED"
     assert payload["observations"][0]["ok"] is False
     assert "not a file" in payload["failure_reason"]
-    assert list(tmp_path.iterdir()) == []
+    assert not any(path.is_dir() for path in tmp_path.iterdir())
+    assert (tmp_path / "state.db").exists()
 
 
 def test_capacity_exhaustion_fails_closed(tmp_path):
     app = _app(tmp_path, max_concurrency=1)
-    started = threading.Event()
-    release = threading.Event()
+    started = multiprocessing.Event()
+    release = multiprocessing.Event()
 
     class SlowWorkspace:
         def __init__(self, root):
@@ -268,6 +274,9 @@ def test_capacity_exhaustion_fails_closed(tmp_path):
             import tempfile as _tempfile
 
             return cls(Path(_tempfile.mkdtemp(prefix="slow-", dir=work_root)))
+
+        def materialized_digest(self, files):
+            return snapshot_digest(files)
 
         def observe(self, operations, *, deadline=None):
             started.set()
@@ -293,3 +302,126 @@ def test_capacity_exhaustion_fails_closed(tmp_path):
     release.set()
     thread.join(timeout=5)
     assert first_result["value"][0] == 200
+    app.close()
+
+
+def test_replayed_nonce_after_restart_is_rejected(tmp_path):
+    first_app = _app(tmp_path)
+    assert _post(first_app, _request())[0] == 200
+    first_app.close()
+    second_app = _app(tmp_path)
+    second = _post(second_app, _request(request_id="REQ-second"), nonce="nonce-0123456789abcdef")
+    assert second[0] == 409
+    assert json.loads(second[2])["error"]["code"] == "replayed_nonce"
+    second_app.close()
+
+
+def test_duplicate_request_after_restart_returns_cached_result(tmp_path):
+    payload = _request()
+    first_app = _app(tmp_path)
+    first = _post(first_app, payload)
+    assert first[0] == 200
+    first_app.close()
+    second_app = _app(tmp_path)
+    second = _post(second_app, payload)
+    assert second[0] == 200
+    assert first[2] == second[2]
+    second_app.close()
+
+
+def test_hard_deadline_kills_a_slow_read(tmp_path):
+    app = _app(tmp_path)
+
+    class SlowReadWorkspace:
+        def __init__(self, root):
+            self.root = root
+
+        @classmethod
+        def materialize(cls, files, *, work_root=None):
+            return cls(Path(work_root))
+
+        def materialized_digest(self, files):
+            return snapshot_digest(files)
+
+        def observe(self, operations, *, deadline=None):
+            time.sleep(3)
+            return [{"kind": op["kind"], "target": op["target"], "ok": True, "content": "late", "bytes": 4} for op in operations]
+
+        def cleanup(self):
+            return None
+
+    app._workspace_factory = SlowReadWorkspace.materialize
+    payload = _request(operations=[{"kind": "read", "target": "README.md"}])
+    payload["limits"]["timeout_seconds"] = 1
+    started = time.monotonic()
+    status, _, body = _post(app, payload)
+    elapsed = time.monotonic() - started
+    result = json.loads(body)
+    assert status == 200
+    assert result["state"] == "BLOCKED"
+    assert elapsed < 2.5
+    assert result["observations"][0]["ok"] is False
+    assert "deadline" in result["failure_reason"]
+    assert "content" not in result["observations"][0]
+    app.close()
+
+
+def test_hard_deadline_kills_a_slow_materialize(tmp_path):
+    app = _app(tmp_path)
+
+    class SlowMaterializeWorkspace:
+        def __init__(self, root):
+            self.root = root
+
+        @classmethod
+        def materialize(cls, files, *, work_root=None):
+            time.sleep(3)
+            return cls(Path(work_root))
+
+        def materialized_digest(self, files):
+            return snapshot_digest(files)
+
+        def observe(self, operations, *, deadline=None):
+            return []
+
+        def cleanup(self):
+            return None
+
+    app._workspace_factory = SlowMaterializeWorkspace.materialize
+    payload = _request(operations=[{"kind": "read", "target": "README.md"}])
+    payload["limits"]["timeout_seconds"] = 1
+    started = time.monotonic()
+    status, _, body = _post(app, payload)
+    elapsed = time.monotonic() - started
+    result = json.loads(body)
+    assert status == 200
+    assert result["state"] == "BLOCKED"
+    assert elapsed < 2.5
+    assert "deadline" in result["failure_reason"]
+    app.close()
+
+
+def test_public_bind_requires_explicit_override():
+    with pytest.raises(ValueError):
+        WorkerConfig(
+            worker_id="worker-test",
+            signing_key=SECRET,
+            key_id="worker-test",
+            image_digest=IMAGE,
+            bind="0.0.0.0",
+        )
+
+
+def test_large_read_result_is_not_mistaken_for_a_deadline(tmp_path):
+    content = "x" * 200_000
+    files = [{"path": "large.txt", "content": content}]
+    payload = _request(files=files, operations=[{"kind": "read", "target": "large.txt"}])
+    payload["limits"]["max_output_bytes"] = 1_000_000
+    payload["limits"]["timeout_seconds"] = 5
+    app = _app(tmp_path)
+    status, _, body = _post(app, payload)
+    result = json.loads(body)
+    assert status == 200
+    assert result["state"] == "COMPLETED"
+    assert len(result["observations"][0]["content"]) == len(content)
+    app.close()

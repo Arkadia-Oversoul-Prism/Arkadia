@@ -210,6 +210,10 @@ def test_worker_execution_records_observations_and_provenance(client, worker, mo
     assert evidence["provenance"]["isolated_runtime"]["worker_id"] == "worker-test"
     assert evidence["provenance"]["isolated_runtime"]["request_id"].startswith("REQ-")
     assert evidence["provenance"]["isolated_runtime"]["snapshot_digest"].startswith("sha256:")
+    assert (
+        evidence["provenance"]["isolated_runtime"]["materialized_digest"]
+        == evidence["provenance"]["isolated_runtime"]["snapshot_digest"]
+    )
 
 
 def test_git_status_remains_on_the_canonical_api(client, worker, monkeypatch):

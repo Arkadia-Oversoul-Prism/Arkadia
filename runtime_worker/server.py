@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import __version__
+from .execution import run_bounded
 from .protocol import (
     CLOCK_SKEW_SECONDS,
     HEALTH_SCHEMA,
@@ -36,7 +37,8 @@ from .protocol import (
     validate_request,
     verify_request_signature,
 )
-from .snapshot import SnapshotError, SnapshotWorkspace
+from .snapshot import SnapshotWorkspace
+from .state import WorkerState
 
 logger = logging.getLogger("arkadia.runtime_worker")
 
@@ -51,11 +53,20 @@ class WorkerConfig:
     bind: str = "127.0.0.1"
     port: int = 8081
     work_root: str | None = None
+    state_path: str | None = None
     max_concurrency: int = 2
     health_cache_seconds: float = 30.0
 
+    def __post_init__(self) -> None:
+        if self.bind in {"0.0.0.0", "::", ""} and os.environ.get("ARKADIA_WORKER_ALLOW_PUBLIC_BIND") != "1":
+            raise ValueError(
+                "worker bind must be loopback or an explicit private interface; "
+                "set ARKADIA_WORKER_ALLOW_PUBLIC_BIND=1 only for an intentional public bind"
+            )
+
     @classmethod
     def from_env(cls) -> "WorkerConfig":
+        work_root = os.environ.get("ARKADIA_WORKER_WORK_ROOT") or None
         return cls(
             worker_id=os.environ.get("ARKADIA_WORKER_ID", "worker-01"),
             signing_key=os.environ.get("ARKADIA_WORKER_SIGNING_KEY", ""),
@@ -64,7 +75,8 @@ class WorkerConfig:
             runtime=os.environ.get("ARKADIA_WORKER_RUNTIME", "docker"),
             bind=os.environ.get("ARKADIA_WORKER_BIND", "127.0.0.1"),
             port=int(os.environ.get("ARKADIA_WORKER_PORT", "8081")),
-            work_root=os.environ.get("ARKADIA_WORKER_WORK_ROOT") or None,
+            work_root=work_root,
+            state_path=os.environ.get("ARKADIA_WORKER_STATE_PATH") or None,
             max_concurrency=max(1, int(os.environ.get("ARKADIA_WORKER_MAX_CONCURRENCY", "2"))),
             health_cache_seconds=max(0.0, float(os.environ.get("ARKADIA_WORKER_HEALTH_CACHE_SECONDS", "30"))),
         )
@@ -90,12 +102,19 @@ class WorkerApp:
         self._readiness = readiness or self._probe_runtime
         self._workspace_factory = workspace_factory
         self._lock = threading.Lock()
-        self._seen_nonces: dict[str, float] = {}
-        self._idempotency: dict[str, tuple[str, float, bytes]] = {}
+        state_path = config.state_path or (
+            str(Path(config.work_root) / "state.db")
+            if config.work_root
+            else str(Path(tempfile.gettempdir()) / "arkadia-runtime-worker-state" / "state.db")
+        )
+        self._state = WorkerState(state_path)
         self._semaphore = threading.BoundedSemaphore(config.max_concurrency)
         self._health_cached: dict[str, Any] | None = None
         self._health_cached_at = 0.0
         self._last_success: str | None = None
+
+    def close(self) -> None:
+        self._state.close()
 
     # -- health -------------------------------------------------------------
 
@@ -139,6 +158,7 @@ class WorkerApp:
         if cached is None or now - cached_at > self.config.health_cache_seconds:
             probe = self._readiness()
             work_root = self._probe_work_root()
+            state_store_writable = self._state.health()
             checks = {
                 "worker_configured": bool(self.config.worker_id),
                 "signature_configured": bool(self.config.signing_key),
@@ -147,6 +167,7 @@ class WorkerApp:
                 "image_present": bool(probe.get("image_present")),
                 "smoke_test_passed": bool(probe.get("smoke_test_passed")),
                 "work_root_writable": bool(work_root.get("work_root_writable")),
+                "state_store_writable": bool(state_store_writable),
             }
             ready = all(checks.values())
             if ready:
@@ -155,12 +176,15 @@ class WorkerApp:
                 "schema": HEALTH_SCHEMA,
                 "worker_id": self.config.worker_id,
                 "worker_version": __version__,
+                "key_id": self.config.key_id,
+                "image_digest": self.config.image_digest,
                 "ready": ready,
                 "checks": checks,
                 "last_successful_health_check": self._last_success,
                 "failure_reason": None if ready else (
                     probe.get("failure_reason")
                     or work_root.get("failure_reason")
+                    or (None if state_store_writable else "worker state store is not writable")
                     or "worker readiness probe failed"
                 ),
             }
@@ -168,36 +192,6 @@ class WorkerApp:
                 self._health_cached = cached
                 self._health_cached_at = now
         return cached
-
-    # -- replay/idempotency -------------------------------------------------
-
-    def _remember_nonce(self, nonce: str) -> None:
-        now = time.monotonic()
-        with self._lock:
-            expired = [key for key, expires in self._seen_nonces.items() if expires <= now]
-            for key in expired:
-                self._seen_nonces.pop(key, None)
-            if nonce in self._seen_nonces:
-                raise ProtocolError("nonce has already been used", code="replayed_nonce", status=409)
-            self._seen_nonces[nonce] = now + NONCE_TTL_SECONDS
-
-    def _idempotent_result(self, request_id: str, body_digest: str) -> bytes | None:
-        now = time.monotonic()
-        with self._lock:
-            expired = [key for key, (_, expires, _) in self._idempotency.items() if expires <= now]
-            for key in expired:
-                self._idempotency.pop(key, None)
-            cached = self._idempotency.get(request_id)
-        if cached is None:
-            return None
-        cached_digest, _, result = cached
-        if cached_digest != body_digest:
-            raise ProtocolError("request_id was reused with a different request body", code="request_id_conflict", status=409)
-        return result
-
-    def _remember_result(self, request_id: str, body_digest: str, result: bytes) -> None:
-        with self._lock:
-            self._idempotency[request_id] = (body_digest, time.monotonic() + IDEMPOTENCY_TTL_SECONDS, result)
 
     # -- request handling ---------------------------------------------------
 
@@ -254,17 +248,24 @@ class WorkerApp:
 
         body_digest = "sha256:" + hashlib.sha256(body).hexdigest()
         try:
-            cached = self._idempotent_result(request["request_id"], body_digest)
+            cached = self._state.reserve(
+                request_id=request["request_id"],
+                nonce=request["nonce"],
+                body_digest=body_digest,
+                nonce_expires_at=time.time() + NONCE_TTL_SECONDS,
+                idempotency_expires_at=time.time() + IDEMPOTENCY_TTL_SECONDS,
+            )
             if cached is not None:
                 return self._signed_result(cached, request["request_id"])
-            self._remember_nonce(request["nonce"])
         except ProtocolError as exc:
             return self._error_response(exc)
+        except Exception:
+            logger.exception("runtime worker state store failed")
+            return self._error_response(ProtocolError("worker state store is unavailable", code="state_error", status=503))
 
         if not self._semaphore.acquire(blocking=False):
             return self._error_response(ProtocolError("worker execution capacity is exhausted", code="capacity_unavailable", status=429))
 
-        workspace: SnapshotWorkspace | None = None
         started = datetime.now(timezone.utc)
         started_monotonic = time.monotonic()
         try:
@@ -272,11 +273,15 @@ class WorkerApp:
                 raise ProtocolError("worker signing key is not configured", code="signature_not_configured", status=503)
             if not self.config.image_digest:
                 raise ProtocolError("worker image digest is not configured", code="image_not_configured", status=503)
-            workspace = self._workspace_factory(request["snapshot"]["files"], work_root=self.config.work_root)
-            observations = workspace.observe(
-                request["operations"],
+            outcome = run_bounded(
+                workspace_factory=self._workspace_factory,
+                files=request["snapshot"]["files"],
+                operations=request["operations"],
+                work_root=self.config.work_root,
+                timeout_seconds=float(request["limits"]["timeout_seconds"]),
                 deadline=started_monotonic + request["limits"]["timeout_seconds"],
             )
+            observations = outcome.observations
             output_limit = request["limits"]["max_output_bytes"]
             if len(canonical_json_bytes(observations)) > output_limit:
                 observations = [
@@ -293,7 +298,9 @@ class WorkerApp:
             state = "COMPLETED" if not failed and len(observations) == len(request["operations"]) else "BLOCKED"
             failure_reason = None
             if state == "BLOCKED":
-                failure_reason = str(failed[0].get("error") if failed else "execution did not complete")[:400]
+                failure_reason = str(
+                    failed[0].get("error") if failed else outcome.error or "execution did not complete"
+                )[:400]
             result = {
                 "schema": RESULT_SCHEMA,
                 "request_id": request["request_id"],
@@ -302,6 +309,7 @@ class WorkerApp:
                 "state": state,
                 "observations": observations,
                 "snapshot_digest": request["snapshot"]["digest"],
+                "materialized_digest": outcome.materialized_digest,
                 "base_digest": request["snapshot"]["base_digest"],
                 "image": request["image"],
                 "worker": {"id": self.config.worker_id, "version": __version__},
@@ -312,18 +320,14 @@ class WorkerApp:
             }
             result["result_digest"] = result_digest(result)
             encoded = canonical_json_bytes(result)
-            self._remember_result(request["request_id"], body_digest, encoded)
+            self._state.store_result(request["request_id"], encoded)
             return self._signed_result(encoded, request["request_id"])
         except ProtocolError as exc:
             return self._error_response(exc)
-        except SnapshotError as exc:
-            return self._error_response(ProtocolError(_safe_reason(exc), code="snapshot_error", status=400))
         except Exception:
             logger.exception("runtime worker execution failed")
             return self._error_response(ProtocolError("worker execution failed", code="worker_internal_error", status=500))
         finally:
-            if workspace is not None:
-                workspace.cleanup()
             self._semaphore.release()
 
     # -- response helpers ---------------------------------------------------

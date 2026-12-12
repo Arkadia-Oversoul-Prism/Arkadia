@@ -63,10 +63,13 @@ export interface IsolatedRuntimeHealth {
         worker_reachable?: boolean;
         signature_configured?: boolean;
         image_digest_configured?: boolean;
+        image_digest_matches?: boolean;
+        key_id_matches?: boolean;
         runtime_available?: boolean;
         image_present?: boolean;
         smoke_test_passed?: boolean;
         work_root_writable?: boolean;
+        state_store_writable?: boolean;
         last_successful_health_check?: string | null;
         worker_version?: string;
         reason?: string | null;

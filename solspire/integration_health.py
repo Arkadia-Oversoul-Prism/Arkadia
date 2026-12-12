@@ -139,29 +139,47 @@ def project_integration_health(*, subject_uid: str, project: dict[str, Any]) -> 
             api_problems = client.configuration_problems()
             api_signature = bool(client.signing_key)
             api_image_digest = bool(client.image and "@sha256:" in client.image)
+            worker_reachable = bool(health.get("worker_id"))
+            image_digest_matches = health.get("image_digest") == getattr(client, "image", None)
+            key_id_matches = health.get("key_id") == getattr(client, "key_id", None)
             ready = (
                 not api_problems
+                and worker_reachable
+                and image_digest_matches
+                and key_id_matches
                 and bool(health.get("ready"))
                 and all(bool(checks.get(name)) for name in REQUIRED_WORKER_CHECKS)
+            )
+            reason = (
+                "; ".join(api_problems)
+                if api_problems
+                else (
+                    health.get("failure_reason")
+                    if not health.get("ready")
+                    else "worker image digest does not match SOLSPIRE_AGENT_IMAGE"
+                    if not image_digest_matches
+                    else "worker key id does not match ARKADIA_RUNTIME_WORKER_KEY_ID"
+                    if not key_id_matches
+                    else None if ready else "worker readiness is incomplete"
+                )
             )
             return {
                 "state": "AVAILABLE" if ready else "UNAVAILABLE",
                 "transport": "worker",
                 "worker_configured": True,
-                "worker_reachable": bool(health.get("worker_id")),
+                "worker_reachable": worker_reachable,
                 "signature_configured": api_signature and bool(checks.get("signature_configured")),
                 "image_digest_configured": api_image_digest and bool(checks.get("image_digest_configured")),
+                "image_digest_matches": image_digest_matches,
+                "key_id_matches": key_id_matches,
                 "runtime_available": bool(checks.get("runtime_available")),
                 "image_present": bool(checks.get("image_present")),
                 "smoke_test_passed": bool(checks.get("smoke_test_passed")),
                 "work_root_writable": bool(checks.get("work_root_writable")),
+                "state_store_writable": bool(checks.get("state_store_writable")),
                 "last_successful_health_check": health.get("last_successful_health_check"),
                 "worker_version": health.get("worker_version"),
-                "reason": (
-                    "; ".join(api_problems)
-                    if api_problems
-                    else health.get("failure_reason") or (None if ready else "worker readiness is incomplete")
-                ),
+                "reason": reason,
             }
 
         image = os.environ.get("SOLSPIRE_AGENT_IMAGE", "")

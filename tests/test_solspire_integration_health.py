@@ -92,11 +92,14 @@ def test_integration_health_reports_worker_readiness(monkeypatch):
         is_configured=lambda: True,
         configuration_problems=lambda: [],
         signing_key="worker-secret",
+        key_id="worker-01",
         image="registry.example/agent@sha256:" + "b" * 64,
         health=lambda: {
             "schema": "arkadia.isolated-execution.health/1",
             "worker_id": "worker-01",
             "worker_version": "1.0.0",
+            "key_id": "worker-01",
+            "image_digest": "registry.example/agent@sha256:" + "b" * 64,
             "ready": True,
             "checks": {
                 "worker_configured": True,
@@ -106,6 +109,7 @@ def test_integration_health_reports_worker_readiness(monkeypatch):
                 "image_present": True,
                 "smoke_test_passed": True,
                 "work_root_writable": True,
+                "state_store_writable": True,
             },
             "last_successful_health_check": "2026-12-11T00:00:00+00:00",
             "failure_reason": None,
@@ -138,10 +142,13 @@ def test_integration_health_reports_missing_api_side_worker_configuration(monkey
         is_configured=lambda: True,
         configuration_problems=lambda: ["worker signing key is not configured"],
         signing_key="",
+        key_id="worker-01",
         image="registry.example/agent@sha256:" + "b" * 64,
         health=lambda: {
             "schema": "arkadia.isolated-execution.health/1",
             "worker_id": "worker-01",
+            "key_id": "worker-01",
+            "image_digest": "registry.example/agent@sha256:" + "b" * 64,
             "ready": True,
             "checks": {
                 "worker_configured": True,
@@ -151,6 +158,7 @@ def test_integration_health_reports_missing_api_side_worker_configuration(monkey
                 "image_present": True,
                 "smoke_test_passed": True,
                 "work_root_writable": True,
+                "state_store_writable": True,
             },
             "last_successful_health_check": "2026-12-11T00:00:00+00:00",
             "failure_reason": None,
@@ -182,10 +190,13 @@ def test_integration_health_worker_unavailable_is_visible(monkeypatch):
         is_configured=lambda: True,
         configuration_problems=lambda: [],
         signing_key="worker-secret",
+        key_id="worker-01",
         image="registry.example/agent@sha256:" + "b" * 64,
         health=lambda: {
             "schema": "arkadia.isolated-execution.health/1",
             "worker_id": None,
+            "key_id": "worker-01",
+            "image_digest": "registry.example/agent@sha256:" + "b" * 64,
             "ready": False,
             "checks": {
                 "worker_configured": True,
@@ -194,6 +205,7 @@ def test_integration_health_worker_unavailable_is_visible(monkeypatch):
                 "runtime_available": False,
                 "image_present": False,
                 "smoke_test_passed": False,
+                "state_store_writable": False,
             },
             "last_successful_health_check": None,
             "failure_reason": "worker health request failed: URLError",
@@ -214,3 +226,52 @@ def test_integration_health_worker_unavailable_is_visible(monkeypatch):
     capability = result["capabilities"]["isolated_execution"]
     assert capability["state"] == "UNAVAILABLE"
     assert capability["detail"]["reason"].startswith("worker health request failed")
+
+
+def test_integration_health_reports_worker_image_digest_mismatch(monkeypatch):
+    from types import SimpleNamespace
+    from solspire import integration_health
+
+    fake_client = SimpleNamespace(
+        is_configured=lambda: True,
+        configuration_problems=lambda: [],
+        signing_key="worker-secret",
+        key_id="worker-01",
+        image="registry.example/agent@sha256:" + "b" * 64,
+        health=lambda: {
+            "schema": "arkadia.isolated-execution.health/1",
+            "worker_id": "worker-01",
+            "worker_version": "1.0.0",
+            "key_id": "worker-01",
+            "image_digest": "registry.example/agent@sha256:" + "c" * 64,
+            "ready": True,
+            "checks": {
+                "worker_configured": True,
+                "signature_configured": True,
+                "image_digest_configured": True,
+                "runtime_available": True,
+                "image_present": True,
+                "smoke_test_passed": True,
+                "work_root_writable": True,
+                "state_store_writable": True,
+            },
+            "last_successful_health_check": "2026-12-11T00:00:00+00:00",
+            "failure_reason": None,
+        },
+    )
+    monkeypatch.setattr("solspire.runtime_worker_client.get_runtime_client", lambda: fake_client)
+    original_probe = integration_health._probe
+
+    def fake_probe(name, fn):
+        if name == "isolated_execution":
+            return original_probe(name, fn)
+        return {"capability": name, "state": "AVAILABLE", "detail": {}}
+
+    monkeypatch.setattr(integration_health, "_probe", fake_probe)
+    result = integration_health.project_integration_health(
+        subject_uid="owner-1", project={"id": "project-1", "owner_uid": "owner-1"}
+    )
+    capability = result["capabilities"]["isolated_execution"]
+    assert capability["state"] == "UNAVAILABLE"
+    assert capability["detail"]["image_digest_matches"] is False
+    assert "image digest" in capability["detail"]["reason"]

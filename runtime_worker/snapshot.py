@@ -11,17 +11,18 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
 from .protocol import (
     MAX_FILE_BYTES,
     ProtocolError,
+    SKIPPED_SNAPSHOT_NAMES,
     safe_relative_path,
     sha256_hex,
+    snapshot_digest,
 )
-
-_SKIPPED_NAMES = frozenset({".git", "__pycache__", "node_modules", ".DS_Store"})
 
 
 class SnapshotError(RuntimeError):
@@ -95,7 +96,7 @@ class SnapshotWorkspace:
             raise SnapshotError(f"not a directory: {rel}")
         entries: list[dict[str, Any]] = []
         for child in sorted(path.iterdir(), key=lambda item: item.name):
-            if child.name in _SKIPPED_NAMES:
+            if child.name in SKIPPED_SNAPSHOT_NAMES:
                 continue
             entries.append(
                 {
@@ -106,9 +107,15 @@ class SnapshotWorkspace:
             )
         return {"kind": "list", "target": rel, "ok": True, "entries": entries}
 
-    def observe(self, operations: list[dict[str, str]], *, deadline: float | None = None) -> list[dict[str, Any]]:
-        import time
+    def materialized_digest(self, files: list[dict[str, str]]) -> str:
+        """Digest the content actually present on disk, in manifest order."""
+        material = []
+        for item in files:
+            relative = safe_relative_path(item["path"])
+            material.append({"path": relative, "content": self.read(relative)["content"]})
+        return snapshot_digest(material)
 
+    def observe(self, operations: list[dict[str, str]], *, deadline: float | None = None) -> list[dict[str, Any]]:
         observations: list[dict[str, Any]] = []
         for operation in operations:
             if deadline is not None and time.monotonic() > deadline:

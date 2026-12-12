@@ -42,6 +42,7 @@ class RemoteSandbox:
             "request_id": self.result.get("request_id"),
             "image": self.result.get("image"),
             "snapshot_digest": self.result.get("snapshot_digest"),
+            "materialized_digest": self.result.get("materialized_digest"),
             "base_digest": self.result.get("base_digest"),
             "result_digest": self.result.get("result_digest"),
             "duration_ms": self.result.get("duration_ms"),

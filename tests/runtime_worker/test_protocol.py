@@ -15,6 +15,7 @@ from runtime_worker.protocol import (
     canonical_json_bytes,
     normalize_target,
     result_digest,
+    sha256_hex,
     sign_request,
     sign_response,
     snapshot_digest,
@@ -166,10 +167,17 @@ def _result(request: dict, **overrides):
         "run_id": request["run_id"],
         "state": "COMPLETED",
         "observations": [
-            {"kind": "read", "target": "README.md", "ok": True, "content": "hello", "bytes": 5},
-            {"kind": "list", "target": "src", "ok": True, "entries": []},
+            {
+                "kind": "read", "target": "README.md", "ok": True,
+                "content": "hello", "bytes": 5, "sha256": sha256_hex("hello"),
+            },
+            {
+                "kind": "list", "target": "src", "ok": True,
+                "entries": [{"name": "app.py", "path": "src/app.py", "kind": "file"}],
+            },
         ],
         "snapshot_digest": request["snapshot"]["digest"],
+        "materialized_digest": request["snapshot"]["digest"],
         "base_digest": request["snapshot"]["base_digest"],
         "image": request["image"],
         "worker": {"id": "worker-01", "version": "1.0.0"},
@@ -215,10 +223,72 @@ def test_result_correlation_mismatch_is_rejected():
 def test_result_digest_mismatch_is_rejected():
     request = validate_request(_request())
     payload = _result(request)
-    payload["observations"][0]["content"] = "tampered"
+    payload["duration_ms"] += 1
     with pytest.raises(ProtocolError) as caught:
         validate_result(payload, request=request)
     assert caught.value.code == "result_digest_mismatch"
+
+
+def test_tampered_read_content_with_recomputed_digest_is_rejected():
+    request = validate_request(_request())
+    payload = _result(request)
+    payload["observations"][0]["content"] = "tampered"
+    payload["observations"][0]["bytes"] = len("tampered")
+    payload["observations"][0]["sha256"] = sha256_hex("tampered")
+    payload["result_digest"] = result_digest(payload)
+    with pytest.raises(ProtocolError) as caught:
+        validate_result(payload, request=request)
+    assert caught.value.code == "result_content_mismatch"
+
+
+def test_read_sha256_mismatch_is_rejected():
+    request = validate_request(_request())
+    payload = _result(request)
+    payload["observations"][0]["sha256"] = "0" * 64
+    payload["result_digest"] = result_digest(payload)
+    with pytest.raises(ProtocolError) as caught:
+        validate_result(payload, request=request)
+    assert caught.value.code == "result_content_mismatch"
+
+
+def test_read_byte_count_mismatch_is_rejected():
+    request = validate_request(_request())
+    payload = _result(request)
+    payload["observations"][0]["bytes"] = 99
+    payload["result_digest"] = result_digest(payload)
+    with pytest.raises(ProtocolError) as caught:
+        validate_result(payload, request=request)
+    assert caught.value.code == "result_content_mismatch"
+
+
+def test_list_extra_entry_is_rejected():
+    request = validate_request(_request())
+    payload = _result(request)
+    payload["observations"][1]["entries"].append({"name": "evil.py", "path": "src/evil.py", "kind": "file"})
+    payload["result_digest"] = result_digest(payload)
+    with pytest.raises(ProtocolError) as caught:
+        validate_result(payload, request=request)
+    assert caught.value.code == "result_content_mismatch"
+
+
+def test_list_missing_entry_is_rejected():
+    request = validate_request(_request())
+    payload = _result(request)
+    payload["observations"][1]["entries"] = []
+    payload["result_digest"] = result_digest(payload)
+    with pytest.raises(ProtocolError) as caught:
+        validate_result(payload, request=request)
+    assert caught.value.code == "result_content_mismatch"
+
+
+def test_materialized_digest_mismatch_is_rejected():
+    request = validate_request(_request())
+    payload = _result(request)
+    payload["materialized_digest"] = "sha256:" + "0" * 64
+    payload["result_digest"] = result_digest(payload)
+    with pytest.raises(ProtocolError) as caught:
+        validate_result(payload, request=request)
+    assert caught.value.code == "materialized_digest_mismatch"
 
 
 def test_completed_result_with_failed_observation_is_rejected():

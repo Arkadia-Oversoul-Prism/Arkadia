@@ -36,10 +36,11 @@ MAX_TIMEOUT_SECONDS = 120
 MIN_TIMEOUT_SECONDS = 1
 CLOCK_SKEW_SECONDS = 60
 MAX_REQUEST_LIFETIME_SECONDS = 600
-NONCE_TTL_SECONDS = 300
+NONCE_TTL_SECONDS = 600
 IDEMPOTENCY_TTL_SECONDS = 600
 
 ALLOWED_OPERATIONS = frozenset({"read", "list"})
+SKIPPED_SNAPSHOT_NAMES = frozenset({".git", "__pycache__", "node_modules", ".DS_Store"})
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
@@ -341,6 +342,106 @@ def result_digest(payload: dict[str, Any]) -> str:
     return "sha256:" + sha256_hex(canonical_json_bytes(material))
 
 
+def snapshot_listing(files: Iterable[dict[str, str]], target: str) -> list[dict[str, str]] | None:
+    """Return the exact LIST result implied by a signed snapshot manifest.
+
+    ``None`` means the target is not a directory in the snapshot, so a
+    successful LIST observation for it is invalid.
+    """
+    paths = [str(item.get("path") or "") for item in files]
+    directories = {"."}
+    for path in paths:
+        parts = path.split("/")
+        for index in range(1, len(parts)):
+            directories.add("/".join(parts[:index]))
+    if target not in directories:
+        return None
+    prefix = "" if target == "." else target + "/"
+    entries: dict[str, dict[str, str]] = {}
+    for path in paths:
+        if not path.startswith(prefix):
+            continue
+        rest = path[len(prefix):]
+        if not rest:
+            continue
+        name, separator, _ = rest.partition("/")
+        if name in SKIPPED_SNAPSHOT_NAMES:
+            continue
+        entry_path = name if target == "." else f"{target}/{name}"
+        entries[name] = {
+            "name": name,
+            "path": entry_path,
+            "kind": "dir" if separator else "file",
+        }
+    return sorted(entries.values(), key=lambda item: item["name"])
+
+
+def _validate_read_observation(observation: dict[str, Any], *, request: dict[str, Any], target: str) -> None:
+    content = observation.get("content")
+    if not isinstance(content, str):
+        raise ProtocolError("worker read observation content must be a string", code="invalid_result", status=502)
+    expected = next(
+        (str(item.get("content") or "") for item in request["snapshot"]["files"] if item.get("path") == target),
+        None,
+    )
+    if expected is None:
+        raise ProtocolError(
+            "worker read target is not in the signed snapshot",
+            code="result_content_mismatch",
+            status=502,
+        )
+    if content != expected:
+        raise ProtocolError(
+            "worker read content does not match the signed snapshot",
+            code="result_content_mismatch",
+            status=502,
+        )
+    if not isinstance(observation.get("bytes"), int) or observation["bytes"] < 0:
+        raise ProtocolError("worker read observation bytes must be a non-negative integer", code="invalid_result", status=502)
+    if observation["bytes"] != len(content.encode("utf-8")):
+        raise ProtocolError(
+            "worker read observation bytes do not match its content",
+            code="result_content_mismatch",
+            status=502,
+        )
+    digest = observation.get("sha256")
+    if not isinstance(digest, str) or digest != sha256_hex(content):
+        raise ProtocolError(
+            "worker read observation sha256 does not match its content",
+            code="result_content_mismatch",
+            status=502,
+        )
+
+
+def _validate_list_observation(observation: dict[str, Any], *, request: dict[str, Any], target: str) -> None:
+    entries = observation.get("entries")
+    if not isinstance(entries, list):
+        raise ProtocolError("worker list observation entries are malformed", code="invalid_result", status=502)
+    expected = snapshot_listing(request["snapshot"]["files"], target)
+    if expected is None:
+        raise ProtocolError(
+            "worker list target is not a directory in the signed snapshot",
+            code="result_content_mismatch",
+            status=502,
+        )
+    actual: list[dict[str, str]] = []
+    for entry in entries:
+        if not (
+            isinstance(entry, dict)
+            and isinstance(entry.get("name"), str)
+            and isinstance(entry.get("path"), str)
+            and isinstance(entry.get("kind"), str)
+        ):
+            raise ProtocolError("worker list observation entries are malformed", code="invalid_result", status=502)
+        actual.append({"name": entry["name"], "path": entry["path"], "kind": entry["kind"]})
+    if actual != expected:
+        raise ProtocolError(
+            "worker list observation does not match the signed snapshot",
+            code="result_content_mismatch",
+            status=502,
+        )
+
+
 def validate_result(payload: Any, *, request: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ProtocolError("worker result must be a JSON object", code="invalid_result", status=502)
@@ -359,6 +460,20 @@ def validate_result(payload: Any, *, request: dict[str, Any]) -> dict[str, Any]:
     state = payload.get("state")
     if state not in {"COMPLETED", "BLOCKED"}:
         raise ProtocolError("worker result state must be COMPLETED or BLOCKED", code="invalid_result", status=502)
+    materialized_digest = payload.get("materialized_digest")
+    if state == "COMPLETED":
+        if materialized_digest != request["snapshot"]["digest"]:
+            raise ProtocolError(
+                "worker materialized digest does not match the signed snapshot",
+                code="materialized_digest_mismatch",
+                status=502,
+            )
+    elif materialized_digest is not None and materialized_digest != request["snapshot"]["digest"]:
+        raise ProtocolError(
+            "worker materialized digest does not match the signed snapshot",
+            code="materialized_digest_mismatch",
+            status=502,
+        )
     observations = payload.get("observations")
     if not isinstance(observations, list) or len(observations) > len(request["operations"]):
         raise ProtocolError("worker result observations are malformed", code="invalid_result", status=502)
@@ -379,19 +494,9 @@ def validate_result(payload: Any, *, request: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(observation.get("error"), str):
                 raise ProtocolError("failed worker observation must carry an error", code="invalid_result", status=502)
         elif kind == "read":
-            if not isinstance(observation.get("content"), str):
-                raise ProtocolError("worker read observation content must be a string", code="invalid_result", status=502)
-            if not isinstance(observation.get("bytes"), int) or observation["bytes"] < 0:
-                raise ProtocolError("worker read observation bytes must be a non-negative integer", code="invalid_result", status=502)
+            _validate_read_observation(observation, request=request, target=target)
         elif kind == "list":
-            entries = observation.get("entries")
-            if not isinstance(entries, list) or not all(
-                isinstance(entry, dict)
-                and isinstance(entry.get("path"), str)
-                and isinstance(entry.get("kind"), str)
-                for entry in entries
-            ):
-                raise ProtocolError("worker list observation entries are malformed", code="invalid_result", status=502)
+            _validate_list_observation(observation, request=request, target=target)
         all_ok = all_ok and observation["ok"]
     if state == "COMPLETED" and (not all_ok or len(observations) != len(request["operations"])):
         raise ProtocolError("worker reported COMPLETED without complete successful observations", code="invalid_result", status=502)
@@ -428,6 +533,8 @@ __all__ = [
     "normalize_target",
     "NONCE_TTL_SECONDS",
     "ProtocolError",
+    "SKIPPED_SNAPSHOT_NAMES",
+    "snapshot_listing",
     "REQUEST_SCHEMA",
     "RESULT_SCHEMA",
     "canonical_json_bytes",
