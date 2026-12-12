@@ -31,10 +31,10 @@ observations. The API validates the response and persists the run and evidence.
   arbitrary shell commands are refused.
 - Snapshot limits: 100 files, 2 MB per file, 10 MB total (the canonical
   `solspire/project_canvas.py` limits).
-- Replay protection: nonces are single-use for 10 minutes. Nonce and request
+- Replay protection: nonces are single-use for 12 minutes. Nonce and request
   records are durable in the worker-local state database, so a restart does not
   reopen the replay window.
-- Idempotency: `request_id` is cached for 10 minutes. A repeated identical body
+- Idempotency: `request_id` is cached for 12 minutes. A repeated identical body
   returns the cached signed result; a reused id with a different body is
   refused. An interrupted request remains durably in progress and is refused
   until its TTL expires rather than being re-executed silently.

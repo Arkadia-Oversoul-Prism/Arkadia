@@ -401,14 +401,15 @@ def test_hard_deadline_kills_a_slow_materialize(tmp_path):
     app.close()
 
 
-def test_public_bind_requires_explicit_override():
+@pytest.mark.parametrize("bind", ["0.0.0.0", "::", "::0", "0:0:0:0:0:0:0:0", "", "*"])
+def test_public_bind_requires_explicit_override(bind):
     with pytest.raises(ValueError):
         WorkerConfig(
             worker_id="worker-test",
             signing_key=SECRET,
             key_id="worker-test",
             image_digest=IMAGE,
-            bind="0.0.0.0",
+            bind=bind,
         )
 
 
@@ -424,4 +425,22 @@ def test_large_read_result_is_not_mistaken_for_a_deadline(tmp_path):
     assert status == 200
     assert result["state"] == "COMPLETED"
     assert len(result["observations"][0]["content"]) == len(content)
+    app.close()
+
+
+def test_worker_failure_does_not_leak_host_paths(tmp_path):
+    app = _app(tmp_path)
+
+    class LeakyWorkspace:
+        @classmethod
+        def materialize(cls, files, *, work_root=None):
+            raise PermissionError("cannot read '/srv/secret-worker-root/app.py'")
+
+    app._workspace_factory = LeakyWorkspace.materialize
+    status, _, body = _post(app, _request(operations=[{"kind": "read", "target": "README.md"}]))
+    result = json.loads(body)
+    assert status == 200
+    assert result["state"] == "BLOCKED"
+    assert "/srv/secret-worker-root" not in body.decode("utf-8")
+    assert "worker operation failed" in result["failure_reason"]
     app.close()

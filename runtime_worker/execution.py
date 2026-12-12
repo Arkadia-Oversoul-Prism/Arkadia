@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .protocol import snapshot_digest
+from .snapshot import SnapshotError
 
 
 @dataclass(frozen=True)
@@ -62,12 +63,11 @@ def _child(
             }
         )
     except BaseException as exc:
-        connection.send(
-            {
-                "ok": False,
-                "error": f"{type(exc).__name__}: {str(exc)[:400]}",
-            }
-        )
+        if isinstance(exc, SnapshotError):
+            error = f"{type(exc).__name__}: {str(exc)[:400]}"
+        else:
+            error = f"{type(exc).__name__}: worker operation failed"
+        connection.send({"ok": False, "error": error})
     finally:
         if workspace is not None:
             try:

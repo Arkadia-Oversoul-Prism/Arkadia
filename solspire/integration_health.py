@@ -140,13 +140,21 @@ def project_integration_health(*, subject_uid: str, project: dict[str, Any]) -> 
             api_signature = bool(client.signing_key)
             api_image_digest = bool(client.image and "@sha256:" in client.image)
             worker_reachable = bool(health.get("worker_id"))
-            image_digest_matches = health.get("image_digest") == getattr(client, "image", None)
-            key_id_matches = health.get("key_id") == getattr(client, "key_id", None)
+            image_digest_matches = (
+                health.get("image_digest") == getattr(client, "image", None)
+                if health.get("image_digest")
+                else None
+            )
+            key_id_matches = (
+                health.get("key_id") == getattr(client, "key_id", None)
+                if health.get("key_id")
+                else None
+            )
             ready = (
                 not api_problems
                 and worker_reachable
-                and image_digest_matches
-                and key_id_matches
+                and image_digest_matches is True
+                and key_id_matches is True
                 and bool(health.get("ready"))
                 and all(bool(checks.get(name)) for name in REQUIRED_WORKER_CHECKS)
             )
@@ -157,9 +165,11 @@ def project_integration_health(*, subject_uid: str, project: dict[str, Any]) -> 
                     health.get("failure_reason")
                     if not health.get("ready")
                     else "worker image digest does not match SOLSPIRE_AGENT_IMAGE"
-                    if not image_digest_matches
+                    if image_digest_matches is False
                     else "worker key id does not match ARKADIA_RUNTIME_WORKER_KEY_ID"
-                    if not key_id_matches
+                    if key_id_matches is False
+                    else "worker health response lacks image/key identity"
+                    if image_digest_matches is None or key_id_matches is None
                     else None if ready else "worker readiness is incomplete"
                 )
             )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import stat
 import time
 
@@ -97,3 +98,29 @@ def test_state_does_not_change_an_existing_parent_mode(tmp_path):
     assert stat.S_IMODE(parent.stat().st_mode) == 0o755
     assert stat.S_IMODE((parent / "state.db").stat().st_mode) == 0o600
     state.close()
+
+
+def test_state_refuses_a_symlinked_database_file(tmp_path):
+    target = tmp_path / "victim"
+    target.write_text("do not touch")
+    link = tmp_path / "state.db"
+    link.symlink_to(target)
+    with pytest.raises(OSError):
+        WorkerState(link)
+    assert target.read_text() == "do not touch"
+
+
+def test_state_refuses_a_group_or_world_writable_parent(tmp_path):
+    parent = tmp_path / "shared"
+    parent.mkdir()
+    os.chmod(parent, 0o777)
+    with pytest.raises(PermissionError):
+        WorkerState(parent / "state.db")
+
+
+def test_health_performs_a_real_write(tmp_path):
+    state = WorkerState(tmp_path / "state.db")
+    assert state.health() is True
+    state.close()
+    with sqlite3.connect(tmp_path / "state.db") as conn:
+        assert conn.execute("SELECT COUNT(*) FROM health_probe").fetchone()[0] == 1

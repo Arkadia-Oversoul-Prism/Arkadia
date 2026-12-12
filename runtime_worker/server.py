@@ -7,6 +7,7 @@ Docker API and never receives canonical database or user credentials.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -43,6 +44,15 @@ from .state import WorkerState
 logger = logging.getLogger("arkadia.runtime_worker")
 
 
+def _is_unspecified_bind(bind: str) -> bool:
+    if bind in {"", "*"}:
+        return True
+    try:
+        return ipaddress.ip_address(bind).is_unspecified
+    except ValueError:
+        return False
+
+
 @dataclass(frozen=True)
 class WorkerConfig:
     worker_id: str
@@ -58,7 +68,7 @@ class WorkerConfig:
     health_cache_seconds: float = 30.0
 
     def __post_init__(self) -> None:
-        if self.bind in {"0.0.0.0", "::", ""} and os.environ.get("ARKADIA_WORKER_ALLOW_PUBLIC_BIND") != "1":
+        if _is_unspecified_bind(self.bind) and os.environ.get("ARKADIA_WORKER_ALLOW_PUBLIC_BIND") != "1":
             raise ValueError(
                 "worker bind must be loopback or an explicit private interface; "
                 "set ARKADIA_WORKER_ALLOW_PUBLIC_BIND=1 only for an intentional public bind"

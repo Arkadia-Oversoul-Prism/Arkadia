@@ -23,15 +23,25 @@ class WorkerState:
         self._lock = threading.Lock()
         if not self._memory:
             parent = self.path.parent
+            if parent.is_symlink():
+                raise PermissionError("worker state directory must not be a symlink")
             created_parent = not parent.exists()
             parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            parent_stat = parent.stat()
+            if parent_stat.st_mode & 0o022:
+                raise PermissionError("worker state directory must not be group or world writable")
             if created_parent:
                 try:
                     os.chmod(parent, 0o700)
                 except OSError:
                     pass
-            fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
-            os.close(fd)
+            flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_CLOEXEC", 0)
+            flags |= getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(self.path, flags, 0o600)
+            try:
+                os.fchmod(fd, 0o600)
+            finally:
+                os.close(fd)
         self._conn = sqlite3.connect(
             ":memory:" if self._memory else str(self.path),
             check_same_thread=False,
@@ -49,11 +59,10 @@ class WorkerState:
                 "request_id TEXT PRIMARY KEY, body_digest TEXT NOT NULL, "
                 "result BLOB, expires_at REAL NOT NULL)"
             )
-        if not self._memory:
-            try:
-                os.chmod(self.path, 0o600)
-            except OSError:
-                pass
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS health_probe ("
+                "id INTEGER PRIMARY KEY CHECK (id = 1), touched REAL NOT NULL)"
+            )
 
     def close(self) -> None:
         with self._lock:
@@ -62,7 +71,11 @@ class WorkerState:
     def health(self) -> bool:
         try:
             with self._lock:
-                self._conn.execute("SELECT 1").fetchone()
+                with self._conn:
+                    self._conn.execute(
+                        "INSERT OR REPLACE INTO health_probe (id, touched) VALUES (1, ?)",
+                        (time.time(),),
+                    )
             return True
         except Exception:
             return False

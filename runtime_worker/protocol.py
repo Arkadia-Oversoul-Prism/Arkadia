@@ -36,8 +36,10 @@ MAX_TIMEOUT_SECONDS = 120
 MIN_TIMEOUT_SECONDS = 1
 CLOCK_SKEW_SECONDS = 60
 MAX_REQUEST_LIFETIME_SECONDS = 600
-NONCE_TTL_SECONDS = 600
-IDEMPOTENCY_TTL_SECONDS = 600
+# Cover the full acceptance window (expires_at plus clock skew) so a future-dated
+# request cannot become replayable after its nonce row expires.
+NONCE_TTL_SECONDS = MAX_REQUEST_LIFETIME_SECONDS + 2 * CLOCK_SKEW_SECONDS
+IDEMPOTENCY_TTL_SECONDS = NONCE_TTL_SECONDS
 
 ALLOWED_OPERATIONS = frozenset({"read", "list"})
 SKIPPED_SNAPSHOT_NAMES = frozenset({".git", "__pycache__", "node_modules", ".DS_Store"})
