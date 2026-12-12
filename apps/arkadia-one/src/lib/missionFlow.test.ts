@@ -126,6 +126,44 @@ describe("session != authorization", () => {
       canExecute({ session: authorized, run: { run_id: "RUN-1" }, busy: false, enabled: ["read"], targets: ["README.md"] }),
     ).toBe(false);
   });
+
+  it("gates execution until the isolated runtime reports AVAILABLE", () => {
+    const authorized = session({ state: "AUTHORIZED", authorization_ref: "AUTH-1" });
+    const base = { session: authorized, run: null, busy: false, enabled: ["read"] as const, targets: ["README.md"] };
+    expect(canExecute({ ...base, runtimeReady: false })).toBe(false);
+    expect(canExecute({ ...base, runtimeReady: true })).toBe(true);
+  });
+
+  it("does not require the isolated worker for a GIT_STATUS-only observation", () => {
+    const authorized = session({ state: "AUTHORIZED", authorization_ref: "AUTH-1" });
+    expect(
+      canExecute({
+        session: authorized,
+        run: null,
+        busy: false,
+        enabled: ["git_status"],
+        targets: [],
+        runtimeReady: false,
+      }),
+    ).toBe(true);
+  });
+
+  it("allows a retry only after a blocked worker preflight attempt", () => {
+    const authorized = session({ state: "AUTHORIZED", authorization_ref: "AUTH-1" });
+    const base = { session: authorized, busy: false, enabled: ["read"] as const, targets: ["README.md"] };
+    expect(
+      canExecute({
+        ...base,
+        run: { run_id: "RUN-1", result_state: "BLOCKED", failure_kind: "worker_unavailable" },
+      }),
+    ).toBe(true);
+    expect(
+      canExecute({
+        ...base,
+        run: { run_id: "RUN-2", result_state: "BLOCKED" },
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("terminal state reading", () => {

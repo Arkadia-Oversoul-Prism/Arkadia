@@ -313,16 +313,87 @@ async def execute_bounded(
         runtime = get_runtime()
         session = runtime.get_session(session_id, user["uid"])
         policy = None
+        sandbox_factory = None
+        if not task.operations:
+            raise HTTPException(
+                status_code=400,
+                detail="bounded execution requires at least one READ or LIST operation; GIT_STATUS is observed through the canonical API",
+            )
         if session.get("project_ref"):
             _require_session_scoped_project_authorization(runtime, session, session_id, user["uid"])
             if body.requires_write or body.sandbox_root:
                 raise HTTPException(status_code=409, detail="Project canvas v0.1 is read-only; its sandbox root is server-managed")
-            if any(
-                operation.kind not in {"read", "list", "test"}
-                for operation in task.operations
-            ):
-                raise HTTPException(status_code=409, detail="Project canvas v0.1 direct operations are read/list/test only; 'test' runs the allowlisted suite inside the container boundary and 'run' stays with the authorized Weaver loop for read-only Git observation")
-            policy = _project_canvas_policy(session, user["uid"])
+            from api.runtime_client import get_runtime_client
+
+            client = get_runtime_client()
+            if client.is_configured():
+                problems = client.configuration_problems()
+                if problems:
+                    raise HTTPException(
+                        status_code=503,
+                        detail="isolated runtime worker is not configured: " + "; ".join(problems),
+                    )
+                readiness = client.readiness_problems()
+                if readiness:
+                    raise HTTPException(
+                        status_code=503,
+                        detail="isolated runtime worker is not ready: " + "; ".join(readiness),
+                    )
+                if any(operation.kind not in {"read", "list"} for operation in task.operations):
+                    raise HTTPException(
+                        status_code=409,
+                        detail="isolated runtime worker v1 permits READ and LIST only; test/run operations remain on the local container boundary",
+                    )
+                from runtime_worker.protocol import ProtocolError, validate_operations
+
+                try:
+                    validate_operations([
+                        {"kind": operation.kind, "target": operation.target}
+                        for operation in task.operations
+                    ])
+                except ProtocolError as exc:
+                    raise HTTPException(status_code=400, detail=f"invalid operation target: {exc}") from exc
+                snapshot = _project_canvas_snapshot(session, user["uid"])
+                request_id = f"REQ-{uuid.uuid4().hex[:16]}"
+                policy = SandboxPolicy(
+                    root=f"remote://{client.key_id}/{request_id}",
+                    write_allowed=False,
+                    allowed_paths=tuple(snapshot["seeded_files"]),
+                    forbidden_paths=(".git",),
+                    allow_network=False,
+                    command_allowlist=("git",),
+                    enforce_git_read_only=True,
+                    enforce_command_grammar=True,
+                    containerized=True,
+                    container_image=client.image or None,
+                    container_runtime="worker",
+                    canonical_base_digest=snapshot["base_digest"],
+                )
+
+                def _worker_sandbox(*, run_id: str, session: dict, policy: SandboxPolicy):
+                    result = client.execute_snapshot(
+                        request_id=request_id,
+                        session_id=session_id,
+                        run_id=run_id,
+                        authorization_ref=str(session.get("authorization_ref") or ""),
+                        operations=[
+                            {"kind": operation.kind, "target": operation.target}
+                            for operation in task.operations
+                        ],
+                        snapshot=snapshot,
+                    )
+                    from api.remote_sandbox import RemoteSandbox
+
+                    return RemoteSandbox(result)
+
+                sandbox_factory = _worker_sandbox
+            else:
+                if any(
+                    operation.kind not in {"read", "list", "test"}
+                    for operation in task.operations
+                ):
+                    raise HTTPException(status_code=409, detail="Project canvas v0.1 direct operations are read/list/test only; 'test' runs the allowlisted suite inside the container boundary and 'run' stays with the authorized Weaver loop for read-only Git observation")
+                policy = _project_canvas_policy(session, user["uid"])
         elif body.sandbox_root:
             # A caller-selected filesystem root is never honoured. The sandbox
             # root is server-managed: a session without a project binding runs
@@ -337,7 +408,11 @@ async def execute_bounded(
                 ),
             )
         result = runtime.execute_bounded_task(
-            subject_ref=user["uid"], session_id=session_id, task=task, sandbox_policy=policy
+            subject_ref=user["uid"],
+            session_id=session_id,
+            task=task,
+            sandbox_policy=policy,
+            sandbox_factory=sandbox_factory,
         )
         return result
     except KeyError:
@@ -346,8 +421,10 @@ async def execute_bounded(
         raise HTTPException(status_code=400, detail=str(exc))
     finally:
         if policy is not None and getattr(policy, "containerized", False):
-            import shutil
-            shutil.rmtree(os.path.dirname(policy.root), ignore_errors=True)
+            root = str(policy.root)
+            if not root.startswith(("remote://", "worker://")):
+                import shutil
+                shutil.rmtree(os.path.dirname(root), ignore_errors=True)
 
 
 class TransitionBody(BaseModel):
@@ -748,6 +825,24 @@ def _require_session_scoped_project_authorization(
     authorization = runtime.get_authorization(authorization_ref, subject_uid)
     if not authorization or authorization.get("scope_ref") != session_id:
         raise HTTPException(status_code=403, detail="Authorization scope does not match this project session")
+
+
+def _project_canvas_snapshot(session: dict, subject_uid: str) -> dict[str, Any]:
+    """Build the bounded canonical manifest without materializing it locally."""
+    project_id = str(session.get("project_ref") or "")
+    if not project_id:
+        raise HTTPException(status_code=400, detail="Project binding missing")
+    from solspire.project_manager import get_project_manager
+
+    try:
+        project = get_project_manager().load(project_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if (project.owner_uid or "").strip() != subject_uid:
+        raise HTTPException(status_code=404, detail="Project not found")
+    from solspire.project_canvas import build_project_snapshot
+
+    return build_project_snapshot(project_id)
 
 
 def _project_canvas_policy(session: dict, subject_uid: str) -> SandboxPolicy:

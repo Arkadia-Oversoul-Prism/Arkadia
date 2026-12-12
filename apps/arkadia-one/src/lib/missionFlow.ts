@@ -122,13 +122,24 @@ export function canExecute(args: {
   busy: boolean;
   enabled: ReadonlyArray<ReadOnlyOperation>;
   targets: ReadonlyArray<string>;
+  runtimeReady?: boolean;
 }): boolean {
+  const previous = args.run as
+    | { result_state?: string; failure_kind?: string }
+    | null
+    | undefined;
+  const retryableWorkerAttempt =
+    Boolean(previous) &&
+    previous?.result_state === "BLOCKED" &&
+    (Boolean(previous?.failure_kind?.startsWith("worker_")) || previous?.failure_kind === "snapshot_invalid");
+  const needsWorker = args.enabled.some((operation) => operation !== "git_status");
   return (
     Boolean(args.session) &&
     hasAuthorization(args.session) &&
     EXECUTABLE_SESSION_STATES.has(args.session?.state ?? "") &&
     operationBlockReason(args.enabled, args.targets) === null &&
-    !args.run &&
+    (!needsWorker || args.runtimeReady !== false) &&
+    (!args.run || retryableWorkerAttempt) &&
     !args.busy
   );
 }

@@ -81,6 +81,7 @@ export interface LabRunResult {
   observations?: LabObservation[];
   evidence_refs?: string[];
   artifact_refs?: string[];
+  failure_kind?: string;
 }
 
 export interface LabAuthorization {

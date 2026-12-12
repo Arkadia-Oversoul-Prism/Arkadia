@@ -1,0 +1,24 @@
+# Apply with a human operator. Replace placeholders before running.
+# The worker itself binds to 127.0.0.1; these rules protect the host and the
+# reverse proxy or private interface in front of it.
+
+# Default deny inbound, allow outbound.
+ufw default deny incoming
+ufw default allow outgoing
+
+# SSH only from the human operator's address.
+ufw allow from REPLACE_WITH_OPERATOR_IP to any port 22 proto tcp
+
+# Preferred private-network transport: allow the canonical API private address
+# to reach the worker port on the private interface only.
+# ufw allow in on tailscale0 to any port 8081 proto tcp
+# ufw allow from REPLACE_WITH_API_PRIVATE_IP to any port 8081 proto tcp
+
+# Public mTLS fallback: allow 443 only from the canonical API egress addresses.
+# ufw allow from REPLACE_WITH_API_EGRESS_IP to any port 443 proto tcp
+
+# Never expose the worker port on the public interface.
+ufw deny 8081/tcp
+
+ufw enable
+ufw status verbose

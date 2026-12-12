@@ -26,8 +26,16 @@ def _load_larder_orders() -> list[dict[str, Any]]:
 def _probe(name: str, fn) -> dict[str, Any]:
     try:
         detail = fn()
-        state = detail.get("binding_state") if isinstance(detail, dict) else None
-        return {"capability": name, "state": state if state == "UNBOUND" else "AVAILABLE", "detail": detail}
+        if not isinstance(detail, dict):
+            return {"capability": name, "state": "AVAILABLE", "detail": detail}
+        declared = detail.get("state")
+        if declared in {"AVAILABLE", "UNAVAILABLE", "UNBOUND"}:
+            state = declared
+        elif detail.get("binding_state") == "UNBOUND":
+            state = "UNBOUND"
+        else:
+            state = "AVAILABLE"
+        return {"capability": name, "state": state, "detail": detail}
     except Exception as exc:
         return {"capability": name, "state": "UNAVAILABLE",
                 "detail": f"{type(exc).__name__}: {exc}"}
@@ -121,52 +129,92 @@ def project_integration_health(*, subject_uid: str, project: dict[str, Any]) -> 
     results["arkana"] = _probe("arkana", probe_arkana)
     results["knowledge_os"] = _probe("knowledge_os", probe_knowledge)
     results["living_larder"] = _probe("living_larder", probe_larder)
-    image = os.environ.get("SOLSPIRE_AGENT_IMAGE", "")
-    runtime_name = os.environ.get("SOLSPIRE_CONTAINER_RUNTIME", "docker")
-    runtime = shutil.which(runtime_name)
-    image_digest = image.rsplit("@sha256:", 1)[-1] if "@sha256:" in image else ""
-    image_pinned = len(image_digest) == 64 and all(ch in "0123456789abcdef" for ch in image_digest.lower())
-    runtime_live = False
-    image_present = False
-    smoke_test_passed = False
-    runtime_error = None
-    if runtime and image_pinned:
-        try:
-            info = subprocess.run([runtime, "info"], shell=False, capture_output=True,
-                                  text=True, timeout=5, check=False)
-            runtime_live = info.returncode == 0
-            if not runtime_live:
-                runtime_error = (info.stderr or info.stdout or "runtime info failed")[:500]
-            else:
-                inspected = subprocess.run([runtime, "image", "inspect", image],
-                                           shell=False, capture_output=True, text=True,
-                                           timeout=5, check=False)
-                image_present = inspected.returncode == 0
-                if not image_present:
-                    runtime_error = (inspected.stderr or inspected.stdout or "configured image not present")[:500]
+    def probe_isolated_execution() -> dict[str, Any]:
+        from solspire.runtime_worker_client import REQUIRED_WORKER_CHECKS, get_runtime_client
+
+        client = get_runtime_client()
+        if client.is_configured():
+            health = client.health()
+            checks = health.get("checks") if isinstance(health.get("checks"), dict) else {}
+            api_problems = client.configuration_problems()
+            api_signature = bool(client.signing_key)
+            api_image_digest = bool(client.image and "@sha256:" in client.image)
+            ready = (
+                not api_problems
+                and bool(health.get("ready"))
+                and all(bool(checks.get(name)) for name in REQUIRED_WORKER_CHECKS)
+            )
+            return {
+                "state": "AVAILABLE" if ready else "UNAVAILABLE",
+                "transport": "worker",
+                "worker_configured": True,
+                "worker_reachable": bool(health.get("worker_id")),
+                "signature_configured": api_signature and bool(checks.get("signature_configured")),
+                "image_digest_configured": api_image_digest and bool(checks.get("image_digest_configured")),
+                "runtime_available": bool(checks.get("runtime_available")),
+                "image_present": bool(checks.get("image_present")),
+                "smoke_test_passed": bool(checks.get("smoke_test_passed")),
+                "work_root_writable": bool(checks.get("work_root_writable")),
+                "last_successful_health_check": health.get("last_successful_health_check"),
+                "worker_version": health.get("worker_version"),
+                "reason": (
+                    "; ".join(api_problems)
+                    if api_problems
+                    else health.get("failure_reason") or (None if ready else "worker readiness is incomplete")
+                ),
+            }
+
+        image = os.environ.get("SOLSPIRE_AGENT_IMAGE", "")
+        runtime_name = os.environ.get("SOLSPIRE_CONTAINER_RUNTIME", "docker")
+        runtime = shutil.which(runtime_name)
+        image_digest = image.rsplit("@sha256:", 1)[-1] if "@sha256:" in image else ""
+        image_pinned = len(image_digest) == 64 and all(ch in "0123456789abcdef" for ch in image_digest.lower())
+        runtime_live = False
+        image_present = False
+        smoke_test_passed = False
+        runtime_error = None
+        if runtime and image_pinned:
+            try:
+                info = subprocess.run([runtime, "info"], shell=False, capture_output=True,
+                                      text=True, timeout=5, check=False)
+                runtime_live = info.returncode == 0
+                if not runtime_live:
+                    runtime_error = (info.stderr or info.stdout or "runtime info failed")[:500]
                 else:
-                    smoke = subprocess.run(
-                        [runtime, "run", "--rm", "--network=none", "--read-only",
-                         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
-                         "--pids-limit", "16", "--memory", "64m", "--cpus", "0.25",
-                         "--user", "65532:65532", "--entrypoint", "/bin/true", image],
-                        shell=False, capture_output=True, text=True, timeout=10, check=False,
-                    )
-                    smoke_test_passed = smoke.returncode == 0
-                    if not smoke_test_passed:
-                        runtime_error = (smoke.stderr or smoke.stdout or "isolated container smoke test failed")[:500]
-        except Exception as exc:
-            runtime_error = f"{type(exc).__name__}: {exc}"
-    ready = bool(runtime and image_pinned and runtime_live and image_present and smoke_test_passed)
-    results["isolated_execution"] = {
-        "capability": "isolated_execution",
-        "state": "AVAILABLE" if ready else "UNAVAILABLE",
-        "detail": {"runtime_found": bool(runtime), "runtime_live": runtime_live,
-                   "image_digest_pinned": image_pinned, "image_present": image_present,
-                   "smoke_test_passed": smoke_test_passed, "runtime_name": runtime_name,
-                   "reason": None if ready else runtime_error or
-                   "container runtime, live daemon, immutable image digest, or local image is missing"},
-    }
+                    inspected = subprocess.run([runtime, "image", "inspect", image],
+                                               shell=False, capture_output=True, text=True,
+                                               timeout=5, check=False)
+                    image_present = inspected.returncode == 0
+                    if not image_present:
+                        runtime_error = (inspected.stderr or inspected.stdout or "configured image not present")[:500]
+                    else:
+                        smoke = subprocess.run(
+                            [runtime, "run", "--rm", "--network=none", "--read-only",
+                             "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
+                             "--pids-limit", "16", "--memory", "64m", "--cpus", "0.25",
+                             "--user", "65532:65532", "--entrypoint", "/bin/true", image],
+                            shell=False, capture_output=True, text=True, timeout=10, check=False,
+                        )
+                        smoke_test_passed = smoke.returncode == 0
+                        if not smoke_test_passed:
+                            runtime_error = (smoke.stderr or smoke.stdout or "isolated container smoke test failed")[:500]
+            except Exception as exc:
+                runtime_error = f"{type(exc).__name__}: {exc}"
+        ready = bool(runtime and image_pinned and runtime_live and image_present and smoke_test_passed)
+        return {
+            "state": "AVAILABLE" if ready else "UNAVAILABLE",
+            "transport": "local_container",
+            "runtime_found": bool(runtime),
+            "runtime_live": runtime_live,
+            "image_digest_pinned": image_pinned,
+            "image_present": image_present,
+            "smoke_test_passed": smoke_test_passed,
+            "runtime_name": runtime_name,
+            "reason": None if ready else runtime_error or
+            "container runtime, live daemon, immutable image digest, or local image is missing",
+        }
+
+    results["isolated_execution"] = _probe("isolated_execution", probe_isolated_execution)
     larder_detail = results["living_larder"].get("detail")
     larder_bound = isinstance(larder_detail, dict) and larder_detail.get("binding_state") == "PROJECT_BOUND"
     return {
