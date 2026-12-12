@@ -24,7 +24,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Callable
 
 from .contracts import (
     BoundaryViolation,
@@ -486,6 +486,7 @@ class EngineeringLabRuntime:
         session_id: str,
         task: BoundedTask,
         sandbox_policy: SandboxPolicy | None = None,
+        sandbox_factory: Callable[..., Any] | None = None,
     ) -> dict[str, Any]:
         """Execute one bounded Move and stop at the human review boundary.
 
@@ -580,19 +581,64 @@ class EngineeringLabRuntime:
             policy = replace(policy, enforce_git_read_only=True,
                              enforce_command_grammar=True)
         try:
-            sandbox = Sandbox(policy)
+            sandbox = (
+                sandbox_factory(run_id=run_id, session=session, policy=policy)
+                if sandbox_factory is not None
+                else Sandbox(policy)
+            )
         except Exception as exc:
+            failure_kind = str(getattr(exc, "failure_kind", "") or "sandbox_unavailable")
+            failure_detail = (
+                exc.to_detail()
+                if callable(getattr(exc, "to_detail", None))
+                else {"failure_kind": failure_kind, "message": str(exc)[:400]}
+            )
             self._store.update_run(
                 run_id, subject_ref, state="BLOCKED", result_state="BLOCKED"
             )
             self._emit(
                 subject_ref, session_id, "BLOCKED",
-                {"reason": f"sandbox unavailable: {exc}"}, run_id=run_id,
+                {"reason": f"sandbox unavailable: {exc}", "failure_kind": failure_kind},
+                run_id=run_id,
+            )
+            blocked = EvidenceRecord(
+                evidence_id=f"EVD-{uuid.uuid4().hex[:12]}",
+                subject_ref=subject_ref,
+                workspace_ref=session["workspace_ref"],
+                run_ref=run_id,
+                state="BLOCKED",
+                summary=f"bounded task blocked before execution: {exc}",
+                detail={
+                    "observations": [],
+                    "failure": failure_detail,
+                    "loop_stages_completed": ["PLAN"],
+                },
+                timestamp_utc=utc_now(),
+                provenance={
+                    "session_id": session_id,
+                    "agent_id": session["agent_id"],
+                    "authorization_ref": session.get("authorization_ref"),
+                    "sandbox_root": str(getattr(policy, "root", "default")),
+                    "failure_kind": failure_kind,
+                },
+            )
+            self._store.save_evidence(blocked)
+            self._emit(
+                subject_ref, session_id, "EVIDENCE_RECORDED",
+                {"evidence_id": blocked.evidence_id, "state": "BLOCKED"}, run_id=run_id,
             )
             return self._finish(
                 subject_ref, session_id, run_id, state="BLOCKED",
                 result_state="BLOCKED", observations=[],
                 summary=f"sandbox unavailable: {exc}",
+                evidence_refs=(blocked.evidence_id,),
+                failure_kind=failure_kind,
+                # A worker preflight failure is a failed attempt, not a
+                # consumed authorization. Keep the session AUTHORIZED so the
+                # same mission can be retried after the worker recovers.
+                transition_session=not (
+                    failure_kind.startswith("worker_") or failure_kind == "snapshot_invalid"
+                ),
             )
 
         observations: list[dict[str, Any]] = []
@@ -646,6 +692,11 @@ class EngineeringLabRuntime:
                 "agent_id": session["agent_id"],
                 "authorization_ref": session.get("authorization_ref"),
                 "sandbox_root": str(sandbox.root),
+                **(
+                    {"isolated_runtime": sandbox.provenance()}
+                    if callable(getattr(sandbox, "provenance", None))
+                    else {}
+                ),
             },
         )
         self._store.save_evidence(evidence)
@@ -1217,12 +1268,15 @@ class EngineeringLabRuntime:
         evidence_refs: tuple[str, ...] = (),
         artifact_refs: tuple[str, ...] = (),
         subtasks: tuple[dict[str, Any], ...] | None = None,
+        failure_kind: str | None = None,
+        transition_session: bool = True,
     ) -> dict[str, Any]:
         # Advance the session through the canonical AEAS state chain rather than
         # collapsing states. A successful run ends READY_FOR_REVIEW; a failed
         # run ends BLOCKED. Neither is COMPLETED — that is a human act.
         target = "READY_FOR_REVIEW" if state != "BLOCKED" else "BLOCKED"
-        self._advance(session_id, subject_ref, target)
+        if transition_session:
+            self._advance(session_id, subject_ref, target)
         # AO-006 / S1 — the retry decision is taken *after* the advance, from the
         # state the session actually reached, so the persisted `retryable` is a
         # fact about where the session now stands rather than a prediction made
@@ -1243,6 +1297,8 @@ class EngineeringLabRuntime:
         }
         if subtasks is not None:
             update["subtasks"] = [dict(s) for s in subtasks]
+        if failure_kind:
+            update["failure_kind"] = failure_kind
         self._store.update_run(run_id, subject_ref, **update)
         self._emit(
             subject_ref, session_id, "RUN_FINISHED",
@@ -1262,6 +1318,7 @@ class EngineeringLabRuntime:
             "merge": False,
             "deploy": False,
             "self_authorized": False,
+            **({"failure_kind": failure_kind} if failure_kind else {}),
         }
 
     def _advance(self, session_id: str, subject_ref: str, target: str) -> dict[str, Any]:

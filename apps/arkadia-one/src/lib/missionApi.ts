@@ -50,6 +50,36 @@ export interface RepositoryObservationSection {
   chars?: number;
 }
 
+export interface IsolatedRuntimeHealth {
+  contract: string;
+  project_id: string;
+  capabilities: {
+    isolated_execution: {
+      capability: string;
+      state: "AVAILABLE" | "UNAVAILABLE" | "UNBOUND";
+      detail: {
+        transport?: string;
+        worker_configured?: boolean;
+        worker_reachable?: boolean;
+        signature_configured?: boolean;
+        image_digest_configured?: boolean;
+        image_digest_matches?: boolean;
+        key_id_matches?: boolean;
+        runtime_available?: boolean;
+        image_present?: boolean;
+        smoke_test_passed?: boolean;
+        work_root_writable?: boolean;
+        state_store_writable?: boolean;
+        last_successful_health_check?: string | null;
+        worker_version?: string;
+        reason?: string | null;
+        [key: string]: unknown;
+      };
+    };
+    [key: string]: unknown;
+  };
+}
+
 export interface RepositoryObservation {
   schema: string;
   observed_at: string;
@@ -114,6 +144,12 @@ export function observeRepository(sessionId: string): Promise<RepositoryObservat
   );
 }
 
+export function getIntegrationHealth(projectId: string): Promise<IsolatedRuntimeHealth> {
+  return apiRequest<IsolatedRuntimeHealth>(
+    `${endpoints.solspireProjects}/${encodeURIComponent(projectId)}/integration-health`,
+  );
+}
+
 export interface MissionApi {
   registerAgent: typeof registerAgent;
   createSession: typeof createSession;
@@ -122,6 +158,7 @@ export interface MissionApi {
   getGatewayView: typeof getGatewayView;
   executeReadOnly: typeof executeReadOnly;
   observeRepository: typeof observeRepository;
+  getIntegrationHealth: typeof getIntegrationHealth;
 }
 
 export const realMissionApi: MissionApi = {
@@ -132,4 +169,5 @@ export const realMissionApi: MissionApi = {
   getGatewayView,
   executeReadOnly,
   observeRepository,
+  getIntegrationHealth,
 };

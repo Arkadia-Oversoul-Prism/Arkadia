@@ -9,7 +9,7 @@ import type {
   ProjectRef,
   WorkspaceRef,
 } from "../canonical";
-import type { MissionApi, RepositoryObservation } from "../lib/missionApi";
+import type { IsolatedRuntimeHealth, MissionApi, RepositoryObservation } from "../lib/missionApi";
 import { MissionPanel } from "./MissionPanel";
 
 const project: ProjectRef = { id: "PRJ-1", name: "Real project", status: "active" };
@@ -82,6 +82,37 @@ function observation(): RepositoryObservation {
   };
 }
 
+function integrationHealth(
+  overrides: Partial<IsolatedRuntimeHealth["capabilities"]["isolated_execution"]["detail"]> = {},
+  state: IsolatedRuntimeHealth["capabilities"]["isolated_execution"]["state"] = "AVAILABLE",
+): IsolatedRuntimeHealth {
+  return {
+    contract: "solspire.integration-health.v1",
+    project_id: project.id,
+    capabilities: {
+      isolated_execution: {
+        capability: "isolated_execution",
+        state,
+        detail: {
+          transport: "worker",
+          worker_configured: true,
+          worker_reachable: true,
+          signature_configured: true,
+          image_digest_configured: true,
+          runtime_available: true,
+          image_present: true,
+          smoke_test_passed: true,
+          work_root_writable: true,
+          last_successful_health_check: "2026-01-01T00:00:00Z",
+          worker_version: "1.0.0",
+          reason: null,
+          ...overrides,
+        },
+      },
+    },
+  };
+}
+
 interface FakeApi {
   api: MissionApi;
   registerAgent: ReturnType<typeof vi.fn>;
@@ -91,6 +122,7 @@ interface FakeApi {
   getGatewayView: ReturnType<typeof vi.fn>;
   executeReadOnly: ReturnType<typeof vi.fn>;
   observeRepository: ReturnType<typeof vi.fn>;
+  getIntegrationHealth: ReturnType<typeof vi.fn>;
   setView: (view: LabSessionView) => void;
 }
 
@@ -140,6 +172,7 @@ function makeFake(view: LabSessionView): FakeApi {
     return run;
   });
   const observeRepository = vi.fn(async () => observation());
+  const getIntegrationHealth = vi.fn(async () => integrationHealth());
 
   const api = {
     registerAgent,
@@ -149,6 +182,7 @@ function makeFake(view: LabSessionView): FakeApi {
     getGatewayView,
     executeReadOnly,
     observeRepository,
+    getIntegrationHealth,
   } as unknown as MissionApi;
 
   return {
@@ -160,6 +194,7 @@ function makeFake(view: LabSessionView): FakeApi {
     getGatewayView,
     executeReadOnly,
     observeRepository,
+    getIntegrationHealth,
     setView: (next) => {
       current = next;
     },
@@ -171,6 +206,9 @@ async function renderPanel(fake: FakeApi, boundProject: ProjectRef | null = proj
     <MissionPanel uid="uid-1" project={boundProject} workspace={boundWorkspace} api={fake.api} />,
   );
   await waitFor(() => expect(fake.getGatewayView).toHaveBeenCalled());
+  if (boundProject?.id) {
+    await waitFor(() => expect(fake.getIntegrationHealth).toHaveBeenCalledWith(boundProject.id));
+  }
   return result;
 }
 
@@ -466,5 +504,76 @@ describe("missing provider or backend conditions stay visible", () => {
     expect(screen.getByTestId("mission-error").textContent).toContain("503");
     expect(screen.getByTestId("mission-error").textContent).toContain("isolated project runtime unavailable");
     expect(screen.queryByTestId("mission-session")).toBeNull();
+  });
+});
+
+describe("isolated runtime readiness is visible", () => {
+  it("renders the canonical worker state and an unavailable reason", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    fake.getIntegrationHealth.mockResolvedValueOnce(
+      integrationHealth(
+        {
+          worker_reachable: false,
+          runtime_available: false,
+          smoke_test_passed: false,
+          reason: "worker health request failed: URLError",
+        },
+        "UNAVAILABLE",
+      ),
+    );
+    await renderPanel(fake);
+    await waitFor(() =>
+      expect(screen.getByTestId("runtime-health-reason").textContent).toContain(
+        "worker health request failed",
+      ),
+    );
+    expect(screen.getByTestId("mission-runtime-health").textContent).toContain("not reachable");
+    expect(screen.getByTestId("mission-runtime-health").textContent).toContain("unavailable");
+  });
+});
+
+describe("blocked worker execution is not reported as success", () => {
+  it("renders the blocked run, its failure kind, and a resumable error", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await deployAndCreate(fake);
+    fireEvent.click(screen.getByTestId("mission-authorize"));
+    await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalled());
+    fake.executeReadOnly.mockResolvedValueOnce({
+      run_id: "RUN-BLOCKED",
+      session_id: "SES-1",
+      state: "BLOCKED",
+      result_state: "BLOCKED",
+      failure_kind: "worker_unavailable",
+      summary: "sandbox unavailable: isolated runtime worker is unreachable",
+      observations: [],
+      evidence_refs: ["EVD-BLOCKED"],
+      artifact_refs: [],
+    });
+    fireEvent.click(screen.getByTestId("mission-execute"));
+    await waitFor(() => expect(screen.getByTestId("mission-error")).toBeTruthy());
+    expect(screen.getByTestId("mission-error").textContent).toContain("Isolated runtime unavailable");
+    expect(screen.getByTestId("mission-error").textContent).toContain("resumable");
+    expect(screen.getByTestId("mission-run-failure").textContent).toBe("worker_unavailable");
+    expect(screen.queryByText(/Bounded run complete/)).toBeNull();
+  });
+
+  it("still reads GIT_STATUS on the canonical API when READ/LIST execution fails", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await deployAndCreate(fake);
+    fireEvent.click(screen.getByTestId("mission-authorize"));
+    await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalled());
+    fake.executeReadOnly.mockRejectedValueOnce(
+      new ApiError("isolated runtime worker is unreachable", {
+        status: 503,
+        kind: "SERVER_ERROR",
+        path: "/api/lab/engineering/sessions/SES-1/execute",
+      }),
+    );
+    fireEvent.click(screen.getByTestId("mission-execute"));
+    await waitFor(() => expect(fake.observeRepository).toHaveBeenCalledWith("SES-1"));
+    expect(screen.getByTestId("mission-error").textContent).toContain("unreachable");
+    expect(screen.getByTestId("mission-repository").textContent).toContain("main");
   });
 });

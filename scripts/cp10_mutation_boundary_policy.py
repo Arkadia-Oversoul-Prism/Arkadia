@@ -56,6 +56,11 @@ LEGIT = re.compile(
     # (test_allowlist_covers_every_tracked_surface) stays green and CP10 does not
     # reject the next ordinary commit touching it.
     r"|apps/"
+    # runtime_worker/ is the isolated READ/LIST worker service. It is a
+    # subordinate execution surface with no canonical authority; enumerated in
+    # the same change that introduces it so the CP10 completeness invariant
+    # stays green.
+    r"|runtime_worker/"
     # google_workspace/ is the Weaver Google Workspace Attention Bus Apps Script surface introduced by PR #311.
     r"|google_workspace/"
     r"|enterprises/|knowledge/|spiral_grove/|android/|arkadia-android/|sonata-android/"

@@ -1,0 +1,49 @@
+# Preferred rootless Docker variant. Run the worker as an unprivileged user with
+# the user-scoped Docker daemon:
+#   loginctl enable-linger arkadia-worker
+#   systemctl --user -M arkadia-worker@.host enable --now docker
+#   systemctl enable --now arkadia-runtime-worker-rootless
+# The worker must never be placed in the docker group in this variant.
+[Unit]
+Description=Arkadia isolated runtime worker (rootless Docker)
+Documentation=file:///opt/arkadia/deploy/hetzner-runtime-worker/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=arkadia-worker
+Group=arkadia-worker
+WorkingDirectory=/opt/arkadia
+EnvironmentFile=/etc/arkadia/runtime-worker.env
+Environment=DOCKER_HOST=unix:///run/user/1000/docker.sock
+ExecStart=/opt/arkadia/.venv/bin/python -m runtime_worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/arkadia-worker
+MemoryMax=1G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

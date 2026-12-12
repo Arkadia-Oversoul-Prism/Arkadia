@@ -81,6 +81,18 @@ disposable test-identity seam in the canonical `AuthContext` is gated by
 `import.meta.env.DEV` and an explicit `VITE_ARKADIA_TEST_IDENTITY=1` opt-in, and
 a production backend rejects its unsigned token.
 
+## Isolated execution runtime
+
+`READ` and `LIST` execute on the canonical API's isolated runtime worker when
+`ARKADIA_RUNTIME_WORKER_URL` is configured. The app reads worker readiness from
+the canonical project `integration-health` endpoint and shows the transport, worker
+reachability, signature, image digest, runtime, smoke-test and work-root checks.
+When the worker is not configured or not ready, execution is refused by the
+canonical API with HTTP 503 and no run is created; the app never substitutes a
+local Docker probe, a simulated run or fabricated evidence. A refused or blocked
+worker attempt leaves the mission `AUTHORIZED` so it can be retried after the
+worker recovers.
+
 ## Read-only boundary
 
 The mission execution capability is exactly `READ`, `LIST` and `GIT_STATUS`.

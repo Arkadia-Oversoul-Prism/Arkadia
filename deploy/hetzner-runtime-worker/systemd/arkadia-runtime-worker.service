@@ -1,0 +1,49 @@
+# Root-level Docker variant. Prefer the rootless unit:
+#   arkadia-runtime-worker-rootless.service
+# Root-level Docker socket access is host-root-equivalent. Use this unit only
+# when rootless Docker is impossible, and treat the host as a high-value target.
+[Unit]
+Description=Arkadia isolated runtime worker (root-level Docker)
+Documentation=file:///opt/arkadia/deploy/hetzner-runtime-worker/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=arkadia-worker
+Group=arkadia-worker
+WorkingDirectory=/opt/arkadia
+EnvironmentFile=/etc/arkadia/runtime-worker.env
+ExecStart=/opt/arkadia/.venv/bin/python -m runtime_worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/arkadia-worker
+# Root-level Docker socket access is host-root-equivalent. Rootless is preferred.
+SupplementaryGroups=docker
+MemoryMax=1G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

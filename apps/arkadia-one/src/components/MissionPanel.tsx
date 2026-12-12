@@ -37,6 +37,7 @@ import type {
 import {
   READ_ONLY_OPERATIONS,
   realMissionApi,
+  type IsolatedRuntimeHealth,
   type MissionApi,
   type ReadOnlyOperation,
   type RepositoryObservation,
@@ -141,6 +142,12 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
   const [providers, setProviders] = useState<LabProviderStatus[]>([]);
   const [providerError, setProviderError] = useState<string | null>(null);
 
+  const [runtimeHealth, setRuntimeHealth] = useState<IsolatedRuntimeHealth | null>(null);
+  const [runtimeHealthState, setRuntimeHealthState] = useState<
+    "IDLE" | "LOADING" | "LIVE" | "UNAVAILABLE" | "FAILED"
+  >("IDLE");
+  const [runtimeHealthError, setRuntimeHealthError] = useState<string | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -218,6 +225,36 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
       cancelled = true;
     };
   }, [api]);
+
+  useEffect(() => {
+    if (!project?.id) {
+      setRuntimeHealth(null);
+      setRuntimeHealthState("IDLE");
+      setRuntimeHealthError(null);
+      return;
+    }
+    let cancelled = false;
+    setRuntimeHealthState("LOADING");
+    setRuntimeHealthError(null);
+    api
+      .getIntegrationHealth(project.id)
+      .then((health) => {
+        if (cancelled) return;
+        setRuntimeHealth(health);
+        setRuntimeHealthState(
+          health.capabilities?.isolated_execution?.state === "AVAILABLE" ? "LIVE" : "UNAVAILABLE",
+        );
+      })
+      .catch((caught) => {
+        if (cancelled) return;
+        setRuntimeHealth(null);
+        setRuntimeHealthState("FAILED");
+        setRuntimeHealthError(describeError(caught));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, project?.id]);
 
   useEffect(() => {
     const retained = recallMissionSession(uid);
@@ -386,14 +423,41 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     const wantsGitStatus = enabled.includes("git_status");
     try {
       if (readOperations.length > 0) {
-        const result = await api.executeReadOnly(
-          session.session_id,
-          objective.trim(),
-          readOperations,
-          ["the bounded read-only operation is recorded"],
-        );
-        setRun(result);
-        note("Bounded run complete", `${result.run_id} · state ${result.state} · result ${result.result_state}`);
+        try {
+          const result = await api.executeReadOnly(
+            session.session_id,
+            objective.trim(),
+            readOperations,
+            ["the bounded read-only operation is recorded"],
+          );
+          setRun(result);
+          if (result.state === "BLOCKED" || result.result_state === "BLOCKED") {
+            const workerUnavailable = [
+              "worker_unavailable",
+              "worker_unreachable",
+              "worker_capacity_unavailable",
+              "worker_misconfigured",
+              "worker_auth_rejected",
+              "worker_response_invalid",
+            ].includes(result.failure_kind ?? "");
+            const detail = workerUnavailable
+              ? "Isolated runtime unavailable. The mission remains preserved and resumable; no execution occurred."
+              : result.failure_kind
+                ? `Mission blocked (${result.failure_kind}). ${result.summary ?? ""}`.trim()
+                : `Mission blocked. ${result.summary ?? "The backend recorded a blocked run."}`;
+            setError(detail);
+            note("Bounded run blocked", `${result.run_id} · ${result.failure_kind ?? "blocked"}`, false);
+          } else {
+            note(
+              "Bounded run complete",
+              `${result.run_id} · state ${result.state} · result ${result.result_state}`,
+            );
+          }
+        } catch (caught) {
+          const detail = describeError(caught);
+          setError(detail);
+          note("Bounded run failed", detail, false);
+        }
       }
       if (wantsGitStatus) {
         try {
@@ -412,11 +476,6 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
       if (readOperations.length === 0 && !wantsGitStatus) {
         setError("No permitted read-only operation is selected.");
       }
-      await refresh(session.session_id);
-    } catch (caught) {
-      const detail = describeError(caught);
-      setError(detail);
-      note("Bounded run failed", detail, false);
       await refresh(session.session_id);
     } finally {
       setBusy(false);
@@ -485,7 +544,10 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
   });
   const canAttempt = canAttemptBeforeAuthorization(session, busy) && operationError === null;
   const canRecordAuthorization = canAuthorize(session, busy) && operationError === null;
-  const canRun = canExecute({ session, run, busy, enabled, targets });
+  const runtimeReady =
+    runtimeHealthState === "LIVE" &&
+    runtimeHealth?.capabilities?.isolated_execution?.state === "AVAILABLE";
+  const canRun = canExecute({ session, run, busy, enabled, targets, runtimeReady });
 
   const dispatchable = providers.filter((provider) => provider.dispatchable);
   const nextDecision = !agentId
@@ -644,6 +706,12 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
         </button>
       </div>
 
+      {session && enabled.some((operation) => operation !== "git_status") && runtimeHealthState !== "IDLE" && !runtimeReady ? (
+        <p className="blocked" data-testid="mission-runtime-gate">
+          Execution is gated until the isolated runtime reports AVAILABLE.
+        </p>
+      ) : null}
+
       {refusal ? (
         <div className="refusal" data-testid="mission-refusal">
           <strong>Backend refusal recorded.</strong> {refusal}
@@ -655,6 +723,89 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
           {error}
         </p>
       ) : null}
+
+      <div className="card" data-testid="mission-runtime-health">
+        <div className="row between">
+          <p className="eyebrow">Isolated runtime readiness</p>
+          <StateChip state={runtimeHealthState} />
+        </div>
+        {runtimeHealthState === "IDLE" ? (
+          <p className="muted">Select a project to read isolated-runtime readiness.</p>
+        ) : null}
+        {runtimeHealthState === "LOADING" ? (
+          <p className="muted">Reading the canonical integration-health surface…</p>
+        ) : null}
+        {runtimeHealthState === "FAILED" ? (
+          <p className="error">Runtime health read failed: {runtimeHealthError ?? "detail unavailable"}.</p>
+        ) : null}
+        {runtimeHealth ? (
+          <>
+            <p className="muted">
+              state {runtimeHealth.capabilities?.isolated_execution?.state ?? "unknown"} ·
+              transport {runtimeHealth.capabilities?.isolated_execution?.detail?.transport ?? "unknown"} ·
+              worker {runtimeHealth.capabilities?.isolated_execution?.detail?.worker_reachable ? "reachable" : "not reachable"}
+            </p>
+            {runtimeHealth.capabilities?.isolated_execution?.detail?.reason ? (
+              <p className="blocked" data-testid="runtime-health-reason">
+                {runtimeHealth.capabilities.isolated_execution.detail.reason}
+              </p>
+            ) : null}
+            <dl>
+              <div>
+                <dt>worker</dt>
+                <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.worker_configured ? "configured" : "missing"}</dd>
+              </div>
+              <div>
+                <dt>signature</dt>
+                <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.signature_configured ? "configured" : "missing"}</dd>
+              </div>
+              <div>
+                <dt>image digest</dt>
+                <dd>
+                  {runtimeHealth.capabilities?.isolated_execution?.detail?.image_digest_configured ? "pinned" : "missing"}
+                  {runtimeHealth.capabilities?.isolated_execution?.detail?.image_digest_matches === false
+                    ? " · worker mismatch"
+                    : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>worker key</dt>
+                <dd>
+                  {runtimeHealth.capabilities?.isolated_execution?.detail?.key_id_matches === false
+                    ? "mismatch"
+                    : runtimeHealth.capabilities?.isolated_execution?.detail?.key_id_matches === true
+                      ? "matched"
+                      : "unknown"}
+                </dd>
+              </div>
+              <div>
+                <dt>image</dt>
+                <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.image_present ? "present" : "missing"}</dd>
+              </div>
+              <div>
+                <dt>runtime</dt>
+                <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.runtime_available ? "available" : "unavailable"}</dd>
+              </div>
+              <div>
+                <dt>smoke test</dt>
+                <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.smoke_test_passed ? "passed" : "not passed"}</dd>
+              </div>
+              {runtimeHealth.capabilities?.isolated_execution?.detail?.transport === "worker" ? (
+                <>
+                  <div>
+                    <dt>work root</dt>
+                    <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.work_root_writable ? "writable" : "not writable"}</dd>
+                  </div>
+                  <div>
+                    <dt>state store</dt>
+                    <dd>{runtimeHealth.capabilities?.isolated_execution?.detail?.state_store_writable ? "writable" : "not writable"}</dd>
+                  </div>
+                </>
+              ) : null}
+            </dl>
+          </>
+        ) : null}
+      </div>
 
       {session ? (
         <div className="session" data-testid="mission-session">
@@ -698,6 +849,12 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
               <dt>result</dt>
               <dd>{run.result_state}</dd>
             </div>
+            {run.failure_kind ? (
+              <div>
+                <dt>failure</dt>
+                <dd data-testid="mission-run-failure">{run.failure_kind}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>evidence refs</dt>
               <dd data-testid="mission-run-evidence">{(run.evidence_refs ?? []).join(", ") || "—"}</dd>
