@@ -45,7 +45,7 @@ logger = logging.getLogger("arkadia.runtime_worker")
 
 
 def _is_unspecified_bind(bind: str) -> bool:
-    if bind in {"", "*"}:
+    if bind in {"", "*", "0"}:
         return True
     try:
         return ipaddress.ip_address(bind).is_unspecified

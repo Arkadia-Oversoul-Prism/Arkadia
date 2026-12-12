@@ -136,12 +136,16 @@ class SnapshotWorkspace:
                 else:  # validate_operations already refuses this
                     raise ProtocolError(f"operation '{operation['kind']}' is not permitted")
             except (SnapshotError, ProtocolError, OSError) as exc:
+                if isinstance(exc, OSError) and not isinstance(exc, SnapshotError):
+                    error = f"{type(exc).__name__}: operation failed"
+                else:
+                    error = str(exc)[:400]
                 observations.append(
                     {
                         "kind": operation["kind"],
                         "target": operation["target"],
                         "ok": False,
-                        "error": str(exc)[:400],
+                        "error": error,
                     }
                 )
         return observations

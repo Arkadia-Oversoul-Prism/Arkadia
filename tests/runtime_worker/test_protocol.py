@@ -305,3 +305,8 @@ def test_result_json_is_canonical():
     first = canonical_json_bytes(_result(request))
     second = canonical_json_bytes(json.loads(first.decode()))
     assert first == second
+
+
+def test_replay_ttl_covers_the_full_request_acceptance_window():
+    assert protocol.NONCE_TTL_SECONDS >= protocol.MAX_REQUEST_LIFETIME_SECONDS + 2 * protocol.CLOCK_SKEW_SECONDS
+    assert protocol.IDEMPOTENCY_TTL_SECONDS == protocol.NONCE_TTL_SECONDS

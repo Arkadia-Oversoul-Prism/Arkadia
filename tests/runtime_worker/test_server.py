@@ -401,7 +401,7 @@ def test_hard_deadline_kills_a_slow_materialize(tmp_path):
     app.close()
 
 
-@pytest.mark.parametrize("bind", ["0.0.0.0", "::", "::0", "0:0:0:0:0:0:0:0", "", "*"])
+@pytest.mark.parametrize("bind", ["0.0.0.0", "::", "::0", "0:0:0:0:0:0:0:0", "", "*", "0"])
 def test_public_bind_requires_explicit_override(bind):
     with pytest.raises(ValueError):
         WorkerConfig(

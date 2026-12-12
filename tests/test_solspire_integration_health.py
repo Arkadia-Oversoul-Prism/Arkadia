@@ -275,3 +275,50 @@ def test_integration_health_reports_worker_image_digest_mismatch(monkeypatch):
     assert capability["state"] == "UNAVAILABLE"
     assert capability["detail"]["image_digest_matches"] is False
     assert "image digest" in capability["detail"]["reason"]
+
+
+def test_integration_health_does_not_call_missing_identity_a_mismatch(monkeypatch):
+    from types import SimpleNamespace
+    from solspire import integration_health
+
+    fake_client = SimpleNamespace(
+        is_configured=lambda: True,
+        configuration_problems=lambda: [],
+        signing_key="worker-secret",
+        key_id="worker-01",
+        image="registry.example/agent@sha256:" + "b" * 64,
+        health=lambda: {
+            "schema": "arkadia.isolated-execution.health/1",
+            "worker_id": "worker-01",
+            "ready": True,
+            "checks": {
+                "worker_configured": True,
+                "signature_configured": True,
+                "image_digest_configured": True,
+                "runtime_available": True,
+                "image_present": True,
+                "smoke_test_passed": True,
+                "work_root_writable": True,
+                "state_store_writable": True,
+            },
+            "last_successful_health_check": "2026-12-11T00:00:00+00:00",
+            "failure_reason": None,
+        },
+    )
+    monkeypatch.setattr("solspire.runtime_worker_client.get_runtime_client", lambda: fake_client)
+    original_probe = integration_health._probe
+
+    def fake_probe(name, fn):
+        if name == "isolated_execution":
+            return original_probe(name, fn)
+        return {"capability": name, "state": "AVAILABLE", "detail": {}}
+
+    monkeypatch.setattr(integration_health, "_probe", fake_probe)
+    result = integration_health.project_integration_health(
+        subject_uid="owner-1", project={"id": "project-1", "owner_uid": "owner-1"}
+    )
+    capability = result["capabilities"]["isolated_execution"]
+    assert capability["state"] == "UNAVAILABLE"
+    assert capability["detail"]["image_digest_matches"] is None
+    assert capability["detail"]["key_id_matches"] is None
+    assert "lacks image/key identity" in capability["detail"]["reason"]
