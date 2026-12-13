@@ -47,6 +47,7 @@ import {
   authorizationOperations,
   authorizeBlockReason,
   bindingBlockReason,
+  buildGitStatusOperation,
   buildReadOperations,
   canCreateMission,
   canExecute,
@@ -55,9 +56,11 @@ import {
   executeBlockReason,
   hasAuthorization,
   isReviewBoundary,
+  operationAvailability,
   operationBlockReason,
   parseTargets,
   readTerminal,
+  unavailableOperationReason,
   type MissionEvidenceState,
   type MissionProgress,
   type MissionResultsPhase,
@@ -69,6 +72,9 @@ interface MissionPanelProps {
   project: ProjectRef | null;
   workspace: WorkspaceRef | null;
   api?: MissionApi;
+  /** Live project rows, used to restore a resumed mission's project binding. */
+  projects?: ProjectRef[];
+  onSelectProject?: (projectId: string) => void;
 }
 
 interface StepRecord {
@@ -123,6 +129,64 @@ function json(record: object, key: string, fallback: string): string {
 
 function flag(value: boolean | undefined, yes: string, no: string): string {
   return value === true ? yes : value === false ? no : "unknown";
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** Read a persisted repository observation from a run or evidence payload. */
+function repositoryFrom(value: unknown): RepositoryObservation | null {
+  const record = asRecord(value);
+  if (
+    !record ||
+    record.schema !== "arkadia.lab.repository/1" ||
+    !asRecord(record.repository) ||
+    !asRecord(record.changes) ||
+    !asRecord(record.diff)
+  ) {
+    return null;
+  }
+  return record as unknown as RepositoryObservation;
+}
+
+function repositoryFromRun(run: LabRunResult | null): RepositoryObservation | null {
+  for (const observation of run?.observations ?? []) {
+    const found = repositoryFrom(asRecord(observation)?.observation);
+    if (found) return found;
+  }
+  return null;
+}
+
+function observationsFromEvidence(evidence: LabEvidenceRecord[]): unknown[] {
+  for (const record of evidence) {
+    const detail = asRecord((record as unknown as Record<string, unknown>).detail);
+    const observations = detail?.observations;
+    if (Array.isArray(observations) && observations.length > 0) return observations;
+  }
+  return [];
+}
+
+function repositoryFromEvidence(evidence: LabEvidenceRecord[]): RepositoryObservation | null {
+  for (const observation of observationsFromEvidence(evidence)) {
+    const found = repositoryFrom(asRecord(observation)?.observation);
+    if (found) return found;
+  }
+  return null;
+}
+
+function observationText(observation: { kind: string; content?: string }): string {
+  if (observation.kind === "git_status") {
+    const repo = repositoryFrom(asRecord(observation)?.observation);
+    if (repo) {
+      const changes = repo.changes.count ?? repo.changes.files?.length ?? 0;
+      const tree = repo.repository.clean === true ? "working tree clean" : "changes present";
+      return `Branch ${repo.repository.branch ?? "UNKNOWN"} · ${changes} change(s) · ${tree}`;
+    }
+  }
+  return observation.content ?? "— empty —";
 }
 
 function StateChip({ state }: { state: string }) {
@@ -216,7 +280,7 @@ function ResultsSection({
   repositoryError,
 }: ResultsSectionProps) {
   const terminal = readTerminal(session?.state);
-  const inspected = useMemo(
+  const targetPaths = useMemo(
     () =>
       Array.from(
         new Set(
@@ -226,6 +290,18 @@ function ResultsSection({
         ),
       ),
     [run],
+  );
+  const inspected = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...targetPaths,
+          ...((repository?.changes.files ?? [])
+            .map((change) => change.path)
+            .filter((path) => path.trim().length > 0)),
+        ]),
+      ),
+    [repository, targetPaths],
   );
   const failedObservations = (run?.observations ?? []).filter(
     (observation) => observation.ok === false || Boolean(observation.error),
@@ -340,7 +416,7 @@ function ResultsSection({
                   {observation.error ? (
                     <p className="error">{observation.error}</p>
                   ) : (
-                    <pre>{observation.content ?? "— empty —"}</pre>
+                    <p className="muted">{observationText(observation)}</p>
                   )}
                 </li>
               ))}
@@ -353,13 +429,20 @@ function ResultsSection({
           {inspected.length === 0 ? (
             <p className="muted">No target paths were recorded by the server.</p>
           ) : (
-            <ul className="plain-list">
-              {inspected.map((target) => (
-                <li key={target}>
-                  <code>{target}</code>
-                </li>
-              ))}
-            </ul>
+            <>
+              {targetPaths.length === 0 ? (
+                <p className="muted">
+                  GIT_STATUS observed these changed paths; no READ/LIST target paths were requested.
+                </p>
+              ) : null}
+              <ul className="plain-list">
+                {inspected.map((target) => (
+                  <li key={target}>
+                    <code>{target}</code>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
 
@@ -519,7 +602,14 @@ function ResultsSection({
   );
 }
 
-export function MissionPanel({ uid, project, workspace, api = realMissionApi }: MissionPanelProps) {
+export function MissionPanel({
+  uid,
+  project,
+  workspace,
+  api = realMissionApi,
+  projects = [],
+  onSelectProject,
+}: MissionPanelProps) {
   const [objective, setObjective] = useState("");
   const [targetsRaw, setTargetsRaw] = useState("");
   const [enabled, setEnabled] = useState<ReadOnlyOperation[]>(["git_status"]);
@@ -546,6 +636,11 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
   >("IDLE");
   const [runtimeHealthError, setRuntimeHealthError] = useState<string | null>(null);
 
+  const [gitStatusProbeState, setGitStatusProbeState] = useState<
+    "IDLE" | "LOADING" | "AVAILABLE" | "UNAVAILABLE" | "FAILED"
+  >("IDLE");
+  const [gitStatusProbeError, setGitStatusProbeError] = useState<string | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [steps, setSteps] = useState<StepRecord[]>([]);
@@ -556,7 +651,6 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
   const activeSessionId = useRef<string | null>(null);
 
   const targets = useMemo(() => parseTargets(targetsRaw), [targetsRaw]);
-  const operationError = operationBlockReason(enabled, targets);
   const bindingError = bindingBlockReason(project, workspace);
   const authorized = hasAuthorization(session);
   const needsWorker = enabled.some((operation) => operation !== "git_status");
@@ -566,6 +660,14 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     ? runtimeHealthState === "LIVE" &&
       runtimeHealth?.capabilities?.isolated_execution?.state === "AVAILABLE"
     : undefined;
+  const gitStatusKnown = gitStatusProbeState !== "IDLE" && gitStatusProbeState !== "LOADING";
+  const gitStatusReady = gitStatusKnown ? gitStatusProbeState === "AVAILABLE" : undefined;
+  const availability = useMemo(
+    () => operationAvailability({ runtimeReady, gitStatusReady, bindingReady: !bindingError }),
+    [runtimeReady, gitStatusReady, bindingError],
+  );
+  const operationError =
+    operationBlockReason(enabled, targets) ?? unavailableOperationReason(enabled, availability);
 
   const progress = deriveMissionProgress({
     project,
@@ -578,6 +680,7 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     evidenceState,
     busy,
     runtimeReady,
+    operationAvailability: availability,
     hasObservation: Boolean(repository),
     view,
   });
@@ -592,9 +695,18 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     workspace,
     session,
     busy,
+    operationAvailability: availability,
   });
   const canRecordAuthorization = authorizeBlockReason(session, busy) === null && operationError === null;
-  const canRun = canExecute({ session, run, busy, enabled, targets, runtimeReady });
+  const canRun = canExecute({
+    session,
+    run,
+    busy,
+    enabled,
+    targets,
+    runtimeReady,
+    operationAvailability: availability,
+  });
 
   const createHint = createMissionBlockReason({
     objective,
@@ -604,9 +716,18 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     workspace,
     session,
     busy,
+    operationAvailability: availability,
   });
   const authorizeHint = operationError ?? authorizeBlockReason(session, busy);
-  const executeHint = executeBlockReason({ session, run, busy, enabled, targets, runtimeReady });
+  const executeHint = executeBlockReason({
+    session,
+    run,
+    busy,
+    enabled,
+    targets,
+    runtimeReady,
+    operationAvailability: availability,
+  });
 
   const note = useCallback((label: string, detail: string, ok = true) => {
     setSteps((previous) => [...previous, { label, detail, ok, at: stamp() }]);
@@ -619,6 +740,14 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
       return;
     }
     activeSessionId.current = next.session.session_id;
+    const projectRef = next.session.project_ref;
+    if (
+      projectRef &&
+      project?.id !== projectRef &&
+      projects.some((candidate) => candidate.id === projectRef)
+    ) {
+      onSelectProject?.(projectRef);
+    }
     setSession(next.session);
     setView(next);
     setEvents(Array.isArray(next.events) ? next.events : []);
@@ -629,10 +758,25 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     setEvidenceState(nextEvidence.length > 0 || nextArtifacts.length > 0 ? "LIVE" : "EMPTY");
     setEvidenceError(null);
     const runs = Array.isArray(next.runs) ? next.runs : [];
-    if (runs.length > 0) {
-      setRun(runs[runs.length - 1] as unknown as LabRunResult);
+    const latestRun = runs.length > 0 ? (runs[runs.length - 1] as unknown as LabRunResult) : null;
+    if (latestRun) {
+      const persistedObservations = observationsFromEvidence(nextEvidence);
+      setRun(
+        persistedObservations.length > 0 && (latestRun.observations ?? []).length === 0
+          ? ({ ...latestRun, observations: persistedObservations } as LabRunResult)
+          : latestRun,
+      );
     }
-  }, []);
+    const restoredRepository =
+      repositoryFromRun(latestRun) ?? repositoryFromEvidence(nextEvidence);
+    if (restoredRepository) {
+      setRepository(restoredRepository);
+      setRepositoryError(null);
+    } else if (runs.length > 0 || nextEvidence.length > 0) {
+      setRepository(null);
+      setRepositoryError(null);
+    }
+  }, [onSelectProject, project?.id, projects]);
 
   const refresh = useCallback(
     async (sessionId: string) => {
@@ -702,6 +846,36 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
   }, [api, project?.id]);
 
   useEffect(() => {
+    if (!project?.id || !workspace?.id) {
+      setGitStatusProbeState("IDLE");
+      setGitStatusProbeError(null);
+      return;
+    }
+    let cancelled = false;
+    setGitStatusProbeState("LOADING");
+    setGitStatusProbeError(null);
+    api
+      .observeRepository()
+      .then((observation) => {
+        if (cancelled) return;
+        if (observation?.schema === "arkadia.lab.repository/1") {
+          setGitStatusProbeState("AVAILABLE");
+        } else {
+          setGitStatusProbeState("UNAVAILABLE");
+          setGitStatusProbeError("The repository route returned an unsupported response.");
+        }
+      })
+      .catch((caught) => {
+        if (cancelled) return;
+        setGitStatusProbeState("FAILED");
+        setGitStatusProbeError(describeError(caught));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, project?.id, workspace?.id]);
+
+  useEffect(() => {
     const retained = recallMissionSession(uid);
     if (!retained) return;
     let cancelled = false;
@@ -767,6 +941,7 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
       workspace,
       session,
       busy,
+      operationAvailability: availability,
     });
     if (reason) {
       setError(reason);
@@ -812,11 +987,25 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     } finally {
       setBusy(false);
     }
-  }, [agentId, api, busy, enabled, note, objective, project, refresh, session, targets, uid, workspace]);
+  }, [
+    agentId,
+    api,
+    availability,
+    busy,
+    enabled,
+    note,
+    objective,
+    project,
+    refresh,
+    session,
+    targets,
+    uid,
+    workspace,
+  ]);
 
   const onAuthorize = useCallback(async () => {
     if (!session) return;
-    const reason = authorizeBlockReason(session, busy);
+    const reason = operationError ?? authorizeBlockReason(session, busy);
     if (reason) {
       setError(reason);
       return;
@@ -838,11 +1027,19 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     } finally {
       setBusy(false);
     }
-  }, [api, busy, enabled, note, refresh, session]);
+  }, [api, busy, enabled, note, operationError, refresh, session]);
 
   const onExecute = useCallback(async () => {
     if (!session) return;
-    const reason = executeBlockReason({ session, run, busy, enabled, targets, runtimeReady });
+    const reason = executeBlockReason({
+      session,
+      run,
+      busy,
+      enabled,
+      targets,
+      runtimeReady,
+      operationAvailability: availability,
+    });
     if (reason) {
       setError(reason);
       note("Execution blocked", reason, false);
@@ -853,6 +1050,36 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
     setRepositoryError(null);
     const readOperations = buildReadOperations(targets, enabled);
     const wantsGitStatus = enabled.includes("git_status");
+    const recordRun = (result: LabRunResult, label: string) => {
+      setRun(result);
+      const observation = repositoryFromRun(result);
+      if (observation) {
+        setRepository(observation);
+        setRepositoryError(null);
+      }
+      if (result.state === "BLOCKED" || result.result_state === "BLOCKED") {
+        const workerUnavailable = [
+          "worker_unavailable",
+          "worker_unreachable",
+          "worker_capacity_unavailable",
+          "worker_misconfigured",
+          "worker_auth_rejected",
+          "worker_response_invalid",
+        ].includes(result.failure_kind ?? "");
+        const detail = workerUnavailable
+          ? "Isolated runtime unavailable. The mission remains preserved and resumable; no execution occurred."
+          : result.failure_kind
+            ? `Mission blocked (${result.failure_kind}). ${result.summary ?? ""}`.trim()
+            : `Mission blocked. ${result.summary ?? "The backend recorded a blocked run."}`;
+        setError(detail);
+        note(`${label} blocked`, `${result.run_id} · ${result.failure_kind ?? "blocked"}`, false);
+      } else {
+        note(
+          label,
+          `${result.run_id} · state ${result.state} · result ${result.result_state}`,
+        );
+      }
+    };
     try {
       if (readOperations.length > 0) {
         try {
@@ -862,36 +1089,30 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
             readOperations,
             ["the bounded read-only operation is recorded"],
           );
-          setRun(result);
-          if (result.state === "BLOCKED" || result.result_state === "BLOCKED") {
-            const workerUnavailable = [
-              "worker_unavailable",
-              "worker_unreachable",
-              "worker_capacity_unavailable",
-              "worker_misconfigured",
-              "worker_auth_rejected",
-              "worker_response_invalid",
-            ].includes(result.failure_kind ?? "");
-            const detail = workerUnavailable
-              ? "Isolated runtime unavailable. The mission remains preserved and resumable; no execution occurred."
-              : result.failure_kind
-                ? `Mission blocked (${result.failure_kind}). ${result.summary ?? ""}`.trim()
-                : `Mission blocked. ${result.summary ?? "The backend recorded a blocked run."}`;
-            setError(detail);
-            note("Bounded run blocked", `${result.run_id} · ${result.failure_kind ?? "blocked"}`, false);
-          } else {
-            note(
-              "Bounded run recorded",
-              `${result.run_id} · state ${result.state} · result ${result.result_state}`,
-            );
-          }
+          recordRun(result, "Bounded run recorded");
         } catch (caught) {
           const detail = describeError(caught);
           setError(detail);
           note("Bounded run failed", detail, false);
         }
+        await refresh(session.session_id);
       }
-      if (wantsGitStatus) {
+      if (wantsGitStatus && readOperations.length === 0) {
+        try {
+          const result = await api.executeReadOnly(
+            session.session_id,
+            objective.trim(),
+            [buildGitStatusOperation()],
+            ["the GIT_STATUS observation is recorded"],
+          );
+          recordRun(result, "GIT_STATUS run recorded");
+        } catch (caught) {
+          const detail = describeError(caught);
+          setError(detail);
+          note("GIT_STATUS execution failed", detail, false);
+        }
+        await refresh(session.session_id);
+      } else if (wantsGitStatus) {
         try {
           const observation = await api.observeRepository(session.session_id);
           setRepository(observation);
@@ -905,11 +1126,22 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
           note("GIT_STATUS refused or unavailable", detail, false);
         }
       }
-      await refresh(session.session_id);
     } finally {
       setBusy(false);
     }
-  }, [api, busy, enabled, note, objective, refresh, run, runtimeReady, session, targets]);
+  }, [
+    api,
+    availability,
+    busy,
+    enabled,
+    note,
+    objective,
+    refresh,
+    run,
+    runtimeReady,
+    session,
+    targets,
+  ]);
 
   const onRefresh = useCallback(() => {
     if (!session) return;
@@ -963,40 +1195,62 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
   const dispatchable = providers.filter((provider) => provider.dispatchable);
   const runtimeDetail = runtimeHealth?.capabilities?.isolated_execution?.detail;
   const runtimeSummary = (() => {
-    if (runtimeHealthState === "IDLE") {
+    const runtimeReason = runtimeDetail?.reason;
+    const runtimeText =
+      runtimeReady === true
+        ? "READ and LIST can execute on the isolated runtime."
+        : runtimeHealthState === "FAILED"
+          ? `Runtime health could not be read.${runtimeHealthError ? ` ${runtimeHealthError}` : ""}`
+          : `READ and LIST execution is gated.${runtimeReason ? ` ${runtimeReason}` : ""}`;
+    const gitStatusText =
+      gitStatusReady === true
+        ? "GIT_STATUS is available on the canonical repository route."
+        : gitStatusProbeState === "FAILED" || gitStatusProbeState === "UNAVAILABLE"
+          ? `GIT_STATUS is unavailable.${gitStatusProbeError ? ` ${gitStatusProbeError}` : ""}`
+          : "Checking GIT_STATUS availability…";
+
+    if (runtimeHealthState === "IDLE" && gitStatusProbeState === "IDLE") {
       return {
         label: "Unknown",
-        detail: "Select a project to read isolated-runtime availability.",
+        detail: "Select a project to read runtime and GIT_STATUS availability.",
         tone: "muted" as const,
       };
     }
-    if (runtimeHealthState === "LOADING") {
+    if (
+      runtimeHealthState === "LOADING" ||
+      gitStatusProbeState === "LOADING" ||
+      gitStatusProbeState === "IDLE"
+    ) {
       return {
         label: "Checking",
-        detail: "Reading the canonical integration-health surface…",
+        detail: "Reading runtime and GIT_STATUS availability from the backend…",
         tone: "muted" as const,
       };
     }
-    if (runtimeHealthState === "FAILED") {
+    if (runtimeReady && gitStatusReady) {
       return {
-        label: "Unavailable",
-        detail: `Runtime health could not be read. ${runtimeHealthError ?? ""}`.trim(),
+        label: "Available",
+        detail: `${runtimeText} ${gitStatusText}`,
+        tone: "ok" as const,
+      };
+    }
+    if (gitStatusReady) {
+      return {
+        label: "GIT_STATUS only",
+        detail: `${runtimeText} ${gitStatusText}`,
         tone: "warn" as const,
       };
     }
     if (runtimeReady) {
       return {
-        label: "Available",
-        detail: "READ and LIST can execute on the isolated runtime.",
-        tone: "ok" as const,
+        label: "READ/LIST only",
+        detail: `${runtimeText} ${gitStatusText}`,
+        tone: "warn" as const,
       };
     }
-    const reason = runtimeDetail?.reason;
     return {
       label: "Unavailable",
-      detail: needsWorker
-        ? `READ and LIST execution is gated.${reason ? ` ${reason}` : ""} GIT_STATUS-only observation still works.`
-        : `No READ or LIST operation is selected, so execution does not need the isolated runtime.${reason ? ` ${reason}` : ""}`,
+      detail: `${runtimeText} ${gitStatusText}`,
       tone: "warn" as const,
     };
   })();
@@ -1088,11 +1342,18 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
       {session ? (
         <div className="session" data-testid="mission-session">
           <StateChip state={session.state} />
-          <code>{session.session_id}</code>
-          {session.project_ref ? <span className="muted">project {session.project_ref}</span> : null}
-          <span className="muted">workspace {session.workspace_ref}</span>
-          {session.authorization_ref ? <span className="muted">auth {session.authorization_ref}</span> : null}
           <span className="muted">{SESSION_STATE_MEANING[session.state] ?? session.state}</span>
+          <details className="technical">
+            <summary>Mission identifiers</summary>
+            <div className="session-ids">
+              <code>{session.session_id}</code>
+              {session.project_ref ? <span className="muted">project {session.project_ref}</span> : null}
+              <span className="muted">workspace {session.workspace_ref}</span>
+              {session.authorization_ref ? (
+                <span className="muted">auth {session.authorization_ref}</span>
+              ) : null}
+            </div>
+          </details>
         </div>
       ) : null}
 
@@ -1150,21 +1411,35 @@ export function MissionPanel({ uid, project, workspace, api = realMissionApi }: 
 
         <fieldset className="operations" data-testid="mission-operations">
           <legend className="eyebrow">Permitted read-only operations</legend>
-          {READ_ONLY_OPERATIONS.map((operation) => (
-            <label key={operation} className="check">
-              <input
-                type="checkbox"
-                checked={enabled.includes(operation)}
-                onChange={() => toggleOperation(operation)}
-                disabled={Boolean(session) || Boolean(run) || busy}
-                data-testid={`operation-${operation}`}
-              />
-              <span className="check-body">
-                <span className="check-label">{OPERATION_LABELS[operation]}</span>
-                <span className="help">{OPERATION_EXPLANATIONS[operation]}</span>
-              </span>
-            </label>
-          ))}
+          {READ_ONLY_OPERATIONS.map((operation) => {
+            const state = availability[operation];
+            const unavailable = !state.available;
+            return (
+              <label key={operation} className={unavailable ? "check unavailable" : "check"}>
+                <input
+                  type="checkbox"
+                  checked={enabled.includes(operation)}
+                  onChange={() => toggleOperation(operation)}
+                  disabled={Boolean(session) || Boolean(run) || busy || unavailable}
+                  aria-describedby={`operation-${operation}-help`}
+                  data-testid={`operation-${operation}`}
+                />
+                <span className="check-body">
+                  <span className="check-label">
+                    {OPERATION_LABELS[operation]}
+                    {unavailable ? <span className="state-chip">UNAVAILABLE</span> : null}
+                  </span>
+                  <span className="help" id={`operation-${operation}-help`}>
+                    {OPERATION_EXPLANATIONS[operation]}
+                    {state.reason ? ` ${state.reason}` : ""}
+                    {operation === "git_status" && gitStatusProbeError
+                      ? ` ${gitStatusProbeError}`
+                      : ""}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
           <p className="muted">
             The execute request is `requires_write: false`. No write, commit, push, merge or deploy
             control exists in this surface.

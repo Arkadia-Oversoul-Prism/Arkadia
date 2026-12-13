@@ -291,6 +291,32 @@ describe("project/workspace binding is enforced", () => {
     expect(screen.getByTestId("mission-session").textContent).toContain("PRJ-1");
     expect(screen.getByTestId("mission-session").textContent).toContain(workspace.id);
   });
+
+  it("restores the mission's project binding when resuming without a selected project", async () => {
+    window.localStorage.setItem(
+      "arkadia_engineering_lab_mission_session:uid-1",
+      JSON.stringify({ session_id: "SES-1" }),
+    );
+    const fake = makeFake(
+      makeView(
+        makeSession({ project_ref: project.id, state: "READY_FOR_REVIEW", authorization_ref: "AUTH-1" }),
+      ),
+    );
+    const selectProject = vi.fn();
+    render(
+      <MissionPanel
+        uid="uid-1"
+        project={null}
+        workspace={workspace}
+        api={fake.api}
+        projects={[project]}
+        onSelectProject={selectProject}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("mission-resume")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("mission-resume"));
+    await waitFor(() => expect(selectProject).toHaveBeenCalledWith(project.id));
+  });
 });
 
 describe("the ordinary workflow has no pre-authorization attempt", () => {
@@ -395,6 +421,97 @@ describe("only permitted read-only operations execute", () => {
     fireEvent.click(screen.getByTestId("mission-create"));
     await waitFor(() => expect(fake.createSession).toHaveBeenCalledTimes(1));
     expect(fake.executeReadOnly).not.toHaveBeenCalled();
+  });
+
+  it("executes GIT_STATUS as a persisted run and restores the evidence on resume", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    const first = await renderPanel(fake);
+    fireEvent.change(screen.getByTestId("mission-objective"), {
+      target: { value: "Observe the repository status only" },
+    });
+    await waitFor(() =>
+      expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(screen.getByTestId("mission-create"));
+    await waitFor(() => expect(fake.createSession).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTestId("mission-authorize"));
+    await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalledTimes(1));
+
+    const repo = observation();
+    repo.changes.files = [
+      { code: " M", label: "modified", path: "src/App.tsx", staged: false, unstaged: true },
+    ];
+    const run = {
+      run_id: "RUN-GIT",
+      session_id: "SES-1",
+      state: "VERIFYING",
+      result_state: "IMPLEMENTED",
+      evidence_refs: ["EVD-GIT"],
+      artifact_refs: [],
+      observations: [{ kind: "git_status", ok: true, observation: repo }],
+    };
+    const evidence = {
+      evidence_id: "EVD-GIT",
+      run_ref: "RUN-GIT",
+      state: "IMPLEMENTED",
+      detail: { observations: [{ kind: "git_status", ok: true, observation: repo }] },
+      provenance: { project_ref: project.id, session_id: "SES-1" },
+    };
+    fake.executeReadOnly.mockImplementationOnce(async () => {
+      fake.setView(
+        makeView(makeSession({ state: "READY_FOR_REVIEW", authorization_ref: "AUTH-1" }), {
+          runs: [run],
+          evidence: [evidence],
+        }),
+      );
+      return run;
+    });
+
+    fireEvent.click(screen.getByTestId("mission-execute"));
+    await waitFor(() => expect(fake.executeReadOnly).toHaveBeenCalledTimes(1));
+    const [, , operations] = fake.executeReadOnly.mock.calls[0];
+    expect(operations).toEqual([{ kind: "git_status", target: "" }]);
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-repository").textContent).toContain("main"),
+    );
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
+      "AWAITING_REVIEW",
+    );
+    expect(screen.getByTestId("results-operations").textContent).toContain("git_status");
+    expect(screen.getByTestId("results-operations").textContent).toContain("Branch main");
+    expect(screen.getByTestId("results-inspected").textContent).toContain("src/App.tsx");
+
+    first.unmount();
+    await renderPanel(fake);
+    await waitFor(() => expect(screen.getByTestId("mission-resume")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("mission-resume"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-repository").textContent).toContain("main"),
+    );
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
+      "AWAITING_REVIEW",
+    );
+  });
+
+  it("does not offer GIT_STATUS when the canonical route is unavailable", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    fake.observeRepository.mockRejectedValueOnce(new Error("repository route unavailable"));
+    await renderPanel(fake);
+    await waitFor(() =>
+      expect((screen.getByTestId("operation-git_status") as HTMLInputElement).disabled).toBe(true),
+    );
+    expect(screen.getByTestId("mission-operations").textContent).toContain(
+      "canonical GIT_STATUS route is unavailable",
+    );
+    expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("mission-objective"), {
+      target: { value: "Observe the repository status only" },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-create-hint").textContent).toContain(
+        "GIT_STATUS is unavailable",
+      ),
+    );
   });
 });
 
@@ -712,7 +829,9 @@ describe("isolated runtime readiness is visible", () => {
     );
     expect(screen.getByTestId("mission-runtime-health").textContent).toContain("not reachable");
     expect(screen.getByTestId("mission-runtime-health").textContent).toContain("unavailable");
-    expect(screen.getByTestId("mission-runtime-summary").textContent).toContain("Unavailable");
+    const summary = screen.getByTestId("mission-runtime-summary").textContent;
+    expect(summary).toContain("GIT_STATUS only");
+    expect(summary).toContain("GIT_STATUS is available");
   });
 });
 

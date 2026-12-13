@@ -7,7 +7,12 @@
  * pure makes each rule executable in a test without a browser or a network.
  */
 import type { LabRunResult, LabSession, ProjectRef, WorkspaceRef } from "../canonical";
-import { READ_ONLY_OPERATIONS, type BoundedReadOperation, type ReadOnlyOperation } from "./missionApi";
+import {
+  READ_ONLY_OPERATIONS,
+  type BoundedOperation,
+  type BoundedReadOperation,
+  type ReadOnlyOperation,
+} from "./missionApi";
 
 export const OPERATION_LABELS: Record<ReadOnlyOperation, string> = {
   read: "READ",
@@ -47,6 +52,61 @@ export function operationBlockReason(
   return null;
 }
 
+export interface OperationAvailability {
+  available: boolean;
+  reason: string | null;
+}
+
+/**
+ * Per-operation availability from live backend reads.
+ *
+ * READ/LIST depend on the isolated runtime; GIT_STATUS depends only on the
+ * canonical repository route. `undefined` means the probe has not settled, so
+ * the operation is not yet offered rather than assumed available.
+ */
+export function operationAvailability(args: {
+  runtimeReady?: boolean;
+  gitStatusReady?: boolean;
+  bindingReady?: boolean;
+}): Record<ReadOnlyOperation, OperationAvailability> {
+  if (args.bindingReady === false) {
+    const reason = "Select a project and canonical workspace to check availability.";
+    return {
+      read: { available: false, reason },
+      list: { available: false, reason },
+      git_status: { available: false, reason },
+    };
+  }
+  const runtimeReason =
+    args.runtimeReady === true
+      ? null
+      : args.runtimeReady === false
+        ? "The isolated runtime is unavailable; READ and LIST cannot execute."
+        : "Checking isolated-runtime readiness…";
+  const gitReason =
+    args.gitStatusReady === true
+      ? null
+      : args.gitStatusReady === false
+        ? "The canonical GIT_STATUS route is unavailable."
+        : "Checking GIT_STATUS availability…";
+  return {
+    read: { available: args.runtimeReady === true, reason: runtimeReason },
+    list: { available: args.runtimeReady === true, reason: runtimeReason },
+    git_status: { available: args.gitStatusReady === true, reason: gitReason },
+  };
+}
+
+export function unavailableOperationReason(
+  enabled: ReadonlyArray<ReadOnlyOperation>,
+  availability: Partial<Record<ReadOnlyOperation, OperationAvailability>> | undefined,
+): string | null {
+  if (!availability) return null;
+  const unavailable = enabled.find((operation) => availability[operation]?.available === false);
+  if (!unavailable) return null;
+  const reason = availability[unavailable]?.reason;
+  return `${OPERATION_LABELS[unavailable]} is unavailable.${reason ? ` ${reason}` : ""}`;
+}
+
 export function parseTargets(raw: string): string[] {
   const seen = new Set<string>();
   return raw
@@ -60,10 +120,10 @@ export function parseTargets(raw: string): string[] {
 }
 
 /**
- * Build the bounded operations sent to the execute route.
+ * Build the READ/LIST operations sent to the execute route.
  *
- * Only `read` and `list` can appear. GIT_STATUS is not a bounded-task
- * operation: it is the separately authorized repository observation.
+ * GIT_STATUS is built separately by `buildGitStatusOperation` so it can run as
+ * a GIT_STATUS-only task on the canonical host git boundary.
  */
 export function buildReadOperations(
   targets: ReadonlyArray<string>,
@@ -73,6 +133,17 @@ export function buildReadOperations(
   if (enabled.includes("read")) kinds.push("read");
   if (enabled.includes("list")) kinds.push("list");
   return kinds.flatMap((kind) => targets.map((target) => ({ kind, target })));
+}
+
+/**
+ * The GIT_STATUS operation sent to the execute route.
+ *
+ * It is kept separate from READ/LIST so a GIT_STATUS-only mission can run on
+ * the canonical host git boundary without the isolated worker. It needs no
+ * target; the backend observes the canonical workspace bound to the session.
+ */
+export function buildGitStatusOperation(): BoundedOperation {
+  return { kind: "git_status", target: "" };
 }
 
 /** The grant this mission records, in the canonical operation vocabulary. */
@@ -100,6 +171,7 @@ export function createMissionBlockReason(args: {
   workspace: WorkspaceRef | null;
   session: LabSession | null;
   busy: boolean;
+  operationAvailability?: Partial<Record<ReadOnlyOperation, OperationAvailability>>;
 }): string | null {
   if (args.busy) return "An operation is already in progress.";
   if (args.session) return "A mission already exists. Reset before creating another one.";
@@ -108,7 +180,8 @@ export function createMissionBlockReason(args: {
     (args.objective.trim().length === 0
       ? "Enter a mission objective before creating the mission."
       : null) ??
-    operationBlockReason(args.enabled, args.targets)
+    operationBlockReason(args.enabled, args.targets) ??
+    unavailableOperationReason(args.enabled, args.operationAvailability)
   );
 }
 
@@ -122,6 +195,7 @@ export function canCreateMission(args: {
   workspace: WorkspaceRef | null;
   session: LabSession | null;
   busy: boolean;
+  operationAvailability?: Partial<Record<ReadOnlyOperation, OperationAvailability>>;
 }): boolean {
   return (
     (Boolean(args.agentId) || args.autoRegisterAgent === true) &&
@@ -176,6 +250,7 @@ export function executeBlockReason(args: {
   enabled: ReadonlyArray<ReadOnlyOperation>;
   targets: ReadonlyArray<string>;
   runtimeReady?: boolean;
+  operationAvailability?: Partial<Record<ReadOnlyOperation, OperationAvailability>>;
 }): string | null {
   if (args.busy) return "An operation is already in progress.";
   if (!args.session) return "Create the mission first.";
@@ -187,6 +262,8 @@ export function executeBlockReason(args: {
   }
   const operation = operationBlockReason(args.enabled, args.targets);
   if (operation) return operation;
+  const unavailable = unavailableOperationReason(args.enabled, args.operationAvailability);
+  if (unavailable) return unavailable;
   const needsWorker = args.enabled.some((operation) => operation !== "git_status");
   if (needsWorker && args.runtimeReady === false) {
     return "The isolated runtime is not available; READ and LIST execution is gated.";
@@ -204,6 +281,7 @@ export function canExecute(args: {
   enabled: ReadonlyArray<ReadOnlyOperation>;
   targets: ReadonlyArray<string>;
   runtimeReady?: boolean;
+  operationAvailability?: Partial<Record<ReadOnlyOperation, OperationAvailability>>;
 }): boolean {
   return executeBlockReason(args) === null;
 }
@@ -403,6 +481,7 @@ export interface MissionProgressInput {
   evidenceState: MissionEvidenceState;
   busy: boolean;
   runtimeReady?: boolean;
+  operationAvailability?: Partial<Record<ReadOnlyOperation, OperationAvailability>>;
   hasObservation?: boolean;
   view?: MissionPhaseView | null;
 }
@@ -428,7 +507,9 @@ function operationSummary(enabled: ReadonlyArray<ReadOnlyOperation>): string {
 export function deriveMissionProgress(args: MissionProgressInput): MissionProgress {
   const binding = bindingBlockReason(args.project, args.workspace);
   const objectiveReady = args.objective.trim().length > 0;
-  const operation = operationBlockReason(args.enabled, args.targets);
+  const operation =
+    operationBlockReason(args.enabled, args.targets) ??
+    unavailableOperationReason(args.enabled, args.operationAvailability);
   const authorized = hasAuthorization(args.session);
   const recordedPhase = readMissionPhase(args.session, args.run, args.view ?? null);
   const phase =

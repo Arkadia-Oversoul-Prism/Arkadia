@@ -128,9 +128,7 @@ def test_project_session_cannot_execute_before_authorization(client):
     assert "explicit session-scoped human authorization" in response.json()["detail"]
 
 
-def test_git_status_is_not_a_project_canvas_bounded_operation(client):
-    session_id = _session(client)
-    _authorize(client, session_id, ["read", "list", "git_status"])
+def _execute_git_status(client: TestClient, session_id: str) -> dict:
     response = client.post(
         f"/api/lab/engineering/sessions/{session_id}/execute",
         json={
@@ -140,8 +138,105 @@ def test_git_status_is_not_a_project_canvas_bounded_operation(client):
             "requires_write": False,
         },
     )
-    assert response.status_code == 409, response.text
-    assert "read/list/test only" in response.json()["detail"]
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_git_status_execution_persists_a_run_and_evidence(client):
+    session_id = _session(client)
+    _authorize(client, session_id, ["read", "list", "git_status"])
+
+    result = _execute_git_status(client, session_id)
+    assert result["state"] == "VERIFYING"
+    assert result["result_state"] == "IMPLEMENTED"
+    assert result["human_decision_required"] is True
+    assert result["merge"] is False and result["deploy"] is False
+    assert result["self_authorized"] is False
+
+    observation = result["observations"][0]
+    assert observation["kind"] == "git_status"
+    assert observation["ok"] is True
+    assert observation["observation"]["schema"] == "arkadia.lab.repository/1"
+    assert "read-only git observation" in observation["observation"]["boundary"]
+
+    view = client.get(f"/api/lab/engineering/sessions/{session_id}").json()
+    assert view["session"]["state"] == "READY_FOR_REVIEW"
+    assert view["session"]["project_ref"]
+    assert view["session"]["workspace_ref"] == _workspace(client)
+    assert [run["run_id"] for run in view["runs"]] == [result["run_id"]]
+    assert view["runs"][0]["state"] == "VERIFYING"
+    assert view["runs"][0]["result_state"] == "IMPLEMENTED"
+
+    evidence = view["evidence"][-1]
+    assert evidence["run_ref"] == result["run_id"]
+    assert evidence["state"] == "IMPLEMENTED"
+    assert evidence["provenance"]["project_ref"] == view["session"]["project_ref"]
+    assert evidence["provenance"]["session_id"] == session_id
+    assert evidence["detail"]["observations"][0]["kind"] == "git_status"
+    assert evidence["detail"]["observations"][0]["observation"]["schema"] == (
+        "arkadia.lab.repository/1"
+    )
+
+
+def test_git_status_execution_is_refused_before_authorization(client):
+    session_id = _session(client)
+    response = client.post(
+        f"/api/lab/engineering/sessions/{session_id}/execute",
+        json={
+            "objective": "observe git status",
+            "operations": [{"kind": "git_status", "target": ""}],
+            "acceptance": ["status is observed"],
+            "requires_write": False,
+        },
+    )
+    assert response.status_code == 403, response.text
+    assert "explicit session-scoped human authorization" in response.json()["detail"]
+
+
+def test_git_status_execution_requires_a_grant_that_names_it(client):
+    session_id = _session(client)
+    _authorize(client, session_id, ["read", "list"])
+    response = client.post(
+        f"/api/lab/engineering/sessions/{session_id}/execute",
+        json={
+            "objective": "observe git status",
+            "operations": [{"kind": "git_status", "target": ""}],
+            "acceptance": ["status is observed"],
+            "requires_write": False,
+        },
+    )
+    assert response.status_code == 403, response.text
+    assert "does not permit 'git_status'" in response.json()["detail"]
+
+
+def test_git_status_execution_does_not_consult_the_isolated_worker(client, monkeypatch):
+    session_id = _session(client)
+    _authorize(client, session_id, ["git_status"])
+
+    def _unexpected_worker():
+        raise AssertionError("GIT_STATUS must not consult the isolated worker")
+
+    monkeypatch.setattr("api.runtime_client.get_runtime_client", _unexpected_worker)
+    result = _execute_git_status(client, session_id)
+    assert result["observations"][0]["ok"] is True
+
+
+def test_git_status_execution_is_not_repeatable_after_review_boundary(client):
+    session_id = _session(client)
+    _authorize(client, session_id, ["git_status"])
+    _execute_git_status(client, session_id)
+
+    response = client.post(
+        f"/api/lab/engineering/sessions/{session_id}/execute",
+        json={
+            "objective": "observe git status again",
+            "operations": [{"kind": "git_status", "target": ""}],
+            "acceptance": ["status is observed"],
+            "requires_write": False,
+        },
+    )
+    assert response.status_code in (400, 403), response.text
+    assert "must be AUTHORIZED or QUEUED" in response.json()["detail"]
 
 
 def test_repository_git_status_requires_a_session_scoped_grant(client):
