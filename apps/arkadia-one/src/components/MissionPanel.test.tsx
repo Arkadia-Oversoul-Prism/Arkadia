@@ -201,7 +201,11 @@ function makeFake(view: LabSessionView): FakeApi {
   };
 }
 
-async function renderPanel(fake: FakeApi, boundProject: ProjectRef | null = project, boundWorkspace: WorkspaceRef | null = workspace) {
+async function renderPanel(
+  fake: FakeApi,
+  boundProject: ProjectRef | null = project,
+  boundWorkspace: WorkspaceRef | null = workspace,
+) {
   const result = render(
     <MissionPanel uid="uid-1" project={boundProject} workspace={boundWorkspace} api={fake.api} />,
   );
@@ -212,10 +216,34 @@ async function renderPanel(fake: FakeApi, boundProject: ProjectRef | null = proj
   return result;
 }
 
-async function deployAndCreate(fake: FakeApi) {
-  fireEvent.click(screen.getByTestId("mission-deploy-agent"));
-  await waitFor(() => expect(fake.registerAgent).toHaveBeenCalledTimes(1));
-  fireEvent.change(screen.getByTestId("mission-targets"), { target: { value: "README.md" } });
+interface CreateOptions {
+  objective?: string;
+  targets?: string;
+  includeRead?: boolean;
+  includeList?: boolean;
+}
+
+/**
+ * Fill a valid mission and create it.
+ *
+ * The default enabled set is GIT_STATUS only, so READ/LIST are explicitly
+ * enabled here. Agent registration happens inside the create action.
+ */
+async function createMission(fake: FakeApi, options: CreateOptions = {}) {
+  fireEvent.change(screen.getByTestId("mission-objective"), {
+    target: { value: options.objective ?? "Inspect the README" },
+  });
+  if (options.targets !== "") {
+    fireEvent.change(screen.getByTestId("mission-targets"), {
+      target: { value: options.targets ?? "README.md" },
+    });
+  }
+  if (options.includeRead !== false) {
+    fireEvent.click(screen.getByTestId("operation-read"));
+  }
+  if (options.includeList !== false) {
+    fireEvent.click(screen.getByTestId("operation-list"));
+  }
   await waitFor(() =>
     expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(false),
   );
@@ -234,6 +262,12 @@ describe("project/workspace binding is enforced", () => {
     await renderPanel(fake, null, workspace);
     expect(screen.getByTestId("binding-blocked").textContent).toContain("Select an existing project");
     expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("mission-create-hint").textContent).toContain(
+      "Select an existing project",
+    );
+    expect(screen.getByTestId("mission-next-decision").textContent).toContain(
+      "Select an existing project",
+    );
   });
 
   it("blocks creation when the canonical workspace is missing", async () => {
@@ -243,14 +277,15 @@ describe("project/workspace binding is enforced", () => {
     expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("creates the session with the selected project and canonical workspace", async () => {
+  it("creates the session with the selected project, canonical workspace and internal agent", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
+    expect(fake.registerAgent).toHaveBeenCalledTimes(1);
     expect(fake.createSession).toHaveBeenCalledWith(
       workspace.id,
       "AGT-1",
-      "Read-only inspection of the selected project",
+      "Inspect the README",
       project.id,
     );
     expect(screen.getByTestId("mission-session").textContent).toContain("PRJ-1");
@@ -258,30 +293,38 @@ describe("project/workspace binding is enforced", () => {
   });
 });
 
-describe("authorization is separate and demonstrable", () => {
-  it("shows the real backend refusal before authorization", async () => {
+describe("the ordinary workflow has no pre-authorization attempt", () => {
+  it("does not expose agent deployment or an attempt-before-authorization control", async () => {
     const fake = makeFake(makeView(makeSession()));
-    fake.executeReadOnly.mockRejectedValueOnce(
-      new ApiError(
-        "session must be AUTHORIZED or QUEUED to execute (currently PROPOSED); SESSION != AUTHORIZATION",
-        { status: 400, kind: "BAD_REQUEST", path: "/api/lab/engineering/sessions/SES-1/execute" },
-      ),
-    );
     await renderPanel(fake);
-    await deployAndCreate(fake);
-    fireEvent.click(screen.getByTestId("mission-attempt"));
-    await waitFor(() => expect(fake.executeReadOnly).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByTestId("mission-refusal")).toBeTruthy());
-    expect(screen.getByTestId("mission-refusal").textContent).toContain("400");
-    expect(screen.getByTestId("mission-refusal").textContent).toContain("SESSION != AUTHORIZATION");
-    expect(fake.authorizeSession).not.toHaveBeenCalled();
-    expect((screen.getByTestId("mission-execute") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId("mission-deploy-agent")).toBeNull();
+    expect(screen.queryByTestId("mission-attempt")).toBeNull();
+    expect((screen.getByTestId("mission-objective") as HTMLInputElement).value).toBe("");
+    expect((screen.getByTestId("mission-objective") as HTMLInputElement).placeholder).toContain(
+      "e.g.",
+    );
   });
 
+  it("keeps execution disabled before authorization and explains why", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await createMission(fake);
+    expect((screen.getByTestId("mission-execute") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("mission-execute-hint").textContent).toContain(
+      "Record a separate human authorization",
+    );
+    expect(fake.executeReadOnly).not.toHaveBeenCalled();
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
+      "AWAITING_AUTHORIZATION",
+    );
+  });
+});
+
+describe("authorization is separate and demonstrable", () => {
   it("records a distinct human authorization naming only the permitted operations", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
     fireEvent.click(screen.getByTestId("mission-authorize"));
     await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalledTimes(1));
     expect(fake.authorizeSession).toHaveBeenCalledWith("SES-1", ["read", "list", "git_status"], 60);
@@ -289,6 +332,17 @@ describe("authorization is separate and demonstrable", () => {
       expect((screen.getByTestId("mission-execute") as HTMLButtonElement).disabled).toBe(false),
     );
     expect(fake.executeReadOnly).not.toHaveBeenCalled();
+    expect(screen.getByTestId("mission-authorization-recorded").textContent).toContain("AUTH-1");
+  });
+
+  it("does not let selection or mission creation imply authorization", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await createMission(fake);
+    expect(screen.getByTestId("mission-session").textContent).not.toContain("auth AUTH-1");
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
+      "AWAITING_AUTHORIZATION",
+    );
   });
 });
 
@@ -296,7 +350,7 @@ describe("only permitted read-only operations execute", () => {
   it("sends READ/LIST to bounded execution and GIT_STATUS to the authorized repository read", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
     fireEvent.click(screen.getByTestId("mission-authorize"));
     await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalled());
     fireEvent.click(screen.getByTestId("mission-execute"));
@@ -304,7 +358,7 @@ describe("only permitted read-only operations execute", () => {
 
     const [sessionId, objective, operations, acceptance] = fake.executeReadOnly.mock.calls[0];
     expect(sessionId).toBe("SES-1");
-    expect(objective).toBe("Read-only inspection of the selected project");
+    expect(objective).toBe("Inspect the README");
     expect(operations).toEqual([
       { kind: "read", target: "README.md" },
       { kind: "list", target: "README.md" },
@@ -317,13 +371,30 @@ describe("only permitted read-only operations execute", () => {
     expect(screen.getByTestId("mission-repository").textContent).toContain("2 file(s)");
   });
 
-  it("has no write operation control", async () => {
+  it("has no write operation control and explains target requirements", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
     expect(screen.getByTestId("operation-read")).toBeTruthy();
     expect(screen.getByTestId("operation-list")).toBeTruthy();
     expect(screen.getByTestId("operation-git_status")).toBeTruthy();
     expect(screen.queryByTestId("operation-write")).toBeNull();
+    const operations = screen.getByTestId("mission-operations").textContent ?? "";
+    expect(operations).toContain("Requires at least one target path");
+    expect(operations).toContain("Needs no target path");
+  });
+
+  it("offers a valid default configuration that does not dead-end on targets", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    fireEvent.change(screen.getByTestId("mission-objective"), {
+      target: { value: "Observe the repository status only" },
+    });
+    await waitFor(() =>
+      expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(screen.getByTestId("mission-create"));
+    await waitFor(() => expect(fake.createSession).toHaveBeenCalledTimes(1));
+    expect(fake.executeReadOnly).not.toHaveBeenCalled();
   });
 });
 
@@ -331,7 +402,7 @@ describe("actual server records are rendered", () => {
   it("renders the session response, events, evidence and artifacts", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
 
     const ready = makeSession({
       state: "READY_FOR_REVIEW",
@@ -383,18 +454,24 @@ describe("actual server records are rendered", () => {
       }),
     );
     fireEvent.click(screen.getByTestId("mission-refresh"));
-    await waitFor(() => expect(screen.getByTestId("mission-events").textContent).toContain("EVIDENCE_RECORDED"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-events").textContent).toContain("EVIDENCE_RECORDED"),
+    );
     expect(screen.getByTestId("mission-evidence-list").textContent).toContain("EVD-1");
-    expect(screen.getByTestId("mission-evidence-list").textContent).toContain("server-returned evidence summary");
+    expect(screen.getByTestId("mission-evidence-list").textContent).toContain(
+      "server-returned evidence summary",
+    );
     expect(screen.getByTestId("mission-artifact-list").textContent).toContain("ART-1");
-    expect(screen.getByTestId("mission-artifact-list").textContent).toContain("server-returned artifact");
+    expect(screen.getByTestId("mission-artifact-list").textContent).toContain(
+      "server-returned artifact",
+    );
     expect(screen.getByTestId("mission-run").textContent).toContain("RUN-1");
   });
 
   it("renders READY_FOR_REVIEW as a proposal, never acceptance or completion", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
     fake.setView(
       makeView(makeSession({ state: "READY_FOR_REVIEW", authorization_ref: "AUTH-1" }), {
         runs: [{ run_id: "RUN-1", state: "VERIFYING", result_state: "IMPLEMENTED" }],
@@ -411,6 +488,98 @@ describe("actual server records are rendered", () => {
     expect(terminal).toContain("human_decision_required = true");
     expect(screen.getByTestId("mission-run").textContent).toContain("VERIFYING");
     expect(screen.getByTestId("mission-terminal").textContent).not.toContain("Run succeeded");
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
+      "AWAITING_REVIEW",
+    );
+  });
+});
+
+describe("results phases are derived from server state", () => {
+  it("shows awaiting authorization after creation and not started after authorization", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await createMission(fake);
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
+      "AWAITING_AUTHORIZATION",
+    );
+    expect(screen.getByTestId("results-awaiting-authorization").textContent).toContain(
+      "refused by the server",
+    );
+
+    fireEvent.click(screen.getByTestId("mission-authorize"));
+    await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe("NOT_STARTED"),
+    );
+    expect(screen.getByTestId("mission-results-detail").textContent).toContain("authorized");
+  });
+
+  it("reports completion only when the server records COMPLETED", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await createMission(fake);
+    fake.setView(
+      makeView(makeSession({ state: "COMPLETED", authorization_ref: "AUTH-1" }), {
+        runs: [{ run_id: "RUN-1", state: "VERIFYING", result_state: "IMPLEMENTED" }],
+      }),
+    );
+    fireEvent.click(screen.getByTestId("mission-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe("COMPLETED"),
+    );
+    expect(screen.getByTestId("mission-terminal").textContent).toContain(
+      "human-recorded acceptance",
+    );
+  });
+
+  it("keeps empty, unavailable, failed and live evidence states distinct", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await createMission(fake);
+    expect(screen.getByTestId("mission-evidence-state").textContent).toContain("no evidence");
+
+    fake.getSessionView.mockRejectedValueOnce(
+      new ApiError("evidence unavailable", {
+        status: 503,
+        kind: "SERVER_ERROR",
+        path: "/api/lab/engineering/sessions/SES-1",
+      }),
+    );
+    fireEvent.click(screen.getByTestId("mission-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-evidence-state").textContent).toContain("unavailable"),
+    );
+
+    fake.getSessionView.mockRejectedValueOnce(
+      new ApiError("evidence read failed", {
+        status: 400,
+        kind: "BAD_REQUEST",
+        path: "/api/lab/engineering/sessions/SES-1",
+      }),
+    );
+    fireEvent.click(screen.getByTestId("mission-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-evidence-state").textContent).toContain("failed"),
+    );
+
+    fake.setView(
+      makeView(makeSession(), {
+        evidence: [
+          {
+            evidence_id: "EVD-LIVE",
+            run_ref: "RUN-1",
+            state: "IMPLEMENTED",
+            summary: "live evidence",
+            timestamp_utc: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByTestId("mission-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-evidence-state").textContent).toContain("available"),
+    );
+    expect(screen.getByTestId("mission-evidence-list").textContent).toContain("EVD-LIVE");
   });
 });
 
@@ -478,9 +647,17 @@ describe("missing provider or backend conditions stay visible", () => {
     });
     await renderPanel(fake);
     await waitFor(() =>
-      expect(screen.getByTestId("mission-providers").textContent).toContain("No dispatchable model provider"),
+      expect(screen.getByTestId("mission-providers").textContent).toContain(
+        "No dispatchable model provider",
+      ),
     );
-    expect(screen.getByTestId("mission-providers").textContent).toContain("no worker output is fabricated");
+    expect(screen.getByTestId("mission-providers").textContent).toContain(
+      "no worker output is fabricated",
+    );
+    const diagnostics = screen.getByTestId("mission-technical-diagnostics") as HTMLDetailsElement;
+    expect(diagnostics.open).toBe(false);
+    expect(diagnostics.contains(screen.getByTestId("mission-providers"))).toBe(true);
+    expect(screen.getByTestId("mission-runtime-summary")).toBeTruthy();
   });
 
   it("renders a backend 503 instead of a fabricated mission", async () => {
@@ -493,16 +670,22 @@ describe("missing provider or backend conditions stay visible", () => {
       }),
     );
     await renderPanel(fake);
-    fireEvent.click(screen.getByTestId("mission-deploy-agent"));
-    await waitFor(() => expect(fake.registerAgent).toHaveBeenCalled());
-    fireEvent.change(screen.getByTestId("mission-targets"), { target: { value: "README.md" } });
+    fireEvent.change(screen.getByTestId("mission-objective"), {
+      target: { value: "Inspect the README" },
+    });
+    fireEvent.change(screen.getByTestId("mission-targets"), {
+      target: { value: "README.md" },
+    });
+    fireEvent.click(screen.getByTestId("operation-read"));
     await waitFor(() =>
       expect((screen.getByTestId("mission-create") as HTMLButtonElement).disabled).toBe(false),
     );
     fireEvent.click(screen.getByTestId("mission-create"));
     await waitFor(() => expect(screen.getByTestId("mission-error")).toBeTruthy());
     expect(screen.getByTestId("mission-error").textContent).toContain("503");
-    expect(screen.getByTestId("mission-error").textContent).toContain("isolated project runtime unavailable");
+    expect(screen.getByTestId("mission-error").textContent).toContain(
+      "isolated project runtime unavailable",
+    );
     expect(screen.queryByTestId("mission-session")).toBeNull();
   });
 });
@@ -529,6 +712,7 @@ describe("isolated runtime readiness is visible", () => {
     );
     expect(screen.getByTestId("mission-runtime-health").textContent).toContain("not reachable");
     expect(screen.getByTestId("mission-runtime-health").textContent).toContain("unavailable");
+    expect(screen.getByTestId("mission-runtime-summary").textContent).toContain("Unavailable");
   });
 });
 
@@ -536,7 +720,7 @@ describe("blocked worker execution is not reported as success", () => {
   it("renders the blocked run, its failure kind, and a resumable error", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
     fireEvent.click(screen.getByTestId("mission-authorize"));
     await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalled());
     fake.executeReadOnly.mockResolvedValueOnce({
@@ -556,12 +740,14 @@ describe("blocked worker execution is not reported as success", () => {
     expect(screen.getByTestId("mission-error").textContent).toContain("resumable");
     expect(screen.getByTestId("mission-run-failure").textContent).toBe("worker_unavailable");
     expect(screen.queryByText(/Bounded run complete/)).toBeNull();
+    expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe("BLOCKED");
+    expect(screen.getByTestId("results-blocked").textContent).toContain("Nothing is presented as successful");
   });
 
   it("still reads GIT_STATUS on the canonical API when READ/LIST execution fails", async () => {
     const fake = makeFake(makeView(makeSession()));
     await renderPanel(fake);
-    await deployAndCreate(fake);
+    await createMission(fake);
     fireEvent.click(screen.getByTestId("mission-authorize"));
     await waitFor(() => expect(fake.authorizeSession).toHaveBeenCalled());
     fake.executeReadOnly.mockRejectedValueOnce(
@@ -575,5 +761,23 @@ describe("blocked worker execution is not reported as success", () => {
     await waitFor(() => expect(fake.observeRepository).toHaveBeenCalledWith("SES-1"));
     expect(screen.getByTestId("mission-error").textContent).toContain("unreachable");
     expect(screen.getByTestId("mission-repository").textContent).toContain("main");
+  });
+});
+
+describe("next action follows the active blocker", () => {
+  it("asks for an objective, then targets, before creation", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    expect(screen.getByTestId("mission-next-decision").textContent).toContain("mission objective");
+    expect(screen.getByTestId("mission-next-blocker").textContent).toContain("mission objective");
+
+    fireEvent.change(screen.getByTestId("mission-objective"), {
+      target: { value: "Inspect the README" },
+    });
+    fireEvent.click(screen.getByTestId("operation-read"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mission-next-decision").textContent).toContain("target"),
+    );
+    expect(screen.getByTestId("mission-next-blocker").textContent).toContain("target");
   });
 });
