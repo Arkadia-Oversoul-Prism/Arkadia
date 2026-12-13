@@ -6,9 +6,13 @@
  * exists, a real project/workspace selection when one does, and the mission
  * panel with an explicit blocked explanation whenever the binding is missing.
  */
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useAuth, useProjectContext } from "./canonical";
 import { MissionPanel } from "./components/MissionPanel";
+import {
+  UNREPORTED_STATUS_LABEL,
+  buildProjectCards,
+} from "./lib/projectPresentation";
 
 function SignIn() {
   const { signIn, identityError, identityState, firebaseConfigured } = useAuth();
@@ -80,7 +84,11 @@ function SignIn() {
         </button>
       </form>
 
-      {error ? <p className="error" data-testid="signin-error">{error}</p> : null}
+      {error ? (
+        <p className="error" data-testid="signin-error">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -93,26 +101,43 @@ function ProjectSelection() {
     workspace,
     workspaceRef,
     activeProjectId,
-    activeProject,
     selectProject,
   } = useProjectContext();
 
+  const cards = useMemo(() => buildProjectCards(projectRows), [projectRows]);
+  const activeCard = cards.find((card) => card.project.id === activeProjectId) ?? null;
+  const workspaceReady = workspace.state === "ready" && workspaceRef !== null;
+
   return (
-    <section className="panel" data-testid="project-selection">
+    <section
+      className="panel project-panel"
+      data-testid="project-selection"
+      aria-labelledby="project-selection-title"
+    >
       <div className="panel-head">
         <div>
-          <p className="eyebrow">Project and workspace binding</p>
-          <h2>Select an existing project</h2>
+          <p className="eyebrow">Step 1 · Project and workspace</p>
+          <h2 id="project-selection-title">Select an existing project</h2>
         </div>
-        <span className="muted">{projectCount} project(s) reported</span>
+        <span className="muted" data-testid="project-count">
+          {projectCount} project(s) reported
+        </span>
       </div>
 
-      {projects.state === "loading" ? <p className="muted" data-testid="projects-loading">Loading projects from the canonical contract…</p> : null}
+      {projects.state === "loading" ? (
+        <p className="muted" data-testid="projects-loading">
+          Loading projects from the canonical contract…
+        </p>
+      ) : null}
       {projects.state === "auth-required" ? (
-        <p className="blocked" data-testid="projects-auth-required">The backend did not accept this session. Sign in again.</p>
+        <p className="blocked" data-testid="projects-auth-required">
+          The backend did not accept this session. Sign in again.
+        </p>
       ) : null}
       {projects.state === "forbidden" ? (
-        <p className="blocked" data-testid="projects-forbidden">This identity is not authorized to read projects.</p>
+        <p className="blocked" data-testid="projects-forbidden">
+          This identity is not authorized to read projects.
+        </p>
       ) : null}
       {projects.state === "unavailable" ? (
         <p className="blocked" data-testid="projects-unavailable">
@@ -125,66 +150,142 @@ function ProjectSelection() {
         </p>
       ) : null}
 
-      {projects.state === "ready" && projectRows.length === 0 ? (
+      {projects.state === "ready" && cards.length === 0 ? (
         <p className="blocked" data-testid="projects-empty">
           This identity owns no projects. Create a real project in SolSpire first; Arkadia One does
           not fabricate one.
         </p>
       ) : null}
 
-      {projectRows.length > 0 ? (
+      {cards.length > 0 ? (
         <ul className="projects" data-testid="project-list">
-          {projectRows.map((row) => (
-            <li key={row.id}>
-              <button
-                type="button"
-                className={row.id === activeProjectId ? "project active" : "project"}
-                onClick={() => selectProject(row.id)}
-                data-testid={`project-row-${row.id}`}
+          {cards.map((card) => {
+            const selected = card.project.id === activeProjectId;
+            return (
+              <li
+                key={card.project.id}
+                className={selected ? "project-card selected" : "project-card"}
               >
-                <span>{row.name}</span>
-                <code>{row.id}</code>
-                <span className="muted">{row.status}</span>
-              </button>
-            </li>
-          ))}
+                <button
+                  type="button"
+                  className="project-select"
+                  aria-pressed={selected}
+                  aria-label={`${selected ? "Deselect" : "Select"} project ${card.displayName}${
+                    card.duplicateName ? ` (${card.shortId})` : ""
+                  }`}
+                  onClick={() => selectProject(selected ? null : card.project.id)}
+                  data-testid={`project-row-${card.project.id}`}
+                >
+                  <span className="project-heading">
+                    <span className="project-name">{card.displayName}</span>
+                    {card.duplicateName ? (
+                      <code className="project-short-id" title="Short stable identifier">
+                        #{card.shortId}
+                      </code>
+                    ) : null}
+                  </span>
+                  <span className="project-meta">
+                    <span className="status-pill">{card.statusLabel}</span>
+                    <span className={selected ? "selected-badge" : "select-hint"}>
+                      {selected ? "Selected" : "Select"}
+                    </span>
+                  </span>
+                  {card.description ? (
+                    <span className="project-description">{card.description}</span>
+                  ) : null}
+                </button>
+                <details className="technical">
+                  <summary>Technical details</summary>
+                  <dl>
+                    <div>
+                      <dt>Project id</dt>
+                      <dd>
+                        <code>{card.project.id}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Lifecycle status</dt>
+                      <dd>{card.statusLabel}</dd>
+                    </div>
+                  </dl>
+                </details>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 
-      <div className="binding" data-testid="workspace-state">
-        {workspace.state === "loading" ? <p className="muted">Reading the canonical workspace…</p> : null}
-        {workspace.state === "ready" && workspaceRef ? (
-          <p>
-            Canonical workspace <code>{workspaceRef.id}</code> ({workspaceRef.displayName} ·{" "}
-            {workspaceRef.workspaceType}).
-          </p>
-        ) : null}
-        {workspace.state === "ready" && !workspaceRef ? (
-          <p className="blocked">The canonical workspace response did not include a workspace id. Mission creation is blocked.</p>
-        ) : null}
-        {workspace.state === "auth-required" ? <p className="blocked">The workspace read was refused as unauthenticated.</p> : null}
-        {workspace.state === "unavailable" ? (
-          <p className="blocked">The canonical workspace is unavailable. Mission creation is blocked rather than claiming a binding.</p>
-        ) : null}
-        {workspace.state === "forbidden" ? <p className="blocked">This identity is not authorized to read the canonical workspace.</p> : null}
+      <div className="binding-summary" data-testid="workspace-state">
+        <div className="binding-item">
+          <span className="eyebrow">Selected project</span>
+          {activeCard ? (
+            <span data-testid="active-project">
+              {activeCard.displayName} · <code>#{activeCard.shortId}</code>
+            </span>
+          ) : (
+            <span className="blocked" data-testid="no-active-project">
+              No project selected
+            </span>
+          )}
+        </div>
+        <div className="binding-item">
+          <span className="eyebrow">Project lifecycle status</span>
+          <span data-testid="active-project-status">
+            {activeCard ? activeCard.statusLabel : UNREPORTED_STATUS_LABEL}
+          </span>
+        </div>
+        <div className="binding-item">
+          <span className="eyebrow">Canonical workspace</span>
+          {workspace.state === "loading" ? (
+            <span className="muted">Reading the canonical workspace…</span>
+          ) : null}
+          {workspaceReady && workspaceRef ? (
+            <span data-testid="workspace-binding">
+              {workspaceRef.displayName} <code>{workspaceRef.id}</code> ·{" "}
+              {workspaceRef.workspaceType}
+            </span>
+          ) : null}
+          {workspace.state === "ready" && !workspaceRef ? (
+            <span className="blocked">
+              The canonical workspace response did not include a workspace id. Mission creation is
+              blocked.
+            </span>
+          ) : null}
+          {workspace.state === "auth-required" ? (
+            <span className="blocked">The workspace read was refused as unauthenticated.</span>
+          ) : null}
+          {workspace.state === "unavailable" ? (
+            <span className="blocked">
+              The canonical workspace is unavailable. Mission creation is blocked rather than
+              claiming a binding.
+            </span>
+          ) : null}
+          {workspace.state === "forbidden" ? (
+            <span className="blocked">
+              This identity is not authorized to read the canonical workspace.
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      {activeProject ? (
-        <p className="muted" data-testid="active-project">
-          Active project: <code>{activeProject.id}</code> — {activeProject.name}
-        </p>
-      ) : (
-        <p className="blocked" data-testid="no-active-project">
+      {!activeCard ? (
+        <p className="blocked" data-testid="no-active-project-note">
           No project is selected. A mission cannot be created without a project and canonical
           workspace binding.
         </p>
-      )}
+      ) : null}
+
+      <p className="muted technical-note">
+        Selecting a project grants nothing. Full project ids appear only under technical details;
+        the short identifier is stable and disambiguates duplicate names.
+      </p>
     </section>
   );
 }
 
 export function ArkadiaOneApp() {
-  const { user, loading, identityState, identityError, isAuthenticated, signOutNow, testIdentity } = useAuth();
+  const { user, loading, identityState, identityError, isAuthenticated, signOutNow, testIdentity } =
+    useAuth();
   const { activeProject, workspaceRef } = useProjectContext();
 
   if (loading || identityState === "loading") {
@@ -213,9 +314,15 @@ export function ArkadiaOneApp() {
         <div>
           <p className="eyebrow">Arkadia One · authenticated</p>
           <h1>Project-to-evidence mission</h1>
+          <p className="muted topbar-subtitle">
+            Select a project, define a bounded read-only mission, authorize it explicitly, then
+            inspect only what the server records.
+          </p>
         </div>
         <div className="identity">
-          <span data-testid="signed-in-identity">{user.displayName ?? user.email ?? user.uid}</span>
+          <span data-testid="signed-in-identity">
+            {user.displayName ?? user.email ?? user.uid}
+          </span>
           <code>{user.uid}</code>
           {testIdentity ? (
             <span className="blocked" data-testid="test-identity-banner">
