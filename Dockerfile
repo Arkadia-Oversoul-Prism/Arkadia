@@ -50,11 +50,17 @@ ENV ARKADIA_SOURCE_REVISION=${ARKADIA_SOURCE_REVISION}
 
 WORKDIR /app
 
+# Engineering Lab's read-only repository observer invokes the Git executable
+# directly. python:3.11-slim does not include Git, so the production image
+# otherwise returns an executable-not-found result for every GIT_STATUS read.
+# Install the CLI explicitly; this does not add credentials or Git write access.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     gcc \
+    git \
     wget \
     ca-certificates \
+  && git --version \
   && rm -rf /var/lib/apt/lists/*
 
 COPY . /app
