@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 
 import pytest
@@ -216,3 +217,47 @@ def test_negative_control_the_packet_leaks_when_the_redaction_is_disabled(tmp_pa
         "above proves nothing"
     )
 
+
+
+def test_repository_state_ignores_inherited_git_environment_overrides(tmp_path, monkeypatch):
+    """A caller's GIT_* variables must not redirect the observed repository."""
+    canonical = tmp_path / "canonical"
+    decoy = tmp_path / "decoy"
+    canonical.mkdir()
+    decoy.mkdir()
+
+    def init_repo(path, branch, remote):
+        subprocess.run(["git", "init", "-q", str(path)], check=True)
+        subprocess.run(["git", "-C", str(path), "config", "user.name", "Test"], check=True)
+        subprocess.run(["git", "-C", str(path), "config", "user.email", "test@example.invalid"], check=True)
+        (path / "README.md").write_text(branch, encoding="utf-8")
+        subprocess.run(["git", "-C", str(path), "add", "README.md"], check=True)
+        subprocess.run(["git", "-C", str(path), "commit", "-qm", branch], check=True)
+        subprocess.run(["git", "-C", str(path), "branch", "-M", branch], check=True)
+        subprocess.run(["git", "-C", str(path), "remote", "add", "origin", remote], check=True)
+
+    init_repo(canonical, "canonical-main", "https://canonical.example.invalid/Arkadia/repo.git")
+    init_repo(decoy, "decoy-branch", "https://attacker.example.invalid/redirect.git")
+
+    # These variables can redirect Git's worktree/index and inject a different
+    # remote URL through its environment-based config mechanism.
+    monkeypatch.setenv("GIT_DIR", str(decoy / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(decoy))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(decoy / ".git" / "index"))
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "remote.origin.url")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://attacker.example.invalid/injected.git")
+
+    state = repository_state(str(canonical))
+
+    assert state["branch"] == "canonical-main"
+    assert state["head"] == subprocess.run(
+        ["git", "-C", str(canonical), "rev-parse", "HEAD"],
+        check=True,
+        text=True,
+        capture_output=True,
+        env={key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")},
+    ).stdout.strip()
+    assert state["remote"] == "https://canonical.example.invalid/Arkadia/repo.git"
+    assert state["clean"] is True
+    assert "attacker.example.invalid" not in repr(state)
