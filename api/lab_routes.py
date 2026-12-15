@@ -317,83 +317,104 @@ async def execute_bounded(
         if not task.operations:
             raise HTTPException(
                 status_code=400,
-                detail="bounded execution requires at least one READ or LIST operation; GIT_STATUS is observed through the canonical API",
+                detail="bounded execution requires at least one READ, LIST or GIT_STATUS operation",
             )
         if session.get("project_ref"):
             _require_session_scoped_project_authorization(runtime, session, session_id, user["uid"])
             if body.requires_write or body.sandbox_root:
                 raise HTTPException(status_code=409, detail="Project canvas v0.1 is read-only; its sandbox root is server-managed")
-            from api.runtime_client import get_runtime_client
-
-            client = get_runtime_client()
-            if client.is_configured():
-                problems = client.configuration_problems()
-                if problems:
-                    raise HTTPException(
-                        status_code=503,
-                        detail="isolated runtime worker is not configured: " + "; ".join(problems),
-                    )
-                readiness = client.readiness_problems()
-                if readiness:
-                    raise HTTPException(
-                        status_code=503,
-                        detail="isolated runtime worker is not ready: " + "; ".join(readiness),
-                    )
-                if any(operation.kind not in {"read", "list"} for operation in task.operations):
-                    raise HTTPException(
-                        status_code=409,
-                        detail="isolated runtime worker v1 permits READ and LIST only; test/run operations remain on the local container boundary",
-                    )
-                from runtime_worker.protocol import ProtocolError, validate_operations
-
+            git_status_only = all(operation.kind == "git_status" for operation in task.operations)
+            if git_status_only:
+                # GIT_STATUS observes the canonical workspace through the same
+                # read-only host git boundary as GET /engineering/repository. It
+                # is independent of the isolated worker/container runtime, and
+                # the dispatch-point grant check is repeated here so the route
+                # cannot execute on a grant that merely exists.
                 try:
-                    validate_operations([
-                        {"kind": operation.kind, "target": operation.target}
-                        for operation in task.operations
-                    ])
-                except ProtocolError as exc:
-                    raise HTTPException(status_code=400, detail=f"invalid operation target: {exc}") from exc
-                snapshot = _project_canvas_snapshot(session, user["uid"])
-                request_id = f"REQ-{uuid.uuid4().hex[:16]}"
+                    runtime.require_operation(session_id, user["uid"], "git_status")
+                except KeyError:
+                    raise HTTPException(status_code=404, detail="session not found")
+                except BoundaryViolation as exc:
+                    raise HTTPException(status_code=403, detail=str(exc))
                 policy = SandboxPolicy(
-                    root=f"remote://{client.key_id}/{request_id}",
+                    root=workspace_root(),
                     write_allowed=False,
-                    allowed_paths=tuple(snapshot["seeded_files"]),
-                    forbidden_paths=(".git",),
-                    allow_network=False,
                     command_allowlist=("git",),
                     enforce_git_read_only=True,
                     enforce_command_grammar=True,
-                    containerized=True,
-                    container_image=client.image or None,
-                    container_runtime="worker",
-                    canonical_base_digest=snapshot["base_digest"],
                 )
+            else:
+                from api.runtime_client import get_runtime_client
 
-                def _worker_sandbox(*, run_id: str, session: dict, policy: SandboxPolicy):
-                    result = client.execute_snapshot(
-                        request_id=request_id,
-                        session_id=session_id,
-                        run_id=run_id,
-                        authorization_ref=str(session.get("authorization_ref") or ""),
-                        operations=[
+                client = get_runtime_client()
+                if client.is_configured():
+                    problems = client.configuration_problems()
+                    if problems:
+                        raise HTTPException(
+                            status_code=503,
+                            detail="isolated runtime worker is not configured: " + "; ".join(problems),
+                        )
+                    readiness = client.readiness_problems()
+                    if readiness:
+                        raise HTTPException(
+                            status_code=503,
+                            detail="isolated runtime worker is not ready: " + "; ".join(readiness),
+                        )
+                    if any(operation.kind not in {"read", "list"} for operation in task.operations):
+                        raise HTTPException(
+                            status_code=409,
+                            detail="isolated runtime worker v1 permits READ and LIST only; test/run operations remain on the local container boundary",
+                        )
+                    from runtime_worker.protocol import ProtocolError, validate_operations
+
+                    try:
+                        validate_operations([
                             {"kind": operation.kind, "target": operation.target}
                             for operation in task.operations
-                        ],
-                        snapshot=snapshot,
+                        ])
+                    except ProtocolError as exc:
+                        raise HTTPException(status_code=400, detail=f"invalid operation target: {exc}") from exc
+                    snapshot = _project_canvas_snapshot(session, user["uid"])
+                    request_id = f"REQ-{uuid.uuid4().hex[:16]}"
+                    policy = SandboxPolicy(
+                        root=f"remote://{client.key_id}/{request_id}",
+                        write_allowed=False,
+                        allowed_paths=tuple(snapshot["seeded_files"]),
+                        forbidden_paths=(".git",),
+                        allow_network=False,
+                        command_allowlist=("git",),
+                        enforce_git_read_only=True,
+                        enforce_command_grammar=True,
+                        containerized=True,
+                        container_image=client.image or None,
+                        container_runtime="worker",
+                        canonical_base_digest=snapshot["base_digest"],
                     )
-                    from api.remote_sandbox import RemoteSandbox
 
-                    return RemoteSandbox(result)
+                    def _worker_sandbox(*, run_id: str, session: dict, policy: SandboxPolicy):
+                        result = client.execute_snapshot(
+                            request_id=request_id,
+                            session_id=session_id,
+                            run_id=run_id,
+                            authorization_ref=str(session.get("authorization_ref") or ""),
+                            operations=[
+                                {"kind": operation.kind, "target": operation.target}
+                                for operation in task.operations
+                            ],
+                            snapshot=snapshot,
+                        )
+                        from api.remote_sandbox import RemoteSandbox
 
-                sandbox_factory = _worker_sandbox
-            else:
-                if any(
-                    operation.kind not in {"read", "list", "test"}
-                    for operation in task.operations
-                ):
-                    raise HTTPException(status_code=409, detail="Project canvas v0.1 direct operations are read/list/test only; 'test' runs the allowlisted suite inside the container boundary and 'run' stays with the authorized Weaver loop for read-only Git observation")
-                policy = _project_canvas_policy(session, user["uid"])
+                        return RemoteSandbox(result)
+
+                    sandbox_factory = _worker_sandbox
+                else:
+                    if any(
+                        operation.kind not in {"read", "list", "test"}
+                        for operation in task.operations
+                    ):
+                        raise HTTPException(status_code=409, detail="Project canvas v0.1 direct operations are read/list/test only; 'test' runs the allowlisted suite inside the container boundary and 'run' stays with the authorized Weaver loop for read-only Git observation")
+                    policy = _project_canvas_policy(session, user["uid"])
         elif body.sandbox_root:
             # A caller-selected filesystem root is never honoured. The sandbox
             # root is server-managed: a session without a project binding runs

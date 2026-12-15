@@ -5,6 +5,7 @@ import {
   authorizationOperations,
   authorizeBlockReason,
   bindingBlockReason,
+  buildGitStatusOperation,
   buildReadOperations,
   canAttemptBeforeAuthorization,
   canAuthorize,
@@ -13,10 +14,12 @@ import {
   createMissionBlockReason,
   deriveMissionProgress,
   executeBlockReason,
+  operationAvailability,
   operationBlockReason,
   parseTargets,
   readMissionPhase,
   readTerminal,
+  unavailableOperationReason,
 } from "./missionFlow";
 
 const project: ProjectRef = { id: "PRJ-1", name: "Project", status: "active" };
@@ -77,6 +80,54 @@ describe("read-only operation catalog", () => {
     const operations = buildReadOperations(["README.md", "src"], ["read", "list", "git_status"]);
     expect(operations.map((operation) => operation.kind)).toEqual(["read", "read", "list", "list"]);
     expect(operations.some((operation) => (operation.kind as string) === "write")).toBe(false);
+  });
+
+  it("builds a GIT_STATUS-only operation with no target", () => {
+    expect(buildGitStatusOperation()).toEqual({ kind: "git_status", target: "" });
+  });
+
+  it("makes GIT_STATUS available independently of the isolated runtime", () => {
+    const availability = operationAvailability({ runtimeReady: false, gitStatusReady: true });
+    expect(availability.git_status.available).toBe(true);
+    expect(availability.read.available).toBe(false);
+    expect(availability.list.available).toBe(false);
+  });
+
+  it("does not claim an operation is unavailable before the binding is known", () => {
+    const availability = operationAvailability({ bindingReady: false });
+    for (const operation of ["read", "list", "git_status"] as const) {
+      expect(availability[operation].available).toBe(false);
+      expect(availability[operation].reason).toContain("Select a project");
+    }
+  });
+
+  it("blocks creation and execution when the selected operation is unavailable", () => {
+    const availability = operationAvailability({ runtimeReady: true, gitStatusReady: false });
+    expect(unavailableOperationReason(["git_status"], availability)).toContain(
+      "GIT_STATUS is unavailable",
+    );
+    expect(
+      createMissionBlockReason({
+        objective: "observe",
+        targets: [],
+        enabled: ["git_status"],
+        project,
+        workspace,
+        session: null,
+        busy: false,
+        operationAvailability: availability,
+      }),
+    ).toContain("GIT_STATUS is unavailable");
+    expect(
+      executeBlockReason({
+        session: session({ state: "AUTHORIZED", authorization_ref: "AUTH-1" }),
+        run: null,
+        busy: false,
+        enabled: ["git_status"],
+        targets: [],
+        operationAvailability: availability,
+      }),
+    ).toContain("GIT_STATUS is unavailable");
   });
 
   it("records exactly the selected permitted operations in the grant", () => {

@@ -286,7 +286,7 @@ function ProjectSelection() {
 export function ArkadiaOneApp() {
   const { user, loading, identityState, identityError, isAuthenticated, signOutNow, testIdentity } =
     useAuth();
-  const { activeProject, workspaceRef } = useProjectContext();
+  const { activeProject, workspaceRef, projectRows, selectProject } = useProjectContext();
 
   if (loading || identityState === "loading") {
     return (
@@ -321,9 +321,19 @@ export function ArkadiaOneApp() {
         </div>
         <div className="identity">
           <span data-testid="signed-in-identity">
-            {user.displayName ?? user.email ?? user.uid}
+            {user.displayName ?? user.email ?? "Authenticated account"}
           </span>
-          <code>{user.uid}</code>
+          <details className="technical identity-details" data-testid="identity-technical">
+            <summary>Account details</summary>
+            <dl>
+              <div>
+                <dt>Account id</dt>
+                <dd>
+                  <code data-testid="account-uid">{user.uid}</code>
+                </dd>
+              </div>
+            </dl>
+          </details>
           {testIdentity ? (
             <span className="blocked" data-testid="test-identity-banner">
               Disposable test identity (dev-mode) — not production authentication.
@@ -336,7 +346,13 @@ export function ArkadiaOneApp() {
       </header>
 
       <ProjectSelection />
-      <MissionPanel uid={user.uid} project={activeProject} workspace={workspaceRef} />
+      <MissionPanel
+        uid={user.uid}
+        project={activeProject}
+        workspace={workspaceRef}
+        projects={projectRows}
+        onSelectProject={selectProject}
+      />
     </main>
   );
 }

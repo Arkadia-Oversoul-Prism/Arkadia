@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -48,9 +49,33 @@ def redact_remote_url(remote: str | None) -> str | None:
     return remote
 
 
+def _git_environment() -> dict[str, str]:
+    """Run observations against the repository at cwd, not inherited Git context.
+
+    GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_CONFIG_COUNT and related
+    variables can redirect a subprocess away from cwd or override its config.
+    Drop the entire inherited GIT_* namespace, then restore only safe,
+    deterministic read-only settings for this observation boundary.
+    """
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
+    env.update({
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+    })
+    return env
+
+
 def _run(root: Path, args: list[str]) -> tuple[str | None, str | None]:
     try:
-        p = subprocess.run(["git", *args], cwd=root, text=True, capture_output=True, check=True, timeout=10)
+        p = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            env=_git_environment(),
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=10,
+        )
         return p.stdout.strip(), None
     except (OSError, subprocess.SubprocessError) as exc:
         return None, str(exc)

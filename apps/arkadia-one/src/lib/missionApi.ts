@@ -26,10 +26,12 @@ import type { LabRunResult } from "../canonical";
 export const READ_ONLY_OPERATIONS = ["read", "list", "git_status"] as const;
 export type ReadOnlyOperation = (typeof READ_ONLY_OPERATIONS)[number];
 
-export interface BoundedReadOperation {
-  kind: "read" | "list";
+export interface BoundedOperation {
+  kind: ReadOnlyOperation;
   target: string;
 }
+
+export type BoundedReadOperation = BoundedOperation;
 
 export interface RepositoryChange {
   code: string;
@@ -106,16 +108,17 @@ function sessionAction(sessionId: string, action: "execute"): string {
 }
 
 /**
- * Execute one bounded read/list task on the existing Lab execute route.
+ * Execute one bounded read-only task on the existing Lab execute route.
  *
  * `requires_write` is a literal false and the operation kinds are the closed
- * read-only pair. GIT_STATUS is never sent here: project sessions admit
- * read/list, and repository observation is the authorized read-only git path.
+ * read-only set. A GIT_STATUS-only task is executed on the canonical host git
+ * boundary and persisted as a run plus evidence; READ/LIST continue to use the
+ * isolated worker.
  */
 export function executeReadOnly(
   sessionId: string,
   objective: string,
-  operations: BoundedReadOperation[],
+  operations: BoundedOperation[],
   acceptance: string[],
 ): Promise<LabRunResult> {
   return apiRequest<LabRunResult>(sessionAction(sessionId, "execute"), {
@@ -138,10 +141,9 @@ export function executeReadOnly(
  * git boundary. Passing `session_id` makes the backend require a usable human
  * grant that names `git_status` for this exact session.
  */
-export function observeRepository(sessionId: string): Promise<RepositoryObservation> {
-  return apiRequest<RepositoryObservation>(
-    `${endpoints.labRepository}?session_id=${encodeURIComponent(sessionId)}`,
-  );
+export function observeRepository(sessionId?: string): Promise<RepositoryObservation> {
+  const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
+  return apiRequest<RepositoryObservation>(`${endpoints.labRepository}${query}`);
 }
 
 export function getIntegrationHealth(projectId: string): Promise<IsolatedRuntimeHealth> {

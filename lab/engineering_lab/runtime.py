@@ -21,6 +21,7 @@ recorded only when it is human-originated.
 
 from __future__ import annotations
 
+import json
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
@@ -512,7 +513,7 @@ class EngineeringLabRuntime:
             # (write, run, test) must be named by a usable, session-scoped
             # human authorization. This runs for every operation on this path,
             # so a missing or empty grant refuses instead of widening.
-            if op.kind in WRITE_OPERATIONS | TEST_OPERATIONS or op.kind == "run":
+            if op.kind in WRITE_OPERATIONS | TEST_OPERATIONS or op.kind in {"run", "git_status"}:
                 self._require_authorization_for(session, subject_ref, op.kind)
             if op.kind in TEST_OPERATIONS:
                 # P0.4 — refuse before a run record exists, so a refusal is a
@@ -616,6 +617,7 @@ class EngineeringLabRuntime:
                 timestamp_utc=utc_now(),
                 provenance={
                     "session_id": session_id,
+                    "project_ref": session.get("project_ref"),
                     "agent_id": session["agent_id"],
                     "authorization_ref": session.get("authorization_ref"),
                     "sandbox_root": str(getattr(policy, "root", "default")),
@@ -648,7 +650,7 @@ class EngineeringLabRuntime:
             # loop above proved the grant was usable when the run started; a
             # grant revoked, expired, or consumed *during* the run must stop the
             # remaining operations, so authorization is never a start-only check.
-            if op.kind in WRITE_OPERATIONS | TEST_OPERATIONS or op.kind == "run":
+            if op.kind in WRITE_OPERATIONS | TEST_OPERATIONS or op.kind in {"run", "git_status"}:
                 self._recheck_authorization_for(session, subject_ref, op.kind)
             try:
                 observed = self._run_operation(sandbox, op)
@@ -689,6 +691,7 @@ class EngineeringLabRuntime:
             timestamp_utc=utc_now(),
             provenance={
                 "session_id": session_id,
+                "project_ref": session.get("project_ref"),
                 "agent_id": session["agent_id"],
                 "authorization_ref": session.get("authorization_ref"),
                 "sandbox_root": str(sandbox.root),
@@ -1205,8 +1208,25 @@ class EngineeringLabRuntime:
             result = sandbox.run(list(op.argv))
             return {"kind": "run", "argv": list(op.argv), **result}
         if op.kind == "git_status":
-            result = sandbox.git(["status", "--short"])
-            return {"kind": "git_status", "ok": result.get("ok", False), "stdout": result.get("stdout", "")}
+            from .repository import observe_repository
+
+            observation = observe_repository(str(sandbox.root))
+            ok = (
+                observation.get("repository", {}).get("status") != "unavailable"
+                and observation.get("changes", {}).get("status") != "unavailable"
+            )
+            return {
+                "kind": "git_status",
+                "target": "",
+                "ok": ok,
+                "content": json.dumps(observation, indent=2, sort_keys=True),
+                "observation": observation,
+                **(
+                    {"error": observation.get("changes", {}).get("reason") or "git status unavailable"}
+                    if not ok
+                    else {}
+                ),
+            }
         if op.kind == "write":
             result = sandbox.write(op.target, op.content)
             return {"kind": "write", **result, "ok": True}

@@ -139,7 +139,7 @@ def test_execute_without_a_bounded_operation_is_rejected(client, worker, monkeyp
         json={"objective": "no bounded operation", "operations": []},
     )
     assert response.status_code == 400
-    assert "READ or LIST" in response.json()["detail"]
+    assert "READ, LIST or GIT_STATUS" in response.json()["detail"]
 
 
 def test_worker_misconfiguration_returns_503_without_a_run(client, monkeypatch):
