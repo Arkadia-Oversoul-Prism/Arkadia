@@ -223,9 +223,16 @@ def observe_repository(
             # UNKNOWN until an actual status read says otherwise.
             "clean": None,
         },
+        "scope": {
+            "kind": "canonical_workspace_repository",
+            "project_binding_role": "authorization_and_provenance_only",
+            "selected_project_files_inspected": False,
+        },
         "boundary": (
-            "read-only git observation through the bounded sandbox: no stage, "
-            "checkout, fetch, write, or push is performed"
+            "read-only observation of the canonical workspace repository through "
+            "the bounded sandbox; the selected project binding scopes authorization "
+            "and evidence provenance only, not repository selection; selected-project "
+            "files are not inspected; no stage, checkout, fetch, write, or push is performed"
         ),
     }
 
