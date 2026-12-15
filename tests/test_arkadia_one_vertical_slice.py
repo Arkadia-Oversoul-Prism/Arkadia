@@ -157,7 +157,13 @@ def test_git_status_execution_persists_a_run_and_evidence(client):
     assert observation["kind"] == "git_status"
     assert observation["ok"] is True
     assert observation["observation"]["schema"] == "arkadia.lab.repository/1"
-    assert "read-only git observation" in observation["observation"]["boundary"]
+    assert observation["observation"]["scope"] == {
+        "kind": "canonical_workspace_repository",
+        "project_binding_role": "authorization_and_provenance_only",
+        "selected_project_files_inspected": False,
+    }
+    assert "canonical workspace repository" in observation["observation"]["boundary"]
+    assert "selected-project files are not inspected" in observation["observation"]["boundary"]
 
     view = client.get(f"/api/lab/engineering/sessions/{session_id}").json()
     assert view["session"]["state"] == "READY_FOR_REVIEW"
