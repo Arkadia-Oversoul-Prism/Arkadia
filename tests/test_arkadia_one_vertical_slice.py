@@ -261,7 +261,8 @@ def test_repository_git_status_requires_a_session_scoped_grant(client):
     assert observed.status_code == 200, observed.text
     payload = observed.json()
     assert payload["schema"] == "arkadia.lab.repository/1"
-    assert "read-only git observation" in payload["boundary"]
+    assert "canonical workspace repository" in payload["boundary"]
+    assert "selected-project files are not inspected" in payload["boundary"]
     assert "repository" in payload and "changes" in payload and "diff" in payload
 
 
