@@ -967,6 +967,9 @@ export function MissionPanel({
     setArtifacts([]);
     setEvidenceState("IDLE");
     setEvidenceError(null);
+    setReviewConfirmation(null);
+    setReviewingEvidenceId(null);
+    setReviewError(null);
     setRepository(null);
     setRepositoryError(null);
     setError(null);
@@ -1765,6 +1768,12 @@ export function MissionPanel({
         evidenceError={evidenceError}
         repository={repository}
         repositoryError={repositoryError}
+        onReviewEvidence={onReviewEvidence}
+        reviewConfirmation={reviewConfirmation}
+        onConfirmReview={onConfirmReview}
+        onCancelReview={onCancelReview}
+        reviewingEvidenceId={reviewingEvidenceId}
+        reviewError={reviewError}
       />
 
       <div className="toolbar">
