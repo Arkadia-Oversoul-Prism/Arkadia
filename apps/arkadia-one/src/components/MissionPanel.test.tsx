@@ -123,6 +123,7 @@ interface FakeApi {
   executeReadOnly: ReturnType<typeof vi.fn>;
   observeRepository: ReturnType<typeof vi.fn>;
   getIntegrationHealth: ReturnType<typeof vi.fn>;
+  reviewEvidence: ReturnType<typeof vi.fn>;
   setView: (view: LabSessionView) => void;
 }
 
@@ -173,6 +174,14 @@ function makeFake(view: LabSessionView): FakeApi {
   });
   const observeRepository = vi.fn(async () => observation());
   const getIntegrationHealth = vi.fn(async () => integrationHealth());
+  const reviewEvidence = vi.fn(async (_sessionId: string, evidenceId: string, decision: "APPROVED" | "REJECTED") => {
+    const review = { decision, reviewer_ref: "uid-1", reviewed_at: "2026-12-16T18:00:00Z", rationale: "" };
+    current = makeView(current.session, {
+      ...current,
+      evidence: (current.evidence ?? []).map((item) => item.evidence_id === evidenceId ? { ...item, review } : item),
+    });
+    return { evidence_id: evidenceId, review };
+  });
 
   const api = {
     registerAgent,
@@ -183,6 +192,7 @@ function makeFake(view: LabSessionView): FakeApi {
     executeReadOnly,
     observeRepository,
     getIntegrationHealth,
+    reviewEvidence,
   } as unknown as MissionApi;
 
   return {
@@ -195,6 +205,7 @@ function makeFake(view: LabSessionView): FakeApi {
     executeReadOnly,
     observeRepository,
     getIntegrationHealth,
+    reviewEvidence,
     setView: (next) => {
       current = next;
     },
@@ -903,5 +914,34 @@ describe("next action follows the active blocker", () => {
       expect(screen.getByTestId("mission-next-decision").textContent).toContain("target"),
     );
     expect(screen.getByTestId("mission-next-blocker").textContent).toContain("target");
+  });
+});
+
+
+describe("human evidence review", () => {
+  it("requires confirmation and persists the decision without changing the session boundary", async () => {
+    const fake = makeFake(makeView(makeSession()));
+    await renderPanel(fake);
+    await createMission(fake);
+    const ready = makeSession({ state: "READY_FOR_REVIEW", authorization_ref: "AUTH-1" });
+    fake.setView(makeView(ready, {
+      runs: [{ run_id: "RUN-1", state: "VERIFYING", result_state: "IMPLEMENTED" }],
+      evidence: [{
+        evidence_id: "EVD-1",
+        run_ref: "RUN-1",
+        state: "IMPLEMENTED",
+        summary: "read-only repository observation",
+      }],
+    }));
+    fireEvent.click(screen.getByTestId("mission-refresh"));
+    await waitFor(() => expect(screen.getByTestId("evidence-review-EVD-1").textContent).toContain("PENDING"));
+    fireEvent.click(screen.getByText("Approve evidence"));
+    expect(screen.getByText(/Confirm approved for EVD-1/)).toBeTruthy();
+    expect(fake.reviewEvidence).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Confirm approved"));
+    await waitFor(() => expect(fake.reviewEvidence).toHaveBeenCalledWith("SES-1", "EVD-1", "APPROVED"));
+    await waitFor(() => expect(screen.getByTestId("evidence-review-EVD-1").textContent).toContain("APPROVED"));
+    expect(screen.getByTestId("mission-terminal").textContent).toContain("awaiting human review");
+    expect(screen.getByTestId("mission-run").textContent).toContain("VERIFYING");
   });
 });

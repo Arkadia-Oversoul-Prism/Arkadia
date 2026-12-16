@@ -127,14 +127,15 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    # Inventory 344 -> 352 is the same reviewable act for
-    # ARKADIA-CHIEF-PR-REVIEW-001 (the governed Chief PR-review capability):
+    # Inventory 344 -> 353 includes the Chief PR-review routes and this evidence-review endpoint.
+    # ARKADIA-CHIEF-PR-REVIEW-001 and the authenticated human evidence-review capability:
     # eight operations on `api/lab_routes.py`. Seven are account-authenticated Lab
     # routes; the eighth is the GitHub App webhook receiver, whose boundary is the
     # HMAC signature over the raw body plus the server-side installation and
     # repository binding — not an account session. Naming both sets here is what
     # stops the count drifting onto an operation nobody adjudicated.
     chief_pr_review_bearer_ops = {
+        ("post", "/api/lab/engineering/sessions/{session_id}/evidence/{evidence_id}/review"),
         ("get", "/api/lab/engineering/pr-review/status"),
         ("post", "/api/lab/engineering/pr-review/request"),
         ("get", "/api/lab/engineering/pr-review/jobs"),
@@ -160,7 +161,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     assert webhook_op["x-arkadia-auth-boundary"]["classification"] == "github_webhook_hmac"
     assert webhook_op["security"] == [{"GitHubWebhookHMAC": []}]
 
-    assert len(operations) == 352, f"Expected captured 352-operation inventory; got {len(operations)}"
+    assert len(operations) == 353, f"Expected captured 353-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

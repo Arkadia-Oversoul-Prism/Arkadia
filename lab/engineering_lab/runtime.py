@@ -885,6 +885,45 @@ class EngineeringLabRuntime:
             "turns": [t.to_dict() for t in result.turns],
         }
 
+    def review_evidence(
+        self,
+        session_id: str,
+        evidence_id: str,
+        subject_ref: str,
+        decision: str,
+        rationale: str = "",
+    ) -> dict[str, Any]:
+        """Record an authenticated human review of evidence for this session.
+
+        Evidence review is deliberately separate from session acceptance and
+        grants no execution, repository, merge, or deployment authority.
+        """
+        if decision not in {"APPROVED", "REJECTED"}:
+            raise ValueError("decision must be APPROVED or REJECTED")
+        session = self.get_session(session_id, subject_ref)
+        if session is None:
+            raise KeyError(f"session '{session_id}' not found for subject")
+        if session.get("state") != "READY_FOR_REVIEW":
+            raise BoundaryViolation("evidence can only be reviewed at READY_FOR_REVIEW")
+        runs = self._store.list_runs(session_id, subject_ref)
+        run_ids = {run.get("run_id") for run in runs}
+        evidence = next(
+            (
+                item for item in self._store.list_evidence(subject_ref)
+                if item.get("evidence_id") == evidence_id
+            ),
+            None,
+        )
+        if evidence is None or evidence.get("run_ref") not in run_ids:
+            raise KeyError(f"evidence '{evidence_id}' not found in this session")
+        return self._store.record_evidence_review(
+            evidence_id=evidence_id,
+            subject_ref=subject_ref,
+            session_id=session_id,
+            decision=decision,
+            rationale=rationale,
+        )
+
     def session_view(self, session_id: str, subject_ref: str) -> dict[str, Any]:
         """Full inspectable state of one session (EL-10 'what is happening')."""
         session = self.get_session(session_id, subject_ref)

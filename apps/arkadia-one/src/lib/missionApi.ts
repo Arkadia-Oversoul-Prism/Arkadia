@@ -21,7 +21,7 @@ import {
   getSessionView,
   registerAgent,
 } from "../canonical";
-import type { LabRunResult } from "../canonical";
+import type { LabEvidenceRecord, LabRunResult } from "../canonical";
 
 export const READ_ONLY_OPERATIONS = ["read", "list", "git_status"] as const;
 export type ReadOnlyOperation = (typeof READ_ONLY_OPERATIONS)[number];
@@ -137,6 +137,22 @@ export function executeReadOnly(
 }
 
 /**
+ * Persist an authenticated human review decision for evidence in this session.
+ * This decision does not accept the mission or expand execution authority.
+ */
+export function reviewEvidence(
+  sessionId: string,
+  evidenceId: string,
+  decision: "APPROVED" | "REJECTED",
+  rationale = "",
+): Promise<LabEvidenceRecord> {
+  return apiRequest<LabEvidenceRecord>(
+    `${endpoints.labSessions}/${encodeURIComponent(sessionId)}/evidence/${encodeURIComponent(evidenceId)}/review`,
+    { method: "POST", body: JSON.stringify({ decision, rationale }) },
+  );
+}
+
+/**
  * Read the canonical workspace repository through the Lab's bounded read-only
  * git boundary. Passing `session_id` makes the backend require a usable human
  * grant that names `git_status` for this exact session.
@@ -160,6 +176,7 @@ export interface MissionApi {
   getGatewayView: typeof getGatewayView;
   executeReadOnly: typeof executeReadOnly;
   observeRepository: typeof observeRepository;
+  reviewEvidence: typeof reviewEvidence;
   getIntegrationHealth: typeof getIntegrationHealth;
 }
 
@@ -171,5 +188,6 @@ export const realMissionApi: MissionApi = {
   getGatewayView,
   executeReadOnly,
   observeRepository,
+  reviewEvidence,
   getIntegrationHealth,
 };

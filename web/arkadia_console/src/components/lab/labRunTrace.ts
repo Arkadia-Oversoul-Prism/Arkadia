@@ -62,6 +62,12 @@ export interface LabEvidenceRecord {
   detail?: Record<string, unknown>;
   timestamp_utc?: string;
   provenance?: Record<string, unknown>;
+  review?: {
+    decision: "APPROVED" | "REJECTED";
+    reviewer_ref: string;
+    reviewed_at: string;
+    rationale?: string;
+  } | null;
 }
 
 /**
