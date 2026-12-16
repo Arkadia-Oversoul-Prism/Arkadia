@@ -50,6 +50,15 @@ ENV ARKADIA_SOURCE_REVISION=${ARKADIA_SOURCE_REVISION}
 
 WORKDIR /app
 
+# Render injects these non-secret deployment identifiers at Docker build time.
+# They let the image reconstruct the exact source checkout metadata when the
+# provider's Docker build context omits .git. The repository is public; no token
+# or credential is needed. Non-Render/local builds remain unchanged.
+ARG RENDER
+ARG RENDER_GIT_COMMIT
+ARG RENDER_GIT_BRANCH
+ARG RENDER_GIT_REPO_SLUG
+
 # Engineering Lab's read-only repository observer invokes the Git executable
 # directly. python:3.11-slim does not include Git, so the production image
 # otherwise returns an executable-not-found result for every GIT_STATUS read.
@@ -64,6 +73,34 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
 COPY . /app
+
+# The production image must contain real Git metadata for the exact deployed
+# source revision. If Render's build context already includes .git, verify it.
+# Otherwise initialise metadata against the public canonical repository without
+# changing the copied worktree. The resulting HEAD/branch are deployment facts;
+# git status still reports any real filesystem differences as dirty.
+RUN set -eu; \
+    if [ "${RENDER:-}" = "true" ]; then \
+      : "${RENDER_GIT_COMMIT:?Render did not provide RENDER_GIT_COMMIT}"; \
+      : "${RENDER_GIT_BRANCH:?Render did not provide RENDER_GIT_BRANCH}"; \
+      : "${RENDER_GIT_REPO_SLUG:?Render did not provide RENDER_GIT_REPO_SLUG}"; \
+      test "${RENDER_GIT_REPO_SLUG}" = "Arkadia-Oversoul-Prism/Arkadia"; \
+      test "${#RENDER_GIT_COMMIT}" -eq 40; \
+      git check-ref-format --branch "${RENDER_GIT_BRANCH}" >/dev/null; \
+      if ! git -C /app rev-parse --is-inside-work-tree >/dev/null 2>&1; then \
+        git -C /app init --quiet; \
+        git -C /app remote add origin "https://github.com/${RENDER_GIT_REPO_SLUG}.git"; \
+        git -C /app fetch --quiet --no-tags --depth=1 origin "${RENDER_GIT_COMMIT}"; \
+        git -C /app update-ref "refs/heads/${RENDER_GIT_BRANCH}" FETCH_HEAD; \
+        git -C /app symbolic-ref HEAD "refs/heads/${RENDER_GIT_BRANCH}"; \
+        git -C /app reset --mixed --quiet FETCH_HEAD; \
+      fi; \
+      test "$(git -C /app rev-parse HEAD)" = "${RENDER_GIT_COMMIT}"; \
+      test "$(git -C /app branch --show-current)" = "${RENDER_GIT_BRANCH}"; \
+      git -C /app status --short; \
+    else \
+      echo "Skipping Render Git metadata bootstrap outside Render."; \
+    fi
 
 # Replace source-tree output with the deterministic build from the frontend stage.
 COPY --from=frontend-build /build/web/arkadia_console/dist /app/web/arkadia_console/dist
