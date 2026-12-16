@@ -389,9 +389,9 @@ function ResultsSection({
           </dl>
           {run.state === "VERIFYING" ? (
             <p className="muted" data-testid="mission-run-state-explanation">
-              VERIFYING is the run processing state; READY_FOR_REVIEW is the session human-review
-              boundary. These are separate server records. IMPLEMENTED describes the recorded
-              evidence state, not human acceptance.
+              VERIFYING is the run processing state; {session?.state ?? "UNKNOWN"} is the
+              session lifecycle state. These are separate server records. IMPLEMENTED is the
+              recorded result classification, not human acceptance.
             </p>
           ) : null}
           <details className="technical">
