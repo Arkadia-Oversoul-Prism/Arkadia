@@ -63,9 +63,14 @@ class ProjectManager:
         if cur.rowcount == 0: raise KeyError(f"Project '{project_id}' not found")
         _mirror_project(project_id)
 
-    def restore(self, project_id: str) -> None:
+    def restore(self, project_id: str, owner_uid: str | None = None) -> None:
+        # Owner predicate is enforced in SQL so deleted projects can be restored
+        # without temporarily exposing them through the ordinary load path.
         with _db() as conn:
-            cur=conn.execute("UPDATE projects SET status='active',deleted_at=NULL,updated_at=? WHERE id=? AND status IN ('archived','deleted')",(time.time(),project_id))
+            if owner_uid is None:
+                cur=conn.execute("UPDATE projects SET status='active',deleted_at=NULL,updated_at=? WHERE id=? AND status IN ('archived','deleted')",(time.time(),project_id))
+            else:
+                cur=conn.execute("UPDATE projects SET status='active',deleted_at=NULL,updated_at=? WHERE id=? AND owner_uid=? AND status IN ('archived','deleted')",(time.time(),project_id,owner_uid))
         if cur.rowcount == 0: raise KeyError(f"Project '{project_id}' not found")
         _mirror_project(project_id)
 
