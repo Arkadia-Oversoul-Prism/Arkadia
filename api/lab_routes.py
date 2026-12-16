@@ -252,7 +252,7 @@ async def get_session(session_id: str, user: dict = Depends(require_auth)) -> di
 
 
 class EvidenceReviewCreate(BaseModel):
-    decision: str = Field(pattern="^(APPROVED|REJECTED)$")
+    decision: str
     rationale: str = Field(default="", max_length=2000)
 
 
