@@ -1,0 +1,55 @@
+name: SolSpire PostgreSQL Persistence Contract
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "solspire/**"
+      - "tests/test_solspire_postgres_persistence_contract.py"
+      - "requirements.txt"
+      - ".github/workflows/solspire-postgres-persistence.yml"
+  push:
+    branches:
+      - feat/postgres-project-lifecycle
+    paths:
+      - "solspire/**"
+      - "tests/test_solspire_postgres_persistence_contract.py"
+      - "requirements.txt"
+      - ".github/workflows/solspire-postgres-persistence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  persistence-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: arkadia_test
+          POSTGRES_PASSWORD: arkadia_test
+          POSTGRES_DB: arkadia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U arkadia_test -d arkadia_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PYTHONPATH: .
+      ARKADIA_TEST_DATABASE_URL: postgresql://arkadia_test:arkadia_test@localhost:5432/arkadia_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+      - name: Run SQLite and PostgreSQL persistence contracts
+        run: python -m pytest -q tests/test_solspire_postgres_persistence_contract.py

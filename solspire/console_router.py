@@ -349,6 +349,24 @@ async def archive_project(project_id: str, user: dict = Depends(require_project_
     except KeyError:
         raise HTTPException(status_code=404, detail="Project not found")
 
+@router.post("/projects/{project_id}/restore")
+async def restore_project(project_id: str, user: dict = Depends(require_auth)) -> dict[str, Any]:
+    from solspire.project_manager import get_project_manager
+    try:
+        get_project_manager().restore(project_id, owner_uid=user["uid"])
+        return {"ok": True, "status": "active"}
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+@router.delete("/projects/{project_id}")
+async def delete_project(project_id: str, user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_manager import get_project_manager
+    try:
+        get_project_manager().delete(project_id)
+        return {"ok": True, "status": "deleted", "recoverable": True}
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
 
 # ── Canonical SolSpire Workspace ────────────────────────────────────────────
 
