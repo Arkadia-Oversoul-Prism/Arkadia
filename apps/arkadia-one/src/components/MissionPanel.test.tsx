@@ -123,6 +123,7 @@ interface FakeApi {
   executeReadOnly: ReturnType<typeof vi.fn>;
   observeRepository: ReturnType<typeof vi.fn>;
   getIntegrationHealth: ReturnType<typeof vi.fn>;
+  reviewEvidence: ReturnType<typeof vi.fn>;
   setView: (view: LabSessionView) => void;
 }
 
@@ -173,6 +174,10 @@ function makeFake(view: LabSessionView): FakeApi {
   });
   const observeRepository = vi.fn(async () => observation());
   const getIntegrationHealth = vi.fn(async () => integrationHealth());
+  const reviewEvidence = vi.fn(async (_sessionId: string, evidenceId: string, decision: "APPROVED" | "REJECTED") => ({
+    evidence_id: evidenceId,
+    review: { decision, reviewer_ref: "uid-1", reviewed_at: "2026-12-16T18:00:00Z", rationale: "" },
+  }));
 
   const api = {
     registerAgent,
@@ -183,6 +188,7 @@ function makeFake(view: LabSessionView): FakeApi {
     executeReadOnly,
     observeRepository,
     getIntegrationHealth,
+    reviewEvidence,
   } as unknown as MissionApi;
 
   return {
@@ -195,6 +201,7 @@ function makeFake(view: LabSessionView): FakeApi {
     executeReadOnly,
     observeRepository,
     getIntegrationHealth,
+    reviewEvidence,
     setView: (next) => {
       current = next;
     },
