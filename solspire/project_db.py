@@ -109,6 +109,7 @@ def _ensure_schema(conn):
                 conn.execute(
                     f"ALTER TABLE {table} ALTER COLUMN {column} SET DEFAULT {defaults[(table, column)]}"
                 )
+        conn.commit()
         _ready = True
 
 
