@@ -165,11 +165,14 @@ def restore_payload(corpus: dict[str, Any]) -> dict[str, Any]:
 
 
 def startup_restore() -> dict[str, Any]:
-    """Startup hook: restore the corpus and log the outcome.
+    """Startup hook: restore legacy Firestore snapshots only for SQLite dev.
 
-    Kept here so api/main.py only needs a one-line call — it is already over
-    its decomposition budget and must not accrue business logic.
+    PostgreSQL is the production source of truth; never replay an older mirror
+    over a fresh or current PostgreSQL corpus at startup.
     """
+    import os
+    if os.environ.get("DATABASE_URL", "").strip():
+        return {"available": True, "source": "postgresql", "projects": 0, "children": 0}
     try:
         summary = restore_project_corpus()
         if summary.get("projects") or summary.get("children"):
