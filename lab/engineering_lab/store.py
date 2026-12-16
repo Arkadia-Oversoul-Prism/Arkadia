@@ -501,6 +501,60 @@ class EngineeringLabStore:
             )
         return payload
 
+    def record_evidence_review(
+        self,
+        evidence_id: str,
+        subject_ref: str,
+        session_id: str,
+        decision: str,
+        rationale: str = "",
+    ) -> dict[str, Any]:
+        """Atomically persist one human evidence decision and its audit event."""
+        if decision not in {"APPROVED", "REJECTED"}:
+            raise ValueError("decision must be APPROVED or REJECTED")
+        now = utc_now()
+        with _db() as conn:
+            row = conn.execute(
+                "SELECT payload, run_ref FROM el_evidence WHERE evidence_id = ? AND subject_ref = ?",
+                (evidence_id, subject_ref),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"evidence '{evidence_id}' not found for subject")
+            payload = json.loads(row["payload"])
+            if payload.get("review"):
+                raise ValueError("evidence already has a recorded human review decision")
+            review = {
+                "decision": decision,
+                "reviewer_ref": subject_ref,
+                "reviewed_at": now,
+                "rationale": rationale.strip(),
+            }
+            payload["review"] = review
+            conn.execute(
+                "UPDATE el_evidence SET payload = ? WHERE evidence_id = ? AND subject_ref = ?",
+                (json.dumps(payload), evidence_id, subject_ref),
+            )
+            sequence = conn.execute(
+                "SELECT COALESCE(MAX(sequence), 0) + 1 AS next_sequence FROM el_events WHERE session_id = ? AND subject_ref = ?",
+                (session_id, subject_ref),
+            ).fetchone()["next_sequence"]
+            event = {
+                "event_id": f"EVT-{uuid.uuid4().hex[:12]}",
+                "session_id": session_id,
+                "run_id": row["run_ref"],
+                "event_type": "EVIDENCE_REVIEWED",
+                "sequence": sequence,
+                "payload": {"evidence_id": evidence_id, **review},
+                "timestamp_utc": now,
+            }
+            conn.execute(
+                "INSERT INTO el_events (event_id, session_id, subject_ref, run_id, event_type, sequence, payload, timestamp_utc)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (event["event_id"], session_id, subject_ref, row["run_ref"], event["event_type"],
+                 sequence, json.dumps(event["payload"]), now),
+            )
+        return payload
+
     def list_evidence(self, subject_ref: str, run_ref: str | None = None) -> list[dict[str, Any]]:
         with _db() as conn:
             if run_ref:
