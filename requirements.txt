@@ -92,3 +92,6 @@ pytest-asyncio
 # missing the required `status`). Declared explicitly so the conformance test
 # exercises the real schema rather than a hand-rolled approximation.
 jsonschema
+
+# PostgreSQL driver for durable SolSpire project persistence
+psycopg[binary]
