@@ -234,14 +234,21 @@ def test_verification_can_exist_before_explicit_review(tmp_path, monkeypatch):
     assert review_rows == 0
 
 
-def test_no_http_surface_exposes_review_as_a_first_class_record():
-    # Q9: no HTTP route exposes review as a first-class record. Enumerated from
-    # the route-decorator sources, matching the Gate 04 route check — but the
-    # route path is matched by whole segment, not by the substring ``review``
-    # (which flags ``/patches/preview``).
+def test_http_review_surface_is_only_an_authenticated_evidence_decision_action():
+    # A session-scoped evidence decision endpoint is intentionally present.
+    # It is not a standalone Review-record collection/resource and cannot
+    # accept a session or grant execution, repository, merge, or deploy authority.
     route_count, review_routes = _enumerate_review_routes()
     assert route_count > 0, "expected route decorators"
-    assert not review_routes, f"review route exists: {review_routes}"
+    assert review_routes == [
+        'api/lab_routes.py: @router.post("/engineering/sessions/{session_id}/evidence/{evidence_id}/review")'
+    ]
+
+    import api.lab_routes as routes
+    handler = inspect.getsource(routes.review_session_evidence)
+    assert "Depends(require_auth)" in handler
+    assert "get_runtime().review_evidence(" in handler
+    assert "subject_ref=user[\"uid\"]" in handler
 
 
 def test_review_route_detector_matches_the_resource_not_a_substring():
