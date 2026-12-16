@@ -161,7 +161,24 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     assert webhook_op["x-arkadia-auth-boundary"]["classification"] == "github_webhook_hmac"
     assert webhook_op["security"] == [{"GitHubWebhookHMAC": []}]
 
-    assert len(operations) == 353, f"Expected captured 353-operation inventory; got {len(operations)}"
+    # Inventory 353 -> 355: PostgreSQL project lifecycle adds owner-scoped
+    # restore and soft-delete operations. Both remain Firebase-authenticated
+    # and are named here so the inventory increase cannot hide an unreviewed route.
+    project_lifecycle_ops = {
+        ("post", "/solspire/projects/{project_id}/restore"),
+        ("delete", "/solspire/projects/{project_id}"),
+    }
+    for method, path in project_lifecycle_ops:
+        op = schema["paths"].get(path, {}).get(method, {})
+        assert op, f"the SolSpire lifecycle operation {method.upper()} {path} is no longer served"
+        assert op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer", (
+            f"{method.upper()} {path} must retain the Firebase bearer boundary"
+        )
+        assert op.get("security") == [{"FirebaseBearer": []}], (
+            f"{method.upper()} {path} must require the Firebase bearer"
+        )
+
+    assert len(operations) == 355, f"Expected captured 355-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]
