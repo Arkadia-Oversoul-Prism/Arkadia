@@ -46,6 +46,7 @@ ALLOWED_MUTATION_ENDPOINTS = {
     "/api/lab/engineering/sessions",
     "/api/lab/engineering/sessions/{session_id}/authorize",
     "/api/lab/engineering/sessions/{session_id}/execute",
+    "/api/lab/engineering/sessions/{session_id}/evidence/{evidence_id}/review",
     "/api/lab/engineering/sessions/{session_id}/run-agent",
     "/api/lab/engineering/sessions/{session_id}/transition",
     "/api/lab/engineering/automations",
