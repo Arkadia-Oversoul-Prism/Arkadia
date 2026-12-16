@@ -401,9 +401,9 @@ function ResultsSection({
           </dl>
           {run.state === "VERIFYING" ? (
             <p className="muted" data-testid="mission-run-state-explanation">
-              VERIFYING is the run processing state; {session?.state ?? "UNKNOWN"} is the
-              session lifecycle state. These are separate server records. IMPLEMENTED is the
-              recorded result classification, not human acceptance.
+              VERIFYING marks the run's verification stage; RUN_FINISHED records that execution
+              ended. {session?.state ?? "UNKNOWN"} is the separate session lifecycle state.
+              IMPLEMENTED is the result classification, not human verification or acceptance.
             </p>
           ) : null}
           <details className="technical">
