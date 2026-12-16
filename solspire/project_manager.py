@@ -98,7 +98,7 @@ class ProjectManager:
 
     def _from_row(self,row) -> Project:
         return Project(row["id"],row["name"],row["status"],row["created_at"],row["updated_at"],
-            json.loads(row["metadata"] or "{}"),json.loads(row["conversations"] or "[]"),row.get("owner_uid"))
+            json.loads(row["metadata"] or "{}"),json.loads(row["conversations"] or "[]"),row["owner_uid"] if "owner_uid" in row.keys() else None)
 
     def apply_fields(self, project_id: str, fields: list[str], vals: list[Any]) -> None:
         with _db() as conn: conn.execute(f"UPDATE projects SET {', '.join(fields)} WHERE id=?",vals)
