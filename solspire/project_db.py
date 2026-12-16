@@ -88,6 +88,13 @@ def _ensure_schema(conn):
         for statement in statements:
             conn.execute(statement)
         # Store JSON as text, matching the existing SQLite contract exactly.
+        defaults = {
+            ("projects", "metadata"): "'{}'",
+            ("projects", "conversations"): "'[]'",
+            ("project_conversations", "messages"): "'[]'",
+            ("project_memory", "tags"): "'[]'",
+            ("project_events", "data"): "'{}'",
+        }
         for table, columns in {
             "projects": ("metadata", "conversations"),
             "project_conversations": ("messages",),
@@ -95,8 +102,12 @@ def _ensure_schema(conn):
             "project_events": ("data",),
         }.items():
             for column in columns:
+                conn.execute(f"ALTER TABLE {table} ALTER COLUMN {column} DROP DEFAULT")
                 conn.execute(
                     f"ALTER TABLE {table} ALTER COLUMN {column} TYPE TEXT USING {column}::text"
+                )
+                conn.execute(
+                    f"ALTER TABLE {table} ALTER COLUMN {column} SET DEFAULT {defaults[(table, column)]}"
                 )
         _ready = True
 
