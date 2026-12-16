@@ -137,9 +137,8 @@ export function executeReadOnly(
 }
 
 /**
- * Read the canonical workspace repository through the Lab's bounded read-only
- * git boundary. Passing `session_id` makes the backend require a usable human
- * grant that names `git_status` for this exact session.
+ * Persist an authenticated human review decision for evidence in this session.
+ * This decision does not accept the mission or expand execution authority.
  */
 export function reviewEvidence(
   sessionId: string,
@@ -153,6 +152,11 @@ export function reviewEvidence(
   );
 }
 
+/**
+ * Read the canonical workspace repository through the Lab's bounded read-only
+ * git boundary. Passing `session_id` makes the backend require a usable human
+ * grant that names `git_status` for this exact session.
+ */
 export function observeRepository(sessionId?: string): Promise<RepositoryObservation> {
   const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
   return apiRequest<RepositoryObservation>(`${endpoints.labRepository}${query}`);
