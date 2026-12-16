@@ -24,13 +24,13 @@ _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
 # ── DB init ───────────────────────────────────────────────────────────────────
 
 @contextlib.contextmanager
-def _db() -> Iterator[sqlite3.Connection]:
-    """Yield a migrated connection and always close it.
-
-    ``with sqlite3.connect(...)`` commits but never closes, so the previous
-    form leaked one connection per call. Every call site uses ``with _db()``,
-    so the commit/close lifecycle lives here.
-    """
+def _db():
+    """Use PostgreSQL in production; retain SQLite for local development."""
+    if os.environ.get("DATABASE_URL", "").strip():
+        from solspire.project_db import connect
+        with connect() as conn:
+            yield conn
+        return
     os.makedirs(os.path.dirname(os.path.abspath(_DB_PATH)), exist_ok=True)
     conn = sqlite3.connect(_DB_PATH)
     try:
