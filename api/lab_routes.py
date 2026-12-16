@@ -251,6 +251,33 @@ async def get_session(session_id: str, user: dict = Depends(require_auth)) -> di
         raise HTTPException(status_code=404, detail="session not found")
 
 
+class EvidenceReviewCreate(BaseModel):
+    decision: str = Field(pattern="^(APPROVED|REJECTED)$")
+    rationale: str = Field(default="", max_length=2000)
+
+
+@router.post("/engineering/sessions/{session_id}/evidence/{evidence_id}/review")
+async def review_session_evidence(
+    session_id: str,
+    evidence_id: str,
+    body: EvidenceReviewCreate,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Persist an authenticated human evidence decision, without accepting the session."""
+    try:
+        return get_runtime().review_evidence(
+            session_id=session_id,
+            evidence_id=evidence_id,
+            subject_ref=user["uid"],
+            decision=body.decision,
+            rationale=body.rationale,
+        )
+    except KeyError:
+        raise HTTPException(status_code=404, detail="session or evidence not found")
+    except (BoundaryViolation, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+
 class AuthorizationCreate(BaseModel):
     operations_allowed: list[str] = ["read", "test"]
     duration_minutes: int = 60
