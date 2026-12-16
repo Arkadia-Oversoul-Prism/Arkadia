@@ -264,6 +264,12 @@ interface ResultsSectionProps {
   evidenceError: string | null;
   repository: RepositoryObservation | null;
   repositoryError: string | null;
+  onReviewEvidence: (evidenceId: string, decision: "APPROVED" | "REJECTED") => void;
+  reviewConfirmation: { evidenceId: string; decision: "APPROVED" | "REJECTED" } | null;
+  onConfirmReview: () => void;
+  onCancelReview: () => void;
+  reviewingEvidenceId: string | null;
+  reviewError: string | null;
 }
 
 function ResultsSection({
@@ -278,6 +284,12 @@ function ResultsSection({
   evidenceError,
   repository,
   repositoryError,
+  onReviewEvidence,
+  reviewConfirmation,
+  onConfirmReview,
+  onCancelReview,
+  reviewingEvidenceId,
+  reviewError,
 }: ResultsSectionProps) {
   const terminal = readTerminal(session?.state);
   const targetPaths = useMemo(
@@ -560,6 +572,35 @@ function ResultsSection({
                   run {text(record, "run_ref", "not supplied")} ·{" "}
                   {text(record, "timestamp_utc", "timestamp unavailable")}
                 </p>
+                <div className="row between" data-testid={`evidence-review-${record.evidence_id}`}>
+                  <span className="muted">
+                    Human review: {record.review?.decision ?? "PENDING"}
+                    {record.review?.reviewed_at ? ` · ${record.review.reviewed_at}` : ""}
+                  </span>
+                  {record.review?.reviewer_ref ? (
+                    <span className="muted">by {record.review.reviewer_ref}</span>
+                  ) : null}
+                </div>
+                {!record.review && session?.state === "READY_FOR_REVIEW" ? (
+                  <div className="review-actions">
+                    <button type="button" disabled={Boolean(reviewingEvidenceId)} onClick={() => onReviewEvidence(record.evidence_id, "APPROVED")}>
+                      Approve evidence
+                    </button>
+                    <button type="button" disabled={Boolean(reviewingEvidenceId)} onClick={() => onReviewEvidence(record.evidence_id, "REJECTED")}>
+                      Reject evidence
+                    </button>
+                  </div>
+                ) : null}
+                {reviewConfirmation?.evidenceId === record.evidence_id ? (
+                  <div className="review-confirmation" role="group" aria-label="Confirm evidence review">
+                    <p>Confirm {reviewConfirmation.decision.toLowerCase()} for {record.evidence_id}? This records a review decision only; it does not accept the mission or authorize repository changes.</p>
+                    <button type="button" disabled={reviewingEvidenceId === record.evidence_id} onClick={onConfirmReview}>
+                      {reviewingEvidenceId === record.evidence_id ? "Recording…" : `Confirm ${reviewConfirmation.decision.toLowerCase()}`}
+                    </button>
+                    <button type="button" disabled={reviewingEvidenceId === record.evidence_id} onClick={onCancelReview}>Cancel</button>
+                  </div>
+                ) : null}
+                {reviewError ? <p className="error" role="alert">{reviewError}</p> : null}
                 <details className="technical">
                   <summary>Provenance &amp; detail</summary>
                   <pre>{json(record, "provenance", "not supplied by the server")}</pre>
@@ -630,6 +671,9 @@ export function MissionPanel({
   const [artifacts, setArtifacts] = useState<LabArtifactRecord[]>([]);
   const [evidenceState, setEvidenceState] = useState<MissionEvidenceState>("IDLE");
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
+  const [reviewConfirmation, setReviewConfirmation] = useState<{ evidenceId: string; decision: "APPROVED" | "REJECTED" } | null>(null);
+  const [reviewingEvidenceId, setReviewingEvidenceId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const [repository, setRepository] = useState<RepositoryObservation | null>(null);
   const [repositoryError, setRepositoryError] = useState<string | null>(null);
@@ -1154,6 +1198,32 @@ export function MissionPanel({
     if (!session) return;
     void refresh(session.session_id);
   }, [refresh, session]);
+
+  const onReviewEvidence = useCallback((evidenceId: string, decision: "APPROVED" | "REJECTED") => {
+    setReviewError(null);
+    setReviewConfirmation({ evidenceId, decision });
+  }, []);
+
+  const onConfirmReview = useCallback(async () => {
+    if (!session || !reviewConfirmation) return;
+    setReviewingEvidenceId(reviewConfirmation.evidenceId);
+    setReviewError(null);
+    try {
+      await api.reviewEvidence(session.session_id, reviewConfirmation.evidenceId, reviewConfirmation.decision);
+      setReviewConfirmation(null);
+      await refresh(session.session_id);
+    } catch (caught) {
+      setReviewError(describeError(caught));
+    } finally {
+      setReviewingEvidenceId(null);
+    }
+  }, [api, refresh, reviewConfirmation, session]);
+
+  const onCancelReview = useCallback(() => {
+    if (reviewingEvidenceId) return;
+    setReviewConfirmation(null);
+    setReviewError(null);
+  }, [reviewingEvidenceId]);
 
   const onResume = useCallback(async () => {
     if (!resumable) return;
