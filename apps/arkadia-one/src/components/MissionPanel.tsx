@@ -403,7 +403,7 @@ function ResultsSection({
             <p className="muted" data-testid="mission-run-state-explanation">
               VERIFYING marks the run's verification stage; RUN_FINISHED records that execution
               ended. {session?.state ?? "UNKNOWN"} is the separate session lifecycle state.
-              IMPLEMENTED is the result classification, not human verification or acceptance.
+              IMPLEMENTED is the result classification, not human acceptance or verification.
             </p>
           ) : null}
           <details className="technical">

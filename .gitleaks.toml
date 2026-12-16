@@ -23,4 +23,12 @@ regexes = [
   # Verified on PR #657's head: the range scan reports exactly this one finding,
   # and `git grep -nE "BEGIN|PRIVATE KEY"` finds no key material in the tree.
   '''^broker_ed25519_private[.]pem$''',
+  # `arkadia_one.conversations.v1` and `arkadia_one.activeConversation.v1:` are
+  # localStorage keys, not credentials. They name the client-side conversation
+  # registry and active-selection slots in
+  # apps/arkadia-one/src/lib/sessionStore.ts (REGISTRY_KEY / ACTIVE_KEY_PREFIX).
+  # The stored values are conversation ids, titles and timestamps; no token,
+  # key or password is written under either key.
+  '''^arkadia_one[.]conversations[.]v1$''',
+  '''^arkadia_one[.]activeConversation[.]v1:$''',
 ]

@@ -1,0 +1,239 @@
+/**
+ * Arkana conversation canvas.
+ *
+ * Conversation-first: the reply is ordinary Markdown, and a typed artifact is
+ * rendered only when the reply actually carried one. The composer is the only
+ * place a turn is dispatched, and the scope badge states plainly whether the
+ * turn is general or bound to a project.
+ */
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { MarkdownViewer } from "../../canonical";
+import { parseArtifacts } from "../../lib/artifacts";
+import type { WorkspaceState, WorkspaceTurn } from "../../lib/useWorkspace";
+import { ArtifactView } from "../artifacts/ArtifactRenderer";
+
+const STARTERS = [
+  "Summarise what this project is trying to achieve.",
+  "Draft a structured decision record for the current trade-off.",
+  "Search the Knowledge OS for related work and cite the sources.",
+];
+
+function Sources({ turn }: { turn: WorkspaceTurn }) {
+  const provenance = turn.provenance;
+  if (!provenance) return null;
+  const sources = provenance.sources ?? [];
+  const refs = provenance.ragRefs ?? [];
+  if (sources.length === 0 && refs.length === 0) return null;
+  return (
+    <details className="turn-sources" data-testid="turn-sources">
+      <summary>
+        Sources · {sources.length} note(s)
+        {refs.length ? ` · ${refs.length} ref(s)` : ""}
+      </summary>
+      <ul>
+        {sources.map((source, index) => (
+          <li key={`s-${index}`}>
+            <span className="source-title">{source.title ?? source.id ?? "Untitled source"}</span>
+            {source.via ? <span className="source-via">{source.via}</span> : null}
+            {source.excerpt ? <p className="source-excerpt">{source.excerpt.slice(0, 240)}</p> : null}
+          </li>
+        ))}
+        {refs.map((ref, index) => (
+          <li key={`r-${index}`}>
+            <span className="source-title">{ref.label ?? ref.id ?? "Corpus reference"}</span>
+            {ref.category ? <span className="source-via">{ref.category}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {provenance.memory?.thread_id ? (
+        <p className="muted">Knowledge OS thread {String(provenance.memory.thread_id)}</p>
+      ) : null}
+    </details>
+  );
+}
+
+function AssistantTurn({ turn, streaming }: { turn: WorkspaceTurn; streaming: boolean }) {
+  const parsed = useMemo(() => parseArtifacts(turn.id, turn.content), [turn.id, turn.content]);
+  return (
+    <article className="turn turn-assistant" data-testid="conversation-turn-assistant">
+      <header className="turn-head">
+        <span className="turn-role">Arkana</span>
+        {turn.status ? <span className="turn-status">{turn.status}</span> : null}
+      </header>
+      {parsed.prose ? <MarkdownViewer content={parsed.prose} presentationMode="denseConversation" /> : null}
+      {streaming ? (
+        <span className="stream-caret" aria-hidden data-testid="conversation-streaming" />
+      ) : null}
+      {parsed.artifacts.length > 0 ? (
+        <div className="turn-artifacts" data-testid="turn-artifacts">
+          {parsed.artifacts.map((artifact) => (
+            <ArtifactView key={artifact.id} artifact={artifact} />
+          ))}
+        </div>
+      ) : null}
+      <Sources turn={turn} />
+      {turn.knowledge ? (
+        <p className="muted turn-knowledge">
+          Project thread · Knowledge OS ingestion: {turn.knowledge.status}
+        </p>
+      ) : null}
+    </article>
+  );
+}
+
+export function ConversationCanvas({ workspace }: { workspace: WorkspaceState }) {
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const { conversation, messages, sending, state, error, projectId, projectName } = workspace;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+  }, [messages, sending]);
+
+  const submit = (event?: FormEvent) => {
+    event?.preventDefault();
+    const message = draft.trim();
+    if (!message || sending) return;
+    setDraft("");
+    void workspace.send(message);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      submit();
+    }
+  };
+
+  const scopeLabel = projectId ? `Project · ${projectName || projectId}` : "General conversation";
+
+  return (
+    <section className="conversation" data-testid="conversation-canvas" aria-label="Arkana conversation">
+      <header className="conversation-head">
+        <div className="min-w-0">
+          <p className="eyebrow">{scopeLabel}</p>
+          <h2 data-testid="conversation-title">{conversation?.title ?? "New conversation"}</h2>
+        </div>
+        <span className="conversation-activity" data-testid="conversation-activity" aria-live="polite">
+          {workspace.activity}
+        </span>
+      </header>
+
+      <div className="conversation-scroll" data-testid="conversation-scroll">
+        {state === "loading" ? (
+          <p className="muted" data-testid="conversation-loading">
+            Reading the canonical conversation…
+          </p>
+        ) : null}
+
+        {state === "error" ? (
+          <div className="blocked conversation-error" role="alert" data-testid="conversation-error">
+            <p>{error ?? "The conversation could not be read."}</p>
+            <div className="row">
+              <button type="button" className="ghost" onClick={() => void workspace.refresh()}>
+                Try again
+              </button>
+              <button type="button" className="ghost" onClick={() => void workspace.newConversation()}>
+                New conversation
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {state === "ready" && messages.length === 0 ? (
+          <div className="conversation-empty" data-testid="conversation-empty">
+            <h3>Ask Arkana</h3>
+            <p className="muted">
+              {projectId
+                ? "This conversation is bound to the active project. Arkana answers with the project's context."
+                : "This is a general conversation. Select a project in the rail to bind the conversation to its work."}
+            </p>
+            <div className="starters">
+              {STARTERS.map((starter) => (
+                <button
+                  key={starter}
+                  type="button"
+                  className="starter"
+                  onClick={() => {
+                    setDraft(starter);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="turns" data-testid="conversation-turns">
+          {messages.map((turn, index) =>
+            turn.role === "user" ? (
+              <article key={turn.id} className="turn turn-user" data-testid="conversation-turn-user">
+                <header className="turn-head">
+                  <span className="turn-role">You</span>
+                </header>
+                <p className="turn-user-text">{turn.content}</p>
+              </article>
+            ) : (
+              <AssistantTurn
+                key={turn.id}
+                turn={turn}
+                streaming={sending && index === messages.length - 1}
+              />
+            ),
+          )}
+        </div>
+
+        {error && state === "ready" ? (
+          <div className="error conversation-inline-error" role="alert" data-testid="conversation-send-error">
+            <p>{error}</p>
+            <button type="button" className="ghost" onClick={() => void workspace.retry()} data-testid="composer-retry">
+              Retry
+            </button>
+          </div>
+        ) : null}
+
+        <div ref={endRef} />
+      </div>
+
+      <form className="composer" onSubmit={submit} data-testid="conversation-composer">
+        <label className="composer-label" htmlFor="arkana-composer-input">
+          Message Arkana
+          <span className="composer-scope" data-testid="composer-scope">
+            {projectId ? "Project-scoped" : "General"}
+          </span>
+        </label>
+        <textarea
+          id="arkana-composer-input"
+          ref={inputRef}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={
+            projectId
+              ? "Ask about this project, or request a document, diagram or decision record…"
+              : "Ask Arkana anything. Use ```chart, ```diagram, ```timeline, ```decision or ```brief for a typed artifact."
+          }
+          rows={3}
+          data-testid="composer-input"
+          aria-describedby="composer-hint"
+        />
+        <p id="composer-hint" className="muted composer-hint">
+          Enter sends · Shift+Enter adds a line. Arkana cannot execute writes, commits or deployments.
+        </p>
+        <div className="composer-actions">
+          {sending ? (
+            <button type="button" className="ghost" onClick={() => workspace.cancel()} data-testid="composer-cancel">
+              Stop
+            </button>
+          ) : null}
+          <button type="submit" disabled={!draft.trim() || sending} data-testid="composer-send">
+            {sending ? "Sending…" : "Send"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

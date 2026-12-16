@@ -25,6 +25,28 @@ is a **surface**, not a second backend. It imports the canonical contracts from
 No authentication provider, project database, mission store or authorization
 system is created here.
 
+## Unified workspace
+
+The app opens into a conversation-first workspace rather than a single form:
+
+- **Left rail** — Arkadia One identity, new conversation, recent conversations,
+  projects, capability lenses and settings.
+- **Central canvas** — the Arkana conversation, streaming status, typed
+  artifacts, execution results and the preserved Mission workflow.
+- **Right inspector** — active project, current task, repository and branch,
+  capability context, agent activity, mission lifecycle, authorization and
+  evidence.
+
+The MVP mission workflow is unchanged and remains reachable from the rail. A
+general conversation is a canonical Knowledge OS thread; a project-scoped turn is
+written to the canonical SolSpire project conversation record. There is no second
+chat-history store, no second project database and no second identity provider.
+
+See [`docs/unified-workspace.md`](docs/unified-workspace.md) for the API
+integration map, artifact-rendering contract, security and authority boundary,
+deployment recommendation, test evidence and known limitations. Browser evidence
+is recorded in [`verification/README.md`](verification/README.md).
+
 ## Local development
 
 ```bash
