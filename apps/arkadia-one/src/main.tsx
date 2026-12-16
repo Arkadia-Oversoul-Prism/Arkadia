@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { AuthProvider, ProjectProvider } from "./canonical";
 import { ArkadiaOneApp } from "./ArkadiaOneApp";
 import "./index.css";
+import "./workspace.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

@@ -44,13 +44,19 @@ export async function askArkana(
   message: string,
   history: ArkanaMessage[],
   projectId?: string,
+  /**
+   * Additive: an explicit conversation session id. Arkadia One keeps one
+   * session per conversation, so it cannot rely on the single global
+   * `sessionId()` value. Omitted keeps the canonical behaviour unchanged.
+   */
+  sessionOverride?: string,
 ): Promise<ArkanaTurn> {
   const reply = await apiRequest<ArkanaReply>(endpoints.arkanaResonance, {
     method: "POST",
     body: JSON.stringify({
       message,
       history: history.slice(-10),
-      session_id: sessionId(),
+      session_id: sessionOverride ?? sessionId(),
       project_id: projectId ?? null,
     }),
   });
@@ -79,6 +85,12 @@ export async function streamArkana(
   history: ArkanaMessage[],
   handlers: StreamHandlers = {},
   projectId?: string,
+  /**
+   * Additive: an explicit conversation session id. Arkadia One keeps one
+   * session per conversation, so it cannot rely on the single global
+   * `sessionId()` value. Omitted keeps the canonical behaviour unchanged.
+   */
+  sessionOverride?: string,
 ): Promise<ArkanaTurn> {
   const path = endpoints.arkanaResonanceStream;
   const headers: Record<string, string> = {
@@ -96,7 +108,7 @@ export async function streamArkana(
       body: JSON.stringify({
         message,
         history: history.slice(-10),
-        session_id: sessionId(),
+        session_id: sessionOverride ?? sessionId(),
         project_id: projectId ?? null,
       }),
       signal: handlers.signal,
@@ -110,7 +122,7 @@ export async function streamArkana(
 
   // Stream route not deployed yet — fall back to the JSON contract.
   if (response.status === 404 || response.status === 501) {
-    return askArkana(message, history, projectId);
+    return askArkana(message, history, projectId, sessionOverride);
   }
 
   if (!response.ok) {
@@ -130,7 +142,7 @@ export async function streamArkana(
 
   const reader = response.body?.getReader();
   if (!reader) {
-    return askArkana(message, history, projectId);
+    return askArkana(message, history, projectId, sessionOverride);
   }
 
   const decoder = new TextDecoder();

@@ -20,8 +20,71 @@ export type {
   WorkspaceRef,
 } from "../../../web/arkadia_console/src/lib/projectContext";
 
-export { ApiError, apiRequest } from "../../../web/arkadia_console/src/lib/apiClient";
-export { endpoints } from "../../../web/arkadia_console/src/lib/endpoints";
+export { ApiError, apiRequest, getApiAuthToken } from "../../../web/arkadia_console/src/lib/apiClient";
+export { API_BASE } from "../../../web/arkadia_console/src/lib/apiConfig";
+export {
+  endpoints,
+  labSession,
+  solspireProject,
+  solspireProjectTasks,
+  solspireProjectFiles,
+  solspireProjectEvents,
+  solspireProjectConversations,
+  solspireProjectConversation,
+  solspireProjectConversationMessages,
+  solspireProjectRuntime,
+} from "../../../web/arkadia_console/src/lib/endpoints";
+
+export { useHydration } from "../../../web/arkadia_console/src/lib/useHydration";
+export type {
+  Hydration,
+  HydrationState,
+} from "../../../web/arkadia_console/src/lib/useHydration";
+
+/** The canonical Arkana conversational contract (JSON + SSE). */
+export { askArkana, streamArkana, sessionId } from "../../../web/arkadia_console/src/lib/arkana";
+export type {
+  ArkanaMessage,
+  ArkanaReply,
+  ArkanaTurn,
+  StreamHandlers,
+} from "../../../web/arkadia_console/src/lib/arkana";
+
+/** The canonical project-conversation adapter over SolSpire + Knowledge OS. */
+export {
+  appendProjectTurn,
+  createProjectConversation,
+  ensureProjectConversation,
+  listProjectConversations,
+} from "../../../web/arkadia_console/src/lib/projectConversation";
+export type {
+  AppendTurnResult,
+  ProjectConversation,
+  ProjectTurn,
+} from "../../../web/arkadia_console/src/lib/projectConversation";
+
+/** Provenance channels the Oracle reports alongside a reply. */
+export { buildProvenance } from "../../../web/arkadia_console/src/components/arkana/arkanaProvenanceContract";
+export type {
+  ArkanaProvenance,
+  ArkanaSourceRef,
+} from "../../../web/arkadia_console/src/components/arkana/arkanaProvenanceContract";
+
+/**
+ * The canonical, dependency-free Markdown renderer. Reusing it keeps one
+ * sanitising implementation (link protocol allow-list, no raw HTML) instead of
+ * a second renderer in this app.
+ */
+export { default as MarkdownViewer } from "../../../web/arkadia_console/src/components/arkana/MarkdownViewer";
+
+/** Knowledge OS search-result presentation helpers (pure, dependency-free). */
+export {
+  countSearchRecords,
+  isKnowledgeSearchData,
+  recordDetail,
+  recordTitle,
+} from "../../../web/arkadia_console/src/pages/knowledge/knowledgeContracts";
+export type { KnowledgeSearchData } from "../../../web/arkadia_console/src/pages/knowledge/knowledgeContracts";
 
 export {
   AGENT_ROLES,
