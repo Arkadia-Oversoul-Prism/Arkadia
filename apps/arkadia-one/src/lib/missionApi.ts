@@ -21,7 +21,7 @@ import {
   getSessionView,
   registerAgent,
 } from "../canonical";
-import type { LabRunResult } from "../canonical";
+import type { LabEvidenceRecord, LabRunResult } from "../canonical";
 
 export const READ_ONLY_OPERATIONS = ["read", "list", "git_status"] as const;
 export type ReadOnlyOperation = (typeof READ_ONLY_OPERATIONS)[number];
@@ -141,6 +141,18 @@ export function executeReadOnly(
  * git boundary. Passing `session_id` makes the backend require a usable human
  * grant that names `git_status` for this exact session.
  */
+export function reviewEvidence(
+  sessionId: string,
+  evidenceId: string,
+  decision: "APPROVED" | "REJECTED",
+  rationale = "",
+): Promise<LabEvidenceRecord> {
+  return apiRequest<LabEvidenceRecord>(
+    `${endpoints.labSessions}/${encodeURIComponent(sessionId)}/evidence/${encodeURIComponent(evidenceId)}/review`,
+    { method: "POST", body: JSON.stringify({ decision, rationale }) },
+  );
+}
+
 export function observeRepository(sessionId?: string): Promise<RepositoryObservation> {
   const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
   return apiRequest<RepositoryObservation>(`${endpoints.labRepository}${query}`);
@@ -160,6 +172,7 @@ export interface MissionApi {
   getGatewayView: typeof getGatewayView;
   executeReadOnly: typeof executeReadOnly;
   observeRepository: typeof observeRepository;
+  reviewEvidence: typeof reviewEvidence;
   getIntegrationHealth: typeof getIntegrationHealth;
 }
 
@@ -171,5 +184,6 @@ export const realMissionApi: MissionApi = {
   getGatewayView,
   executeReadOnly,
   observeRepository,
+  reviewEvidence,
   getIntegrationHealth,
 };
