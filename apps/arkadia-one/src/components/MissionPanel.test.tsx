@@ -604,6 +604,9 @@ describe("actual server records are rendered", () => {
     expect(terminal).toContain("not a completion");
     expect(terminal).toContain("human_decision_required = true");
     expect(screen.getByTestId("mission-run").textContent).toContain("VERIFYING");
+    expect(screen.getByTestId("mission-run").textContent).toContain("Server-recorded run state");
+    expect(screen.getByTestId("mission-run-state-explanation").textContent).toContain("READY_FOR_REVIEW");
+    expect(screen.getByTestId("mission-run-state-explanation").textContent).toContain("not human acceptance");
     expect(screen.getByTestId("mission-terminal").textContent).not.toContain("Run succeeded");
     expect(screen.getByTestId("mission-results").getAttribute("data-phase")).toBe(
       "AWAITING_REVIEW",
@@ -831,7 +834,9 @@ describe("isolated runtime readiness is visible", () => {
     expect(screen.getByTestId("mission-runtime-health").textContent).toContain("unavailable");
     const summary = screen.getByTestId("mission-runtime-summary").textContent;
     expect(summary).toContain("GIT_STATUS only");
-    expect(summary).toContain("GIT_STATUS is available");
+    expect(summary).toContain("READ/LIST");
+    expect(summary).toContain("READ and LIST execution is gated on the isolated runtime");
+    expect(summary).toContain("GIT_STATUS is available on the canonical repository route");
   });
 });
 

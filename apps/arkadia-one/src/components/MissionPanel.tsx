@@ -360,7 +360,7 @@ function ResultsSection({
       {run ? (
         <div className="card run-card" data-testid="mission-run">
           <div className="row between">
-            <p className="eyebrow">Actual execution outcome</p>
+            <p className="eyebrow">Server-recorded run state</p>
             <StateChip state={run.state} />
           </div>
           <dl>
@@ -387,6 +387,13 @@ function ResultsSection({
               <dd data-testid="mission-run-evidence">{(run.evidence_refs ?? []).join(", ") || "—"}</dd>
             </div>
           </dl>
+          {run.state === "VERIFYING" ? (
+            <p className="muted" data-testid="mission-run-state-explanation">
+              VERIFYING is the run processing state; {session?.state ?? "UNKNOWN"} is the
+              session lifecycle state. These are separate server records. IMPLEMENTED is the
+              recorded result classification, not human acceptance.
+            </p>
+          ) : null}
           <details className="technical">
             <summary>Raw run record</summary>
             <pre>{jsonValue(run, "No run record was supplied.")}</pre>
@@ -1200,14 +1207,16 @@ export function MissionPanel({
       runtimeReady === true
         ? "READ and LIST can execute on the isolated runtime."
         : runtimeHealthState === "FAILED"
-          ? `Runtime health could not be read.${runtimeHealthError ? ` ${runtimeHealthError}` : ""}`
-          : `READ and LIST execution is gated.${runtimeReason ? ` ${runtimeReason}` : ""}`;
+          ? `READ and LIST availability could not be read.${runtimeHealthError ? ` ${runtimeHealthError}` : ""}`
+          : runtimeHealthState === "IDLE" || runtimeHealthState === "LOADING"
+            ? "READ and LIST availability is being checked."
+            : `READ and LIST execution is gated on the isolated runtime.${runtimeReason ? ` ${runtimeReason}` : ""}`;
     const gitStatusText =
       gitStatusReady === true
         ? "GIT_STATUS is available on the canonical repository route."
         : gitStatusProbeState === "FAILED" || gitStatusProbeState === "UNAVAILABLE"
           ? `GIT_STATUS is unavailable.${gitStatusProbeError ? ` ${gitStatusProbeError}` : ""}`
-          : "Checking GIT_STATUS availability…";
+          : "GIT_STATUS availability is being checked.";
 
     if (runtimeHealthState === "IDLE" && gitStatusProbeState === "IDLE") {
       return {
@@ -1230,27 +1239,27 @@ export function MissionPanel({
     if (runtimeReady && gitStatusReady) {
       return {
         label: "Available",
-        detail: `${runtimeText} ${gitStatusText}`,
+        detail: `READ/LIST — ${runtimeText} GIT_STATUS — ${gitStatusText}`,
         tone: "ok" as const,
       };
     }
     if (gitStatusReady) {
       return {
         label: "GIT_STATUS only",
-        detail: `${runtimeText} ${gitStatusText}`,
+        detail: `READ/LIST — ${runtimeText} GIT_STATUS — ${gitStatusText}`,
         tone: "warn" as const,
       };
     }
     if (runtimeReady) {
       return {
         label: "READ/LIST only",
-        detail: `${runtimeText} ${gitStatusText}`,
+        detail: `READ/LIST — ${runtimeText} GIT_STATUS — ${gitStatusText}`,
         tone: "warn" as const,
       };
     }
     return {
       label: "Unavailable",
-      detail: `${runtimeText} ${gitStatusText}`,
+      detail: `READ/LIST — ${runtimeText} GIT_STATUS — ${gitStatusText}`,
       tone: "warn" as const,
     };
   })();
