@@ -25,8 +25,9 @@ def ensure_projects_table(conn: sqlite3.Connection) -> None:
         id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
         created_at REAL NOT NULL, updated_at REAL NOT NULL,
         metadata TEXT NOT NULL DEFAULT '{}', conversations TEXT NOT NULL DEFAULT '[]')""")
-    try: conn.execute("ALTER TABLE projects ADD COLUMN owner_uid TEXT")
-    except sqlite3.OperationalError: pass
+    for column_sql in ("ALTER TABLE projects ADD COLUMN owner_uid TEXT", "ALTER TABLE projects ADD COLUMN deleted_at REAL"):
+        try: conn.execute(column_sql)
+        except sqlite3.OperationalError: pass
 
 def _db():
     if os.environ.get("DATABASE_URL", "").strip():
