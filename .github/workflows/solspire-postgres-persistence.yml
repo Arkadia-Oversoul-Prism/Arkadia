@@ -1,6 +1,7 @@
 name: SolSpire PostgreSQL Persistence Contract
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "solspire/**"
