@@ -395,7 +395,7 @@ export function Shell({
       <div className="arkadia-icon-rail">
         <button type="button" onClick={() => navigateTo("home")} aria-label="Arkadia home" title="Arkadia home" className="arkadia-rail-brand"><IconHome /></button>
         <div className="arkadia-rail-rule" />
-        <nav aria-label="Primary destinations" className="arkadia-rail-links">
+        <nav aria-label="Primary navigation (desktop)" className="arkadia-rail-links">
           {ORDERED_NAV.filter((surfaceItem) => surfaceItem.id !== "home").map((surfaceItem) => { const id = surfaceItem.id; const Icon = SURFACE_ICONS[id]; return (
             <button key={id} type="button" onClick={() => navigateTo(id)} aria-label={SURFACE_BY_ID[id].name}
               aria-current={current === id ? "page" : undefined} title={SURFACE_BY_ID[id].name} className="arkadia-rail-link"><Icon /></button>
