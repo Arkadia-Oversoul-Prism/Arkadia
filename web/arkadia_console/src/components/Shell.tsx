@@ -426,7 +426,7 @@ export function Shell({
         </div>
         <div className="arkadia-secondary-content">
           {chrome.rail ? (
-            <aside aria-label={chrome.railLabel} data-testid="shell-surface-rail">{chrome.rail}</aside>
+            <div data-testid="shell-surface-rail">{chrome.rail}</div>
           ) : (
             <nav aria-label={`${activeGroup?.label ?? surface.name} navigation`} className="flex flex-col gap-1">
               {(activeGroup?.items ?? []).map((item) => (
