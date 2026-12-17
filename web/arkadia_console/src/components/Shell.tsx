@@ -52,6 +52,13 @@ const ORDERED_NAV = [...NAV_SURFACES].sort((a, b) => {
   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
 });
 
+// Command search also exposes registered lenses that intentionally stay out of
+// global navigation (Engineering Lab, Weaver and N-ATLaS). Identity entry points
+// remain in the dedicated account controls rather than destination search.
+const COMMAND_SURFACES = [...ORDERED_NAV, ...SURFACES.filter((item) =>
+  item.nav === false && item.id !== "login" && item.id !== "signup",
+)];
+
 /**
  * The navigation, grouped for reading.
  *
@@ -419,7 +426,7 @@ export function Shell({
         </div>
         <div className="arkadia-secondary-content">
           {chrome.rail ? (
-            <div data-testid="shell-surface-rail">{chrome.rail}</div>
+            <aside aria-label={chrome.railLabel} data-testid="shell-surface-rail">{chrome.rail}</aside>
           ) : (
             <nav aria-label={`${activeGroup?.label ?? surface.name} navigation`} className="flex flex-col gap-1">
               {(activeGroup?.items ?? []).map((item) => (
