@@ -150,7 +150,7 @@ function AuthenticatedWorkspace() {
             <div className="view-stack" hidden={view !== "conversation"} data-testid="conversation-view">
               <ConversationCanvas workspace={workspace} />
             </div>
-            <div className="view-stack" hidden={view !== "files"} data-testid="files-view"><FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName} /></div>
+            <div className="view-stack" hidden={view !== "files"} data-testid="files-view"><FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName ?? ""} /></div>
             <div className="view-stack" hidden={view !== "mission"} data-testid="mission-view">
               <MissionPanel
                 uid={user?.uid ?? ""}
