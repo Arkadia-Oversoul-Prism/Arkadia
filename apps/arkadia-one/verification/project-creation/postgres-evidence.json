@@ -1,0 +1,30 @@
+{
+  "project_id": "8fc404f2-1f1b-491b-a494-017a8118d039",
+  "name": "Arkadia One Creation Verification",
+  "status": "active",
+  "owner_uid": "arkadia-one-project-create-20261216",
+  "description": "Created from Arkadia One to verify canonical PostgreSQL persistence.",
+  "template_id": "enterprise",
+  "child_counts": {
+    "project_conversations": 1,
+    "project_tasks": 0,
+    "project_events": 1,
+    "project_files": 0,
+    "project_memory": 0,
+    "project_repositories": 0
+  },
+  "conversations": [
+    {
+      "id": "977271b8-aae2-4497-a930-5a76535697b5",
+      "title": "Project conversation",
+      "status": "active"
+    }
+  ],
+  "events": [
+    {
+      "event_type": "conversation_created",
+      "summary": "New conversation: Project conversation"
+    }
+  ],
+  "note": "The only write requests were the project POST and its canonical project conversation POST. No mission, Engineering Lab session, authorization or execution was created."
+}

@@ -3,7 +3,7 @@
 The authenticated project-to-evidence vertical slice:
 
 ```
-sign in -> select an existing project -> create a bounded mission
+sign in -> create or select a project -> create a bounded mission
 -> explicitly authorize -> execute read-only work -> inspect real evidence
 -> reload and resume the server-confirmed mission
 ```
@@ -46,6 +46,22 @@ See [`docs/unified-workspace.md`](docs/unified-workspace.md) for the API
 integration map, artifact-rendering contract, security and authority boundary,
 deployment recommendation, test evidence and known limitations. Browser evidence
 is recorded in [`verification/README.md`](verification/README.md).
+
+## Create a project
+
+The Projects section in the left rail has a **Create project** action. It posts
+to the canonical `POST /solspire/projects`; the server derives ownership from the
+verified identity, persists the project through the canonical SolSpire store,
+and returns the persisted UUID. The provider refreshes the canonical list,
+selects the new project, and binds its canonical workspace. There is no
+frontend project database and no client-side ownership field.
+
+Creating a project does not create a mission, Engineering Lab session,
+authorization grant or execution. Selecting the new project opens or loads its
+canonical project conversation. The endpoint and validation are documented in
+[`docs/project-creation.md`](docs/project-creation.md); browser and PostgreSQL
+evidence is in
+[`verification/project-creation/README.md`](verification/project-creation/README.md).
 
 ## Local development
 

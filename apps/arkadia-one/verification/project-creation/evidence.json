@@ -1,0 +1,1071 @@
+{
+  "zero_count": "0 project(s) reported",
+  "zero_empty": "This identity owns no projects yet. Use Create project above; Arkadia One does not fabricate one.",
+  "name_focused": "project-create-name",
+  "blank_error": "Enter a project name.",
+  "project_id": "8fc404f2-1f1b-491b-a494-017a8118d039",
+  "created_selected": "true",
+  "created_active": "Arkadia One Creation Verification \u00b7 #18d039",
+  "created_inspector": "Arkadia One Creation Verification\n\n8fc404f2-1f1b-491b-a494-017a8118d039 \u00b7 active\n\nWorkspace ea78601c-1580-48d6-b0dc-330f570c9051 \u00b7 canonical_solspire",
+  "success": "Created \u201cArkadia One Creation Verification\u201d \u00b7 #18d039. It is selected and ready.",
+  "created_count": "1 project(s) reported",
+  "post_projects_count": 1,
+  "post_body": "{\"name\":\"Arkadia One Creation Verification\",\"template_id\":\"enterprise\",\"metadata\":{\"description\":\"Created from Arkadia One to verify canonical PostgreSQL persistence.\"}}",
+  "lab_session_posts": 0,
+  "reload_selected": "true",
+  "reload_active": "Arkadia One Creation Verification \u00b7 #18d039",
+  "post_projects_after_reload": 1,
+  "mobile_form_visible": 1,
+  "mobile_input_box": {
+    "x": 42,
+    "y": 48.046875,
+    "width": 235,
+    "height": 36
+  },
+  "other_zero_count": "0 project(s) reported",
+  "other_sees_first_project": 0,
+  "other_page_has_name": 0,
+  "console_errors": [],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@vite/client",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/firebase-config.js",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/main.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@react-refresh",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react-dom_client.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/canonical.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/ArkadiaOneApp.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/index.css",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/workspace.css",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.pnpm/vite@5.4.21_@types+node@22.20.8/node_modules/vite/dist/client/env.mjs",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-ASX2ZRZU.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-BUSYA2B4.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-QPWTG7TR.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/contexts/AuthContext.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/projectContext.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/apiClient.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/apiConfig.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/endpoints.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/useHydration.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/arkana.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/projectConversation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/arkana/arkanaProvenanceContract.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/arkana/MarkdownViewer.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/pages/knowledge/knowledgeContracts.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/lab/missionContract.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/MissionPanel.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/ProjectSelection.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/conversation/ConversationCanvas.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/capabilities/CapabilitiesPanel.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/Inspector.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/LeftRail.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/WorkspaceShell.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/useWorkspace.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/firebase_auth.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/firebase.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/testIdentity.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/artifacts.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/artifacts/ArtifactRenderer.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/projectPresentation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/projectCreation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/missionApi.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/missionFlow.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/conversation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/capabilities.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/firebase_app.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/sessionStore.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-RSF66HW3.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/me",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/me",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/gateway",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/commune/threads",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/commune/threads",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/workspace",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/gateway",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/commune/threads",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/commune/threads",
+      "post_data": null
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:12001/solspire/projects",
+      "post_data": "{\"name\":\"Arkadia One Creation Verification\",\"template_id\":\"enterprise\",\"metadata\":{\"description\":\"Created from Arkadia One to verify canonical PostgreSQL persistence.\"}}"
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/integration-health",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@vite/client",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/firebase-config.js",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/main.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@react-refresh",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.pnpm/vite@5.4.21_@types+node@22.20.8/node_modules/vite/dist/client/env.mjs",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react-dom_client.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/canonical.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/ArkadiaOneApp.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/index.css",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/workspace.css",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-ASX2ZRZU.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-BUSYA2B4.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-QPWTG7TR.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/contexts/AuthContext.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/projectContext.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/apiClient.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/apiConfig.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/endpoints.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/useHydration.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/arkana.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/projectConversation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/arkana/arkanaProvenanceContract.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/arkana/MarkdownViewer.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/pages/knowledge/knowledgeContracts.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/lab/missionContract.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/MissionPanel.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/ProjectSelection.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/conversation/ConversationCanvas.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/capabilities/CapabilitiesPanel.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/Inspector.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/LeftRail.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/WorkspaceShell.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/useWorkspace.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/firebase_auth.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/firebase.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/testIdentity.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-RSF66HW3.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/projectPresentation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/projectCreation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/capabilities.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/artifacts.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/artifacts/ArtifactRenderer.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/conversation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/firebase_app.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/missionApi.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/missionFlow.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/sessionStore.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/me",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/me",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/gateway",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/workspace",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/gateway",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/integration-health",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@vite/client",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/firebase-config.js",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/main.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@react-refresh",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.pnpm/vite@5.4.21_@types+node@22.20.8/node_modules/vite/dist/client/env.mjs",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/react-dom_client.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/canonical.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/ArkadiaOneApp.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/index.css",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/workspace.css",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-ASX2ZRZU.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-BUSYA2B4.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-QPWTG7TR.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/contexts/AuthContext.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/projectContext.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/apiClient.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/apiConfig.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/endpoints.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/useHydration.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/arkana.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/projectConversation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/arkana/arkanaProvenanceContract.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/arkana/MarkdownViewer.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/pages/knowledge/knowledgeContracts.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/components/lab/missionContract.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/MissionPanel.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/ProjectSelection.tsx?t=1797465596499",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/conversation/ConversationCanvas.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/capabilities/CapabilitiesPanel.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/Inspector.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/LeftRail.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/workspace/WorkspaceShell.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/useWorkspace.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/firebase_auth.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/firebase.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/@fs/workspace/project/Arkadia/web/arkadia_console/src/lib/testIdentity.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/chunk-RSF66HW3.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/missionApi.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/missionFlow.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/projectPresentation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/projectCreation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/artifacts.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/components/artifacts/ArtifactRenderer.tsx",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/conversation.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/capabilities.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/node_modules/.vite/deps/firebase_app.js?v=7a02fc39",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/src/lib/sessionStore.ts",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/me",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/me",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/gateway",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/workspace",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/gateway",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/canvas",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/integration-health",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/api/lab/engineering/repository",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": null
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:12001/solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/conversations",
+      "post_data": "{\"title\":\"Project conversation\"}"
+    }
+  ]
+}

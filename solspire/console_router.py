@@ -241,9 +241,22 @@ async def list_projects(status: str | None = None, user: dict = Depends(require_
 def create_project(body: CreateProjectRequest, user: dict = Depends(require_auth)) -> dict[str, Any]:
     from solspire.project_manager import get_project_manager
     from solspire.project_templates import instantiate_project_metadata
+
+    name = (body.name or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Project name must not be empty")
+    if len(name) > 200:
+        raise HTTPException(status_code=400, detail="Project name must be at most 200 characters")
+    description = body.metadata.get("description")
+    if description is not None:
+        if not isinstance(description, str):
+            raise HTTPException(status_code=400, detail="Project description must be text")
+        if len(description) > 1000:
+            raise HTTPException(status_code=400, detail="Project description must be at most 1000 characters")
+
     try:
         metadata = instantiate_project_metadata(body.template_id, body.metadata)
-        p = get_project_manager().create(body.name, metadata, owner_uid=user["uid"])
+        p = get_project_manager().create(name, metadata, owner_uid=user["uid"])
         from solspire.integration_health import project_integration_health
         health = project_integration_health(subject_uid=user["uid"], project=p.to_dict())
         return {"ok": True, "project": p.to_dict(), "integration_health": health}
