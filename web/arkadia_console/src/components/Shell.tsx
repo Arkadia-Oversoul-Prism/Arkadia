@@ -288,9 +288,20 @@ export function Shell({
     return false;
   };
   const recentItems = recentSurfaces.map((id) => SURFACE_BY_ID[id]).filter((item) => item.nav !== false);
-  const matchingDestinations = ORDERED_NAV.filter((item) =>
-    fuzzyMatch(commandQuery, item.name + " " + item.boundary + " " + item.summary),
-  );
+  // The palette can reach registered lenses that are intentionally omitted
+  // from the persistent rail (Engineering Lab and Weaver). Auth entry and the
+  // standalone tester remain outside the everyday command surface.
+  const paletteSurfaces = SURFACES.filter((item) => !["login", "signup", "n-atlas"].includes(item.id));
+  const matchingDestinations = paletteSurfaces.filter((item) => {
+    const aliases: Partial<Record<SurfaceId, string>> = {
+      "engineering-lab": "englab engineering lab lab",
+      weaver: "execution orchestration",
+      solariun: "personal workspace",
+      solspire: "enterprise",
+      knowledge: "knowledge graph memory",
+    };
+    return fuzzyMatch(commandQuery, item.name + " " + item.boundary + " " + item.summary + " " + (aliases[item.id] ?? ""));
+  });
   const remainingDestinations = commandQuery.trim()
     ? matchingDestinations
     : matchingDestinations.filter((item) => !recentSurfaces.includes(item.id));
@@ -390,7 +401,7 @@ export function Shell({
       </div>
       {/* ── Contextual secondary panel ─────────────────────────────────── */}
       <aside
-        className={`arkadia-secondary-panel sticky top-0 z-20 hidden max-h-[100dvh] shrink-0 flex-col self-start overflow-hidden border-r border-white/[0.07] md:flex ${panelCollapsed ? "w-0 overflow-hidden border-0 p-0 opacity-0 invisible" : "w-[280px] p-4 opacity-100"}`}
+        className={`arkadia-secondary-panel sticky top-0 z-20 hidden max-h-[100dvh] shrink-0 flex-col self-start overflow-y-auto border-r border-white/[0.07] md:flex ${panelCollapsed ? "w-0 overflow-hidden border-0 p-0 opacity-0 invisible" : "w-[280px] p-4 opacity-100"}`}
         id="arkadia-secondary-panel"
         aria-label={chrome.railLabel ?? `${activeGroup?.label ?? surface.name} navigation`}
         aria-hidden={panelCollapsed ? true : undefined}
