@@ -8,17 +8,21 @@
  *   - a collapsible contextual inspector.
  *
  * Each region is mounted exactly once. On narrow viewports CSS turns the rail
- * and the inspector into navigable sheets rather than compressing the desktop
- * columns; the same DOM is used, so a screen reader never hears the state
- * twice and no test id is duplicated.
+ * and the inspector into independent sheets rather than compressing the desktop
+ * columns; opening one closes the other so two overlays never compete. The same
+ * DOM is used, so a screen reader never hears the state twice and no test id is
+ * duplicated.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
+    typeof window === "undefined" || typeof window.matchMedia !== "function"
+      ? false
+      : window.matchMedia(query).matches,
   );
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const list = window.matchMedia(query);
     const onChange = () => setMatches(list.matches);
     onChange();
@@ -26,6 +30,26 @@ function useMediaQuery(query: string): boolean {
     return () => list.removeEventListener?.("change", onChange);
   }, [query]);
   return matches;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function trapFocus(container: HTMLElement | null, event: KeyboardEvent) {
+  if (!container || event.key !== "Tab") return;
+  const nodes = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (node) => node.offsetParent !== null || node === document.activeElement,
+  );
+  if (nodes.length === 0) return;
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 export function WorkspaceShell({
@@ -43,18 +67,47 @@ export function WorkspaceShell({
   const [navOpen, setNavOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
+  const inspectorRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setNavOpen(false);
-      setInspectorOpen(false);
+      if (event.key === "Escape") {
+        setNavOpen(false);
+        setInspectorOpen(false);
+        return;
+      }
+      if (navOpen) trapFocus(railRef.current, event);
+      else if (inspectorOpen) trapFocus(inspectorRef.current, event);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [navOpen, inspectorOpen]);
+
+  // Move focus into a sheet when it opens so keyboard users land inside it.
+  useEffect(() => {
+    if (navOpen) {
+      const target = railRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+      target?.focus();
+    }
+  }, [navOpen]);
+  useEffect(() => {
+    if (inspectorOpen && !inlineInspector) {
+      const target = inspectorRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+      target?.focus();
+    }
+  }, [inspectorOpen, inlineInspector]);
 
   const inspectorVisible = inlineInspector ? !inspectorCollapsed : inspectorOpen;
+
+  const openNav = () => {
+    setInspectorOpen(false);
+    setNavOpen(true);
+  };
+  const openInspector = () => {
+    setNavOpen(false);
+    setInspectorOpen(true);
+  };
 
   return (
     <div
@@ -90,7 +143,13 @@ export function WorkspaceShell({
           />
         ) : null}
 
-        <nav className="workspace-rail" aria-label="Workspace navigation" data-testid="workspace-rail">
+        <nav
+          ref={railRef}
+          className="workspace-rail"
+          aria-label="Workspace navigation"
+          data-testid="workspace-rail"
+          aria-hidden={!inlineInspector && !navOpen ? true : undefined}
+        >
           <div className="sheet-head rail-sheet-head">
             <span className="eyebrow">Navigation</span>
             <button type="button" className="ghost" onClick={() => setNavOpen(false)} data-testid="workspace-close-nav">
@@ -104,22 +163,22 @@ export function WorkspaceShell({
           <div className="workspace-canvas-bar">
             <button
               type="button"
-              className="workspace-nav-trigger"
+              className="workspace-nav-trigger ghost"
               aria-expanded={navOpen}
               aria-controls="workspace-rail"
               data-testid="workspace-open-nav"
-              onClick={() => setNavOpen(true)}
+              onClick={openNav}
             >
               Menu
             </button>
             {inspector ? (
               <button
                 type="button"
-                className="workspace-inspector-trigger"
+                className="workspace-inspector-trigger ghost"
                 aria-expanded={inspectorVisible}
                 aria-controls="workspace-inspector"
                 data-testid="workspace-toggle-inspector"
-                onClick={() => (inlineInspector ? setInspectorCollapsed((value) => !value) : setInspectorOpen(true))}
+                onClick={() => (inlineInspector ? setInspectorCollapsed((value) => !value) : openInspector())}
               >
                 {inlineInspector ? (inspectorCollapsed ? "Show context" : "Hide context") : "Context"}
               </button>
@@ -132,10 +191,12 @@ export function WorkspaceShell({
 
         {inspector ? (
           <aside
+            ref={inspectorRef}
             className="workspace-inspector"
             aria-label="Context and live state"
             id="workspace-inspector"
             data-testid="workspace-inspector"
+            aria-hidden={!inspectorVisible ? true : undefined}
           >
             <div className="inspector-head">
               <span className="eyebrow">Context</span>

@@ -59,4 +59,17 @@ describe("workspace shell", () => {
     expect(toggle.getAttribute("aria-controls")).toBe("workspace-inspector");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("never leaves two sheets open at once", () => {
+    renderShell();
+    const shell = screen.getByTestId("workspace-shell");
+    fireEvent.click(screen.getByTestId("workspace-open-nav"));
+    expect(shell.className).toContain("nav-open");
+    fireEvent.click(screen.getByTestId("workspace-toggle-inspector"));
+    expect(shell.className).toContain("inspector-open");
+    expect(shell.className).not.toContain("nav-open");
+    fireEvent.click(screen.getByTestId("workspace-open-nav"));
+    expect(shell.className).toContain("nav-open");
+    expect(shell.className).not.toContain("inspector-open");
+  });
 });

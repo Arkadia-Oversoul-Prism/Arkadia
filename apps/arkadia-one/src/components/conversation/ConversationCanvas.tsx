@@ -143,11 +143,12 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
 
         {state === "ready" && messages.length === 0 ? (
           <div className="conversation-empty" data-testid="conversation-empty">
+            <p className="eyebrow">{projectId ? "Project workspace" : "General workspace"}</p>
             <h3>Ask Arkana</h3>
             <p className="muted">
               {projectId
-                ? "This conversation is bound to the active project. Arkana answers with the project's context."
-                : "This is a general conversation. Select a project in the rail to bind the conversation to its work."}
+                ? "This conversation is bound to the active project. Arkana answers with the project's context, and structured replies render as inspectable artifacts."
+                : "This is a general conversation. Select or create a project in the rail to bind the conversation to its work."}
             </p>
             <div className="starters">
               {STARTERS.map((starter) => (

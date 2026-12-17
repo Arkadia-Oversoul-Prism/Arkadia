@@ -1,10 +1,16 @@
 /**
- * Canonical project selection.
+ * Canonical project selection and first-project onboarding.
  *
  * Selecting a project grants nothing: it establishes the working context that
  * a mission and a project-scoped conversation bind to. The canonical workspace
  * is read alongside the project list because the Lab refuses a project without
  * its workspace.
+ *
+ * When the identity owns no projects, the empty state offers a real creation
+ * form backed by the canonical `POST /solspire/projects` contract. A project is
+ * shown as created only after the backend confirms it; the list is then
+ * re-read from the server and the new project is selected. Creating or
+ * selecting a project never creates a mission or authorizes execution.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useProjectContext } from "../canonical";
