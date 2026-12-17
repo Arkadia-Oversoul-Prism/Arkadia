@@ -11,6 +11,7 @@ import { MarkdownViewer } from "../../canonical";
 import { parseArtifacts } from "../../lib/artifacts";
 import type { WorkspaceState, WorkspaceTurn } from "../../lib/useWorkspace";
 import { ArtifactView } from "../artifacts/ArtifactRenderer";
+import { Icon } from "../ui/Icon";
 
 const STARTERS = [
   "Summarise what this project is trying to achieve.",
@@ -27,8 +28,11 @@ function Sources({ turn }: { turn: WorkspaceTurn }) {
   return (
     <details className="turn-sources" data-testid="turn-sources">
       <summary>
-        Sources · {sources.length} note(s)
-        {refs.length ? ` · ${refs.length} ref(s)` : ""}
+        <Icon name="graph" size={13} />
+        <span>
+          Sources · {sources.length} note(s)
+          {refs.length ? ` · ${refs.length} ref(s)` : ""}
+        </span>
       </summary>
       <ul>
         {sources.map((source, index) => (
@@ -57,26 +61,31 @@ function AssistantTurn({ turn, streaming }: { turn: WorkspaceTurn; streaming: bo
   return (
     <article className="turn turn-assistant" data-testid="conversation-turn-assistant">
       <header className="turn-head">
+        <span className="turn-avatar turn-avatar-assistant" aria-hidden>
+          <Icon name="spark" size={13} />
+        </span>
         <span className="turn-role">Arkana</span>
         {turn.status ? <span className="turn-status">{turn.status}</span> : null}
       </header>
-      {parsed.prose ? <MarkdownViewer content={parsed.prose} presentationMode="denseConversation" /> : null}
-      {streaming ? (
-        <span className="stream-caret" aria-hidden data-testid="conversation-streaming" />
-      ) : null}
-      {parsed.artifacts.length > 0 ? (
-        <div className="turn-artifacts" data-testid="turn-artifacts">
-          {parsed.artifacts.map((artifact) => (
-            <ArtifactView key={artifact.id} artifact={artifact} />
-          ))}
-        </div>
-      ) : null}
-      <Sources turn={turn} />
-      {turn.knowledge ? (
-        <p className="muted turn-knowledge">
-          Project thread · Knowledge OS ingestion: {turn.knowledge.status}
-        </p>
-      ) : null}
+      <div className="turn-body">
+        {parsed.prose ? <MarkdownViewer content={parsed.prose} presentationMode="denseConversation" /> : null}
+        {streaming ? (
+          <span className="stream-caret" aria-hidden data-testid="conversation-streaming" />
+        ) : null}
+        {parsed.artifacts.length > 0 ? (
+          <div className="turn-artifacts" data-testid="turn-artifacts">
+            {parsed.artifacts.map((artifact) => (
+              <ArtifactView key={artifact.id} artifact={artifact} />
+            ))}
+          </div>
+        ) : null}
+        <Sources turn={turn} />
+        {turn.knowledge ? (
+          <p className="muted turn-knowledge">
+            Project thread · Knowledge OS ingestion: {turn.knowledge.status}
+          </p>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -111,11 +120,17 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
   return (
     <section className="conversation" data-testid="conversation-canvas" aria-label="Arkana conversation">
       <header className="conversation-head">
-        <div className="min-w-0">
-          <p className="eyebrow">{scopeLabel}</p>
-          <h2 data-testid="conversation-title">{conversation?.title ?? "New conversation"}</h2>
+        <div className="conversation-head-main">
+          <span className="conversation-head-glyph" aria-hidden>
+            <Icon name="conversation" size={16} />
+          </span>
+          <div className="min-w-0">
+            <p className="eyebrow">{scopeLabel}</p>
+            <h2 data-testid="conversation-title">{conversation?.title ?? "New conversation"}</h2>
+          </div>
         </div>
         <span className="conversation-activity" data-testid="conversation-activity" aria-live="polite">
+          <span className="conversation-activity-dot" aria-hidden />
           {workspace.activity}
         </span>
       </header>
@@ -143,6 +158,9 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
 
         {state === "ready" && messages.length === 0 ? (
           <div className="conversation-empty" data-testid="conversation-empty">
+            <span className="conversation-empty-orb" aria-hidden>
+              <Icon name="spark" size={22} />
+            </span>
             <p className="eyebrow">{projectId ? "Project workspace" : "General workspace"}</p>
             <h3>Ask Arkana</h3>
             <p className="muted">
@@ -161,7 +179,8 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                     inputRef.current?.focus();
                   }}
                 >
-                  {starter}
+                  <span>{starter}</span>
+                  <Icon name="arrow" size={14} />
                 </button>
               ))}
             </div>
@@ -173,6 +192,9 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
             turn.role === "user" ? (
               <article key={turn.id} className="turn turn-user" data-testid="conversation-turn-user">
                 <header className="turn-head">
+                  <span className="turn-avatar turn-avatar-user" aria-hidden>
+                    <Icon name="conversation" size={12} />
+                  </span>
                   <span className="turn-role">You</span>
                 </header>
                 <p className="turn-user-text">{turn.content}</p>
@@ -200,39 +222,45 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
       </div>
 
       <form className="composer" onSubmit={submit} data-testid="conversation-composer">
-        <label className="composer-label" htmlFor="arkana-composer-input">
-          Message Arkana
-          <span className="composer-scope" data-testid="composer-scope">
-            {projectId ? "Project-scoped" : "General"}
-          </span>
-        </label>
-        <textarea
-          id="arkana-composer-input"
-          ref={inputRef}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={
-            projectId
-              ? "Ask about this project, or request a document, diagram or decision record…"
-              : "Ask Arkana anything. Use ```chart, ```diagram, ```timeline, ```decision or ```brief for a typed artifact."
-          }
-          rows={3}
-          data-testid="composer-input"
-          aria-describedby="composer-hint"
-        />
-        <p id="composer-hint" className="muted composer-hint">
-          Enter sends · Shift+Enter adds a line. Arkana cannot execute writes, commits or deployments.
-        </p>
-        <div className="composer-actions">
-          {sending ? (
-            <button type="button" className="ghost" onClick={() => workspace.cancel()} data-testid="composer-cancel">
-              Stop
-            </button>
-          ) : null}
-          <button type="submit" disabled={!draft.trim() || sending} data-testid="composer-send">
-            {sending ? "Sending…" : "Send"}
-          </button>
+        <div className="composer-shell">
+          <label className="composer-label" htmlFor="arkana-composer-input">
+            <span>Message Arkana</span>
+            <span className="composer-scope" data-testid="composer-scope">
+              {projectId ? "Project-scoped" : "General"}
+            </span>
+          </label>
+          <textarea
+            id="arkana-composer-input"
+            ref={inputRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={
+              projectId
+                ? "Ask about this project, or request a document, diagram or decision record…"
+                : "Ask Arkana anything. Use ```chart, ```diagram, ```timeline, ```decision or ```brief for a typed artifact."
+            }
+            rows={3}
+            data-testid="composer-input"
+            aria-describedby="composer-hint"
+          />
+          <div className="composer-actions">
+            <p id="composer-hint" className="muted composer-hint">
+              Enter sends · Shift+Enter adds a line. Arkana cannot execute writes, commits or deployments.
+            </p>
+            <div className="composer-buttons">
+              {sending ? (
+                <button type="button" className="ghost" onClick={() => workspace.cancel()} data-testid="composer-cancel">
+                  <Icon name="stop" size={13} />
+                  <span>Stop</span>
+                </button>
+              ) : null}
+              <button type="submit" disabled={!draft.trim() || sending} data-testid="composer-send">
+                <span>{sending ? "Sending…" : "Send"}</span>
+                <Icon name="send" size={14} />
+              </button>
+            </div>
+          </div>
         </div>
       </form>
     </section>

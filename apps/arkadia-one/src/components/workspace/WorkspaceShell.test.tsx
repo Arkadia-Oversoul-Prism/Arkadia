@@ -102,3 +102,16 @@ describe("mobile shell", () => {
     expect(shell.className).not.toContain("nav-open");
   });
 });
+
+describe("desktop rail collapse", () => {
+  it("collapses and expands the rail without unmounting the canvas", () => {
+    renderShell();
+    const shell = screen.getByTestId("workspace-shell");
+    expect(shell.className).not.toContain("rail-collapsed");
+    fireEvent.click(screen.getByTestId("workspace-collapse-rail"));
+    expect(shell.className).toContain("rail-collapsed");
+    expect(screen.getByText("canvas content")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("workspace-collapse-rail"));
+    expect(shell.className).not.toContain("rail-collapsed");
+  });
+});
