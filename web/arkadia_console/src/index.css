@@ -1648,6 +1648,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .arkadia-icon-rail, .arkadia-secondary-panel, .arkadia-main-column,
   .arkadia-command, .cg-surface-rail-inner { animation: none !important; }
+  .arkadia-secondary-panel, .arkadia-rail-brand, .arkadia-rail-link,
+  .arkadia-rail-search, .arkadia-search-trigger, .arkadia-command {
+    transition: none !important;
+  }
 }
 
 .arkadia-command-group > button.is-active {
