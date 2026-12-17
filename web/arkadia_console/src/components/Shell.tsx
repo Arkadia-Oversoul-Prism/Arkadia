@@ -251,7 +251,8 @@ export function Shell({
     setCommandOpen(false);
     setCommandQuery("");
     setDrawerOpen(false);
-    onNavigate(id, section);
+    if (section === undefined) onNavigate(id);
+    else onNavigate(id, section);
   }, [onNavigate]);
 
   useEffect(() => {
