@@ -1841,3 +1841,5 @@ details.inspector-section[open] > summary::after {
 .solspire-overview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .solspire-overview-actions button { min-height:40px; padding:8px 14px; }
 .solspire-project-ref { margin:4px 0 0; color:var(--muted-dim); font:10px/1.5 var(--font-mono); overflow-wrap:anywhere; }
+
+.solspire-workspace[hidden] { display:none; }
