@@ -233,11 +233,24 @@ def append_message(conv_id: str, role: str, content: str) -> dict:
     return {"ok": True}
 
 
-def archive_conversation(conv_id: str) -> None:
+def archive_conversation(project_id: str, conv_id: str) -> bool:
+    """Archive one conversation, scoped to the project that owns it.
+
+    The project identifier is part of the SQL predicate, so a caller authorized
+    for one project cannot archive a conversation that belongs to another.
+    Returns True only when a row matched both identifiers; the mirror runs only
+    for that successful, scoped update.
+    """
     with _db() as conn:
-        conn.execute("UPDATE project_conversations SET status='archived',updated_at=? WHERE id=?",
-                     (time.time(), conv_id))
-    _mirror_child("project_conversations", conv_id)
+        cursor = conn.execute(
+            "UPDATE project_conversations SET status='archived',updated_at=? "
+            "WHERE id=? AND project_id=?",
+            (time.time(), conv_id, project_id),
+        )
+        archived = cursor.rowcount > 0
+    if archived:
+        _mirror_child("project_conversations", conv_id)
+    return archived
 
 
 def _conv_row(r) -> dict:
