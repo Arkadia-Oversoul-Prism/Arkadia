@@ -190,6 +190,16 @@ existing canonical endpoint, so no new backend service or environment variable
 is required. The app remains an independent Vite build suitable for the
 existing Vercel preview/production configuration.
 
+The repository's existing Vercel integration produced a preview for this branch
+and reported it **Ready**:
+
+`https://arkadia-one-git-feat-arkadia-one-project-creation-arkadia-prism.vercel.app`
+
+The preview is protected by Vercel SSO (a request returns 302 to
+`vercel.com/sso-api`). No protection-bypass secret was available, so the
+preview was not authenticated in a browser. The Ready build confirms the
+independent Vite configuration; it is not a production activation.
+
 ## 7. Known limitations
 
 - Production Firebase sign-in and sign-out/re-authentication could not be
@@ -198,6 +208,8 @@ existing Vercel preview/production configuration.
 - The project creation response includes the existing `integration_health`
   probes; creation waits for that response. In this environment it completed
   normally, but a slow external runtime probe can lengthen the pending state.
+- The Vercel preview is Ready but SSO-protected; no bypass secret was available,
+  so no authenticated preview run was performed.
 - The verification project is owned by the disposable dev-mode subject
   `arkadia-one-project-create-20261216`; it is not visible to a real user's
   Firebase identity.

@@ -85,6 +85,18 @@ archive it through the canonical route
 `POST /solspire/projects/8fc404f2-1f1b-491b-a494-017a8118d039/archive`; do not
 delete rows directly.
 
+## Vercel preview
+
+The repository's existing Vercel integration built this branch and reported the
+preview **Ready**:
+
+`https://arkadia-one-git-feat-arkadia-one-project-creation-arkadia-prism.vercel.app`
+
+The preview is protected by Vercel SSO: an unauthenticated request returns 302
+to `vercel.com/sso-api`. No protection-bypass secret was available, so the
+preview was not exercised in a browser. No production domain, DNS or Render
+configuration was changed.
+
 ## Commands
 
 ```bash
