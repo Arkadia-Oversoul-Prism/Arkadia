@@ -34,14 +34,13 @@ def extract_text(file_name: str, raw: bytes) -> Tuple[str, str]:
 
     if name.endswith(".pdf"):
         try:
-            import PyPDF2
-            reader = PyPDF2.PdfReader(io.BytesIO(raw))
-            text = "\n\n".join((page.extract_text() or "") for page in reader.pages)
-            if text:
+            from pdfminer.high_level import extract_text as pdf_extract_text
+            text = pdf_extract_text(io.BytesIO(raw)) or ""
+            if text.strip():
                 return text, "application/pdf"
         except Exception:
             pass
-        return (f"[PDF FILE: {file_name} - {len(raw)} bytes]\n[Install PyPDF2 for full text extraction.]",
+        return (f"[PDF FILE: {file_name} - {len(raw)} bytes]\n[Text extraction unavailable. Original PDF is preserved for preview.]",
                 "application/pdf")
 
     if name.endswith(".html") or name.endswith(".htm"):
