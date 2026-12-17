@@ -179,7 +179,7 @@ export function FilesWorkspace({ projectId, projectName }: { projectId: string |
   const isText = selected && !isPdf && (isMarkdown || selected.mime_type?.startsWith("text/") || selected.mime_type === "application/json");
 
   return (
-    <section className="files-workspace" data-testid="files-workspace">
+    <section className={`files-workspace${selected ? " has-selection" : ""}`} data-testid="files-workspace">
       <header className="files-head">
         <div><p className="eyebrow">Project files</p><h2>{projectName || "Current project"}</h2><p className="muted">Stored in the canonical project file store · scoped to this project</p></div>
         <div className="files-actions">
@@ -207,7 +207,7 @@ export function FilesWorkspace({ projectId, projectName }: { projectId: string |
         </div>
         <div className="files-preview-panel">
           {selected ? <>
-            <div className="files-preview-head"><div><p className="eyebrow">File preview</p><h3>{selected.name}</h3><p className="muted">{selected.mime_type || "text/plain"} · {formatBytes(selected.size)}</p></div><span className="status-pill">Project-scoped</span></div>
+            <div className="files-preview-head"><button type="button" className="files-back-button ghost" onClick={() => setSelected(null)} aria-label="Back to project files">← Files</button><div><p className="eyebrow">File preview</p><h3>{selected.name}</h3><p className="muted">{selected.mime_type || "text/plain"} · {formatBytes(selected.size)}</p></div><span className="status-pill">Project-scoped</span></div>
             {isPdf ? (pdfReady
               ? <iframe className="files-pdf-preview" title={selected.name} src={`data:application/pdf;base64,${selected.content.slice(PDF_PREFIX.length)}`} data-testid="pdf-preview" />
               : <div className="files-preview-empty"><h3>PDF preview unavailable for this older upload</h3><p className="muted">This file was saved before original PDF bytes were preserved. Upload the PDF again to view its pages here.</p></div>)
