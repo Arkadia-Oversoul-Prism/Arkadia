@@ -73,3 +73,32 @@ describe("workspace shell", () => {
     expect(shell.className).not.toContain("inspector-open");
   });
 });
+
+describe("mobile shell", () => {
+  it("renders the bottom navigation through the shell's own sheet handlers", () => {
+    render(
+      <WorkspaceShell
+        rail={<div>rail content</div>}
+        canvas={<div>canvas content</div>}
+        inspector={<div>inspector content</div>}
+        mobileNav={({ openNav, openInspector, navOpen, inspectorOpen }) => (
+          <div>
+            <button type="button" onClick={openNav} data-testid="mobile-open-nav">
+              Menu {navOpen ? "open" : "closed"}
+            </button>
+            <button type="button" onClick={openInspector} data-testid="mobile-open-inspector">
+              Context {inspectorOpen ? "open" : "closed"}
+            </button>
+          </div>
+        )}
+      />,
+    );
+    const shell = screen.getByTestId("workspace-shell");
+    expect(screen.getByTestId("workspace-mobile-nav")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("mobile-open-nav"));
+    expect(shell.className).toContain("nav-open");
+    fireEvent.click(screen.getByTestId("mobile-open-inspector"));
+    expect(shell.className).toContain("inspector-open");
+    expect(shell.className).not.toContain("nav-open");
+  });
+});

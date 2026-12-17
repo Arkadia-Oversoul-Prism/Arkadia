@@ -52,16 +52,26 @@ function trapFocus(container: HTMLElement | null, event: KeyboardEvent) {
   }
 }
 
+export interface ShellSheetHandlers {
+  openNav: () => void;
+  openInspector: () => void;
+  navOpen: boolean;
+  inspectorOpen: boolean;
+}
+
 export function WorkspaceShell({
   header,
   rail,
   canvas,
   inspector,
+  mobileNav,
 }: {
   header?: ReactNode;
   rail: ReactNode;
   canvas: ReactNode;
   inspector?: ReactNode;
+  /** Rendered as the mobile bottom bar; the shell owns the sheet handlers. */
+  mobileNav?: (handlers: ShellSheetHandlers) => ReactNode;
 }) {
   const inlineInspector = useMediaQuery("(min-width: 1280px)");
   const [navOpen, setNavOpen] = useState(false);
@@ -213,6 +223,12 @@ export function WorkspaceShell({
           </aside>
         ) : null}
       </div>
+
+      {mobileNav ? (
+        <div className="workspace-mobile-nav" data-testid="workspace-mobile-nav">
+          {mobileNav({ openNav, openInspector, navOpen, inspectorOpen })}
+        </div>
+      ) : null}
     </div>
   );
 }

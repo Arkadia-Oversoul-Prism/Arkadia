@@ -87,12 +87,12 @@ function postCalls(): Call[] {
 
 async function renderSelection() {
   vi.resetModules();
-  const canonical = await import("../canonical");
-  const { ProjectSelection } = await import("./ProjectSelection");
+  const canonical = await import("../../canonical");
+  const { ProjectRail } = await import("./ProjectRail");
   return render(
     <canonical.AuthProvider>
       <canonical.ProjectProvider>
-        <ProjectSelection />
+        <ProjectRail />
       </canonical.ProjectProvider>
     </canonical.AuthProvider>,
   );
@@ -115,12 +115,13 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-describe("canonical project creation", () => {
+describe("rail project selection and creation", () => {
   it("shows the create action with no projects and blocks a blank name", async () => {
     await renderSelection();
 
-    await waitFor(() => expect(screen.getByTestId("projects-empty")).toBeTruthy());
-    fireEvent.click(screen.getByTestId("project-create-open"));
+    await waitFor(() => expect(screen.getByTestId("projects-onboarding")).toBeTruthy());
+    // A first-project workspace opens the creation form itself.
+    await waitFor(() => expect(screen.getByTestId("project-create-form")).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId("project-create-name")).toBe(document.activeElement));
 
     fireEvent.click(screen.getByTestId("project-create-submit"));
@@ -130,9 +131,10 @@ describe("canonical project creation", () => {
 
   it("creates, refreshes, selects and describes a real canonical project", async () => {
     await renderSelection();
-    await waitFor(() => expect(screen.getByTestId("projects-empty")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("projects-onboarding")).toBeTruthy());
 
-    fireEvent.click(screen.getByTestId("project-create-open"));
+    // A first-project workspace opens the creation form itself.
+    await waitFor(() => expect(screen.getByTestId("project-create-form")).toBeTruthy());
     fireEvent.change(screen.getByTestId("project-create-name"), {
       target: { value: "  Aurora Workspace  " },
     });
@@ -167,9 +169,10 @@ describe("canonical project creation", () => {
   it("keeps the form open and reports failure without a phantom project", async () => {
     postMode = "error";
     await renderSelection();
-    await waitFor(() => expect(screen.getByTestId("projects-empty")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("projects-onboarding")).toBeTruthy());
 
-    fireEvent.click(screen.getByTestId("project-create-open"));
+    // A first-project workspace opens the creation form itself.
+    await waitFor(() => expect(screen.getByTestId("project-create-form")).toBeTruthy());
     fireEvent.change(screen.getByTestId("project-create-name"), { target: { value: "Failing Project" } });
     fireEvent.click(screen.getByTestId("project-create-submit"));
 
@@ -177,7 +180,7 @@ describe("canonical project creation", () => {
     expect(screen.getByTestId("project-create-error").textContent).toContain("could not confirm");
     expect(screen.queryByTestId("project-create-success")).toBeNull();
     expect(screen.queryByTestId(`project-row-${CREATED_ID}`)).toBeNull();
-    expect(screen.getByTestId("projects-empty")).toBeTruthy();
+    expect(screen.getByTestId("projects-onboarding")).toBeTruthy();
     expect(screen.getByTestId("project-create-name")).toBeTruthy();
     expect(postCalls()).toHaveLength(1);
   });
@@ -185,9 +188,10 @@ describe("canonical project creation", () => {
   it("guards against duplicate submission while a request is in flight", async () => {
     postMode = "pending";
     await renderSelection();
-    await waitFor(() => expect(screen.getByTestId("projects-empty")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("projects-onboarding")).toBeTruthy());
 
-    fireEvent.click(screen.getByTestId("project-create-open"));
+    // A first-project workspace opens the creation form itself.
+    await waitFor(() => expect(screen.getByTestId("project-create-form")).toBeTruthy());
     fireEvent.change(screen.getByTestId("project-create-name"), { target: { value: "Slow Project" } });
     const submit = screen.getByTestId("project-create-submit");
     fireEvent.click(submit);
@@ -205,8 +209,9 @@ describe("canonical project creation", () => {
 
   it("restores the created project and selection after a fresh mount", async () => {
     const view = await renderSelection();
-    await waitFor(() => expect(screen.getByTestId("projects-empty")).toBeTruthy());
-    fireEvent.click(screen.getByTestId("project-create-open"));
+    await waitFor(() => expect(screen.getByTestId("projects-onboarding")).toBeTruthy());
+    // A first-project workspace opens the creation form itself.
+    await waitFor(() => expect(screen.getByTestId("project-create-form")).toBeTruthy());
     fireEvent.change(screen.getByTestId("project-create-name"), { target: { value: "Restored Project" } });
     fireEvent.click(screen.getByTestId("project-create-submit"));
     await waitFor(() => expect(screen.getByTestId("project-create-success")).toBeTruthy());
@@ -226,7 +231,7 @@ describe("canonical project creation", () => {
   it("drops a remembered project that the live list does not contain", async () => {
     window.sessionStorage.setItem("arkadia.activeProjectId", "another-identity-project");
     await renderSelection();
-    await waitFor(() => expect(screen.getByTestId("projects-empty")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("projects-onboarding")).toBeTruthy());
     expect(screen.queryByTestId("active-project")).toBeNull();
     expect(screen.getByTestId("no-active-project")).toBeTruthy();
     expect(window.sessionStorage.getItem("arkadia.activeProjectId")).toBeNull();

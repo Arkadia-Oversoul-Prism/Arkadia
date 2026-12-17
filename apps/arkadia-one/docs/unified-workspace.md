@@ -1,5 +1,12 @@
 # Arkadia One — unified conversational workspace
 
+> **Superseded in part.** The flagship pass replaced the rail's capability
+> lenses and its `Arkana / SolSpire` tab strip with a conversation-first rail and
+> a project console. For the current navigation architecture, design system,
+> status vocabulary and capability inventory read
+> [`flagship-workspace.md`](flagship-workspace.md); §1, §6 and §10 below describe
+> the earlier shell and are kept for provenance.
+
 Commission: `ARKADIA-ONE-FRONTEND-002` (parent `ARKADIA-ONE-FRONTEND-001`).
 Application: `apps/arkadia-one/`.
 Branch: `feat/arkadia-one-unified-workspace`.

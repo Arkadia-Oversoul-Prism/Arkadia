@@ -63,8 +63,14 @@ function MarkdownPreview({ source }: { source: string }) {
     if (heading) {
       const level = heading[1].length;
       const children = inlineMarkdown(heading[2], `h${nodes.length}-`);
-      const props = { key: nodes.length, className: `markdown-h markdown-h${level}` };
-      nodes.push(level === 1 ? <h1 {...props}>{children}</h1> : level === 2 ? <h2 {...props}>{children}</h2> : level === 3 ? <h3 {...props}>{children}</h3> : <h4 {...props}>{children}</h4>);
+      const className = `markdown-h markdown-h${level}`;
+      const key = nodes.length;
+      nodes.push(
+        level === 1 ? <h1 key={key} className={className}>{children}</h1>
+        : level === 2 ? <h2 key={key} className={className}>{children}</h2>
+        : level === 3 ? <h3 key={key} className={className}>{children}</h3>
+        : <h4 key={key} className={className}>{children}</h4>,
+      );
       i++; continue;
     }
     if (/^\s*[-*+]\s+/.test(line)) {

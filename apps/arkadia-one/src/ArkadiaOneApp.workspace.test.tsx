@@ -124,9 +124,10 @@ describe("unified workspace integration", () => {
     expect(screen.getByTestId("workspace-rail")).toBeTruthy();
     expect(screen.getByTestId("workspace-inspector")).toBeTruthy();
     expect(screen.getByTestId("conversation-view").hasAttribute("hidden")).toBe(false);
-    expect(screen.getByTestId("mission-view").hasAttribute("hidden")).toBe(true);
-    // The MVP mission surface is still mounted and reachable.
-    expect(screen.getByTestId("arkadia-one-mission")).toBeTruthy();
+    expect(screen.getByTestId("project-view").hasAttribute("hidden")).toBe(true);
+    // Project tools are not global navigation: they belong to the project console.
+    expect(screen.queryByTestId("rail-capability-knowledge")).toBeNull();
+    expect(screen.queryByTestId("rail-capability-weaver")).toBeNull();
 
     await waitFor(() => expect(screen.getByTestId("project-row-PRJ-1")).toBeTruthy());
     fireEvent.click(screen.getByTestId("project-row-PRJ-1"));
@@ -143,9 +144,15 @@ describe("unified workspace integration", () => {
     );
     expect(missionCreates).toHaveLength(0);
 
-    // The Mission view is the existing MVP panel, not a second implementation.
-    fireEvent.click(screen.getByTestId("rail-view-mission"));
-    expect(screen.getByTestId("mission-view").hasAttribute("hidden")).toBe(false);
+    // The project console owns its own navigation, and Missions is the existing
+    // MVP panel — mounted on first visit, not a second implementation.
+    fireEvent.click(screen.getByTestId("rail-open-project"));
+    expect(screen.getByTestId("project-view").hasAttribute("hidden")).toBe(false);
+    expect(screen.getByTestId("project-workspace")).toBeTruthy();
+    expect(screen.getByTestId("project-panel-missions").hasAttribute("hidden")).toBe(true);
+    fireEvent.click(screen.getByTestId("project-tab-missions"));
+    expect(screen.getByTestId("project-panel-missions").hasAttribute("hidden")).toBe(false);
+    expect(screen.getByTestId("arkadia-one-mission")).toBeTruthy();
 
     view.unmount();
   });

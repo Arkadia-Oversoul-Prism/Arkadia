@@ -27,25 +27,33 @@ system is created here.
 
 ## Unified workspace
 
-The app opens into a conversation-first workspace rather than a single form:
+The app opens into one conversation-first workspace:
 
-- **Left rail** — Arkadia One identity, new conversation, recent conversations,
-  projects, capability lenses and settings.
-- **Central canvas** — the Arkana conversation, streaming status, typed
-  artifacts, execution results and the preserved Mission workflow.
-- **Right inspector** — active project, current task, repository and branch,
-  capability context, agent activity, mission lifecycle, authorization and
-  evidence.
+- **Left rail** — Arkadia identity, new conversation, conversation search,
+  conversation history, projects (select / switch / create) and account.
+- **Central canvas** — the Arkana conversation, or the selected project's console
+  (Overview, Files, Knowledge, Engineering Lab, Missions, Artifacts, Activity &
+  Evidence).
+- **Right inspector** — eight collapsible sections: project identity, current
+  conversation, current work, workspace activity, engineering, knowledge,
+  authority and evidence.
 
-The MVP mission workflow is unchanged and remains reachable from the rail. A
-general conversation is a canonical Knowledge OS thread; a project-scoped turn is
-written to the canonical SolSpire project conversation record. There is no second
-chat-history store, no second project database and no second identity provider.
+Project tools are never global navigation; they appear inside the project
+console. On mobile the rail and the inspector are full-height sheets and a
+bottom bar (`Arkana · Project · Context · Menu`) owns the primary actions.
 
-See [`docs/unified-workspace.md`](docs/unified-workspace.md) for the API
-integration map, artifact-rendering contract, security and authority boundary,
-deployment recommendation, test evidence and known limitations. Browser evidence
-is recorded in [`verification/README.md`](verification/README.md).
+The MVP mission workflow is unchanged and lives in the project console's
+Missions tab. A general conversation is a canonical Knowledge OS thread; a
+project-scoped turn is written to the canonical SolSpire project conversation
+record. There is no second chat-history store, no second project database and no
+second identity provider.
+
+See [`docs/flagship-workspace.md`](docs/flagship-workspace.md) for the
+navigation architecture, design system, capability inventory, status vocabulary
+and known limitations, and
+[`docs/unified-workspace.md`](docs/unified-workspace.md) for the API integration
+map. Browser evidence is recorded in
+[`verification/flagship-one/README.md`](verification/flagship-one/README.md).
 
 ## Create a project
 
