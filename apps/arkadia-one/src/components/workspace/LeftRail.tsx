@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import type { ConversationSummary } from "../../lib/conversation";
 import type { WorkspaceState } from "../../lib/useWorkspace";
 
-export type WorkspaceView = "conversation" | "mission";
+export type WorkspaceView = "conversation" | "mission" | "files";
 export type CapabilityId = "knowledge" | "engineering" | "weaver" | "solspire";
 
 const CAPABILITIES: Array<{ id: CapabilityId; label: string }> = [
@@ -107,6 +107,16 @@ export function LeftRail({
           data-testid="rail-view-conversation"
         >
           Arkana
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "files"}
+          className={view === "files" ? "rail-view is-active" : "rail-view"}
+          onClick={() => onView("files")}
+          data-testid="rail-view-files"
+        >
+          Files
         </button>
         <button
           type="button"
