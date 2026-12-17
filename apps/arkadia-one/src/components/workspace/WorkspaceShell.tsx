@@ -14,6 +14,7 @@
  * duplicated.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "../ui/Icon";
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
@@ -77,6 +78,7 @@ export function WorkspaceShell({
   const [navOpen, setNavOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const railRef = useRef<HTMLElement>(null);
   const inspectorRef = useRef<HTMLElement>(null);
 
@@ -126,6 +128,7 @@ export function WorkspaceShell({
         navOpen ? "nav-open" : "",
         inspectorOpen ? "inspector-open" : "",
         inspectorCollapsed ? "inspector-collapsed" : "",
+        railCollapsed ? "rail-collapsed" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -163,9 +166,20 @@ export function WorkspaceShell({
           <div className="sheet-head rail-sheet-head">
             <span className="eyebrow">Navigation</span>
             <button type="button" className="ghost" onClick={() => setNavOpen(false)} data-testid="workspace-close-nav">
-              Close
+              <Icon name="close" size={14} />
+              <span>Close</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="rail-collapse-trigger ghost"
+            aria-label={railCollapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-expanded={!railCollapsed}
+            onClick={() => setRailCollapsed((value) => !value)}
+            data-testid="workspace-collapse-rail"
+          >
+            <Icon name={railCollapsed ? "chevron" : "menu"} size={15} />
+          </button>
           {rail}
         </nav>
 
@@ -179,7 +193,8 @@ export function WorkspaceShell({
               data-testid="workspace-open-nav"
               onClick={openNav}
             >
-              Menu
+              <Icon name="menu" size={15} />
+              <span>Menu</span>
             </button>
             {inspector ? (
               <button
@@ -190,7 +205,8 @@ export function WorkspaceShell({
                 data-testid="workspace-toggle-inspector"
                 onClick={() => (inlineInspector ? setInspectorCollapsed((value) => !value) : openInspector())}
               >
-                {inlineInspector ? (inspectorCollapsed ? "Show context" : "Hide context") : "Context"}
+                <Icon name="context" size={15} />
+                <span>{inlineInspector ? (inspectorCollapsed ? "Show context" : "Hide context") : "Context"}</span>
               </button>
             ) : null}
           </div>
@@ -216,7 +232,8 @@ export function WorkspaceShell({
                 onClick={() => (inlineInspector ? setInspectorCollapsed(true) : setInspectorOpen(false))}
                 data-testid="workspace-collapse-inspector"
               >
-                {inlineInspector ? "Collapse" : "Close"}
+                <Icon name="close" size={14} />
+                <span>{inlineInspector ? "Collapse" : "Close"}</span>
               </button>
             </div>
             <div className="inspector-body">{inspector}</div>

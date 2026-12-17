@@ -13,6 +13,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { ConversationSummary } from "../../lib/conversation";
 import type { WorkspaceState } from "../../lib/useWorkspace";
 import type { WorkspaceView } from "../../lib/workspaceView";
+import { Icon } from "../ui/Icon";
 
 function relativeTime(value: number): string {
   if (!value) return "";
@@ -41,10 +42,15 @@ function ConversationRow({
         onClick={onSelect}
         data-testid={`rail-conversation-${conversation.id}`}
       >
-        <span className="rail-conversation-title">{conversation.title}</span>
-        <span className="rail-conversation-meta">
-          {conversation.source === "project" ? "project" : "general"}
-          {conversation.updatedAt ? ` · ${relativeTime(conversation.updatedAt)}` : ""}
+        <span className="rail-conversation-glyph" aria-hidden>
+          <Icon name={conversation.source === "project" ? "folder" : "conversation"} size={14} />
+        </span>
+        <span className="rail-conversation-body">
+          <span className="rail-conversation-title">{conversation.title}</span>
+          <span className="rail-conversation-meta">
+            {conversation.source === "project" ? "project" : "general"}
+            {conversation.updatedAt ? ` · ${relativeTime(conversation.updatedAt)}` : ""}
+          </span>
         </span>
       </button>
     </li>
@@ -92,8 +98,10 @@ export function LeftRail({
   return (
     <div className="rail">
       <div className="rail-brand">
-        <span className="rail-orb" aria-hidden />
-        <div>
+        <span className="rail-orb" aria-hidden>
+          <Icon name="spark" size={14} />
+        </span>
+        <div className="rail-brand-text">
           <p className="rail-brand-name">Arkadia One</p>
           <p className="rail-brand-sub">Human-governed workspace</p>
         </div>
@@ -108,20 +116,24 @@ export function LeftRail({
         }}
         data-testid="rail-new-conversation"
       >
-        New conversation
+        <Icon name="plus" size={15} />
+        <span>New conversation</span>
       </button>
 
       <section className="rail-section" aria-label="Conversation search">
         <label className="rail-search" htmlFor="rail-conversation-search">
           <span className="rail-label">Search conversations</span>
-          <input
-            id="rail-conversation-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Find a conversation…"
-            data-testid="rail-conversation-search"
-          />
+          <span className="rail-search-field">
+            <Icon name="search" size={14} />
+            <input
+              id="rail-conversation-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Find a conversation…"
+              data-testid="rail-conversation-search"
+            />
+          </span>
         </label>
         {trimmed ? (
           <p className="rail-search-meta" data-testid="rail-conversation-search-meta">
@@ -170,24 +182,36 @@ export function LeftRail({
             aria-pressed={view === "project"}
             data-testid="rail-open-project"
           >
-            <span>Project workspace</span>
-            <span className="rail-project-open-name">{projectName ?? "Selected project"}</span>
+            <span className="rail-project-open-glyph" aria-hidden>
+              <Icon name="layers" size={14} />
+            </span>
+            <span className="rail-project-open-body">
+              <span>Project workspace</span>
+              <span className="rail-project-open-name">{projectName ?? "Selected project"}</span>
+            </span>
+            <Icon name="chevron" size={14} className="rail-project-open-arrow" />
           </button>
         ) : null}
       </section>
 
       <section className="rail-section rail-settings" aria-label="Account and settings">
         <p className="rail-label">Account</p>
-        <p className="rail-identity" data-testid="rail-identity">
-          {userLabel}
-        </p>
+        <div className="rail-account">
+          <span className="rail-account-avatar" aria-hidden>
+            {userLabel.slice(0, 1).toUpperCase()}
+          </span>
+          <p className="rail-identity" data-testid="rail-identity">
+            {userLabel}
+          </p>
+        </div>
         {testIdentity ? (
           <p className="blocked" data-testid="test-identity-banner">
             Disposable test identity (dev-mode) — not production authentication.
           </p>
         ) : null}
-        <button type="button" className="ghost" onClick={onSignOut} data-testid="sign-out">
-          Sign out
+        <button type="button" className="ghost rail-signout" onClick={onSignOut} data-testid="sign-out">
+          <Icon name="signout" size={14} />
+          <span>Sign out</span>
         </button>
       </section>
     </div>
