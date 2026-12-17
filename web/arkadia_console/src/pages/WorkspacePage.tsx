@@ -22,6 +22,7 @@
  * rather than claiming continuity it did not get.
  */
 import { useEffect, useRef, useState } from "react";
+import { IconHome } from "../components/Icons";
 import { streamArkana, type ArkanaMessage } from "../lib/arkana";
 import { apiRequest, ApiError } from "../lib/apiClient";
 import { endpoints } from "../lib/endpoints";
@@ -417,14 +418,6 @@ export function WorkspacePage() {
 
   const rail = (
     <div className="cg-rail-body">
-      <div className="cg-rail-brand">
-        <span className="cg-orb cg-sheen h-7 w-7" aria-hidden />
-        <div className="min-w-0">
-          <p className="font-display text-sm tracking-[0.16em] text-gold">Arkadia</p>
-          <p className="font-mono text-[9px] uppercase tracking-widest text-white/35">Human-governed</p>
-        </div>
-      </div>
-
       <button
         type="button"
         className="cg-rail-action"
@@ -628,7 +621,7 @@ export function WorkspacePage() {
    * Publish the orientation rail and the live status line to the one shell.
    *
    * The rail is no longer rendered here: it is contributed to the canonical
-   * `Shell`, which owns the single navigation column and the single header.
+   * `Shell`, which owns the global icon rail, contextual panel frame and header.
    * This is what removes the nested-shell duplication — the workspace supplies
    * *content*, the shell supplies the *chrome*.
    */
@@ -648,7 +641,7 @@ export function WorkspacePage() {
     >
       {turns.length === 0 ? (
         <div className="cg-welcome" data-testid="workspace-welcome">
-          <span className="cg-orb cg-sheen h-14 w-14" aria-hidden />
+          <span className="cg-brand-glyph" aria-hidden><IconHome /></span>
           <h1 className="cg-welcome-title">What are we working on?</h1>
           <p className="cg-welcome-sub">
             One conversation reaches every capability. Arkana understands the intention, SolSpire

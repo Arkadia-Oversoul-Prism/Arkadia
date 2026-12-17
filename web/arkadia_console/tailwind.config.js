@@ -32,7 +32,7 @@ export default {
         mist: "#A8B2C8",
       },
       fontFamily: {
-        display: ["Cinzel", "serif"],
+        display: ["Inter", "DM Sans", "system-ui", "sans-serif"],
         sans: ["Inter", "DM Sans", "system-ui", "sans-serif"],
         mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
       },

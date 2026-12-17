@@ -1,10 +1,9 @@
 """Layout acceptance harness for the conversational workspace (AO4-01 / AO4-05/06).
 
-This measures the *rendered* workspace, not the source. It exists because the
-defect it guards against was invisible to every static check: the CSS declared a
-three-column grid with two children, so the conversation canvas collapsed into
-the 248px rail track while the inspector took the flexible one. Typecheck, build
-and the whole Python suite were green while the product was unusable.
+This measures the *rendered* workspace, not the source. The flagship redesign
+places the 280px contextual panel outside the WorkspaceShell grid; the inner grid
+must remain exactly two tracks (canvas + inspector). The harness catches a future
+extra track or a canvas that becomes narrower than its contextual navigation.
 
 What it asserts, at each viewport and for each route:
 
@@ -63,9 +62,9 @@ VIEWPORTS = [
     {"name": "mobile_390x844", "width": 390, "height": 844, "dpr": 3, "touch": True},
 ]
 
-# The rail track the canvas used to collapse into. A canvas at or below this
-# width is the regression, not a narrow-but-valid layout.
-RAIL_WIDTH = 248
+# The contextual panel width. A canvas at or below this width is too narrow to
+# function as the primary work surface.
+RAIL_WIDTH = 280
 # The inspector's declared track width.
 INSPECTOR_WIDTH = 300
 # The inspector is inline at >=1280px and a sheet below it (WorkspaceShell).
