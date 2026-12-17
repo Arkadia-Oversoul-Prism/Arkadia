@@ -91,6 +91,22 @@ def _sandbox_solspire_store():
 
 
 @pytest.fixture(scope="session", autouse=True)
+def _sandbox_canonical_database_url():
+    """Remove DATABASE_URL so no test can write to a real PostgreSQL database.
+
+    `lab/engineering_lab/store.py` and the SolSpire corpus both select
+    PostgreSQL whenever DATABASE_URL is set. A developer shell, container or CI
+    runner that happens to carry one — including another application's
+    DATABASE_URL — would otherwise have the suite materialize Lab schema and
+    write governed records into that database. Tests that need PostgreSQL set
+    DATABASE_URL explicitly via monkeypatch; the disposable-database contract
+    tests read ARKADIA_TEST_DATABASE_URL.
+    """
+    os.environ.pop("DATABASE_URL", None)
+    yield
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _sandbox_economic_seams_store():
     """Point the economic seam engine's store at a throwaway DB.
 
