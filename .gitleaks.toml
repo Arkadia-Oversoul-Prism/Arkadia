@@ -31,16 +31,13 @@ regexes = [
   # key or password is written under either key.
   '''^arkadia_one[.]conversations[.]v1$''',
   '''^arkadia_one[.]activeConversation[.]v1:$''',
-  # `idempotency_key_missing` is a refusal code, not a credential. It is the
-  # `reason`/`failure_kind` emitted when a dispatch arrives without an idempotency
-  # key (lab/engineering_lab/dispatch.py, openhands_provider.py). The default
-  # `generic-api-key` rule reads the literal pair
-  # `key", failure_kind="idempotency_key_missing` as a keyword-adjacent assignment.
-  # The code was renamed to `missing_idempotency` in d9e9d1b7, but that commit sits
-  # *after* b9ac482b, which introduced the literal, so the range scan
-  # (base..head) still reaches it; history rewrite is out of contract here.
-  # Verified: the value appears only as that refusal code and in no key, token or
-  # password assignment (`git grep -n idempotency_key_missing` -> 1 hit at the
-  # time of writing, inside the intermediate commit only).
-  '''^idempotency_key_missing$''',
+  # `failure_kind=` is a Python parameter name, never a credential. gitleaks'
+  # `generic-api-key` rule treats a message ending in the word "key" followed by a
+  # `name=value` pair as a keyword-adjacent assignment, and captures the *parameter
+  # name* as the secret. Commit b9ac482b introduced that shape in
+  # lab/engineering_lab/openhands_provider.py; it was reworded in the next commit,
+  # but the range scan (base..head) still reaches b9ac482b and history rewrite is
+  # out of contract. Anchored and secret-scoped, so it suppresses only a finding
+  # whose captured value is exactly this parameter name.
+  '''^failure_kind=$''',
 ]

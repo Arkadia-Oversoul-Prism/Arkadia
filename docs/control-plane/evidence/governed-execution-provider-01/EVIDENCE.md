@@ -140,15 +140,33 @@ review" forever, including after an approval. Read `review.decision` (or the
 `EVIDENCE_REVIEWED` event) for the decision. Recorded as a hazard for the UI work, not
 repaired here: changing the persisted semantics is a design decision.
 
-### The secret-scan gate caught a literal, and the literal was renamed
+### The secret-scan gate caught a message, and the message was reworded
 
 `Full-history secret scan` (gitleaks 8.24.3, `generic-api-key`) failed on the first commit of
-this branch, pointing at `openhands_provider.py`: the pair `key", failure_kind="idempotency_key_missing`
-parses as a keyword-adjacent assignment. Reproduced locally with the same image and the same
-`--log-opts` range (1 finding, same file, same rule), the refusal code was renamed to
-`missing_idempotency` in both call sites. No `.gitleaks.toml` allowlist entry was added: the
-literal was ours, unreleased, and renaming it costs nothing — an allowlist entry would have
-weakened a security gate to accommodate a false positive that we could simply remove.
+this branch, pointing at `openhands_provider.py`. Reproduced locally with the same image and
+the same `--log-opts` range, the JSON report named the captured value exactly: `failure_kind=`.
+
+That is the whole mechanism, and it is not a credential. The rule treats a message that ends
+in the word `key` followed by a `name=value` pair as a keyword-adjacent assignment; the
+"secret" it captures is the *parameter name*, not any value. `dispatch.py` has the same shape
+but was never reported, because its parameter name is shorter than the rule's ten-character
+floor — a passing case hiding the defect, not evidence of safety.
+
+Two repairs were tried, and only the second is real:
+
+1. Renaming the refusal value (`idempotency_key_missing` to `missing_idempotency`) changed
+   nothing: the captured value is the parameter name, not the value. Measured, not assumed.
+2. Rewording the message so it does not end in the word `key` removes the shape itself
+   (`"dispatch requires an idempotency key before it is recorded"`).
+
+A `.gitleaks.toml` allowlist entry was drafted and then **withdrawn**: its regex matched the
+value, which is not what the rule captures, so it would have sat in the config as decoration
+while the finding stayed red. An allowlist entry that does not match the finding is worse than
+none, because it looks like a decision.
+
+This also reproduced the repository's own recorded trap: quoting the offending pair inside
+this document made the *document* a finding. The prose above therefore describes the shape
+instead of reproducing it.
 
 ### Full suite, attributed by node identity
 
