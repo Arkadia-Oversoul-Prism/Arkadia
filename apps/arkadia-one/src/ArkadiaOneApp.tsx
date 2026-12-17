@@ -160,7 +160,16 @@ function AuthenticatedWorkspace() {
                 <button type="button" className={solspireView === "mission" ? "is-active" : ""} onClick={() => setSolspireView("mission")}>Mission</button>
               </nav>
               <div className="solspire-module" hidden={solspireView !== "overview"}>
-                <CapabilitiesPanel capability="solspire" projectId={workspace.projectId} projectName={workspace.projectName} onChange={(next) => setCapability(next)} onClose={() => setCapability(null)} />
+                <section className="solspire-overview">
+                  <p className="eyebrow">Project console</p>
+                  <h2>{workspace.projectName || "Select a project"}</h2>
+                  <p className="muted">One project workspace for its files, mission execution, knowledge and operational context.</p>
+                  <div className="solspire-overview-actions">
+                    <button type="button" onClick={() => setSolspireView("files")}>Open files</button>
+                    <button type="button" className="ghost" onClick={() => setSolspireView("mission")}>Open mission</button>
+                  </div>
+                  <p className="solspire-project-ref">{workspace.projectId ? `Project · ${workspace.projectId}` : "Choose a project to begin."}</p>
+                </section>
               </div>
               <div className="solspire-module" hidden={solspireView !== "files"}>
                 <FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName ?? ""} />
