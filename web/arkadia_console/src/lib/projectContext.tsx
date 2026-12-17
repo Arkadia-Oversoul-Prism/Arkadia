@@ -32,10 +32,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { apiRequest } from "./apiClient";
+import { ApiError, apiRequest } from "./apiClient";
 import { endpoints } from "./endpoints";
 import { useAuth } from "../contexts/AuthContext";
 import { useHydration, type Hydration } from "./useHydration";
@@ -55,6 +56,13 @@ export interface WorkspaceRef {
   workspaceType: string;
 }
 
+/** The fields Arkadia One may send when creating a canonical project. */
+export interface CreateProjectInput {
+  name: string;
+  description?: string;
+  templateId?: string;
+}
+
 export interface ProjectContextValue {
   /** The project list read, with its own hydration state. */
   projects: Hydration<unknown>;
@@ -72,6 +80,13 @@ export interface ProjectContextValue {
   activeProject: ProjectRef | null;
   /** Select a project, or clear the selection with null. */
   selectProject: (projectId: string | null) => void;
+  /**
+   * Create a canonical project and select it. The POST is the only write; the
+   * returned project is the server's record, never a client-invented row. The
+   * canonical list is refreshed after the POST, and the new project is shown
+   * from the server response until that refresh lands.
+   */
+  createProject: (input: CreateProjectInput) => Promise<ProjectRef>;
   /** True when a project is selected and the canonical workspace is known. */
   canBindProject: boolean;
 }
@@ -98,6 +113,16 @@ function rememberProject(projectId: string | null): void {
   }
 }
 
+function rowDescription(row: Record<string, unknown>): string | undefined {
+  if (typeof row.description === "string") return row.description;
+  const metadata = row.metadata;
+  if (typeof metadata === "object" && metadata !== null) {
+    const value = (metadata as Record<string, unknown>).description;
+    if (typeof value === "string") return value;
+  }
+  return undefined;
+}
+
 function readProjectRows(data: unknown): ProjectRef[] {
   const payload = data as { projects?: unknown[] } | unknown[] | null;
   if (!payload) return [];
@@ -112,9 +137,36 @@ function readProjectRows(data: unknown): ProjectRef[] {
       id: String(row.project_id ?? row.id ?? ""),
       name: String(row.name ?? row.title ?? "Untitled project"),
       status: String(row.status ?? "unknown"),
-      description: typeof row.description === "string" ? row.description : undefined,
+      description: rowDescription(row),
     }))
     .filter((row) => row.id);
+}
+
+/** Parse the canonical `{ project }` response of `POST /solspire/projects`. */
+function readCreatedProject(data: unknown): ProjectRef {
+  const payload = data as { project?: unknown } | null;
+  const row = payload?.project;
+  if (typeof row !== "object" || row === null) {
+    throw new ApiError("The backend did not return the created project.", {
+      kind: "UNKNOWN",
+      path: endpoints.solspireProjects,
+    });
+  }
+  const record = row as Record<string, unknown>;
+  const id = typeof record.id === "string" ? record.id : "";
+  const name = typeof record.name === "string" ? record.name : "";
+  if (!id || !name.trim()) {
+    throw new ApiError("The backend returned a project without a canonical id or name.", {
+      kind: "UNKNOWN",
+      path: endpoints.solspireProjects,
+    });
+  }
+  return {
+    id,
+    name,
+    status: typeof record.status === "string" ? record.status : "unknown",
+    description: rowDescription(record),
+  };
 }
 
 function readProjectCount(data: unknown, fallback: number): number {
@@ -158,6 +210,26 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     }
   });
 
+  // The canonical POST response, held only until the refreshed list includes
+  // the same id. It is an echo of a server record, not a second project store.
+  const [createdProject, setCreatedProject] = useState<ProjectRef | null>(null);
+
+  // A real sign-out must not leave the previous identity's project selected or
+  // echoed. The initial unauthenticated render is not a sign-out, so only clear
+  // after authentication has actually been established once.
+  const hadAuthentication = useRef(false);
+  useEffect(() => {
+    if (isAuthenticated) {
+      hadAuthentication.current = true;
+      return;
+    }
+    if (!hadAuthentication.current) return;
+    hadAuthentication.current = false;
+    setCreatedProject(null);
+    setActiveProjectId(null);
+    rememberProject(null);
+  }, [isAuthenticated]);
+
   // Both reads are owner-scoped and both re-run when the identity settles, so a
   // sign-in does not leave the console holding an unauthenticated empty list.
   // They are gated on the identity rather than issued optimistically: a read
@@ -176,12 +248,24 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     isAuthenticated,
   );
 
-  const projectRows = useMemo(() => readProjectRows(projects.data), [projects.data]);
-  const projectCount = useMemo(
-    () => readProjectCount(projects.data, projectRows.length),
-    [projects.data, projectRows.length],
-  );
+  const canonicalRows = useMemo(() => readProjectRows(projects.data), [projects.data]);
+  const projectRows = useMemo(() => {
+    if (createdProject && !canonicalRows.some((row) => row.id === createdProject.id)) {
+      return [createdProject, ...canonicalRows];
+    }
+    return canonicalRows;
+  }, [canonicalRows, createdProject]);
+  const projectCount = useMemo(() => {
+    const reported = readProjectCount(projects.data, canonicalRows.length);
+    return createdProject ? Math.max(reported, projectRows.length) : reported;
+  }, [projects.data, canonicalRows.length, createdProject, projectRows.length]);
   const workspaceRef = useMemo(() => readWorkspaceRef(workspace.data), [workspace.data]);
+
+  useEffect(() => {
+    if (createdProject && canonicalRows.some((row) => row.id === createdProject.id)) {
+      setCreatedProject(null);
+    }
+  }, [canonicalRows, createdProject]);
 
   // A selection that is no longer in the list (archived, or belonging to a
   // previous identity) must not stay active: the console would otherwise scope
@@ -201,6 +285,48 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     rememberProject(projectId);
   }, []);
 
+  const createProject = useCallback(
+    async (input: CreateProjectInput): Promise<ProjectRef> => {
+      const name = input.name.trim();
+      if (!name) {
+        throw new ApiError("Project name is required.", {
+          kind: "BAD_REQUEST",
+          path: endpoints.solspireProjects,
+        });
+      }
+      if (name.length > 200) {
+        throw new ApiError("Project name must be 200 characters or fewer.", {
+          kind: "BAD_REQUEST",
+          path: endpoints.solspireProjects,
+        });
+      }
+      const description = (input.description ?? "").trim();
+      if (description.length > 1000) {
+        throw new ApiError("Project description must be 1000 characters or fewer.", {
+          kind: "BAD_REQUEST",
+          path: endpoints.solspireProjects,
+        });
+      }
+      const payload: Record<string, unknown> = {
+        name,
+        template_id: input.templateId?.trim() || "enterprise",
+      };
+      if (description) payload.metadata = { description };
+
+      const response = await apiRequest<unknown>(endpoints.solspireProjects, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      const project = readCreatedProject(response);
+      setCreatedProject(project);
+      setActiveProjectId(project.id);
+      rememberProject(project.id);
+      projects.reload();
+      return project;
+    },
+    [projects.reload],
+  );
+
   const activeProject = useMemo(
     () => projectRows.find((row) => row.id === activeProjectId) ?? null,
     [projectRows, activeProjectId],
@@ -216,6 +342,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       activeProjectId,
       activeProject,
       selectProject,
+      createProject,
       canBindProject: Boolean(activeProjectId) && workspaceRef !== null,
     }),
     [
@@ -227,6 +354,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       activeProjectId,
       activeProject,
       selectProject,
+      createProject,
     ],
   );
 

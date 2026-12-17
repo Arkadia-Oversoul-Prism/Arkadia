@@ -8,6 +8,9 @@ All screenshots were produced against a local, disposable test identity and the
 local FastAPI backend. No production project, mission, authorization or
 execution record was created.
 
+Canonical project creation evidence is in
+[`project-creation/README.md`](project-creation/README.md).
+
 ## Screenshots
 
 | File | What it shows |

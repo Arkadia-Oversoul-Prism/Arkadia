@@ -84,7 +84,9 @@ Reads are authenticated by the canonical bearer token.
 | GET | `/api/knowledge/graph` | Knowledge lens | accessible nodes/edges |
 | POST | `/api/knowledge/search` | Knowledge lens | `{query, modes, top_k}` → records by mode |
 | GET | `/solspire/projects/{id}/runtime-context` | SolSpire lens | project store + binding state |
-| GET | `/solspire/projects`, `/solspire/workspace` | `ProjectProvider` | unchanged |
+| GET | `/solspire/projects` | `ProjectProvider` | owner-scoped canonical list |
+| POST | `/solspire/projects` | `ProjectProvider.createProject` | server-derived owner, canonical persistence; creates no mission/session; see [`project-creation.md`](project-creation.md) |
+| GET | `/solspire/workspace` | `ProjectProvider` | canonical workspace binding |
 | GET | `/api/me` | `AuthProvider` | unchanged |
 
 ### Mission (unchanged)

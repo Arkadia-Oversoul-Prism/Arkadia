@@ -1573,25 +1573,130 @@ details.inspector-section[open] > summary::after {
   }
 }
 
-/* Touch targets on narrow screens */
-@media (max-width: 1023px) {
-  .rail-view,
-  .rail-capability,
-  .rail-conversation,
-  .rail-new,
-  .ghost,
-  .starter,
-  .capability-tab,
-  .project-select {
-    min-height: 44px;
-  }
+/* Project creation (canonical POST /solspire/projects) */
 
-  .composer-actions button[type="submit"] {
-    min-height: 44px;
-    min-width: 88px;
-  }
+.project-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
 
-  .composer textarea {
-    font-size: 16px; /* prevents iOS zoom on focus */
-  }
+.project-refresh {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.project-create-trigger {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--gold);
+  background: rgba(216, 184, 106, 0.06);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.project-create-trigger:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: rgba(216, 184, 106, 0.12);
+}
+
+.project-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.project-create-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.project-create-field label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.project-create-field input,
+.project-create-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 8px 9px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.project-create-field textarea {
+  min-height: 54px;
+  resize: vertical;
+}
+
+.project-create-field input:focus-visible,
+.project-create-field textarea:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 1px;
+}
+
+.project-create-hint {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.project-create-error {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--red);
+}
+
+.project-create-success {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--emerald);
+}
+
+.project-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.project-create-actions button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.project-create-submit {
+  border-color: var(--gold);
+  background: rgba(216, 184, 106, 0.16);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.project-create-submit:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: rgba(216, 184, 106, 0.24);
 }

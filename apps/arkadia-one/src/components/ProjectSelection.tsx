@@ -14,136 +14,195 @@
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useProjectContext } from "../canonical";
-import { UNREPORTED_STATUS_LABEL, buildProjectCards } from "../lib/projectPresentation";
+import { UNREPORTED_STATUS_LABEL, buildProjectCards, shortProjectId } from "../lib/projectPresentation";
 import {
   PROJECT_DESCRIPTION_MAX,
   PROJECT_NAME_MAX,
-  createProject,
-  validateProjectInput,
-} from "../lib/projectCreate";
-
-function ProjectCreateForm({
-  onCreated,
-}: {
-  onCreated: (projectId: string) => void;
-}) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    setError(null);
-    setSuccess(null);
-    const validation = validateProjectInput({ name, description });
-    if (validation) {
-      setError(validation);
-      return;
-    }
-    setBusy(true);
-    try {
-      const result = await createProject({ name, description });
-      setSuccess(`Created “${result.project.name || result.project.id}”.`);
-      setName("");
-      setDescription("");
-      onCreated(result.project.id);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Project creation failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="project-create" onSubmit={onSubmit} data-testid="project-create-form" noValidate>
-      <h3>Create your first project</h3>
-      <p>
-        A project is the canonical SolSpire workspace for conversations, missions and evidence. Creating one does not
-        authorize any execution.
-      </p>
-      <label>
-        <span>Project name</span>
-        <input
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={PROJECT_NAME_MAX}
-          required
-          aria-required="true"
-          aria-invalid={error ? true : undefined}
-          placeholder="e.g. Aurora Platform"
-          data-testid="project-create-name"
-          disabled={busy}
-        />
-      </label>
-      <label>
-        <span>Description (optional)</span>
-        <textarea
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          maxLength={PROJECT_DESCRIPTION_MAX}
-          placeholder="What is this project for?"
-          data-testid="project-create-description"
-          disabled={busy}
-        />
-      </label>
-      {error ? (
-        <p className="project-create-error" role="alert" data-testid="project-create-error">
-          {error}
-        </p>
-      ) : null}
-      {success ? (
-        <p className="project-create-success" role="status" data-testid="project-create-success">
-          {success}
-        </p>
-      ) : null}
-      <div className="project-create-actions">
-        <button type="submit" disabled={busy} data-testid="project-create-submit">
-          {busy ? "Creating…" : "Create project"}
-        </button>
-      </div>
-    </form>
-  );
-}
+  describeProjectCreationError,
+  validateProjectDraft,
+} from "../lib/projectCreation";
 
 export function ProjectSelection() {
-  const { projects, projectRows, projectCount, workspace, workspaceRef, activeProjectId, selectProject } =
-    useProjectContext();
+  const {
+    projects,
+    projectRows,
+    projectCount,
+    workspace,
+    workspaceRef,
+    activeProjectId,
+    selectProject,
+    createProject,
+  } = useProjectContext();
 
   const cards = useMemo(() => buildProjectCards(projectRows), [projectRows]);
   const activeCard = cards.find((card) => card.project.id === activeProjectId) ?? null;
   const workspaceReady = workspace.state === "ready" && workspaceRef !== null;
 
-  // A newly created project is selected only once the refreshed canonical list
-  // actually contains it, so the stale-selection guard cannot clear it first.
-  const pendingSelection = useRef<string | null>(null);
-  const onCreated = (projectId: string) => {
-    pendingSelection.current = projectId;
-    projects.reload();
-  };
+  const [formOpen, setFormOpen] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [creationError, setCreationError] = useState<string | null>(null);
+  const [createdNotice, setCreatedNotice] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const submittingRef = useRef(false);
+
   useEffect(() => {
-    const pending = pendingSelection.current;
-    if (!pending) return;
-    if (projectRows.some((row) => row.id === pending)) {
-      pendingSelection.current = null;
-      selectProject(pending);
+    if (formOpen) nameRef.current?.focus();
+  }, [formOpen]);
+
+  function openForm(): void {
+    setFormOpen(true);
+    setCreationError(null);
+    setCreatedNotice(null);
+  }
+
+  function closeForm(): void {
+    if (submittingRef.current) return;
+    setFormOpen(false);
+    setCreationError(null);
+    setDraftName("");
+    setDraftDescription("");
+  }
+
+  async function submitCreation(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (submittingRef.current) return;
+    const validation = validateProjectDraft(draftName, draftDescription);
+    if (validation) {
+      setCreationError(validation);
+      nameRef.current?.focus();
+      return;
     }
-  }, [projectRows, selectProject]);
+    submittingRef.current = true;
+    setSubmitting(true);
+    setCreationError(null);
+    setCreatedNotice(null);
+    try {
+      const project = await createProject({ name: draftName, description: draftDescription });
+      setFormOpen(false);
+      setDraftName("");
+      setDraftDescription("");
+      setCreatedNotice(
+        `Created “${project.name}” · #${shortProjectId(project.id)}. It is selected and ready.`,
+      );
+    } catch (caught) {
+      setCreationError(describeProjectCreationError(caught));
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  }
 
   return (
     <section className="panel project-panel" data-testid="project-selection" aria-labelledby="project-selection-title">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">Project and workspace</p>
-          <h2 id="project-selection-title">Select an existing project</h2>
+          <p className="eyebrow">Step 1 · Project and workspace</p>
+          <h2 id="project-selection-title">Select or create a project</h2>
         </div>
-        <span className="muted" data-testid="project-count">
-          {projectCount} project(s) reported
-        </span>
+        <div className="project-head-actions">
+          <span className="muted" data-testid="project-count">
+            {projectCount} project(s) reported
+          </span>
+          <button
+            type="button"
+            className="ghost project-refresh"
+            onClick={() => projects.reload()}
+            data-testid="projects-refresh"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
+
+      {!formOpen ? (
+        <button
+          type="button"
+          className="project-create-trigger"
+          onClick={openForm}
+          data-testid="project-create-open"
+        >
+          <span aria-hidden="true">+</span> Create project
+        </button>
+      ) : (
+        <form
+          className="project-create-form"
+          data-testid="project-create-form"
+          onSubmit={submitCreation}
+          aria-label="Create a canonical project"
+          aria-busy={submitting}
+          noValidate
+        >
+          <div className="project-create-field">
+            <label htmlFor="project-create-name">Project name</label>
+            <input
+              id="project-create-name"
+              ref={nameRef}
+              data-testid="project-create-name"
+              value={draftName}
+              onChange={(event) => {
+                setDraftName(event.target.value);
+                setCreationError(null);
+              }}
+              maxLength={PROJECT_NAME_MAX}
+              autoComplete="off"
+              aria-required="true"
+              aria-invalid={creationError ? true : undefined}
+              aria-describedby={creationError ? "project-create-error" : "project-create-hint"}
+            />
+          </div>
+          <div className="project-create-field">
+            <label htmlFor="project-create-description">
+              Description <span className="muted">(optional)</span>
+            </label>
+            <textarea
+              id="project-create-description"
+              data-testid="project-create-description"
+              value={draftDescription}
+              onChange={(event) => {
+                setDraftDescription(event.target.value);
+                setCreationError(null);
+              }}
+              maxLength={PROJECT_DESCRIPTION_MAX}
+              rows={2}
+            />
+          </div>
+          <p className="project-create-hint" id="project-create-hint">
+            Creates a canonical SolSpire project owned by your authenticated identity. No mission,
+            session or authorization is created.
+          </p>
+          {creationError ? (
+            <p className="project-create-error" id="project-create-error" role="alert" data-testid="project-create-error">
+              {creationError}
+            </p>
+          ) : null}
+          <div className="project-create-actions">
+            <button
+              type="button"
+              className="ghost"
+              onClick={closeForm}
+              disabled={submitting}
+              data-testid="project-create-cancel"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="project-create-submit"
+              disabled={submitting}
+              data-testid="project-create-submit"
+            >
+              {submitting ? "Creating…" : "Create project"}
+            </button>
+          </div>
+        </form>
+      )}
+      {createdNotice ? (
+        <p className="project-create-success" role="status" data-testid="project-create-success">
+          {createdNotice}
+        </p>
+      ) : null}
 
       {projects.state === "loading" ? (
         <p className="muted" data-testid="projects-loading">
@@ -172,7 +231,10 @@ export function ProjectSelection() {
       ) : null}
 
       {projects.state === "ready" && cards.length === 0 ? (
-        <ProjectCreateForm onCreated={onCreated} />
+        <p className="blocked" data-testid="projects-empty">
+          This identity owns no projects yet. Use Create project above; Arkadia One does not
+          fabricate one.
+        </p>
       ) : null}
 
       {cards.length > 0 ? (
