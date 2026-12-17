@@ -1,14 +1,113 @@
 /**
- * Canonical project selection.
+ * Canonical project selection and first-project onboarding.
  *
  * Selecting a project grants nothing: it establishes the working context that
  * a mission and a project-scoped conversation bind to. The canonical workspace
  * is read alongside the project list because the Lab refuses a project without
  * its workspace.
+ *
+ * When the identity owns no projects, the empty state offers a real creation
+ * form backed by the canonical `POST /solspire/projects` contract. A project is
+ * shown as created only after the backend confirms it; the list is then
+ * re-read from the server and the new project is selected. Creating or
+ * selecting a project never creates a mission or authorizes execution.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useProjectContext } from "../canonical";
 import { UNREPORTED_STATUS_LABEL, buildProjectCards } from "../lib/projectPresentation";
+import {
+  PROJECT_DESCRIPTION_MAX,
+  PROJECT_NAME_MAX,
+  createProject,
+  validateProjectInput,
+} from "../lib/projectCreate";
+
+function ProjectCreateForm({
+  onCreated,
+}: {
+  onCreated: (projectId: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setError(null);
+    setSuccess(null);
+    const validation = validateProjectInput({ name, description });
+    if (validation) {
+      setError(validation);
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await createProject({ name, description });
+      setSuccess(`Created “${result.project.name || result.project.id}”.`);
+      setName("");
+      setDescription("");
+      onCreated(result.project.id);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Project creation failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="project-create" onSubmit={onSubmit} data-testid="project-create-form" noValidate>
+      <h3>Create your first project</h3>
+      <p>
+        A project is the canonical SolSpire workspace for conversations, missions and evidence. Creating one does not
+        authorize any execution.
+      </p>
+      <label>
+        <span>Project name</span>
+        <input
+          type="text"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={PROJECT_NAME_MAX}
+          required
+          aria-required="true"
+          aria-invalid={error ? true : undefined}
+          placeholder="e.g. Aurora Platform"
+          data-testid="project-create-name"
+          disabled={busy}
+        />
+      </label>
+      <label>
+        <span>Description (optional)</span>
+        <textarea
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          maxLength={PROJECT_DESCRIPTION_MAX}
+          placeholder="What is this project for?"
+          data-testid="project-create-description"
+          disabled={busy}
+        />
+      </label>
+      {error ? (
+        <p className="project-create-error" role="alert" data-testid="project-create-error">
+          {error}
+        </p>
+      ) : null}
+      {success ? (
+        <p className="project-create-success" role="status" data-testid="project-create-success">
+          {success}
+        </p>
+      ) : null}
+      <div className="project-create-actions">
+        <button type="submit" disabled={busy} data-testid="project-create-submit">
+          {busy ? "Creating…" : "Create project"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export function ProjectSelection() {
   const { projects, projectRows, projectCount, workspace, workspaceRef, activeProjectId, selectProject } =
@@ -18,11 +117,27 @@ export function ProjectSelection() {
   const activeCard = cards.find((card) => card.project.id === activeProjectId) ?? null;
   const workspaceReady = workspace.state === "ready" && workspaceRef !== null;
 
+  // A newly created project is selected only once the refreshed canonical list
+  // actually contains it, so the stale-selection guard cannot clear it first.
+  const pendingSelection = useRef<string | null>(null);
+  const onCreated = (projectId: string) => {
+    pendingSelection.current = projectId;
+    projects.reload();
+  };
+  useEffect(() => {
+    const pending = pendingSelection.current;
+    if (!pending) return;
+    if (projectRows.some((row) => row.id === pending)) {
+      pendingSelection.current = null;
+      selectProject(pending);
+    }
+  }, [projectRows, selectProject]);
+
   return (
     <section className="panel project-panel" data-testid="project-selection" aria-labelledby="project-selection-title">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">Step 1 · Project and workspace</p>
+          <p className="eyebrow">Project and workspace</p>
           <h2 id="project-selection-title">Select an existing project</h2>
         </div>
         <span className="muted" data-testid="project-count">
@@ -57,9 +172,7 @@ export function ProjectSelection() {
       ) : null}
 
       {projects.state === "ready" && cards.length === 0 ? (
-        <p className="blocked" data-testid="projects-empty">
-          This identity owns no projects. Create a real project in SolSpire first; Arkadia One does not fabricate one.
-        </p>
+        <ProjectCreateForm onCreated={onCreated} />
       ) : null}
 
       {cards.length > 0 ? (
