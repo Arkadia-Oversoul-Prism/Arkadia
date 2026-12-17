@@ -206,7 +206,7 @@ def measure_js(route: dict) -> str:
       // Primary navigation landmarks: the shell owns exactly two (desktop
       // sidebar + mobile strip). A surface rail is NOT primary navigation.
       const primaryNavs = all('nav[aria-label]').filter(
-        (n) => (n.getAttribute('aria-label') || '').toLowerCase().includes('navigation')
+        (n) => (n.getAttribute('aria-label') || '').toLowerCase().includes('navigation') || (n.getAttribute('aria-label') || '').toLowerCase() === 'primary destinations'
       );
 
       return {
