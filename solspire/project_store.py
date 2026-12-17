@@ -288,8 +288,16 @@ def get_file(file_id: str) -> dict | None:
         row = conn.execute("SELECT * FROM project_files WHERE id=?", (file_id,)).fetchone()
     if not row:
         return None
+    content = row["content"] or ""
+    size = len(content.encode("utf-8"))
+    if row["mime_type"] == "application/pdf" and content.startswith("ARKADIA_PDF_BASE64:"):
+        import base64
+        try:
+            size = len(base64.b64decode(content.split(":", 1)[1], validate=True))
+        except Exception:
+            pass
     return {"id": row["id"], "project_id": row["project_id"], "name": row["name"],
-            "content": row["content"], "mime_type": row["mime_type"],
+            "content": content, "mime_type": row["mime_type"], "size": size,
             "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
 
