@@ -1033,7 +1033,16 @@ async def project_upload_file(project_id: str, request: Request,
     if not extracted_text.strip():
         raise HTTPException(status_code=400, detail="Could not extract any text from the uploaded file.")
     from solspire.project_store import create_file
-    stored = create_file(project_id, file_name, extracted_text, mime_type)
+    # Preserve the original PDF bytes in the canonical project_files row.
+    # The extracted text remains the Knowledge OS ingestion input; the UI
+    # renders the original bytes rather than a lossy text placeholder.
+    if mime_type == "application/pdf":
+        import base64
+        stored_content = "ARKADIA_PDF_BASE64:" + base64.b64encode(raw).decode("ascii")
+    else:
+        stored_content = extracted_text
+    stored = create_file(project_id, file_name, stored_content, mime_type)
+    stored["size"] = len(raw) if mime_type == "application/pdf" else len(extracted_text.encode("utf-8"))
     ingestion: dict[str, Any] = {"status": "failed", "note_id": None}
     try:
         from knowledge.pipeline import ingest
