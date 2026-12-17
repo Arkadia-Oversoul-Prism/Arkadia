@@ -959,7 +959,11 @@ async def project_get_file(project_id: str, file_id: str,
                            user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import get_file
     f = get_file(file_id)
-    if not f:
+    # The dependency authorizes access to the project in the URL. A file id
+    # is not sufficient: verify that the file itself belongs to that project
+    # before returning its contents, otherwise a known id from another owned
+    # project could cross the project boundary.
+    if not f or f.get("project_id") != project_id:
         raise HTTPException(status_code=404, detail="File not found")
     return f
 
