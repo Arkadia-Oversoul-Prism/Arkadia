@@ -274,3 +274,27 @@ def test_project_delete_file_is_project_scoped(monkeypatch):
             console_router.project_delete_file("project-b", "file-a", user={"uid": "owner-b"})
         )
     assert caught.value.status_code == 404
+
+
+def test_scanned_pdf_is_preserved_when_text_extraction_returns_empty(monkeypatch):
+    import asyncio
+    import base64
+    from solspire import console_router, project_store
+    from kernel import doc_extract
+
+    captured = {}
+    raw_pdf = b"%PDF-1.4\\n/scanned-image-only\\n%%EOF"
+    monkeypatch.setattr(doc_extract, "extract_text", lambda name, raw: ("", "application/pdf"))
+
+    def save(project_id, name, content, mime_type):
+        captured["content"] = content
+        return {"id": "scanned-pdf", "project_id": project_id, "name": name,
+                "mime_type": mime_type, "size": len(raw_pdf)}
+
+    monkeypatch.setattr(project_store, "create_file", save)
+    result = asyncio.run(
+        console_router.project_upload_file("project-a", _pdf_upload_request(), user={"uid": "owner-a"})
+    )
+    assert result["ok"] is True
+    assert base64.b64decode(captured["content"].split(":", 1)[1]) != b""
+    assert result["knowledge_ingestion"] == {"status": "failed", "note_id": None}
