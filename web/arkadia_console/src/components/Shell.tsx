@@ -202,7 +202,7 @@ export function Shell({
   children,
 }: {
   current: SurfaceId;
-  onNavigate: (id: SurfaceId) => void;
+  onNavigate: (id: SurfaceId, section?: string) => void;
   children: ReactNode;
 }) {
   const mainRef = useRef<HTMLElement>(null);
@@ -245,13 +245,13 @@ export function Shell({
     setCommandOpen(true);
   }, []);
 
-  const navigateTo = useCallback((id: SurfaceId) => {
+  const navigateTo = useCallback((id: SurfaceId, section?: string) => {
     setRecentSurfaces((prior) => [id, ...prior.filter((item) => item !== id)].slice(0, 5));
     commandReturnFocusRef.current = null;
     setCommandOpen(false);
     setCommandQuery("");
     setDrawerOpen(false);
-    onNavigate(id);
+    onNavigate(id, section);
   }, [onNavigate]);
 
   useEffect(() => {
@@ -323,7 +323,7 @@ export function Shell({
   const selectPaletteItem = (item: { kind: "surface" | "project"; id: string }) => {
     if (item.kind === "project") {
       projectContext?.selectProject(item.id);
-      navigateTo("projects");
+      navigateTo("projects", item.id);
       return;
     }
     navigateTo(item.id as SurfaceId);
