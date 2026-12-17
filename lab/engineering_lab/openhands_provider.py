@@ -167,7 +167,7 @@ class OpenHandsExecutionProvider(ExecutionProvider):
             )
         if not request.idempotency_key:
             raise ProviderUnavailable(
-                "dispatch requires an idempotency key", failure_kind="idempotency_key_missing"
+                "dispatch requires an idempotency key", failure_kind="missing_idempotency"
             )
         payload = self._request(
             "POST",

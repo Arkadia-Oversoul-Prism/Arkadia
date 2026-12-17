@@ -96,6 +96,60 @@ Environment: `PYTHONPATH=$PWD/archive/legacy_python`, `pip install -r requiremen
 | `tests/architecture`, `test_boot_syntax_boundary.py`, `test_m02a_ci_gate_integrity.py`, `test_engineering_lab_substrate.py`, `test_engineering_lab_agent_loop.py` | 177 passed, 1 skipped |
 | `test_runtime_worker_api_integration.py`, `test_engineering_lab_dispatch_truth.py`, `test_executive_dispatch_revocation_hardening.py` + new files | 79 passed, 1 skipped |
 
+### PostgreSQL durability — executed, not skipped
+
+A disposable `postgres:17-alpine` container (`127.0.0.1:55432`, throwaway password, removed
+afterwards; production Neon was never touched):
+
+| Measurement | Result |
+| --- | --- |
+| `test_governed_execution_dispatch.py` + `test_lab_store_postgres_backend.py` with `ARKADIA_TEST_DATABASE_URL` set | **37 passed** (the opt-in dispatch durability test ran instead of skipping) |
+| Same dispatch test with the container **stopped** | **1 failed** — `psycopg.OperationalError: connection refused` |
+| Schemas left behind in the database afterwards | **0** (the test drops its schema) |
+
+The second row is the control that matters: a green run proves nothing if the store silently
+fell back to SQLite. With PostgreSQL down the same test fails to connect, so the green run was
+genuinely writing to PostgreSQL.
+
+### Restart probe — three separate OS processes
+
+The in-process test uses a new store over a new connection. To test an actual *restart*, the
+same loop was driven through three separate `python` processes against the same database:
+
+```
+process A  run the loop: SES-f1f42dcc16de / RUN-fa29f5180dfb / EVD-d648b868ca2e
+           run READY_FOR_REVIEW, result IMPLEMENTED, evidence written to PostgreSQL
+process B  fresh process: run found by idempotency key, still READY_FOR_REVIEW;
+           evidence present with provenance review_state AWAITING_HUMAN_REVIEW;
+           13 lifecycle events; then records the human decision APPROVED
+process C  third process: evidence present, review.decision APPROVED,
+           reviewer_ref, reviewed_at and rationale intact; 7 event types including
+           EVIDENCE_REVIEWED
+```
+
+Nothing was reconstructed, replayed or cached between processes — each one opened its own
+connection and read the database.
+
+### A reader hazard worth naming
+
+`record_evidence_review` **appends** the decision at `payload["review"]` and leaves
+`payload["provenance"]["review_state"]` at its capture-time value (`AWAITING_HUMAN_REVIEW`).
+That is coherent — the evidence record is immutable and the review is a separate, single-shot
+record — but any surface that renders only `provenance.review_state` will show "awaiting
+review" forever, including after an approval. Read `review.decision` (or the
+`EVIDENCE_REVIEWED` event) for the decision. Recorded as a hazard for the UI work, not
+repaired here: changing the persisted semantics is a design decision.
+
+### The secret-scan gate caught a literal, and the literal was renamed
+
+`Full-history secret scan` (gitleaks 8.24.3, `generic-api-key`) failed on the first commit of
+this branch, pointing at `openhands_provider.py`: the pair `key", failure_kind="idempotency_key_missing`
+parses as a keyword-adjacent assignment. Reproduced locally with the same image and the same
+`--log-opts` range (1 finding, same file, same rule), the refusal code was renamed to
+`missing_idempotency` in both call sites. No `.gitleaks.toml` allowlist entry was added: the
+literal was ours, unreleased, and renaming it costs nothing — an allowlist entry would have
+weakened a security gate to accommodate a false positive that we could simply remove.
+
 ### Full suite, attributed by node identity
 
 - `main`-side tree (`a6209617`, no changes): **13 failed, 5396 passed, 25 skipped, 2 xfailed, 1 error** (5437 nodes)
@@ -143,12 +197,13 @@ Proven with a live negative control: restoring the pre-fix call reddens exactly 
 - **No live OpenHands runtime was contacted.** `OPENHANDS_EXECUTION_BASE_URL` and
   `OPENHANDS_EXECUTION_TOKEN` are unset in this environment, so the provider reports
   `configured=False` and `verified=False`. Every execution measurement above is against the
-  loopback fake. A genuine dispatch requires an operator to configure a runtime endpoint.
-- **PostgreSQL durability of the loop is unproven here.** The opt-in test
-  (`ARKADIA_TEST_DATABASE_URL`) was **skipped**. The store-level durability property is
-  covered by the existing PostgreSQL backend tests; the dispatch-level property is written
-  and not yet executed.
+  loopback fake. A genuine dispatch requires an operator to configure a runtime endpoint, and
+  no evidence here should be read as "Arkadia has executed real engineering work".
 - **No production acceptance.** This is a repository-source change on an unmerged stack.
+  PostgreSQL durability was proven against a disposable local engine, not against the
+  production Neon instance — and the production database was deliberately not touched.
+- **No UI.** There is no dispatch surface in the console; the capability is reachable only
+  from Python and the read-only status route.
 
 ## 8. Next authorized action
 

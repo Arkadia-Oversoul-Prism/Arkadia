@@ -116,7 +116,7 @@ class GovernedExecutionDispatch:
         it returns the existing run instead of dispatching a second execution.
         """
         if not idempotency_key:
-            raise ExecutionRefused("dispatch requires an idempotency key", reason="idempotency_key_missing")
+            raise ExecutionRefused("dispatch requires an idempotency key", reason="missing_idempotency")
         if not operations:
             raise ExecutionRefused("dispatch requires at least one operation", reason="operations_empty")
 
