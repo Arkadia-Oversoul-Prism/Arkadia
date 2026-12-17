@@ -31,10 +31,10 @@ import type { RepositoryObservation } from "../../lib/missionApi";
 import type { CapabilityId } from "../workspace/LeftRail";
 
 const TABS: Array<{ id: CapabilityId; label: string }> = [
-  { id: "knowledge", label: "Knowledge OS" },
-  { id: "engineering", label: "Engineering Lab" },
-  { id: "weaver", label: "Weaver" },
-  { id: "solspire", label: "SolSpire" },
+  { id: "knowledge", label: "Knowledge" },
+  { id: "engineering", label: "Build" },
+  { id: "weaver", label: "Run" },
+  { id: "solspire", label: "Project" },
 ];
 
 function Unavailable({ state, testId }: { state: string; testId?: string }) {

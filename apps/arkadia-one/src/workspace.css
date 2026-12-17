@@ -1763,3 +1763,83 @@ details.inspector-section[open] > summary::after {
 .markdown-table th { background:var(--surface-2); }
 .markdown-preview a { color:var(--teal); text-decoration:underline; }
 @media (max-width:760px) { .files-pdf-preview { min-height:65vh; } .markdown-preview { padding:16px 12px; } }
+
+
+/* SolSpire: one project console with focused modules ---------------------- */
+.solspire-workspace { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+.solspire-subnav { display:flex; align-items:center; gap:6px; flex:0 0 auto; padding:8px 16px; border-bottom:1px solid var(--line-subtle); background:var(--surface-0); }
+.solspire-subnav button { min-height:34px; padding:6px 12px; border:1px solid transparent; border-radius:999px; background:transparent; color:var(--muted); font-size:12px; font-weight:600; }
+.solspire-subnav button:hover { background:var(--surface-2); color:var(--text); }
+.solspire-subnav button.is-active { border-color:var(--gold-line); background:var(--gold-soft); color:var(--gold-strong); }
+.solspire-module { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; overflow:auto; }
+.solspire-module[hidden] { display:none; }
+.files-back-button { display:none; }
+
+/* Premium mobile: the document owns the canvas, not half of a stacked page. */
+@media (max-width:760px) {
+  .workspace-topbar { min-height:46px; padding:5px 12px; }
+  .workspace-topbar h1 { margin:0; font-size:13px; letter-spacing:.01em; }
+  .workspace-topbar .identity { max-width:54%; gap:6px; font-size:10px; }
+  .workspace-topbar .identity > span { max-width:100%; }
+  .identity-details summary { font-size:9px; }
+  .workspace-canvas-bar { min-height:38px; padding:3px 10px; gap:6px; }
+  .workspace-canvas-bar button { min-height:30px; padding:5px 10px; border-radius:8px; font-size:11px; }
+  .workspace-nav-trigger { min-height:30px; }
+  .rail { gap:12px; }
+  .rail-brand { padding:0 2px; }
+  .rail-brand-name { font-size:14px; }
+  .rail-brand-sub { font-size:8px; }
+  .rail-views { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .rail-view,.rail-capability { min-height:38px; padding:7px 9px; font-size:12px; }
+  .rail-section { gap:5px; }
+  .rail-conversations { max-height:22vh; }
+  .workspace-rail { width:min(82vw,300px); padding:12px; }
+  .workspace-inspector { width:min(88vw,360px); }
+  .solspire-subnav { min-height:42px; padding:5px 10px; gap:4px; }
+  .solspire-subnav button { min-height:32px; padding:5px 11px; font-size:11px; }
+
+  .files-workspace { height:100%; min-height:0; padding:10px; gap:9px; overflow:hidden; }
+  .files-head { gap:8px; }
+  .files-head h2 { margin:2px 0; font-size:16px; }
+  .files-head .muted { font-size:10px; }
+  .files-actions { width:auto; gap:6px; }
+  .files-actions button { min-height:36px; padding:7px 11px; font-size:11px; }
+  .files-layout { display:flex; flex:1; min-height:0; flex-direction:column; gap:0; overflow:hidden; }
+  .files-list-panel { display:flex; flex:1; min-height:0; max-height:none; }
+  .files-search { padding:9px 10px; }
+  .files-search input { min-height:38px; margin-top:5px; padding:8px 10px; font-size:12px; }
+  .files-list { padding:5px; }
+  .file-row { min-height:52px; gap:6px; padding:5px; }
+  .file-row-open { min-height:40px; gap:7px; }
+  .file-delete { min-height:34px; padding:5px 8px; font-size:10px; }
+  .files-count { padding:7px 10px; }
+  .files-preview-panel { display:none; }
+  .files-workspace.has-selection .files-head,
+  .files-workspace.has-selection > .files-notice { display:none; }
+  .files-workspace.has-selection .files-layout { display:flex; flex:1; min-height:0; }
+  .files-workspace.has-selection .files-list-panel { display:none; }
+  .files-workspace.has-selection .files-preview-panel { display:flex; flex:1; min-height:0; height:100%; border-radius:12px; }
+  .files-preview-head { align-items:center; gap:8px; padding:9px 10px; }
+  .files-back-button { display:inline-flex; flex:0 0 auto; min-height:34px; padding:6px 9px; font-size:11px; }
+  .files-preview-head > div { flex:1; min-width:0; }
+  .files-preview-head .eyebrow { margin:0; font-size:8px; }
+  .files-preview-head h3 { margin:2px 0; font-size:12px; line-height:1.3; }
+  .files-preview-head .muted { margin:2px 0 0; font-size:9px; }
+  .files-preview-head .status-pill { display:none; }
+  .files-preview-panel > .markdown-preview,
+  .files-preview-panel > .files-preview,
+  .files-preview-panel > .files-pdf-preview { flex:1; min-height:0; height:100%; overflow:auto; }
+  .files-pdf-preview { min-height:0; height:100%; }
+  .markdown-preview { min-height:0; padding:14px 12px; font-size:13px; line-height:1.65; }
+  .files-preview { min-height:0; padding:14px 12px; font-size:11px; }
+  .files-preview-empty { min-height:0; flex:1; overflow:auto; }
+}
+
+.solspire-overview { display:flex; flex-direction:column; gap:12px; max-width:760px; margin:clamp(16px,4vw,40px) auto; padding:clamp(18px,4vw,32px); width:calc(100% - 24px); border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface-1); }
+.solspire-overview h2 { margin:0; font-size:clamp(20px,3vw,28px); overflow-wrap:anywhere; }
+.solspire-overview > .muted { max-width:56ch; font-size:13px; line-height:1.6; }
+.solspire-overview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.solspire-overview-actions button { min-height:40px; padding:8px 14px; }
+.solspire-project-ref { margin:4px 0 0; color:var(--muted-dim); font:10px/1.5 var(--font-mono); overflow-wrap:anywhere; }
+
+.solspire-workspace[hidden] { display:none; }
