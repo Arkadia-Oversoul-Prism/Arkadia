@@ -52,12 +52,6 @@ const ORDERED_NAV = [...NAV_SURFACES].sort((a, b) => {
   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
 });
 
-// Command search also exposes registered lenses that intentionally stay out of
-// global navigation (Engineering Lab, Weaver and N-ATLaS). Identity entry points
-// remain in the dedicated account controls rather than destination search.
-const COMMAND_SURFACES = [...ORDERED_NAV, ...SURFACES.filter((item) =>
-  item.nav === false && item.id !== "login" && item.id !== "signup",
-)];
 
 /**
  * The navigation, grouped for reading.
@@ -307,7 +301,7 @@ export function Shell({
       solspire: "enterprise",
       knowledge: "knowledge graph memory",
     };
-    return fuzzyMatch(commandQuery, item.name + " " + item.boundary + " " + item.summary + " " + (aliases[item.id] ?? ""));
+    return fuzzyMatch(commandQuery, item.name + " " + (aliases[item.id] ?? ""));
   });
   const remainingDestinations = commandQuery.trim()
     ? matchingDestinations
@@ -582,9 +576,9 @@ export function Shell({
             <div className="arkadia-command-heading"><div><p id="arkadia-command-title">Command palette</p><span>Jump to a surface or project</span></div><kbd>ESC</kbd></div>
             <div className="arkadia-command-input"><IconSearch /><input ref={commandInputRef} value={commandQuery} onChange={(event) => { setCommandQuery(event.target.value); setActiveCommandIndex(0); }} placeholder="Search Arkadia…" aria-label="Search destinations and projects" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="arkadia-command-results" aria-activedescendant={paletteItems[activeCommandIndex] ? "arkadia-command-option-" + activeCommandIndex : undefined} onKeyDown={(event) => { if (event.key === "ArrowDown" && paletteItems.length) { event.preventDefault(); setActiveCommandIndex((index) => (index + 1) % paletteItems.length); } else if (event.key === "ArrowUp" && paletteItems.length) { event.preventDefault(); setActiveCommandIndex((index) => (index - 1 + paletteItems.length) % paletteItems.length); } else if (event.key === "Enter" && paletteItems[activeCommandIndex]) { event.preventDefault(); selectPaletteItem(paletteItems[activeCommandIndex]); } }} /></div>
             <div id="arkadia-command-results" role="listbox" aria-label="Search results">
-            {!commandQuery.trim() && recentItems.length > 0 ? <div className="arkadia-command-group"><p>Recent</p>{recentItems.map((item) => { const index = paletteItems.findIndex((match) => match.kind === "surface" && match.id === item.id); const Icon = SURFACE_ICONS[item.id]; return <button id={"arkadia-command-option-" + index} key={item.id} type="button" role="option" aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => navigateTo(item.id)}><Icon /><span>{item.name}</span><small>{item.boundary}</small></button>; })}</div> : null}
+            {!commandQuery.trim() && recentItems.length > 0 ? <div className="arkadia-command-group"><p>Recent</p>{recentItems.map((item) => { const index = paletteItems.findIndex((match) => match.kind === "surface" && match.id === item.id); const Icon = SURFACE_ICONS[item.id]; return <button id={"arkadia-command-option-" + index} key={item.id} type="button" role="option" aria-label={item.name} aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => navigateTo(item.id)}><Icon /><span>{item.name}</span><small>{item.boundary}</small></button>; })}</div> : null}
               {remainingDestinations.length > 0 ? <div className="arkadia-command-group"><p>{commandQuery.trim() ? "Destinations" : "All destinations"}</p>{remainingDestinations.map((item) => { const index = paletteItems.findIndex((match) => match.kind === "surface" && match.id === item.id); const Icon = SURFACE_ICONS[item.id]; return <button id={"arkadia-command-option-" + index} key={item.id} type="button" role="option" aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => navigateTo(item.id)}><Icon /><span>{item.name}</span><small>{item.boundary}</small></button>; })}</div> : null}
-              {matchingProjects.length > 0 ? <div className="arkadia-command-group"><p>Projects</p>{matchingProjects.map((project) => { const index = paletteItems.findIndex((match) => match.kind === "project" && match.id === project.id); const Icon = SURFACE_ICONS.projects; return <button id={"arkadia-command-option-" + index} key={project.id} type="button" role="option" aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => selectPaletteItem(paletteItems[index])}><Icon /><span>{project.name}</span><small>Project · {project.status}</small></button>; })}</div> : null}
+              {matchingProjects.length > 0 ? <div className="arkadia-command-group"><p>Projects</p>{matchingProjects.map((project) => { const index = paletteItems.findIndex((match) => match.kind === "project" && match.id === project.id); const Icon = SURFACE_ICONS.projects; return <button id={"arkadia-command-option-" + index} key={project.id} type="button" role="option" aria-label={project.name} aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => selectPaletteItem(paletteItems[index])}><Icon /><span>{project.name}</span><small>Project · {project.status}</small></button>; })}</div> : null}
               {paletteItems.length === 0 ? <div className="arkadia-command-empty">No matching destination or project. Try another term.</div> : null}
             </div>
             <footer><span>Keyboard-first navigation</span><span><kbd>↵</kbd> Open <kbd>ESC</kbd> Close</span></footer>
