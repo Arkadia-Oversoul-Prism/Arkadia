@@ -254,7 +254,20 @@ def list_files(project_id: str) -> list[dict]:
             "SELECT id,project_id,name,mime_type,length(content) as size,created_at,updated_at FROM project_files WHERE project_id=? ORDER BY updated_at DESC",
             (project_id,)
         ).fetchall()
-    return [dict(r) for r in rows]
+    files = [dict(r) for r in rows]
+    # PDFs are stored as a prefixed base64 payload so their original bytes
+    # survive database persistence and can be rendered by the browser.
+    import base64
+    for item in files:
+        if item["mime_type"] == "application/pdf":
+            full = get_file(item["id"])
+            payload = (full or {}).get("content", "")
+            if payload.startswith("ARKADIA_PDF_BASE64:"):
+                try:
+                    item["size"] = len(base64.b64decode(payload.split(":", 1)[1], validate=True))
+                except Exception:
+                    pass
+    return files
 
 
 def create_file(project_id: str, name: str, content: str, mime_type: str = "text/plain") -> dict:
