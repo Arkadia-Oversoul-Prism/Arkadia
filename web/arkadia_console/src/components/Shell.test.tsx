@@ -43,7 +43,7 @@ vi.mock("../contexts/AuthContext", () => ({
 vi.mock("../lib/testIdentity", () => ({ TEST_IDENTITY_ENABLED: true }));
 vi.mock("../lib/projectContext", () => ({ useOptionalProjectContext: () => projectContextState.current }));
 
-function renderShell(onNavigate: (id: import("../lib/surfaces").SurfaceId) => void = () => {}) {
+function renderShell(onNavigate: (id: import("../lib/surfaces").SurfaceId, section?: string) => void = () => {}) {
   return render(
     <SurfaceChromeProvider>
       <Shell current="solariun" onNavigate={onNavigate}>
@@ -111,7 +111,7 @@ describe("command palette", () => {
 
     fireEvent.click(within(dialog).getByRole("option", { name: /Atlas Initiative/ }));
     expect(selectProject).toHaveBeenCalledWith("prj-atlas-01");
-    expect(onNavigate).toHaveBeenCalledWith("projects");
+    expect(onNavigate).toHaveBeenCalledWith("projects", "prj-atlas-01");
   });
 
   it("closes with Escape", () => {
