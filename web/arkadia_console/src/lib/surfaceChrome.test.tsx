@@ -145,7 +145,7 @@ describe("surface chrome publication", () => {
     expect(rail).toBeTruthy();
     expect(rail.textContent).toContain("PROJECTS_RAIL_MARKER");
     // ...with the surface's accessible name, not a hardcoded one.
-    expect(rail.querySelector("aside")?.getAttribute("aria-label")).toBe("Workspace orientation");
+    expect(rail.closest("aside")?.getAttribute("aria-label")).toBe("Workspace orientation");
     // ...and the status line reaches the header.
     expect(screen.getByTestId("shell-surface-status").textContent).toBe("Arkana · Solariun canvas");
   });
