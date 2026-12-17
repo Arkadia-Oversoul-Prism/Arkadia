@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CapabilitiesPanel } from "./CapabilitiesPanel";
+import { EngineeringLens, KnowledgeLens, ProjectRuntimeLens, WeaverLens } from "./CapabilityLenses";
 
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: { "Content-Type": "application/json" } });
@@ -29,12 +29,10 @@ function stubKnowledge() {
   );
 }
 
-describe("capability drawer", () => {
+describe("capability lenses", () => {
   it("reads Knowledge OS status and keeps result provenance", async () => {
     stubKnowledge();
-    render(
-      <CapabilitiesPanel capability="knowledge" projectId={null} projectName={null} onChange={() => undefined} onClose={() => undefined} />,
-    );
+    render(<KnowledgeLens />);
     await waitFor(() => expect(screen.getByTestId("knowledge-status").textContent).toContain("3 notes"));
     fireEvent.change(screen.getByTestId("knowledge-search-input"), { target: { value: "continuity" } });
     fireEvent.click(screen.getByTestId("knowledge-search-submit"));
@@ -53,9 +51,7 @@ describe("capability drawer", () => {
         return json({ detail: "boom" }, 500);
       }),
     );
-    render(
-      <CapabilitiesPanel capability="knowledge" projectId={null} projectName={null} onChange={() => undefined} onClose={() => undefined} />,
-    );
+    render(<KnowledgeLens />);
     await waitFor(() => expect(screen.getByTestId("knowledge-status").textContent).toContain("Unavailable"));
     fireEvent.change(screen.getByTestId("knowledge-search-input"), { target: { value: "x" } });
     fireEvent.click(screen.getByTestId("knowledge-search-submit"));
@@ -83,16 +79,12 @@ describe("capability drawer", () => {
         return json({});
       }),
     );
-    const { unmount } = render(
-      <CapabilitiesPanel capability="engineering" projectId={null} projectName={null} onChange={() => undefined} onClose={() => undefined} />,
-    );
+    const { unmount } = render(<EngineeringLens projectId={null} />);
     await waitFor(() => expect(screen.getByTestId("engineering-repository")).toBeTruthy());
     expect(screen.getByTestId("engineering-sessions").textContent).toContain("AUTHORIZED");
     unmount();
 
-    render(
-      <CapabilitiesPanel capability="weaver" projectId={null} projectName={null} onChange={() => undefined} onClose={() => undefined} />,
-    );
+    render(<WeaverLens />);
     await waitFor(() => expect(screen.getByTestId("weaver-status")).toBeTruthy());
     expect(screen.getByTestId("weaver-status").textContent).toContain("1 blocked");
   });
@@ -108,17 +100,62 @@ describe("capability drawer", () => {
         }),
       ),
     );
-    const { unmount } = render(
-      <CapabilitiesPanel capability="solspire" projectId={null} projectName={null} onChange={() => undefined} onClose={() => undefined} />,
-    );
+    const { unmount } = render(<ProjectRuntimeLens projectId={null} projectName={null} />);
     expect(screen.getByTestId("solspire-no-project")).toBeTruthy();
     unmount();
 
-    render(
-      <CapabilitiesPanel capability="solspire" projectId="PRJ-1" projectName="Project" onChange={() => undefined} onClose={() => undefined} />,
-    );
+    render(<ProjectRuntimeLens projectId="PRJ-1" projectName="Project" />);
     await waitFor(() => expect(screen.getByTestId("solspire-runtime")).toBeTruthy());
     expect(screen.getByText("Task")).toBeTruthy();
     expect(screen.getByText("PROJECT_CONTEXT_CAPABLE")).toBeTruthy();
+  });
+});
+
+describe("integrations registry", () => {
+  it("reports configured, reachable and dispatchable as separate facts", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/canvas")) {
+          return json({
+            sections: {
+              "engineering-lab": { counts: {}, sessions: [], agents: [], automations: [] },
+              arkana: { count: 0 },
+              weaver: { sessions: [], runs: [], orchestration: { poll: { mode: "poll" } } },
+            },
+            read_only: true,
+          });
+        }
+        if (url.includes("/api/lab/engineering/repository")) {
+          return json({ repository: { branch: "main", short_head: "abc", clean: true }, changes: { status: "empty", count: 0 } });
+        }
+        if (url.endsWith("/api/lab/engineering/gateway")) {
+          return json({
+            local_providers: ["local-echo"],
+            remote_providers: ["n_atlas"],
+            catalog: [
+              { provider: "local-echo", model: "echo", config_class: "Local", configured: true, status: "AVAILABLE", dispatchable: false },
+              { provider: "n_atlas", model: "N-ATLaS", config_class: "Remote", configured: true, status: "AVAILABLE", dispatchable: true },
+              { provider: "gemini", model: "flash", config_class: "Remote", configured: false, status: "UNCONFIGURED" },
+            ],
+          });
+        }
+        return json({});
+      }),
+    );
+
+    render(<EngineeringLens projectId={null} />);
+    await waitFor(() => expect(screen.getByTestId("integrations-registry")).toBeTruthy());
+    const registry = screen.getByTestId("integrations-registry");
+    await waitFor(() => expect(registry.textContent).toContain("local-echo"));
+
+    // Configured but unbound is not "active"; unconfigured is unavailable.
+    expect(registry.textContent).toContain("Blocked");
+    expect(registry.textContent).toContain("no adapter is bound");
+    expect(registry.textContent).toContain("Unavailable");
+    expect(registry.textContent).toContain("Not configured on this deployment");
+    expect(registry.textContent).toContain("Ready");
+    expect(registry.textContent).toContain("bound to an adapter");
   });
 });

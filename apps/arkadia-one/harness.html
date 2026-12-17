@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Arkadia One — verification harness</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23080a11' stroke='%23d8b86a' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <style>
+      html, body { margin: 0; height: 100%; background: #07080b; }
+      #harness-banner {
+        display: flex; align-items: center; height: 22px; padding: 0 10px;
+        background: #13171e; border-bottom: 1px solid #2a323f;
+        color: #9aa3b0; font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #root { height: calc(100% - 22px); overflow: hidden; }
+      #root .workspace-root, #root .workspace { height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="harness-banner">
+      Verification harness · real Arkadia One components · deterministic local fixtures · not an authenticated session
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/harness/main.tsx"></script>
+  </body>
+</html>

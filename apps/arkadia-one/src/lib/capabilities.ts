@@ -335,3 +335,50 @@ export function loadRepositoryObservation(): Promise<RepositoryObservation> {
     apiRequest<unknown>(endpoints.labRepository, { signal }).then(readRepositoryObservation),
   );
 }
+
+export interface ProjectActivityEvent {
+  id: string;
+  type: string;
+  summary: string;
+  /** ISO string when the record carried a parseable time, else null. */
+  createdAt: string | null;
+}
+
+function isoTime(value: unknown): string | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const ms = value > 0 && value < 1e12 ? value * 1000 : value;
+    const parsed = new Date(ms);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  return null;
+}
+
+/**
+ * Validate the canonical project activity stream (`GET
+ * /solspire/projects/{id}/events`). An unrecognised body is a contract failure,
+ * not an empty activity feed.
+ */
+export function readProjectEvents(payload: unknown): ProjectActivityEvent[] {
+  const root = record(payload);
+  if (!root || !Array.isArray(root.events)) {
+    throw new Error("The project activity stream returned an unrecognised shape.");
+  }
+  return rows(root.events).map((event) => ({
+    id: str(event.id ?? event.event_id, 200),
+    type: str(event.event_type ?? event.type, 100) || "event",
+    summary: str(event.summary ?? event.detail, 400),
+    createdAt: isoTime(event.created_at ?? event.createdAt),
+  }));
+}
+
+export function loadProjectEvents(projectId: string): Promise<ProjectActivityEvent[]> {
+  return withTimeout((signal) =>
+    apiRequest<unknown>(`${endpoints.solspireProjects}/${encodeURIComponent(projectId)}/events`, {
+      signal,
+    }).then(readProjectEvents),
+  );
+}

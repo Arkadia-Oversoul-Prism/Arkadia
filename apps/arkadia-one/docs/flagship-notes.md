@@ -1,5 +1,11 @@
 # Arkadia One — Flagship Workspace Experience (ARKADIA-ONE-FLAGSHIP-001)
 
+> **Later pass:** ARKADIA-ONE-FLAGSHIP-001 rebuilt the shell around a
+> conversation-first rail, a project console and a context inspector. Read
+> [`flagship-workspace.md`](flagship-workspace.md) for the current
+> architecture; the notes below record the earlier pass.
+
+
 ## Starting point
 
 - Repository: `Arkadia-Oversoul-Prism/Arkadia`

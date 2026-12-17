@@ -1,0 +1,505 @@
+{
+  "entry_point": "harness.html",
+  "url": "http://127.0.0.1:5199/harness.html",
+  "viewports": [
+    {
+      "viewport": "small-mobile",
+      "width": 360,
+      "height": 800,
+      "shots": [
+        "small-mobile-01-conversation.png",
+        "small-mobile-02-nav-sheet.png",
+        "small-mobile-03-project-overview.png",
+        "small-mobile-04-files-list.png",
+        "small-mobile-05-file-preview.png",
+        "small-mobile-06-artifacts.png",
+        "small-mobile-07-knowledge.png",
+        "small-mobile-08-activity.png",
+        "small-mobile-09-missions.png",
+        "small-mobile-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 593,
+        "listHidden": true
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      }
+    },
+    {
+      "viewport": "standard-mobile",
+      "width": 390,
+      "height": 844,
+      "shots": [
+        "standard-mobile-01-conversation.png",
+        "standard-mobile-02-nav-sheet.png",
+        "standard-mobile-03-project-overview.png",
+        "standard-mobile-04-files-list.png",
+        "standard-mobile-05-file-preview.png",
+        "standard-mobile-06-artifacts.png",
+        "standard-mobile-07-knowledge.png",
+        "standard-mobile-08-activity.png",
+        "standard-mobile-09-missions.png",
+        "standard-mobile-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 584,
+        "listHidden": true
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      }
+    },
+    {
+      "viewport": "large-mobile",
+      "width": 430,
+      "height": 932,
+      "shots": [
+        "large-mobile-01-conversation.png",
+        "large-mobile-02-nav-sheet.png",
+        "large-mobile-03-project-overview.png",
+        "large-mobile-04-files-list.png",
+        "large-mobile-05-file-preview.png",
+        "large-mobile-06-artifacts.png",
+        "large-mobile-07-knowledge.png",
+        "large-mobile-08-activity.png",
+        "large-mobile-09-missions.png",
+        "large-mobile-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 672,
+        "listHidden": true
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      }
+    },
+    {
+      "viewport": "tablet",
+      "width": 768,
+      "height": 1024,
+      "shots": [
+        "tablet-01-conversation.png",
+        "tablet-02-nav-sheet.png",
+        "tablet-03-project-overview.png",
+        "tablet-04-files-list.png",
+        "tablet-05-file-preview.png",
+        "tablet-06-artifacts.png",
+        "tablet-07-knowledge.png",
+        "tablet-08-activity.png",
+        "tablet-09-missions.png",
+        "tablet-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 873,
+        "listHidden": true
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": true,
+        "canvasBarVisible": false,
+        "smallTargets": 0
+      }
+    },
+    {
+      "viewport": "compact-desktop",
+      "width": 1024,
+      "height": 768,
+      "shots": [
+        "compact-desktop-01-conversation.png",
+        "compact-desktop-03-project-overview.png",
+        "compact-desktop-04-files-list.png",
+        "compact-desktop-05-file-preview.png",
+        "compact-desktop-06-artifacts.png",
+        "compact-desktop-07-knowledge.png",
+        "compact-desktop-08-activity.png",
+        "compact-desktop-09-missions.png",
+        "compact-desktop-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 594,
+        "listHidden": false
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      }
+    },
+    {
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 800,
+      "shots": [
+        "desktop-01-conversation.png",
+        "desktop-03-project-overview.png",
+        "desktop-04-files-list.png",
+        "desktop-05-file-preview.png",
+        "desktop-06-artifacts.png",
+        "desktop-07-knowledge.png",
+        "desktop-08-activity.png",
+        "desktop-09-missions.png",
+        "desktop-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 676,
+        "listHidden": false
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      }
+    },
+    {
+      "viewport": "large-desktop",
+      "width": 1440,
+      "height": 900,
+      "shots": [
+        "large-desktop-01-conversation.png",
+        "large-desktop-03-project-overview.png",
+        "large-desktop-04-files-list.png",
+        "large-desktop-05-file-preview.png",
+        "large-desktop-06-artifacts.png",
+        "large-desktop-07-knowledge.png",
+        "large-desktop-08-activity.png",
+        "large-desktop-09-missions.png",
+        "large-desktop-10-context-inspector.png"
+      ],
+      "landing": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      },
+      "project": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      },
+      "file_preview": {
+        "previewHeight": 594,
+        "listHidden": false
+      },
+      "artifacts": {
+        "rows": 3,
+        "provenance": "Workspace reconciliation \u00b7 turn 2 \u00b7 block 0"
+      },
+      "activity": {
+        "events": 3,
+        "evidence": 1
+      },
+      "inspector_sections": [
+        "Project identity",
+        "Current conversation",
+        "Current work",
+        "Workspace activity",
+        "Engineering",
+        "Knowledge",
+        "Authority",
+        "Evidence"
+      ],
+      "console_errors": [],
+      "final": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflow": false,
+        "tabbar": true,
+        "tabbarVisible": false,
+        "canvasBarVisible": true,
+        "smallTargets": 0
+      }
+    }
+  ],
+  "summary": {
+    "viewports": 7,
+    "failures": [],
+    "console_error_count": 0,
+    "overflow_count": 0,
+    "artifact_rows": {
+      "small-mobile": 3,
+      "standard-mobile": 3,
+      "large-mobile": 3,
+      "tablet": 3,
+      "compact-desktop": 3,
+      "desktop": 3,
+      "large-desktop": 3
+    },
+    "activity_events": {
+      "small-mobile": 3,
+      "standard-mobile": 3,
+      "large-mobile": 3,
+      "tablet": 3,
+      "compact-desktop": 3,
+      "desktop": 3,
+      "large-desktop": 3
+    },
+    "evidence_entries": {
+      "small-mobile": 1,
+      "standard-mobile": 1,
+      "large-mobile": 1,
+      "tablet": 1,
+      "compact-desktop": 1,
+      "desktop": 1,
+      "large-desktop": 1
+    }
+  }
+}

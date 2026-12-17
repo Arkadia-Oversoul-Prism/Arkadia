@@ -131,7 +131,7 @@ describe("first-project onboarding", () => {
     await waitFor(() => expect(screen.getByTestId("project-create-form")).toBeTruthy());
     fireEvent.click(screen.getByTestId("project-create-submit"));
     await waitFor(() => expect(screen.getByTestId("project-create-error")).toBeTruthy());
-    expect(screen.getByTestId("project-create-error").textContent).toContain("name is required");
+    expect(screen.getByTestId("project-create-error").textContent).toContain("Enter a project name");
     expect(calls.filter((c) => c.method === "POST" && c.url.endsWith("/solspire/projects"))).toHaveLength(0);
   });
 });

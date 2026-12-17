@@ -5,24 +5,22 @@
  * what to render: a sign-in threshold when no verified identity exists, and the
  * unified conversational workspace when one does.
  *
- * The workspace keeps the existing project-to-evidence MVP intact. The Mission
- * view is the same `MissionPanel` that shipped in the MVP, mounted once and
- * shown when the rail selects it. Conversation is the default landing surface.
+ * The workspace keeps the existing project-to-evidence MVP intact: Missions is
+ * the same `MissionPanel` that shipped in the MVP, mounted once inside the
+ * selected project's console. Conversation is the default landing surface, and
+ * project tools live in the project console rather than in the global rail.
  */
 import { useState, type FormEvent } from "react";
 import { useAuth, useProjectContext } from "./canonical";
-import { MissionPanel } from "./components/MissionPanel";
-import { ProjectSelection } from "./components/ProjectSelection";
+import { ProjectRail } from "./components/project/ProjectRail";
 import { ConversationCanvas } from "./components/conversation/ConversationCanvas";
-import { FilesWorkspace } from "./components/files/FilesWorkspace";
-import { CapabilitiesPanel } from "./components/capabilities/CapabilitiesPanel";
+import { ProjectWorkspace } from "./components/project/ProjectWorkspace";
 import { Inspector } from "./components/workspace/Inspector";
-import { LeftRail, type CapabilityId, type WorkspaceView } from "./components/workspace/LeftRail";
-
+import { LeftRail } from "./components/workspace/LeftRail";
+import { MobileTabBar } from "./components/workspace/MobileTabBar";
 import { WorkspaceShell } from "./components/workspace/WorkspaceShell";
-
-type SolSpireView = "overview" | "files" | "mission";
 import { useWorkspace } from "./lib/useWorkspace";
+import type { ProjectTab, WorkspaceView } from "./lib/workspaceView";
 
 function SignIn() {
   const { signIn, identityError, identityState, firebaseConfigured } = useAuth();
@@ -103,23 +101,27 @@ function SignIn() {
 }
 
 function AuthenticatedWorkspace() {
-  const { user, testIdentity, signOutNow } = useAuth();
+  const { user, testIdentity, signOutNow, isAuthenticated } = useAuth();
   const { activeProject, workspaceRef, projectRows, selectProject } = useProjectContext();
   const workspace = useWorkspace();
   const [view, setView] = useState<WorkspaceView>("conversation");
-  const [solspireView, setSolspireView] = useState<SolSpireView>("overview");
-  const [capability, setCapability] = useState<CapabilityId | null>(null);
+  const [projectTab, setProjectTab] = useState<ProjectTab>("overview");
 
   const userLabel = user?.displayName ?? user?.email ?? "Authenticated account";
+  const projectName = workspace.projectName;
+
+  const openProject = () => {
+    setView("project");
+  };
 
   return (
     <div className="workspace-root" data-testid="arkadia-one-shell">
       <WorkspaceShell
         header={
           <header className="workspace-topbar">
-            <div>
+            <div className="workspace-topbar-title">
               <p className="eyebrow">Arkadia One · authenticated</p>
-              <h1>Unified workspace</h1>
+              <h1>{view === "project" ? projectName ?? "Project workspace" : "Arkana"}</h1>
             </div>
             <div className="identity">
               <span data-testid="signed-in-identity">{userLabel}</span>
@@ -144,55 +146,69 @@ function AuthenticatedWorkspace() {
             view={view}
             onView={setView}
             workspace={workspace}
-            projects={<ProjectSelection />}
-            onCapability={(next) => setCapability(next)}
+            projects={<ProjectRail />}
+            projectName={projectName}
+            hasActiveProject={Boolean(workspace.projectId)}
+            onOpenProject={openProject}
             onSignOut={() => void signOutNow()}
           />
         }
         canvas={
           <>
-            <div className="view-stack" hidden={view !== "conversation"} data-testid="conversation-view">
+            <div
+              className="view-stack"
+              hidden={view !== "conversation"}
+              data-testid="conversation-view"
+            >
               <ConversationCanvas workspace={workspace} />
             </div>
-            <section className="solspire-workspace" hidden={view !== "solspire"} data-testid="solspire-view">
-              <nav className="solspire-subnav" aria-label="SolSpire workspace">
-                <button type="button" className={solspireView === "overview" ? "is-active" : ""} onClick={() => setSolspireView("overview")}>Overview</button>
-                <button type="button" className={solspireView === "files" ? "is-active" : ""} onClick={() => setSolspireView("files")}>Files</button>
-                <button type="button" className={solspireView === "mission" ? "is-active" : ""} onClick={() => setSolspireView("mission")}>Mission</button>
-              </nav>
-              <div className="solspire-module" hidden={solspireView !== "overview"}>
-                <section className="solspire-overview">
-                  <p className="eyebrow">Project console</p>
-                  <h2>{workspace.projectName || "Select a project"}</h2>
-                  <p className="muted">One project workspace for its files, mission execution, knowledge and operational context.</p>
-                  <div className="solspire-overview-actions">
-                    <button type="button" onClick={() => setSolspireView("files")}>Open files</button>
-                    <button type="button" className="ghost" onClick={() => setSolspireView("mission")}>Open mission</button>
-                  </div>
-                  <p className="solspire-project-ref">{workspace.projectId ? `Project · ${workspace.projectId}` : "Choose a project to begin."}</p>
-                </section>
-              </div>
-              <div className="solspire-module" hidden={solspireView !== "files"}>
-                <FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName ?? ""} />
-              </div>
-              <div className="solspire-module" hidden={solspireView !== "mission"}>
-                <MissionPanel uid={user?.uid ?? ""} project={activeProject} workspace={workspaceRef} projects={projectRows} onSelectProject={selectProject} />
-              </div>
-            </section>
-            {capability ? (
-              <CapabilitiesPanel
-                capability={capability}
+            <div
+              className="view-stack"
+              hidden={view !== "project"}
+              data-testid="project-view"
+            >
+              <ProjectWorkspace
                 projectId={workspace.projectId}
-                projectName={workspace.projectName}
-                onChange={setCapability}
-                onClose={() => setCapability(null)}
+                projectName={projectName}
+                projectStatus={activeProject?.status ?? null}
+                project={activeProject}
+                workspaceRef={workspaceRef}
+                uid={user?.uid ?? ""}
+                projects={projectRows}
+                onSelectProject={selectProject}
+                tab={projectTab}
+                onTab={setProjectTab}
+                workspace={workspace}
+                isAuthenticated={isAuthenticated}
               />
-            ) : null}
+            </div>
           </>
         }
         inspector={
-          <Inspector workspace={workspace} isAuthenticated={Boolean(user)} onCapability={(next) => setCapability(next)} />
+          <Inspector
+            workspace={workspace}
+            isAuthenticated={isAuthenticated}
+            onOpenProject={(tab) => {
+              if (tab) setProjectTab(tab);
+              setView("project");
+            }}
+          />
         }
+        mobileNav={({ openNav, openInspector, navOpen, inspectorOpen }) => (
+          <MobileTabBar
+            view={view}
+            onView={setView}
+            destinations={[
+              { id: "conversation", label: "Arkana" },
+              { id: "project", label: "Project", detail: projectName ?? undefined },
+            ]}
+            openNav={openNav}
+            openInspector={openInspector}
+            navOpen={navOpen}
+            inspectorOpen={inspectorOpen}
+            projectAvailable={Boolean(workspace.projectId)}
+          />
+        )}
       />
     </div>
   );

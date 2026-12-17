@@ -1,23 +1,18 @@
 /**
- * The workspace rail: identity, new conversation, history, projects and the
- * contextual entry points to the four capabilities.
+ * The conversation-first workspace rail.
  *
- * The project list is the canonical `ProjectSelection` component, rendered once
- * so its selection semantics and test ids stay the single source of truth.
+ * Order is the product argument: identity, new conversation, conversation
+ * search, conversation history, projects, account. Project tools are *not*
+ * here — they belong to the selected project's console, so the rail never
+ * competes with the work surface.
+ *
+ * Every conversation row and project is a canonical record. Search filters the
+ * loaded records; it never synthesises a title or a history entry.
  */
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { ConversationSummary } from "../../lib/conversation";
 import type { WorkspaceState } from "../../lib/useWorkspace";
-
-export type WorkspaceView = "conversation" | "solspire";
-export type CapabilityId = "knowledge" | "engineering" | "weaver" | "solspire";
-
-const CAPABILITIES: Array<{ id: CapabilityId; label: string }> = [
-  { id: "knowledge", label: "Knowledge" },
-  { id: "engineering", label: "Build" },
-  { id: "weaver", label: "Run" },
-  { id: "solspire", label: "Project" },
-];
+import type { WorkspaceView } from "../../lib/workspaceView";
 
 function relativeTime(value: number): string {
   if (!value) return "";
@@ -63,7 +58,9 @@ export function LeftRail({
   onView,
   workspace,
   projects,
-  onCapability,
+  projectName,
+  hasActiveProject,
+  onOpenProject,
   onSignOut,
 }: {
   userLabel: string;
@@ -72,9 +69,26 @@ export function LeftRail({
   onView: (view: WorkspaceView) => void;
   workspace: WorkspaceState;
   projects: ReactNode;
-  onCapability: (capability: CapabilityId) => void;
+  projectName: string | null;
+  hasActiveProject: boolean;
+  onOpenProject: () => void;
   onSignOut: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const trimmed = query.trim().toLowerCase();
+
+  const matches = useMemo(() => {
+    const rows = workspace.conversations;
+    if (!trimmed) return rows.slice(0, 12);
+    return rows
+      .filter(
+        (conversation) =>
+          conversation.title.toLowerCase().includes(trimmed) ||
+          (conversation.source === "project" ? "project" : "general").includes(trimmed),
+      )
+      .slice(0, 40);
+  }, [workspace.conversations, trimmed]);
+
   return (
     <div className="rail">
       <div className="rail-brand">
@@ -97,38 +111,40 @@ export function LeftRail({
         New conversation
       </button>
 
-      <div className="rail-views" role="tablist" aria-label="Workspace view">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "conversation"}
-          className={view === "conversation" ? "rail-view is-active" : "rail-view"}
-          onClick={() => onView("conversation")}
-          data-testid="rail-view-conversation"
-        >
-          Arkana
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "solspire"}
-          className={view === "solspire" ? "rail-view is-active" : "rail-view"}
-          onClick={() => onView("solspire")}
-          data-testid="rail-view-solspire"
-        >
-          SolSpire
-        </button>
-      </div>
+      <section className="rail-section" aria-label="Conversation search">
+        <label className="rail-search" htmlFor="rail-conversation-search">
+          <span className="rail-label">Search conversations</span>
+          <input
+            id="rail-conversation-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Find a conversation…"
+            data-testid="rail-conversation-search"
+          />
+        </label>
+        {trimmed ? (
+          <p className="rail-search-meta" data-testid="rail-conversation-search-meta">
+            {matches.length} match{matches.length === 1 ? "" : "es"} in{" "}
+            {workspace.conversations.length} loaded conversation
+            {workspace.conversations.length === 1 ? "" : "s"}
+          </p>
+        ) : null}
+      </section>
 
       <section className="rail-section" aria-label="Recent conversations">
-        <p className="rail-label">Recent conversations</p>
+        <p className="rail-label">{trimmed ? "Matches" : "Recent conversations"}</p>
         {workspace.state === "loading" && workspace.conversations.length === 0 ? (
           <p className="rail-empty">Reading conversations…</p>
         ) : workspace.conversations.length === 0 ? (
-          <p className="rail-empty">No conversations yet.</p>
+          <p className="rail-empty">No conversations yet. Start one above.</p>
+        ) : matches.length === 0 ? (
+          <p className="rail-empty" data-testid="rail-conversation-search-empty">
+            No conversation title matches “{query.trim()}”.
+          </p>
         ) : (
           <ul className="rail-conversations" data-testid="rail-conversations">
-            {workspace.conversations.slice(0, 12).map((conversation) => (
+            {matches.map((conversation) => (
               <ConversationRow
                 key={conversation.id}
                 conversation={conversation}
@@ -146,28 +162,22 @@ export function LeftRail({
       <section className="rail-section" aria-label="Projects">
         <p className="rail-label">Projects</p>
         {projects}
+        {hasActiveProject ? (
+          <button
+            type="button"
+            className={`rail-project-open${view === "project" ? " is-active" : ""}`}
+            onClick={onOpenProject}
+            aria-pressed={view === "project"}
+            data-testid="rail-open-project"
+          >
+            <span>Project workspace</span>
+            <span className="rail-project-open-name">{projectName ?? "Selected project"}</span>
+          </button>
+        ) : null}
       </section>
 
-      <section className="rail-section" aria-label="Capabilities">
-        <p className="rail-label">Workspace tools</p>
-        <ul className="rail-capabilities">
-          {CAPABILITIES.map((capability) => (
-            <li key={capability.id}>
-              <button
-                type="button"
-                className="rail-capability"
-                onClick={() => onCapability(capability.id)}
-                data-testid={`rail-capability-${capability.id}`}
-              >
-                {capability.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rail-section rail-settings" aria-label="Settings">
-        <p className="rail-label">Settings</p>
+      <section className="rail-section rail-settings" aria-label="Account and settings">
+        <p className="rail-label">Account</p>
         <p className="rail-identity" data-testid="rail-identity">
           {userLabel}
         </p>
