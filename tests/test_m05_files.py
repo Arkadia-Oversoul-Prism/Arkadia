@@ -195,3 +195,82 @@ def test_upload_preserves_file_and_reports_ingestion_failure(monkeypatch):
     assert result["knowledge_ingestion"] == {"status": "failed", "note_id": None}
     assert "ingestion failed" in result["message"]
     assert "private backend detail" not in result["message"]
+
+
+
+def _pdf_upload_request():
+    from starlette.requests import Request
+
+    boundary = "arkadia-pdf-boundary"
+    pdf_bytes = b"%PDF-1.4\n%original-pdf-bytes\n%%EOF"
+    body = (
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="file"; filename="sample.pdf"\r\n'
+        "Content-Type: application/pdf\r\n\r\n"
+    ).encode() + pdf_bytes + f"\r\n--{boundary}--\r\n".encode()
+    sent = False
+
+    async def receive():
+        nonlocal sent
+        if sent:
+            return {"type": "http.request", "body": b"", "more_body": False}
+        sent = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/projects/project-a/files/upload",
+            "headers": [(b"content-type", f"multipart/form-data; boundary={boundary}".encode())],
+        },
+        receive,
+    )
+
+
+def test_pdf_upload_preserves_original_bytes_and_ingests_extracted_text(monkeypatch):
+    import asyncio
+    import base64
+    from solspire import console_router, project_store
+    from kernel import doc_extract
+    from knowledge import pipeline
+
+    captured = {}
+    monkeypatch.setattr(doc_extract, "extract_text", lambda name, raw: ("Extracted PDF text", "application/pdf"))
+
+    def save(project_id, name, content, mime_type):
+        captured.update(project_id=project_id, name=name, content=content, mime_type=mime_type)
+        return {"id": "pdf-a", "project_id": project_id, "name": name, "mime_type": mime_type}
+
+    monkeypatch.setattr(project_store, "create_file", save)
+    monkeypatch.setattr(pipeline, "ingest", lambda **kwargs: {"id": "note-pdf"})
+    result = asyncio.run(
+        console_router.project_upload_file("project-a", _pdf_upload_request(), user={"uid": "owner-a"})
+    )
+
+    assert result["ok"] is True
+    assert captured["content"].startswith("ARKADIA_PDF_BASE64:")
+    assert base64.b64decode(captured["content"].split(":", 1)[1]) == b"%PDF-1.4\n%original-pdf-bytes\n%%EOF"
+    assert result["file"]["size"] == len(b"%PDF-1.4\n%original-pdf-bytes\n%%EOF")
+    assert result["knowledge_ingestion"] == {"status": "complete", "note_id": "note-pdf"}
+
+
+def test_project_delete_file_is_project_scoped(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException
+    from solspire import console_router, project_store
+
+    calls = []
+    monkeypatch.setattr(project_store, "delete_file", lambda project_id, file_id: calls.append((project_id, file_id)) or project_id == "project-a")
+
+    result = asyncio.run(
+        console_router.project_delete_file("project-a", "file-a", user={"uid": "owner-a"})
+    )
+    assert result == {"ok": True}
+    assert calls == [("project-a", "file-a")]
+
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(
+            console_router.project_delete_file("project-b", "file-a", user={"uid": "owner-b"})
+        )
+    assert caught.value.status_code == 404
