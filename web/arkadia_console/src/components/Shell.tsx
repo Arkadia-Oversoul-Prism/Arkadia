@@ -292,8 +292,7 @@ export function Shell({
   // The palette can reach registered lenses that are intentionally omitted
   // from the persistent rail (Engineering Lab and Weaver). Auth entry and the
   // standalone tester remain outside the everyday command surface.
-  const paletteSurfaces = SURFACES.filter((item) => !["login", "signup", "n-atlas"].includes(item.id));
-  const matchingDestinations = paletteSurfaces.filter((item) => {
+  const matchingDestinations = COMMAND_SURFACES.filter((item) => {
     const aliases: Partial<Record<SurfaceId, string>> = {
       "engineering-lab": "englab engineering lab lab",
       weaver: "execution orchestration",
