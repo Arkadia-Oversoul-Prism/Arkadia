@@ -9,14 +9,14 @@ import type { ReactNode } from "react";
 import type { ConversationSummary } from "../../lib/conversation";
 import type { WorkspaceState } from "../../lib/useWorkspace";
 
-export type WorkspaceView = "conversation" | "mission" | "files";
+export type WorkspaceView = "conversation" | "solspire";
 export type CapabilityId = "knowledge" | "engineering" | "weaver" | "solspire";
 
 const CAPABILITIES: Array<{ id: CapabilityId; label: string }> = [
-  { id: "knowledge", label: "Knowledge OS" },
-  { id: "engineering", label: "Engineering Lab" },
-  { id: "weaver", label: "Weaver" },
-  { id: "solspire", label: "SolSpire" },
+  { id: "knowledge", label: "Knowledge" },
+  { id: "engineering", label: "Build" },
+  { id: "weaver", label: "Run" },
+  { id: "solspire", label: "Project" },
 ];
 
 function relativeTime(value: number): string {
@@ -111,22 +111,12 @@ export function LeftRail({
         <button
           type="button"
           role="tab"
-          aria-selected={view === "files"}
-          className={view === "files" ? "rail-view is-active" : "rail-view"}
-          onClick={() => onView("files")}
-          data-testid="rail-view-files"
+          aria-selected={view === "solspire"}
+          className={view === "solspire" ? "rail-view is-active" : "rail-view"}
+          onClick={() => onView("solspire")}
+          data-testid="rail-view-solspire"
         >
-          Files
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "mission"}
-          className={view === "mission" ? "rail-view is-active" : "rail-view"}
-          onClick={() => onView("mission")}
-          data-testid="rail-view-mission"
-        >
-          Mission
+          SolSpire
         </button>
       </div>
 
@@ -159,7 +149,7 @@ export function LeftRail({
       </section>
 
       <section className="rail-section" aria-label="Capabilities">
-        <p className="rail-label">Capabilities</p>
+        <p className="rail-label">Workspace tools</p>
         <ul className="rail-capabilities">
           {CAPABILITIES.map((capability) => (
             <li key={capability.id}>
