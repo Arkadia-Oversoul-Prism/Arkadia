@@ -69,3 +69,48 @@ def test_no_parallel_filesystem_introduced():
     assert "def copy_file" in store
     # still same project_files table path
     assert "project_files" in store
+
+
+def test_project_get_file_rejects_cross_project_file(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException
+    from solspire import project_store, console_router
+
+    monkeypatch.setattr(
+        project_store,
+        "get_file",
+        lambda file_id: {
+            "id": file_id,
+            "project_id": "project-b",
+            "name": "private.txt",
+            "content": "private",
+        },
+    )
+
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(
+            console_router.project_get_file(
+                "project-a", "file-from-b", user={"uid": "owner-a"}
+            )
+        )
+    assert caught.value.status_code == 404
+
+
+def test_project_get_file_returns_file_from_requested_project(monkeypatch):
+    import asyncio
+    from solspire import project_store, console_router
+
+    expected = {
+        "id": "file-a",
+        "project_id": "project-a",
+        "name": "notes.md",
+        "content": "project-a content",
+    }
+    monkeypatch.setattr(project_store, "get_file", lambda file_id: expected)
+
+    result = asyncio.run(
+        console_router.project_get_file(
+            "project-a", "file-a", user={"uid": "owner-a"}
+        )
+    )
+    assert result == expected
