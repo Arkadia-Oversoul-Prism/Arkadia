@@ -321,7 +321,7 @@ describe("shell layout contract", () => {
     expect(document.querySelectorAll("#main-content").length).toBe(1);
     // One desktop nav + one mobile nav, both real <nav> elements with names.
     const navs = Array.from(document.querySelectorAll("nav")).filter((n) =>
-      (n.getAttribute("aria-label") ?? "").toLowerCase().includes("navigation"),
+      ((n.getAttribute("aria-label") ?? "").toLowerCase().includes("navigation") || (n.getAttribute("aria-label") ?? "").toLowerCase() === "primary destinations"),
     );
     expect(navs.length).toBe(2);
   });
