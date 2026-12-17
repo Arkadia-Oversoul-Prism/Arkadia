@@ -1034,9 +1034,10 @@ async def project_upload_file(project_id: str, request: Request,
         raise HTTPException(status_code=400, detail="Could not extract any text from the uploaded file.")
     from solspire.project_store import create_file
     stored = create_file(project_id, file_name, extracted_text, mime_type)
+    ingestion: dict[str, Any] = {"status": "failed", "note_id": None}
     try:
         from knowledge.pipeline import ingest
-        ingest(
+        result = ingest(
             title=make_label(file_name),
             content=extracted_text,
             note_type="document",
@@ -1046,14 +1047,26 @@ async def project_upload_file(project_id: str, request: Request,
             auto_link=True,
             user_id=user["uid"],
         )
+        note_id = result.get("id") or (result.get("existing") or {}).get("id")
+        if note_id is not None:
+            ingestion = {"status": "complete", "note_id": note_id}
     except Exception:
-        pass
+        # The canonical project file is already stored. Keep that successful
+        # operation, but never report Knowledge OS ingestion as successful when
+        # the pipeline raised. The client can present the partial result
+        # honestly; a retry contract is a separate, explicit capability.
+        ingestion = {"status": "failed", "note_id": None}
     return {
         "ok": True,
         "file": stored,
         "file_name": file_name,
         "chars": len(extracted_text),
-        "message": f"'{file_name}' attached to the project and ingested into Knowledge OS.",
+        "knowledge_ingestion": ingestion,
+        "message": (
+            f"'{file_name}' attached to the project and ingested into Knowledge OS."
+            if ingestion["status"] == "complete"
+            else f"'{file_name}' attached to the project; Knowledge OS ingestion failed."
+        ),
     }
 
 
