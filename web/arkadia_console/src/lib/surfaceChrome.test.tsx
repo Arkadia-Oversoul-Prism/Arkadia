@@ -320,8 +320,9 @@ describe("shell layout contract", () => {
     expect(document.querySelectorAll("main").length).toBe(1);
     expect(document.querySelectorAll("#main-content").length).toBe(1);
     // One desktop nav + one mobile nav, both real <nav> elements with names.
+    const primaryNavigationNames = new Set(["primary destinations", "primary navigation (mobile)"]);
     const navs = Array.from(document.querySelectorAll("nav")).filter((n) =>
-      ((n.getAttribute("aria-label") ?? "").toLowerCase().includes("navigation") || (n.getAttribute("aria-label") ?? "").toLowerCase() === "primary destinations"),
+      primaryNavigationNames.has((n.getAttribute("aria-label") ?? "").toLowerCase()),
     );
     expect(navs.length).toBe(2);
   });
