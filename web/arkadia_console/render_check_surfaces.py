@@ -132,7 +132,7 @@ MEASURE_JS = """() => {
     diagnosticsOpen: diagnostics ? diagnostics.open === true : null,
     bindingChips: [...document.querySelectorAll('[data-testid^="binding-"]')].map((e) => e.textContent.trim().slice(0, 60)),
     scrollY: Math.round(window.scrollY),
-    navVisible: vis(window.innerWidth < 768 ? q('nav[aria-label="Primary navigation (mobile)"]') : q('nav[aria-label="Primary destinations"]')),
+    navVisible: vis(window.innerWidth < 768 ? q('nav[aria-label="Primary navigation (mobile)"]') : q('nav[aria-label="Primary navigation (desktop)"]')),
     menuVisible: vis(q('[data-testid="mobile-menu-open"]')),
     viewport: { w: window.innerWidth, h: window.innerHeight },
   };
