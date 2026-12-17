@@ -114,6 +114,29 @@ describe("command palette", () => {
     expect(onNavigate).toHaveBeenCalledWith("projects", "prj-atlas-01");
   });
 
+  it("traps keyboard focus inside the modal and restores the trigger on close", () => {
+    renderShell();
+    const trigger = document.querySelector("button.arkadia-search-trigger") as HTMLButtonElement;
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "Command palette" });
+    const input = within(dialog).getByRole("combobox", { name: "Search destinations and projects" });
+    const options = within(dialog).getAllByRole("option");
+    const lastOption = options[options.length - 1];
+
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(lastOption);
+
+    fireEvent.keyDown(lastOption, { key: "Tab" });
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("closes with Escape", () => {
     renderShell();
     fireEvent.keyDown(window, { key: "k", metaKey: true });

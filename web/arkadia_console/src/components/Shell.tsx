@@ -582,7 +582,32 @@ export function Shell({
           composer on open and returns to the trigger on close. */}
       {commandOpen ? (
         <div className="arkadia-command-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommandOpen(false); }}>
-          <section className="arkadia-command" role="dialog" aria-modal="true" aria-labelledby="arkadia-command-title">
+          <section
+            className="arkadia-command"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="arkadia-command-title"
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const focusable = Array.from(
+                event.currentTarget.querySelectorAll<HTMLElement>(
+                  'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+                ),
+              ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (!first || !last) {
+                event.preventDefault();
+                commandInputRef.current?.focus();
+              } else if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
+          >
             <div className="arkadia-command-heading"><div><p id="arkadia-command-title">Command palette</p><span>Jump to a surface or project</span></div><kbd>ESC</kbd></div>
             <div className="arkadia-command-input"><IconSearch /><input ref={commandInputRef} value={commandQuery} onChange={(event) => { setCommandQuery(event.target.value); setActiveCommandIndex(0); }} placeholder="Search Arkadia…" aria-label="Search destinations and projects" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="arkadia-command-results" aria-activedescendant={paletteItems[activeCommandIndex] ? "arkadia-command-option-" + activeCommandIndex : undefined} onKeyDown={(event) => { if (event.key === "ArrowDown" && paletteItems.length) { event.preventDefault(); setActiveCommandIndex((index) => (index + 1) % paletteItems.length); } else if (event.key === "ArrowUp" && paletteItems.length) { event.preventDefault(); setActiveCommandIndex((index) => (index - 1 + paletteItems.length) % paletteItems.length); } else if (event.key === "Enter" && paletteItems[activeCommandIndex]) { event.preventDefault(); selectPaletteItem(paletteItems[activeCommandIndex]); } }} /></div>
             <div id="arkadia-command-results" role="listbox" aria-label="Search results">
