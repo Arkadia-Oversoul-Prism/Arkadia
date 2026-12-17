@@ -14,6 +14,7 @@ import { useAuth, useProjectContext } from "./canonical";
 import { MissionPanel } from "./components/MissionPanel";
 import { ProjectSelection } from "./components/ProjectSelection";
 import { ConversationCanvas } from "./components/conversation/ConversationCanvas";
+import { FilesWorkspace } from "./components/files/FilesWorkspace";
 import { CapabilitiesPanel } from "./components/capabilities/CapabilitiesPanel";
 import { Inspector } from "./components/workspace/Inspector";
 import { LeftRail, type CapabilityId, type WorkspaceView } from "./components/workspace/LeftRail";
@@ -149,6 +150,7 @@ function AuthenticatedWorkspace() {
             <div className="view-stack" hidden={view !== "conversation"} data-testid="conversation-view">
               <ConversationCanvas workspace={workspace} />
             </div>
+            <div className="view-stack" hidden={view !== "files"} data-testid="files-view"><FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName} /></div>
             <div className="view-stack" hidden={view !== "mission"} data-testid="mission-view">
               <MissionPanel
                 uid={user?.uid ?? ""}
