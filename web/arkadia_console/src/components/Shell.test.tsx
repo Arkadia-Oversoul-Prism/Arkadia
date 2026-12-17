@@ -106,7 +106,7 @@ describe("command palette", () => {
 
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const dialog = screen.getByRole("dialog", { name: "Command palette" });
-    const input = within(dialog).getByRole("textbox", { name: "Search destinations" });
+    const input = within(dialog).getByRole("combobox", { name: "Search destinations and projects" });
     fireEvent.change(input, { target: { value: "Atlas" } });
 
     fireEvent.click(within(dialog).getByRole("option", { name: /Atlas Initiative/ }));
