@@ -1834,3 +1834,10 @@ details.inspector-section[open] > summary::after {
   .files-preview { min-height:0; padding:14px 12px; font-size:11px; }
   .files-preview-empty { min-height:0; flex:1; overflow:auto; }
 }
+
+.solspire-overview { display:flex; flex-direction:column; gap:12px; max-width:760px; margin:clamp(16px,4vw,40px) auto; padding:clamp(18px,4vw,32px); width:calc(100% - 24px); border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface-1); }
+.solspire-overview h2 { margin:0; font-size:clamp(20px,3vw,28px); overflow-wrap:anywhere; }
+.solspire-overview > .muted { max-width:56ch; font-size:13px; line-height:1.6; }
+.solspire-overview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.solspire-overview-actions button { min-height:40px; padding:8px 14px; }
+.solspire-project-ref { margin:4px 0 0; color:var(--muted-dim); font:10px/1.5 var(--font-mono); overflow-wrap:anywhere; }
