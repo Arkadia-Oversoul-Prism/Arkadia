@@ -16,6 +16,7 @@ export {
   useProjectContext,
 } from "../../../web/arkadia_console/src/lib/projectContext";
 export type {
+  CreateProjectInput,
   ProjectRef,
   WorkspaceRef,
 } from "../../../web/arkadia_console/src/lib/projectContext";
