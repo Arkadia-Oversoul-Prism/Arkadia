@@ -1030,7 +1030,10 @@ async def project_upload_file(project_id: str, request: Request,
         raise HTTPException(status_code=400, detail="No file provided")
     from kernel.doc_extract import extract_text, make_label
     extracted_text, mime_type = extract_text(file_name, raw)
-    if not extracted_text.strip():
+    # A valid PDF may be image-only (scanned) and yield no extractable text.
+    # Preserve the original PDF even in that case; report Knowledge OS
+    # ingestion as failed rather than rejecting the user's file upload.
+    if not extracted_text.strip() and mime_type != "application/pdf":
         raise HTTPException(status_code=400, detail="Could not extract any text from the uploaded file.")
     from solspire.project_store import create_file
     # Preserve the original PDF bytes in the canonical project_files row.
@@ -1045,6 +1048,8 @@ async def project_upload_file(project_id: str, request: Request,
     stored["size"] = len(raw) if mime_type == "application/pdf" else len(extracted_text.encode("utf-8"))
     ingestion: dict[str, Any] = {"status": "failed", "note_id": None}
     try:
+        if not extracted_text.strip():
+            raise ValueError("No extractable text is available for Knowledge OS ingestion.")
         from knowledge.pipeline import ingest
         result = ingest(
             title=make_label(file_name),
