@@ -114,3 +114,84 @@ def test_project_get_file_returns_file_from_requested_project(monkeypatch):
         )
     )
     assert result == expected
+
+
+def _upload_request():
+    from starlette.requests import Request
+
+    boundary = "arkadia-test-boundary"
+    body = (
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="file"; filename="notes.txt"\r\n'
+        "Content-Type: text/plain\r\n\r\n"
+        "hello knowledge\r\n"
+        f"--{boundary}--\r\n"
+    ).encode()
+    sent = False
+
+    async def receive():
+        nonlocal sent
+        if sent:
+            return {"type": "http.request", "body": b"", "more_body": False}
+        sent = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/projects/project-a/files/upload",
+            "headers": [(b"content-type", f"multipart/form-data; boundary={boundary}".encode())],
+        },
+        receive,
+    )
+    return request
+
+
+def test_upload_reports_completed_knowledge_ingestion(monkeypatch):
+    import asyncio
+    from solspire import console_router, project_store
+    from kernel import doc_extract
+    from knowledge import pipeline
+
+    stored = {"id": "file-a", "project_id": "project-a", "name": "notes.txt"}
+    monkeypatch.setattr(doc_extract, "extract_text", lambda name, raw: ("hello knowledge", "text/plain"))
+    monkeypatch.setattr(doc_extract, "make_label", lambda name: "Notes")
+    monkeypatch.setattr(project_store, "create_file", lambda *args: stored)
+    monkeypatch.setattr(pipeline, "ingest", lambda **kwargs: {"id": "note-a"})
+
+    result = asyncio.run(
+        console_router.project_upload_file("project-a", _upload_request(), user={"uid": "owner-a"})
+    )
+
+    assert result["ok"] is True
+    assert result["file"] == stored
+    assert result["knowledge_ingestion"] == {"status": "complete", "note_id": "note-a"}
+    assert "ingested into Knowledge OS" in result["message"]
+
+
+def test_upload_preserves_file_and_reports_ingestion_failure(monkeypatch):
+    import asyncio
+    from solspire import console_router, project_store
+    from kernel import doc_extract
+    from knowledge import pipeline
+
+    stored = {"id": "file-a", "project_id": "project-a", "name": "notes.txt"}
+    monkeypatch.setattr(doc_extract, "extract_text", lambda name, raw: ("hello knowledge", "text/plain"))
+    monkeypatch.setattr(doc_extract, "make_label", lambda name: "Notes")
+    monkeypatch.setattr(project_store, "create_file", lambda *args: stored)
+
+    def fail_ingestion(**kwargs):
+        raise RuntimeError("private backend detail must not be returned")
+
+    monkeypatch.setattr(pipeline, "ingest", fail_ingestion)
+
+    result = asyncio.run(
+        console_router.project_upload_file("project-a", _upload_request(), user={"uid": "owner-a"})
+    )
+
+    assert result["ok"] is True
+    assert result["file"] == stored
+    assert result["knowledge_ingestion"] == {"status": "failed", "note_id": None}
+    assert "ingestion failed" in result["message"]
+    assert "private backend detail" not in result["message"]
