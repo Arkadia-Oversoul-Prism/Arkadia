@@ -18,6 +18,8 @@ import { FilesWorkspace } from "./components/files/FilesWorkspace";
 import { CapabilitiesPanel } from "./components/capabilities/CapabilitiesPanel";
 import { Inspector } from "./components/workspace/Inspector";
 import { LeftRail, type CapabilityId, type WorkspaceView } from "./components/workspace/LeftRail";
+
+type SolSpireView = "overview" | "files" | "mission";
 import { WorkspaceShell } from "./components/workspace/WorkspaceShell";
 import { useWorkspace } from "./lib/useWorkspace";
 
@@ -104,6 +106,7 @@ function AuthenticatedWorkspace() {
   const { activeProject, workspaceRef, projectRows, selectProject } = useProjectContext();
   const workspace = useWorkspace();
   const [view, setView] = useState<WorkspaceView>("conversation");
+  const [solspireView, setSolspireView] = useState<SolSpireView>("overview");
   const [capability, setCapability] = useState<CapabilityId | null>(null);
 
   const userLabel = user?.displayName ?? user?.email ?? "Authenticated account";
@@ -150,16 +153,22 @@ function AuthenticatedWorkspace() {
             <div className="view-stack" hidden={view !== "conversation"} data-testid="conversation-view">
               <ConversationCanvas workspace={workspace} />
             </div>
-            <div className="view-stack" hidden={view !== "files"} data-testid="files-view"><FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName ?? ""} /></div>
-            <div className="view-stack" hidden={view !== "mission"} data-testid="mission-view">
-              <MissionPanel
-                uid={user?.uid ?? ""}
-                project={activeProject}
-                workspace={workspaceRef}
-                projects={projectRows}
-                onSelectProject={selectProject}
-              />
-            </div>
+            <section className="solspire-workspace" hidden={view !== "solspire"} data-testid="solspire-view">
+              <nav className="solspire-subnav" aria-label="SolSpire workspace">
+                <button type="button" className={solspireView === "overview" ? "is-active" : ""} onClick={() => setSolspireView("overview")}>Overview</button>
+                <button type="button" className={solspireView === "files" ? "is-active" : ""} onClick={() => setSolspireView("files")}>Files</button>
+                <button type="button" className={solspireView === "mission" ? "is-active" : ""} onClick={() => setSolspireView("mission")}>Mission</button>
+              </nav>
+              <div className="solspire-module" hidden={solspireView !== "overview"}>
+                <CapabilitiesPanel capability="solspire" projectId={workspace.projectId} projectName={workspace.projectName} onChange={(next) => setCapability(next)} onClose={() => setCapability(null)} />
+              </div>
+              <div className="solspire-module" hidden={solspireView !== "files"}>
+                <FilesWorkspace projectId={workspace.projectId} projectName={workspace.projectName ?? ""} />
+              </div>
+              <div className="solspire-module" hidden={solspireView !== "mission"}>
+                <MissionPanel uid={user?.uid ?? ""} project={activeProject} workspace={workspaceRef} projects={projectRows} onSelectProject={selectProject} />
+              </div>
+            </section>
             {capability ? (
               <CapabilitiesPanel
                 capability={capability}
