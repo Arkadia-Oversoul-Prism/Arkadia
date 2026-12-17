@@ -6,12 +6,18 @@
  * desktop columns — it is a separate control surface with 44px targets.
  */
 import type { WorkspaceView } from "../../lib/workspaceView";
+import { Icon, type IconName } from "../ui/Icon";
 
 export interface MobileDestination {
   id: WorkspaceView;
   label: string;
   detail?: string;
 }
+
+const DESTINATION_ICON: Record<string, IconName> = {
+  conversation: "conversation",
+  project: "layers",
+};
 
 export function MobileTabBar({
   view,
@@ -46,6 +52,7 @@ export function MobileTabBar({
             onClick={() => onView(destination.id)}
             data-testid={`mobile-tab-${destination.id}`}
           >
+            <Icon name={DESTINATION_ICON[destination.id] ?? "conversation"} size={18} />
             <span className="tabbar-label">{destination.label}</span>
             {destination.detail ? <span className="tabbar-detail">{destination.detail}</span> : null}
           </button>
@@ -59,6 +66,7 @@ export function MobileTabBar({
         onClick={openInspector}
         data-testid="mobile-tab-context"
       >
+        <Icon name="context" size={18} />
         <span className="tabbar-label">Context</span>
       </button>
       <button
@@ -69,6 +77,7 @@ export function MobileTabBar({
         onClick={openNav}
         data-testid="mobile-tab-menu"
       >
+        <Icon name="menu" size={18} />
         <span className="tabbar-label">Menu</span>
       </button>
     </nav>
