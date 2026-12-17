@@ -44,6 +44,12 @@ def _exercise_project_contract(manager):
     assert store.list_memory(project.id)[0]["tags"] == ["test"]
     assert store.list_events(project.id, "test_event")[0]["data"] == {"verified": True}
 
+    # The archive predicate is scoped on both dialects: the owning project
+    # matches, a foreign project identifier does not touch the row.
+    assert store.archive_conversation(project.id, conv_row["id"]) is True
+    assert store.get_conversation(conv_row["id"])["status"] == "archived"
+    assert store.archive_conversation("not-this-project", conv_row["id"]) is False
+
     # A fresh manager and fresh DB connections model process restart/refresh.
     reloaded = pm.ProjectManager().load(project.id)
     assert reloaded.owner_uid == "firebase-user-a"

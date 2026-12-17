@@ -917,7 +917,8 @@ async def project_create_conversation(project_id: str, body: CreateConversationR
 async def project_archive_conversation(project_id: str, conv_id: str,
                                        user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import archive_conversation
-    archive_conversation(conv_id)
+    if not archive_conversation(project_id, conv_id):
+        raise HTTPException(status_code=404, detail="Conversation not found")
     return {"ok": True}
 
 
