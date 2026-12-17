@@ -19,8 +19,9 @@ import { CapabilitiesPanel } from "./components/capabilities/CapabilitiesPanel";
 import { Inspector } from "./components/workspace/Inspector";
 import { LeftRail, type CapabilityId, type WorkspaceView } from "./components/workspace/LeftRail";
 
-type SolSpireView = "overview" | "files" | "mission";
 import { WorkspaceShell } from "./components/workspace/WorkspaceShell";
+
+type SolSpireView = "overview" | "files" | "mission";
 import { useWorkspace } from "./lib/useWorkspace";
 
 function SignIn() {
