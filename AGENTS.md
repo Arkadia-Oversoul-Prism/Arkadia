@@ -1958,3 +1958,54 @@ GOV-03's historical human-only execution rule is superseded prospectively by act
   failing/error node set **identical** (113 nodes,
   `2658c0e1f1a1a4637af112a5250b7f0757f3b5d41c8e3e115c88154ad8f873f1`). Evidence:
   `docs/control-plane/evidence/security-weaver-recon-remote-userinfo-redaction-01/`.
+
+## Governed execution provider — the contract exists, dispatch is still not a route (EL-11)
+- `openhands_compatible` in `lab/engineering_lab/gateway.py` remains a **label only**
+  (`AGENT_PROVIDER`, line 43; no adapter registered, `describe()` returns `UNCONFIGURED`).
+  Execution dispatch is a **different seam** from model routing; do not "wire up" the gateway
+  label to make dispatch appear to exist. The seam is `lab/engineering_lab/execution_provider.py`
+  (`arkadia.execution-provider/1`), `openhands_provider.py`, `dispatch.py`, and the composition
+  root `api/execution_providers.py`.
+- **Dispatch is not exposed as a Lab route, deliberately.** The Lab's mutation set is pinned by
+  `test_lab_mutation_endpoints_are_exactly_the_lab_state_set`; adding one is a reviewable act,
+  not a side effect of an adapter landing. Only a read-only observation was added:
+  `GET /api/lab/engineering/execution/provider`.
+- **Adding one Lab operation changes the composed-operation inventory.** The route moved
+  `tests/test_openapi_security_production_contract.py` from 355 to 356 and reddened it. The
+  repair is the file's own convention: name the new operation, assert its
+  `x-arkadia-auth-boundary` classification (`firebase_bearer` via the router-level
+  `require_lab_auth`), then move the count. Do not move the count alone.
+- **Four status axes never collapse:** `configured`, `reachable`, `ready`, `verified`.
+  `verified` is hard-coded `False` in the adapter — a healthy runtime, a reachable host and a
+  completed execution are each *not* verification. An HTTP error means the host answered
+  (reachable, not ready); only a transport failure is unreachability.
+- **A provider cannot approve.** `sanitize_outcome` strips `approved`/`reviewed`/`reviewer`/
+  `decision`/`production_deployed`, and the stripped **names travel on the outcome** so the
+  ledger records the attempt instead of hiding it. Review exists only via
+  `runtime.review_evidence`, which requires the session at `READY_FOR_REVIEW` — so `finalize`
+  walks the session there through legal transitions only.
+- **A non-reentrant `threading.Lock` plus a public accessor is a deadlock, not a slow path.**
+  `api/execution_providers.py` held `_LOCK` and called `get_execution_provider()`, which
+  re-acquires it: the first call in a fresh process hung forever. Fixed with `_provider_locked()`
+  (caller holds the lock) — the same shape already recorded for the Gemini key pool. The guard
+  runs first-use in a daemon thread with a bounded `join`, because a deadlock hangs the suite and
+  a hang reports nothing.
+- **An additive column needs its index created after the `ALTER`.** `el_runs.idempotency_key`
+  is added by `ALTER TABLE`, and the partial unique index over it fails on an existing database
+  if it sits inside the schema script. SQLite: `_migrate` creates it after the ALTER.
+  PostgreSQL: `pg.ADDITIVE_COLUMNS` then `pg.POST_MIGRATION_STATEMENTS`.
+- Idempotency is checked **before** the lifecycle and authority gates (a replay is a read of an
+  existing record, not a new dispatch), while ownership stays subject-scoped. An *interrupted*
+  dispatch (provider never reached) is retried on the same run.
+- Config is explicit and fail-closed: `OPENHANDS_EXECUTION_BASE_URL` + `OPENHANDS_EXECUTION_TOKEN`,
+  optional `OPENHANDS_EXECUTION_CAPABILITIES`. A bearer token over cleartext to a non-loopback
+  host is refused at configuration time. Both are unset here, so the adapter reports
+  `configured=False` and **no live runtime has been contacted** — every execution measurement is
+  against the loopback fake (`tests/support/fake_execution_runtime.py`).
+- This branch is **stacked** on `feat/durable-engineering-governance`: `lab/engineering_lab/pg.py`
+  does not exist on `main`, so a PR based on `main` cannot contain this work.
+- Sandbox note: this environment intermittently loses `~/.local` packages mid-session
+  (`pytest`, `pydantic`, `fastapi`, `starlette`, `requests`, `jwt`, `cryptography`,
+  `python-multipart` all vanished at different points). Re-run `pip install -r requirements.txt`
+  rather than installing one package at a time, and re-check the interpreter before concluding a
+  test failure is real.

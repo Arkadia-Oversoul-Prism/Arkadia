@@ -96,6 +96,7 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
         agent_id TEXT NOT NULL,
         state TEXT NOT NULL,
         result_state TEXT,
+        idempotency_key TEXT,
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -198,6 +199,25 @@ def table_names() -> tuple[str, ...]:
     )
 
 
+#: Additive migrations for databases created by an earlier revision. PostgreSQL
+#: supports ``ADD COLUMN IF NOT EXISTS``, so these are idempotent. They run before
+#: ``POST_MIGRATION_STATEMENTS`` because an index over a column that does not yet
+#: exist fails.
+ADDITIVE_COLUMNS: tuple[str, ...] = (
+    "ALTER TABLE el_sessions ADD COLUMN IF NOT EXISTS project_ref TEXT",
+    "ALTER TABLE el_runs ADD COLUMN IF NOT EXISTS idempotency_key TEXT",
+)
+
+#: Statements that depend on an additive column existing.
+POST_MIGRATION_STATEMENTS: tuple[str, ...] = (
+    # Partial unique: a mission identifier maps to at most one run per subject,
+    # while legacy runs (NULL) never collide with each other.
+    """CREATE UNIQUE INDEX IF NOT EXISTS idx_el_runs_idempotency
+        ON el_runs (subject_ref, idempotency_key)
+        WHERE idempotency_key IS NOT NULL""",
+)
+
+
 def _ensure_schema(raw: Any) -> None:
     """Materialize the Lab schema once per process.
 
@@ -211,6 +231,10 @@ def _ensure_schema(raw: Any) -> None:
         if _ready:
             return
         for statement in SCHEMA_STATEMENTS:
+            raw.execute(statement)
+        for statement in ADDITIVE_COLUMNS:
+            raw.execute(statement)
+        for statement in POST_MIGRATION_STATEMENTS:
             raw.execute(statement)
         raw.commit()
         _ready = True

@@ -579,6 +579,21 @@ async def model_gateway() -> dict:
     return describe_gateway()
 
 
+@router.get("/engineering/execution/provider")
+async def execution_provider_status() -> dict:
+    """Execution provider status: configured, reachable, ready, verified.
+
+    Read-only by design. Dispatch is not exposed as a route yet: adding a
+    mutating endpoint changes the Lab's pinned mutation surface, which is a
+    deliberate reviewable act rather than a side effect of an adapter change.
+    The four facts are reported separately so a reachable host is never read as
+    a compatibility claim.
+    """
+    from api.execution_providers import describe_execution_providers
+
+    return describe_execution_providers()
+
+
 class NAtlasRunBody(BaseModel):
     session_id: str
     prompt: str = Field(min_length=1, max_length=12000)

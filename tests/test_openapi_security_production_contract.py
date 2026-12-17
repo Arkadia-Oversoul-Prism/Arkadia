@@ -178,7 +178,23 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 355, f"Expected captured 355-operation inventory; got {len(operations)}"
+    # Inventory 355 -> 356: the Lab gains a read-only execution-provider status
+    # observation, `GET /api/lab/engineering/execution/provider`. Named here for
+    # the same reason as every entry above: the count may only move for an
+    # operation that is actually served and adjudicated.
+    execution_provider_op = (
+        schema["paths"].get("/api/lab/engineering/execution/provider", {}).get("get", {})
+    )
+    assert execution_provider_op, "the Lab execution-provider status is no longer served"
+    assert (
+        execution_provider_op.get("x-arkadia-auth-boundary", {}).get("classification")
+        == "firebase_bearer"
+    ), "GET /api/lab/engineering/execution/provider must retain the Firebase bearer boundary"
+    assert execution_provider_op.get("security") == [{"FirebaseBearer": []}], (
+        "GET /api/lab/engineering/execution/provider must require the Firebase bearer"
+    )
+
+    assert len(operations) == 356, f"Expected captured 356-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

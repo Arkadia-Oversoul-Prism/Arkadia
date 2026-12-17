@@ -121,12 +121,16 @@ def _migrate(conn: sqlite3.Connection) -> None:
                 agent_id TEXT NOT NULL,
                 state TEXT NOT NULL,
                 result_state TEXT,
+                idempotency_key TEXT,
                 payload TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_el_runs_session
                 ON el_runs (session_id);
+            -- The idempotency index is created after the additive column
+            -- migration below, because an older database has the table but not
+            -- the column and the index would fail before the ALTER runs.
 
             CREATE TABLE IF NOT EXISTS el_events (
                 event_id TEXT PRIMARY KEY,
@@ -242,6 +246,17 @@ def _migrate(conn: sqlite3.Connection) -> None:
         except sqlite3.OperationalError as exc:
             if "duplicate column name: project_ref" not in str(exc).lower():
                 raise
+        # Additive migration for runs created before governed execution dispatch.
+        try:
+            conn.execute("ALTER TABLE el_runs ADD COLUMN idempotency_key TEXT")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column name: idempotency_key" not in str(exc).lower():
+                raise
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_el_runs_idempotency"
+            " ON el_runs (subject_ref, idempotency_key)"
+            " WHERE idempotency_key IS NOT NULL"
+        )
 
 
 class EngineeringLabStore:
@@ -369,11 +384,13 @@ class EngineeringLabStore:
 
     def create_run(self, run: Any) -> dict[str, Any]:
         payload = run.to_dict()
+        idempotency_key = payload.get("idempotency_key") or None
         with _db() as conn:
             conn.execute(
                 "INSERT INTO el_runs"
                 " (run_id, session_id, subject_ref, agent_id, state, result_state,"
-                "  payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "  idempotency_key, payload, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     payload["run_id"],
                     payload["session_id"],
@@ -381,6 +398,7 @@ class EngineeringLabStore:
                     payload["agent_id"],
                     payload["state"],
                     payload.get("result_state"),
+                    idempotency_key,
                     json.dumps(payload),
                     payload["created_at"],
                     payload["updated_at"],
@@ -399,19 +417,51 @@ class EngineeringLabStore:
             payload = json.loads(row["payload"])
             payload.update(fields)
             payload["updated_at"] = utc_now()
-            conn.execute(
-                "UPDATE el_runs SET state = ?, result_state = ?, payload = ?, updated_at = ?"
-                " WHERE run_id = ? AND subject_ref = ?",
-                (
-                    payload.get("state"),
-                    payload.get("result_state"),
-                    json.dumps(payload),
-                    payload["updated_at"],
-                    run_id,
-                    subject_ref,
-                ),
-            )
+            if "idempotency_key" in fields:
+                conn.execute(
+                    "UPDATE el_runs SET state = ?, result_state = ?, idempotency_key = ?,"
+                    " payload = ?, updated_at = ? WHERE run_id = ? AND subject_ref = ?",
+                    (
+                        payload.get("state"),
+                        payload.get("result_state"),
+                        fields.get("idempotency_key") or None,
+                        json.dumps(payload),
+                        payload["updated_at"],
+                        run_id,
+                        subject_ref,
+                    ),
+                )
+            else:
+                conn.execute(
+                    "UPDATE el_runs SET state = ?, result_state = ?, payload = ?, updated_at = ?"
+                    " WHERE run_id = ? AND subject_ref = ?",
+                    (
+                        payload.get("state"),
+                        payload.get("result_state"),
+                        json.dumps(payload),
+                        payload["updated_at"],
+                        run_id,
+                        subject_ref,
+                    ),
+                )
         return payload
+
+    def find_run_by_idempotency_key(
+        self, idempotency_key: str, subject_ref: str
+    ) -> dict[str, Any] | None:
+        """The run a mission identifier already produced, if any.
+
+        The partial unique index makes "one mission, one run" a database
+        guarantee rather than a check the caller could race past.
+        """
+        if not idempotency_key:
+            return None
+        with _db() as conn:
+            row = conn.execute(
+                "SELECT payload FROM el_runs WHERE idempotency_key = ? AND subject_ref = ?",
+                (idempotency_key, subject_ref),
+            ).fetchone()
+        return json.loads(row["payload"]) if row is not None else None
 
     def list_runs(self, session_id: str, subject_ref: str) -> list[dict[str, Any]]:
         with _db() as conn:
