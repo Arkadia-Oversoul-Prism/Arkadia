@@ -64,7 +64,7 @@ afterEach(() => {
 describe("flagship shell navigation", () => {
   it("renders the icon rail and removes a collapsed panel from the accessibility tree", () => {
     renderShell();
-    expect(screen.getByRole("navigation", { name: "Primary destinations" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Primary navigation (desktop)" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Primary navigation (mobile)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "More destinations" })).toBeTruthy();
 
