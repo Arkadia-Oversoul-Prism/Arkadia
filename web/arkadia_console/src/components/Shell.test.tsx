@@ -88,7 +88,7 @@ describe("command palette", () => {
 
     const input = screen.getByRole("combobox", { name: "Search destinations and projects" });
     fireEvent.change(input, { target: { value: "englab" } });
-    expect(within(screen.getByRole("dialog", { name: "Command palette" })).getByRole("option", { name: /Engineering Lab/ })).toBeTruthy();
+    expect(within(screen.getByRole("dialog", { name: "Command palette" })).getByRole("option", { name: /^Engineering Lab/ })).toBeTruthy();
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onNavigate).toHaveBeenCalledWith("engineering-lab");
     expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
