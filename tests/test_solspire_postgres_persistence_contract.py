@@ -34,20 +34,20 @@ def _exercise_project_contract(manager):
     file_row = store.create_file(project.id, "notes.txt", "durable payload")
     task_row = store.create_task(project.id, "Verify restart", "reload from database")
     conv_row = store.create_conversation(project.id, "Session")
-    store.append_message(conv_row["id"], "user", "survive a new connection")
+    store.append_message(conv_row["id"], "user", "survive a new connection", project_id=project.id)
     memory_row = store.add_memory(project.id, "Anchor", "preserve this", ["test"])
     store.log_event(project.id, "test_event", "created", {"verified": True})
 
     assert store.get_file(file_row["id"])["content"] == "durable payload"
     assert store.list_tasks(project.id)[0]["id"] == task_row["id"]
-    assert store.get_conversation(conv_row["id"])["messages"][0]["content"] == "survive a new connection"
+    assert store.get_conversation(conv_row["id"], project_id=project.id)["messages"][0]["content"] == "survive a new connection"
     assert store.list_memory(project.id)[0]["tags"] == ["test"]
     assert store.list_events(project.id, "test_event")[0]["data"] == {"verified": True}
 
     # The archive predicate is scoped on both dialects: the owning project
     # matches, a foreign project identifier does not touch the row.
     assert store.archive_conversation(project.id, conv_row["id"]) is True
-    assert store.get_conversation(conv_row["id"])["status"] == "archived"
+    assert store.get_conversation(conv_row["id"], project_id=project.id)["status"] == "archived"
     assert store.archive_conversation("not-this-project", conv_row["id"]) is False
 
     # A fresh manager and fresh DB connections model process restart/refresh.

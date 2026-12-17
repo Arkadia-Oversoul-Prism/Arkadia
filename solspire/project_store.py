@@ -214,22 +214,43 @@ def create_conversation(project_id: str, title: str) -> dict:
     return {"id": cid, "project_id": project_id, "title": title, "status": "active", "messages": [], "created_at": now, "updated_at": now}
 
 
-def get_conversation(conv_id: str) -> dict | None:
+def get_conversation(conv_id: str, *, project_id: str) -> dict | None:
+    """Read one conversation, scoped to the project that must own it.
+
+    A conversation id alone is not authority: the caller's authorization is
+    over a project, so the project identifier is part of the SQL predicate.
+    """
     with _db() as conn:
-        row = conn.execute("SELECT * FROM project_conversations WHERE id=?", (conv_id,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
     return _conv_row(row) if row else None
 
 
-def append_message(conv_id: str, role: str, content: str) -> dict:
+def append_message(conv_id: str, role: str, content: str, *, project_id: str) -> dict:
+    """Append one turn, scoped to the project that must own the conversation.
+
+    Both the read and the write carry ``project_id``, so a conversation that
+    belongs to another project is indistinguishable from a missing one and is
+    never mutated. The mirror runs only for a successful, scoped update.
+    """
     with _db() as conn:
-        row = conn.execute("SELECT * FROM project_conversations WHERE id=?", (conv_id,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
         if not row:
             raise KeyError(f"Conversation {conv_id} not found")
         msgs = json.loads(row["messages"] or "[]")
         msgs.append({"role": role, "content": content, "ts": time.time()})
-        conn.execute("UPDATE project_conversations SET messages=?,updated_at=? WHERE id=?",
-                     (json.dumps(msgs), time.time(), conv_id))
-    _mirror_project(str(row["project_id"]))
+        cursor = conn.execute(
+            "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
+            (json.dumps(msgs), time.time(), conv_id, project_id),
+        )
+        if cursor.rowcount != 1:
+            raise KeyError(f"Conversation {conv_id} not found")
+    _mirror_project(project_id)
     return {"ok": True}
 
 

@@ -212,11 +212,11 @@ def test_store_returns_false_and_leaves_the_row_untouched_for_a_cross_project_pa
 
     a1, a2 = projects["a1"]["id"], projects["a2"]["id"]
     conv = store_mod.create_conversation(a2, "store scope conversation")
-    before = store_mod.get_conversation(conv["id"])
+    before = store_mod.get_conversation(conv["id"], project_id=a2)
 
     assert store_mod.archive_conversation(a1, conv["id"]) is False
 
-    after = store_mod.get_conversation(conv["id"])
+    after = store_mod.get_conversation(conv["id"], project_id=a2)
     assert after == before
     assert after["status"] == "active"
     assert mirrored == []
@@ -230,5 +230,5 @@ def test_store_returns_true_and_mirrors_only_after_a_scoped_update(projects, mon
     conv = store_mod.create_conversation(a1, "store success conversation")
 
     assert store_mod.archive_conversation(a1, conv["id"]) is True
-    assert store_mod.get_conversation(conv["id"])["status"] == "archived"
+    assert store_mod.get_conversation(conv["id"], project_id=a1)["status"] == "archived"
     assert mirrored == [("project_conversations", conv["id"])]
