@@ -301,11 +301,14 @@ export function Shell({
   // standalone tester remain outside the everyday command surface.
   const matchingDestinations = COMMAND_SURFACES.filter((item) => {
     const aliases: Partial<Record<SurfaceId, string>> = {
+      workspace: "conversation conversations threads chat artifacts",
+      projects: "project files tasks activity",
       "engineering-lab": "englab engineering lab lab",
       weaver: "execution orchestration",
       solariun: "personal workspace",
       solspire: "enterprise",
       knowledge: "knowledge graph memory",
+      settings: "integrations identity preferences security",
     };
     return fuzzyMatch(commandQuery, item.name + " " + (aliases[item.id] ?? ""));
   });
