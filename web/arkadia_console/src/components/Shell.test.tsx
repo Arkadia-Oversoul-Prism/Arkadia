@@ -20,13 +20,14 @@
  * companion that runs in CI without a browser.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 import { SurfaceChromeProvider } from "../lib/surfaceChrome";
 import { Shell } from "./Shell";
 
 /** Mutable auth surface so the banner can be switched on and off per test. */
 const authState = { testIdentity: true };
+const projectContextState: { current: null | { projectRows: Array<{ id: string; name: string; status: string }>; selectProject: (id: string | null) => void } } = { current: null };
 
 vi.mock("../contexts/AuthContext", () => ({
   useAuth: () => ({
@@ -40,11 +41,12 @@ vi.mock("../contexts/AuthContext", () => ({
 }));
 
 vi.mock("../lib/testIdentity", () => ({ TEST_IDENTITY_ENABLED: true }));
+vi.mock("../lib/projectContext", () => ({ useOptionalProjectContext: () => projectContextState.current }));
 
-function renderShell() {
+function renderShell(onNavigate: (id: import("../lib/surfaces").SurfaceId, section?: string) => void = () => {}) {
   return render(
     <SurfaceChromeProvider>
-      <Shell current="solariun" onNavigate={() => {}}>
+      <Shell current="solariun" onNavigate={onNavigate}>
         <p>surface content</p>
       </Shell>
     </SurfaceChromeProvider>,
@@ -54,6 +56,94 @@ function renderShell() {
 afterEach(() => {
   cleanup();
   authState.testIdentity = true;
+  projectContextState.current = null;
+});
+
+
+
+describe("flagship shell navigation", () => {
+  it("renders the icon rail and removes a collapsed panel from the accessibility tree", () => {
+    renderShell();
+    expect(screen.getByRole("navigation", { name: "Primary navigation (desktop)" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Primary navigation (mobile)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More destinations" })).toBeTruthy();
+
+    const panel = document.querySelector("aside.arkadia-secondary-panel") as HTMLElement;
+    fireEvent.click(screen.getByRole("button", { name: "Collapse navigation panel" }));
+    expect(panel.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("button", { name: "Expand navigation panel" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand navigation panel" }));
+    expect(panel.getAttribute("aria-hidden")).toBeNull();
+  });
+});
+
+describe("command palette", () => {
+  it("opens with Ctrl+K, filters destinations, and navigates on Enter", () => {
+    const onNavigate = vi.fn();
+    renderShell(onNavigate);
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeTruthy();
+
+    const input = screen.getByRole("combobox", { name: "Search destinations and projects" });
+    fireEvent.change(input, { target: { value: "englab" } });
+    expect(within(screen.getByRole("dialog", { name: "Command palette" })).getByRole("option", { name: /^Engineering Lab/ })).toBeTruthy();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onNavigate).toHaveBeenCalledWith("engineering-lab");
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
+  });
+
+
+  it("searches live projects and selects the real project before navigating", () => {
+    const selectProject = vi.fn();
+    const onNavigate = vi.fn();
+    projectContextState.current = {
+      projectRows: [{ id: "prj-atlas-01", name: "Atlas Initiative", status: "active" }],
+      selectProject,
+    };
+    renderShell(onNavigate);
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const dialog = screen.getByRole("dialog", { name: "Command palette" });
+    const input = within(dialog).getByRole("combobox", { name: "Search destinations and projects" });
+    fireEvent.change(input, { target: { value: "Atlas" } });
+
+    fireEvent.click(within(dialog).getByRole("option", { name: /Atlas Initiative/ }));
+    expect(selectProject).toHaveBeenCalledWith("prj-atlas-01");
+    expect(onNavigate).toHaveBeenCalledWith("projects", "prj-atlas-01");
+  });
+
+  it("traps keyboard focus inside the modal and restores the trigger on close", () => {
+    renderShell();
+    const trigger = document.querySelector("button.arkadia-search-trigger") as HTMLButtonElement;
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "Command palette" });
+    const input = within(dialog).getByRole("combobox", { name: "Search destinations and projects" });
+    const options = within(dialog).getAllByRole("option");
+    const lastOption = options[options.length - 1];
+
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(lastOption);
+
+    fireEvent.keyDown(lastOption, { key: "Tab" });
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("closes with Escape", () => {
+    renderShell();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
+  });
 });
 
 describe("shell identity banner", () => {

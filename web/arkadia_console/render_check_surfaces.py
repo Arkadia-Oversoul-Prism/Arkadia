@@ -19,9 +19,9 @@ properties that were found broken or ambiguous:
   * the Solariun project scope panel names the selected project, its lifecycle
     and its session binding separately;
   * the runtime contract's raw JSON is a closed disclosure, not body copy;
-  * on a phone, the five surfaces are reachable by tapping — Home, Arkana,
-    Projects, Solariun, then Engineering Lab and Weaver through the Solariun
-    lens strip, which is where they live (`nav: false` keeps them out of the
+  * on a phone, Home, Arkana, Projects and Solariun are always-visible bottom
+    tabs; the More sheet exposes every other registered destination. Engineering
+    Lab and Weaver remain Solariun lenses (`nav: false` keeps them out of the
     global navigation by design).
 
 `--tag` labels the run (`after`/`before`). A `before` run is captured from a
@@ -83,8 +83,8 @@ MIN_THREAD_SHARE_MOBILE = 0.40
 # on a narrow viewport, or it competes with the transcript it is not part of.
 HISTORY_DEFAULT_CLOSED = {"overlay-solariun", "overlay-lab"}
 
-# The mobile navigation strip (`md:hidden`); the desktop sidebar carries the same
-# testids but is not rendered at this width.
+# The fixed mobile bottom-tab navigation (`md:hidden`); the destination sheet
+# remains available through the More control.
 MOBILE_NAV = 'nav[aria-label="Primary navigation (mobile)"]'
 
 MEASURE_JS = """() => {
@@ -132,7 +132,7 @@ MEASURE_JS = """() => {
     diagnosticsOpen: diagnostics ? diagnostics.open === true : null,
     bindingChips: [...document.querySelectorAll('[data-testid^="binding-"]')].map((e) => e.textContent.trim().slice(0, 60)),
     scrollY: Math.round(window.scrollY),
-    navVisible: vis(q('aside [data-testid="nav-home"]')),
+    navVisible: vis(window.innerWidth < 768 ? q('nav[aria-label="Primary navigation (mobile)"]') : q('nav[aria-label="Primary navigation (desktop)"]')),
     menuVisible: vis(q('[data-testid="mobile-menu-open"]')),
     viewport: { w: window.innerWidth, h: window.innerHeight },
   };
@@ -316,8 +316,8 @@ def _nav_walk(page, base: str, out: Path, vp: dict, tag: str, results: list) -> 
     ]
     for name, path, nav in steps:
         if nav:
-            # Three elements carry the same nav testid (the hidden desktop
-            # sidebar, the mobile strip, the drawer). Tap the one the phone shows.
+            # Scope the click to the visible bottom tabs; the More sheet and
+            # desktop icon rail intentionally expose the same destinations separately.
             _click(page, f'{MOBILE_NAV} [data-testid="{nav}"]')
             page.wait_for_function("(p) => location.pathname === p", arg=path, timeout=20_000)
         else:

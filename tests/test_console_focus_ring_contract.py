@@ -224,7 +224,12 @@ def _pre_repair_css() -> str:
         flags=re.DOTALL,
     )
     no_ring = re.sub(r"@layer\s+base\s*\{.*?\n\}\n?", "", no_motion, flags=re.DOTALL)
-    return no_ring
+    # The flagship command palette has its own visible keyboard-focus state.
+    # Strip every remaining focus-visible rule as part of this deliberately
+    # broken stylesheet, otherwise the negative control mistakes that local
+    # component affordance for the global recovery under test.
+    no_focus = re.sub(r"[^{}]*:focus-visible[^{}]*\{[^{}]*\}", "", no_ring, flags=re.DOTALL)
+    return no_focus
 
 
 def test_detector_flags_the_pre_repair_stylesheet():

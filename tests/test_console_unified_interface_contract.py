@@ -114,10 +114,12 @@ def test_shell_derives_grouped_navigation_from_the_surface_table():
     assert "s.group ?? UNGROUPED" in SHELL, (
         "an ungrouped surface must be collected, not dropped"
     )
-    # The grouped model is rendered in both the desktop sidebar and the drawer.
-    assert SHELL.count("NAV_GROUPS.map") >= 2, (
-        "the grouped navigation must render in both the sidebar and the drawer"
-    )
+    # The desktop icon rail is a projection of the same registered surface list;
+    # the contextual panel shows the active surface's published rail (or its
+    # declared group items), while the mobile sheet renders the full grouped nav.
+    assert "ORDERED_NAV.filter" in SHELL, "the desktop icon rail is not derived from registered surfaces"
+    assert "activeGroup?.items" in SHELL, "the contextual panel has no registered-group fallback"
+    assert SHELL.count("NAV_GROUPS.map") >= 1, "the mobile sheet does not render grouped navigation"
 
 
 def test_negative_control_a_second_group_list_would_be_detected():

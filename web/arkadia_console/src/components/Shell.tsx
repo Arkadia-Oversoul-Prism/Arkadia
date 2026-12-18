@@ -2,10 +2,9 @@
  * The unified application shell: persistent navigation, workspace identity, and
  * the shared aurora field. Mounted once by `App`.
  *
- * Crystal Glass (AO-001 beta): a fixed obsidian sidebar with a lit active
- * marker, a translucent header that carries the current surface and the
- * identity state, and a central workspace that scrolls independently. The
- * shell owns *where you are*; it never owns what a surface does.
+ * Flagship shell: a 56px icon rail, a contextual 280px secondary panel, a
+ * quiet surface header, and a central workspace that scrolls independently.
+ * The shell owns *where you are*; it never owns what a surface does.
  *
  * Contract invariants this file must keep (pinned by
  * tests/test_console_shell_nav_contract.py and
@@ -14,20 +13,22 @@
  *   - the skip link targets a focusable `#main-content` landmark;
  *   - a route change moves focus to that landmark;
  *   - the document title is derived from the surface table;
- *   - the mobile strip is a real `<nav>` with an accessible name.
+ *   - the mobile bottom tabs are a real `<nav>` with an accessible name.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { SURFACES, SURFACE_BY_ID, SURFACE_GROUPS, type SurfaceId, type SurfaceGroupId } from "../lib/surfaces";
 import { useAuth } from "../contexts/AuthContext";
 import { usePublishedChrome } from "../lib/surfaceChrome";
+import { useOptionalProjectContext } from "../lib/projectContext";
 import { TEST_IDENTITY_ENABLED } from "../lib/testIdentity";
-import { SURFACE_ICONS, IconMenu, IconClose, IconShield, IconArkana } from "./Icons";
+import { SURFACE_ICONS, IconMenu, IconClose, IconShield, IconArkana, IconHome, IconSearch } from "./Icons";
 import { ArkanaOverlay } from "./arkana/ArkanaOverlay";
 
 const NAV_SURFACES = SURFACES.filter((s) => s.nav !== false);
+const MOBILE_TAB_IDS: SurfaceId[] = (["home", "arkana", "projects", "solariun"] as SurfaceId[]).filter((id) => NAV_SURFACES.some((surface) => surface.id === id));
 
 /** The primary destinations, in product order. The surface table is the source
- *  of truth for *what exists*; this is only the reading order of the sidebar,
+ *  of truth for *what exists*; this is only the reading order of the icon rail,
  *  and any surface not named here still renders after the named ones. */
 const NAV_ORDER: SurfaceId[] = [
   "workspace",
@@ -50,6 +51,14 @@ const ORDERED_NAV = [...NAV_SURFACES].sort((a, b) => {
   const bi = NAV_ORDER.indexOf(b.id);
   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
 });
+
+// Command search also exposes registered lenses that intentionally stay out of
+// global navigation (Engineering Lab, Weaver and N-ATLaS). Identity entry points
+// remain in the dedicated account controls rather than destination search.
+const COMMAND_SURFACES = [...ORDERED_NAV, ...SURFACES.filter((item) =>
+  item.nav === false && item.id !== "login" && item.id !== "signup",
+)];
+
 
 /**
  * The navigation, grouped for reading.
@@ -193,12 +202,19 @@ export function Shell({
   children,
 }: {
   current: SurfaceId;
-  onNavigate: (id: SurfaceId) => void;
+  onNavigate: (id: SurfaceId, section?: string) => void;
   children: ReactNode;
 }) {
   const mainRef = useRef<HTMLElement>(null);
-  const mobileNavRef = useRef<HTMLElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const [activeCommandIndex, setActiveCommandIndex] = useState(0);
+  const [recentSurfaces, setRecentSurfaces] = useState<SurfaceId[]>([]);
+  const commandInputRef = useRef<HTMLInputElement>(null);
+  const commandReturnFocusRef = useRef<HTMLElement | null>(null);
+  const expandPanelRef = useRef<HTMLButtonElement>(null);
   // The global Arkana overlay: one shell-level conversational surface, reachable
   // from every lens. It is mounted exactly once, here, and never by a page — a
   // page that mounted its own would be a second conversation surface. The
@@ -206,10 +222,13 @@ export function Shell({
   // suppressed there to avoid two live conversations on one screen.
   const [arkanaOpen, setArkanaOpen] = useState(false);
   const surface = SURFACE_BY_ID[current];
+  const activeGroup = NAV_GROUPS.find((group) => group.items.some((item) => item.id === current)) ?? NAV_GROUPS[0];
   // The one shell renders the chrome a surface publishes. A surface never
   // renders its own rail or header — it contributes them here, so there is
-  // exactly one navigation column and one header in the product.
+  // one global icon rail, one contextual panel frame and one header in the product.
   const chrome = usePublishedChrome();
+  const projectContext = useOptionalProjectContext();
+  const projectRows = projectContext?.projectRows ?? [];
   // A disposable test identity (dev/test builds only) is labelled in the DOM so
   // a screenshot can never be mistaken for a real signed-in session. The gate is
   // the *compile-time* constant, not only the runtime context value: in a
@@ -217,8 +236,102 @@ export function Shell({
   // whole branch is dead-code-eliminated and the banner cannot exist in the
   // shipped bundle. `testIdentity` (the live session flag) is ANDed in so the
   // banner is also correct if the seam is ever disabled at runtime.
-  const { testIdentity } = useAuth();
+  const { testIdentity, profile, isAuthenticated } = useAuth();
   const showTestIdentityBanner = TEST_IDENTITY_ENABLED && testIdentity;
+
+  const openCommandPalette = useCallback(() => {
+    commandReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setActiveCommandIndex(0);
+    setCommandOpen(true);
+  }, []);
+
+  const navigateTo = useCallback((id: SurfaceId, section?: string) => {
+    setRecentSurfaces((prior) => [id, ...prior.filter((item) => item !== id)].slice(0, 5));
+    commandReturnFocusRef.current = null;
+    setCommandOpen(false);
+    setCommandQuery("");
+    setDrawerOpen(false);
+    if (section === undefined) onNavigate(id);
+    else onNavigate(id, section);
+  }, [onNavigate]);
+
+  useEffect(() => {
+    setRecentSurfaces((prior) => [current, ...prior.filter((item) => item !== current)].slice(0, 5));
+  }, [current]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !drawerOpen && !arkanaOpen && !commandOpen) {
+        event.preventDefault();
+        openCommandPalette();
+      } else if (event.key === "Escape") setCommandOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen, arkanaOpen, commandOpen, openCommandPalette]);
+
+  useEffect(() => {
+    if (commandOpen) commandInputRef.current?.focus();
+    else commandReturnFocusRef.current?.focus();
+  }, [commandOpen]);
+
+  useEffect(() => {
+    if (!commandOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [commandOpen]);
+
+  useEffect(() => {
+    if (panelCollapsed) expandPanelRef.current?.focus();
+  }, [panelCollapsed]);
+
+  const fuzzyMatch = (query: string, value: string) => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return true;
+    let cursor = 0;
+    for (const character of value.toLowerCase()) {
+      if (character === needle[cursor]) cursor += 1;
+      if (cursor === needle.length) return true;
+    }
+    return false;
+  };
+  const recentItems = recentSurfaces.map((id) => SURFACE_BY_ID[id]).filter((item) => item.nav !== false);
+  // The palette can reach registered lenses that are intentionally omitted
+  // from the persistent rail (Engineering Lab and Weaver). Auth entry and the
+  // standalone tester remain outside the everyday command surface.
+  const matchingDestinations = COMMAND_SURFACES.filter((item) => {
+    const aliases: Partial<Record<SurfaceId, string>> = {
+      workspace: "conversation conversations threads chat artifacts",
+      projects: "project files tasks activity",
+      "engineering-lab": "englab engineering lab lab",
+      weaver: "execution orchestration",
+      solariun: "personal workspace",
+      solspire: "enterprise",
+      knowledge: "knowledge graph memory",
+      settings: "integrations identity preferences security",
+    };
+    return fuzzyMatch(commandQuery, item.name + " " + (aliases[item.id] ?? ""));
+  });
+  const remainingDestinations = commandQuery.trim()
+    ? matchingDestinations
+    : matchingDestinations.filter((item) => !recentSurfaces.includes(item.id));
+  const matchingProjects = projectRows
+    .filter((project) => fuzzyMatch(commandQuery, project.name + " " + (project.description ?? "") + " " + project.id))
+    .slice(0, commandQuery.trim() ? 8 : 5);
+  const paletteItems = [
+    ...(!commandQuery.trim() ? recentItems.map((item) => ({ key: "surface:" + item.id, kind: "surface" as const, id: item.id, label: item.name, detail: item.boundary })) : []),
+    ...remainingDestinations.map((item) => ({ key: "surface:" + item.id, kind: "surface" as const, id: item.id, label: item.name, detail: item.boundary })),
+    ...matchingProjects.map((project) => ({ key: "project:" + project.id, kind: "project" as const, id: project.id, label: project.name, detail: "Project" })),
+  ];
+  const selectPaletteItem = (item: { kind: "surface" | "project"; id: string }) => {
+    if (item.kind === "project") {
+      projectContext?.selectProject(item.id);
+      navigateTo("projects", item.id);
+      return;
+    }
+    navigateTo(item.id as SurfaceId);
+  };
 
   // A route change moves to a new surface, but the browser keeps the keyboard
   // focus (and scroll position) where the previous surface left it. Focus the
@@ -227,51 +340,6 @@ export function Shell({
   useEffect(() => {
     mainRef.current?.focus();
   }, [current]);
-
-  // The mobile strip is wider than the viewport and scrolls horizontally, so a
-  // surface whose item sits past the right edge would render with no visible
-  // current-page marker — the one thing the strip exists to show. Reveal the
-  // active item on every route change. Only `scrollLeft` is adjusted: a
-  // `scrollIntoView` here would also move the page vertically. The scroll is
-  // instant (no `behavior: "smooth"`), so it needs no reduced-motion guard.
-  //
-  // A route change is not the only event that can hide the active item: narrowing
-  // the viewport grows the strip's scrollable range without moving `scrollLeft`,
-  // which strands the active item off-screen again (measured 4/4 at 700→400,
-  // 600→360, 390→320 and 767→300, active item past the right edge every time).
-  // The reveal is therefore a callback invoked from both effects below, rather
-  // than logic owned by the route effect alone.
-  const revealActiveItem = useCallback(() => {
-    const nav = mobileNavRef.current;
-    // `md:hidden` leaves the strip in the DOM with no layout box on desktop;
-    // every rect reads 0 there, which would compute a spurious offset.
-    if (!nav || nav.clientWidth === 0) return;
-    const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!active) return;
-    const navBox = nav.getBoundingClientRect();
-    const box = active.getBoundingClientRect();
-    const pad = 8; // matches the strip's `p-2`
-    if (box.left < navBox.left + pad) {
-      nav.scrollLeft -= navBox.left + pad - box.left;
-    } else if (box.right > navBox.right - pad) {
-      nav.scrollLeft += box.right - (navBox.right - pad);
-    }
-  }, []);
-
-  useEffect(() => {
-    revealActiveItem();
-  }, [current, revealActiveItem]);
-
-  // Observed on the strip itself rather than on `window.resize`: the strip's
-  // scrollable range changes whenever its own box changes, which covers a
-  // viewport resize without a second, independent breakpoint constant.
-  useEffect(() => {
-    const nav = mobileNavRef.current;
-    if (!nav || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => revealActiveItem());
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, [revealActiveItem]);
 
   // A route change also closes the mobile drawer: leaving it open over the new
   // surface would hide the thing the user just asked for.
@@ -327,60 +395,55 @@ export function Shell({
       </a>
 
       <div className="flex min-h-0 flex-1">
-      {/* ── Desktop sidebar ─────────────────────────────────────────────── */}
-      <aside
-        /*
-          Pinned, not merely tall. The sidebar is a flex child of a row that is as
-          tall as the surface, so a long surface scrolled the navigation off the
-          top of the window: measured on the Solariun runtime canvas with its
-          contract expanded, `nav-home` sat at -2329px. Sticky keeps the one
-          navigation column reachable for the whole document, capped at the
-          viewport so it scrolls internally rather than overflowing.
-        */
-        className="sticky top-0 z-20 hidden max-h-[100dvh] w-[264px] shrink-0 flex-col self-start overflow-y-auto border-r border-white/[0.07] p-4 md:flex"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(10,12,22,0.92) 0%, rgba(5,6,11,0.96) 100%)",
-          backdropFilter: "blur(20px)",
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => onNavigate("home")}
-          data-testid="brand-home"
-          className="mb-7 flex items-center gap-3 px-2 text-left"
-        >
-          <span className="cg-orb h-9 w-9 flex-none" aria-hidden="true" />
-          <span className="min-w-0">
-            <span className="cg-title block text-[15px] leading-none">ARKADIA</span>
-            <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.22em] text-white/30">
-              One
-            </span>
-          </span>
-        </button>
-
-        <nav aria-label="Primary navigation" className="flex flex-col gap-0.5">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.id} className="cg-nav-group" data-testid={`nav-group-${group.id}`}>
-              <p className="cg-nav-group-label">{group.label}</p>
-              {group.items.map((s) => (
-                <NavLink
-                  key={s.id}
-                  id={s.id}
-                  active={current === s.id}
-                  label={s.name}
-                  onClick={() => onNavigate(s.id)}
-                />
-              ))}
-            </div>
-          ))}
+      {/* ── Desktop icon rail + secondary navigation ───────────────────── */}
+      <div className="arkadia-icon-rail">
+        <button type="button" onClick={() => navigateTo("home")} aria-label="Arkadia home" title="Arkadia home" className="arkadia-rail-brand"><IconHome /></button>
+        <div className="arkadia-rail-rule" />
+        <nav aria-label="Primary navigation (desktop)" className="arkadia-rail-links">
+          {ORDERED_NAV.filter((surfaceItem) => surfaceItem.id !== "home").map((surfaceItem) => { const id = surfaceItem.id; const Icon = SURFACE_ICONS[id]; return (
+            <button key={id} type="button" onClick={() => navigateTo(id)} aria-label={SURFACE_BY_ID[id].name}
+              aria-current={current === id ? "page" : undefined} title={SURFACE_BY_ID[id].name} className="arkadia-rail-link"><Icon /></button>
+          ); })}
         </nav>
-
-        <IdentityBlock onNavigate={onNavigate} />
+        <button type="button" onClick={openCommandPalette} aria-label="Search Arkadia" title="Search" className="arkadia-rail-search"><IconSearch /></button>
+        <button type="button" onClick={() => navigateTo(isAuthenticated ? "settings" : "login")} aria-label={isAuthenticated ? "Identity and account settings" : "Sign in"} title="Identity & settings" className="arkadia-rail-identity">
+          {isAuthenticated && profile?.display_name ? profile.display_name.trim().charAt(0).toUpperCase() : <IconShield />}
+        </button>
+      </div>
+      {/* ── Contextual secondary panel ─────────────────────────────────── */}
+      <aside
+        className={`arkadia-secondary-panel sticky top-0 z-20 hidden max-h-[100dvh] shrink-0 flex-col self-start overflow-y-auto border-r border-white/[0.07] md:flex ${panelCollapsed ? "w-0 overflow-hidden border-0 p-0 opacity-0 invisible" : "w-[280px] p-4 opacity-100"}`}
+        id="arkadia-secondary-panel"
+        aria-label={chrome.railLabel ?? `${activeGroup?.label ?? surface.name} navigation`}
+        aria-hidden={panelCollapsed ? true : undefined}
+        data-testid="shell-secondary-panel"
+        style={{ background: "rgba(7,9,15,.96)", backdropFilter: "blur(18px)" }}
+      >
+        <div className="arkadia-secondary-header">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0">
+              <span className="arkadia-wordmark block">ARKADIA</span>
+              <span className="arkadia-secondary-kicker">{chrome.rail ? chrome.railLabel : activeGroup?.label ?? surface.name}</span>
+            </div>
+          </div>
+          <button type="button" onClick={() => setPanelCollapsed(true)} aria-label="Collapse navigation panel" title="Collapse panel" className="arkadia-panel-collapse">‹</button>
+        </div>
+        <div className="arkadia-secondary-content">
+          {chrome.rail ? (
+            <div data-testid="shell-surface-rail">{chrome.rail}</div>
+          ) : (
+            <nav aria-label={`${activeGroup?.label ?? surface.name} navigation`} className="flex flex-col gap-1">
+              {(activeGroup?.items ?? []).map((item) => (
+                <NavLink key={item.id} id={item.id} active={current === item.id} label={item.name} onClick={() => navigateTo(item.id)} />
+              ))}
+            </nav>
+          )}
+        </div>
+        <IdentityBlock onNavigate={navigateTo} />
       </aside>
 
       {/* ── Main column ─────────────────────────────────────────────────── */}
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+      <div className="arkadia-main-column relative z-10 flex min-w-0 flex-1 flex-col">
         {/* Header: the current surface, its boundary, and the mobile menu. */}
         <header
           className="sticky top-0 z-30 flex min-h-[60px] items-center gap-3 border-b border-white/[0.07] px-4 md:px-8"
@@ -390,13 +453,15 @@ export function Shell({
             WebkitBackdropFilter: "blur(20px) saturate(1.2)",
           }}
         >
+          {panelCollapsed ? <button ref={expandPanelRef} type="button" onClick={() => setPanelCollapsed(false)} aria-label="Expand navigation panel" aria-controls="arkadia-secondary-panel" className="arkadia-panel-expand hidden md:inline-flex">Explore <span>›</span></button> : null}
+          <button type="button" onClick={openCommandPalette} aria-label="Search Arkadia" aria-haspopup="dialog" aria-expanded={commandOpen} className="arkadia-search-trigger"><IconSearch /><span className="hidden sm:inline">Search</span><kbd>Ctrl / ⌘ K</kbd></button>
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation"
             aria-expanded={drawerOpen}
             data-testid="mobile-menu-open"
-            className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-white/70 md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-lg border border-white/10 text-white/70 md:hidden"
           >
             <IconMenu />
           </button>
@@ -439,57 +504,25 @@ export function Shell({
             </span>
           ) : null}
 
-          <span className="hidden items-center gap-2 rounded-full border border-white/10 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-white/40 sm:flex">
-            <span className="cg-dot cg-dot-live" />
-            canonical
-          </span>
         </header>
 
-        {/* Mobile navigation: the same surfaces, no second global nav bar. */}
-        <nav
-          ref={mobileNavRef}
-          aria-label="Primary navigation (mobile)"
-          className="flex gap-1 overflow-x-auto border-b border-white/[0.07] bg-panel/40 p-2 md:hidden"
-        >
-          {ORDERED_NAV.map((s) => (
-            <NavLink
-              key={s.id}
-              id={s.id}
-              active={current === s.id}
-              label={s.name}
-              onClick={() => onNavigate(s.id)}
-            />
-          ))}
-        </nav>
-
-        <main
+          <main
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
           aria-label={`${SURFACE_BY_ID[current].name} content`}
           className="flex min-w-0 flex-1 flex-col focus:outline-none"
         >
-          {/*
-            The surface's context rail, rendered by the one shell.
-
-            This is the region that used to be a second `<aside>` inside
-            `WorkspaceShell` and `ArkanaShell`. It is now a single region owned
-            by the shell and *filled* by whichever surface is current, so the
-            product has one navigation column and one context column — never
-            two of either. A surface that publishes no rail renders no region.
-          */}
-          {chrome.rail ? (
-            <div className="cg-surface-rail" data-testid="shell-surface-rail">
-              <aside aria-label={chrome.railLabel} className="cg-surface-rail-inner">
-                {chrome.rail}
-              </aside>
-              <div className="cg-surface-rail-content">{children}</div>
-            </div>
-          ) : (
-            children
-          )}
+          {children}
         </main>
       </div>
+
+      <nav aria-label="Primary navigation (mobile)" className="arkadia-mobile-tabs md:hidden">
+        {MOBILE_TAB_IDS.map((id) => (
+          <NavLink key={id} id={id} active={current === id} label={SURFACE_BY_ID[id].name} onClick={() => navigateTo(id)} />
+        ))}
+        <button type="button" onClick={() => setDrawerOpen(true)} aria-label="More destinations" aria-current={MOBILE_TAB_IDS.includes(current) ? undefined : "page"} className="arkadia-mobile-more"><IconMenu /><span>More</span></button>
+      </nav>
 
       </div>
 
@@ -503,21 +536,21 @@ export function Shell({
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
           />
           <aside
-            className="absolute inset-y-0 left-0 flex w-[280px] max-w-[86vw] flex-col border-r border-white/10 p-4"
+            className="arkadia-mobile-drawer absolute inset-y-0 left-0 flex w-[280px] max-w-[86vw] flex-col border-r border-white/10 p-4"
             style={{
               background: "linear-gradient(180deg, rgba(10,12,22,0.98) 0%, rgba(5,6,11,0.99) 100%)",
             }}
           >
             <div className="mb-6 flex items-center justify-between px-2">
               <div className="flex items-center gap-3">
-                <span className="cg-orb h-8 w-8 flex-none" aria-hidden="true" />
-                <span className="cg-title text-[14px]">ARKADIA</span>
+                <span className="arkadia-brand-mark" aria-hidden="true"><IconHome /></span>
+                <span className="arkadia-wordmark text-[18px]">ARKADIA</span>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation"
-                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-white/60"
+                className="grid h-11 w-11 place-items-center rounded-lg border border-white/10 text-white/60"
               >
                 <IconClose />
               </button>
@@ -532,13 +565,13 @@ export function Shell({
                       id={s.id}
                       active={current === s.id}
                       label={s.name}
-                      onClick={() => onNavigate(s.id)}
+                      onClick={() => navigateTo(s.id)}
                     />
                   ))}
                 </div>
               ))}
             </nav>
-            <IdentityBlock onNavigate={onNavigate} />
+            <IdentityBlock onNavigate={navigateTo} />
           </aside>
         </div>
       )}
@@ -547,6 +580,47 @@ export function Shell({
           exactly one conversational surface in the product. It is a real
           dialog: Escape and a backdrop click close it, focus moves into the
           composer on open and returns to the trigger on close. */}
+      {commandOpen ? (
+        <div className="arkadia-command-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommandOpen(false); }}>
+          <section
+            className="arkadia-command"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="arkadia-command-title"
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const focusable = Array.from(
+                event.currentTarget.querySelectorAll<HTMLElement>(
+                  'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+                ),
+              ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (!first || !last) {
+                event.preventDefault();
+                commandInputRef.current?.focus();
+              } else if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
+          >
+            <div className="arkadia-command-heading"><div><p id="arkadia-command-title">Command palette</p><span>Jump to a surface or project</span></div><kbd>ESC</kbd></div>
+            <div className="arkadia-command-input"><IconSearch /><input ref={commandInputRef} value={commandQuery} onChange={(event) => { setCommandQuery(event.target.value); setActiveCommandIndex(0); }} placeholder="Search Arkadia…" aria-label="Search destinations and projects" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="arkadia-command-results" aria-activedescendant={paletteItems[activeCommandIndex] ? "arkadia-command-option-" + activeCommandIndex : undefined} onKeyDown={(event) => { if (event.key === "ArrowDown" && paletteItems.length) { event.preventDefault(); setActiveCommandIndex((index) => (index + 1) % paletteItems.length); } else if (event.key === "ArrowUp" && paletteItems.length) { event.preventDefault(); setActiveCommandIndex((index) => (index - 1 + paletteItems.length) % paletteItems.length); } else if (event.key === "Enter" && paletteItems[activeCommandIndex]) { event.preventDefault(); selectPaletteItem(paletteItems[activeCommandIndex]); } }} /></div>
+            <div id="arkadia-command-results" role="listbox" aria-label="Search results">
+            {!commandQuery.trim() && recentItems.length > 0 ? <div className="arkadia-command-group"><p>Recent</p>{recentItems.map((item) => { const index = paletteItems.findIndex((match) => match.kind === "surface" && match.id === item.id); const Icon = SURFACE_ICONS[item.id]; return <button id={"arkadia-command-option-" + index} key={item.id} type="button" role="option" aria-label={item.name} aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => navigateTo(item.id)}><Icon /><span>{item.name}</span><small>{item.boundary}</small></button>; })}</div> : null}
+              {remainingDestinations.length > 0 ? <div className="arkadia-command-group"><p>{commandQuery.trim() ? "Destinations" : "All destinations"}</p>{remainingDestinations.map((item) => { const index = paletteItems.findIndex((match) => match.kind === "surface" && match.id === item.id); const Icon = SURFACE_ICONS[item.id]; return <button id={"arkadia-command-option-" + index} key={item.id} type="button" role="option" aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => navigateTo(item.id)}><Icon /><span>{item.name}</span><small>{item.boundary}</small></button>; })}</div> : null}
+              {matchingProjects.length > 0 ? <div className="arkadia-command-group"><p>Projects</p>{matchingProjects.map((project) => { const index = paletteItems.findIndex((match) => match.kind === "project" && match.id === project.id); const Icon = SURFACE_ICONS.projects; return <button id={"arkadia-command-option-" + index} key={project.id} type="button" role="option" aria-label={project.name} aria-selected={index === activeCommandIndex} className={index === activeCommandIndex ? "is-active" : ""} aria-current={index === activeCommandIndex ? "true" : undefined} onClick={() => selectPaletteItem(paletteItems[index])}><Icon /><span>{project.name}</span><small>Project · {project.status}</small></button>; })}</div> : null}
+              {paletteItems.length === 0 ? <div className="arkadia-command-empty">No matching destination or project. Try another term.</div> : null}
+            </div>
+            <footer><span>Keyboard-first navigation</span><span><kbd>↵</kbd> Open <kbd>ESC</kbd> Close</span></footer>
+          </section>
+        </div>
+      ) : null}
+
       <ArkanaOverlay open={arkanaOpen} onClose={() => setArkanaOpen(false)} surface={current} />
     </div>
   );

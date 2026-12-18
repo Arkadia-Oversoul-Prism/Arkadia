@@ -15,7 +15,7 @@
  */
 import type { ReactNode } from "react";
 import type { HydrationState } from "../lib/useHydration";
-import { IconArrow, IconShield } from "./Icons";
+import { IconArrow, IconHome, IconShield } from "./Icons";
 
 /**
  * The page frame: the shared aurora field, a generous content column, and the
@@ -186,7 +186,7 @@ export function Loading({ label = "Reading canonical contract…" }: { label?: s
   return (
     <Panel>
       <div className="flex items-center gap-3">
-        <span className="cg-orb cg-sheen h-6 w-6 flex-none" aria-hidden="true" />
+        <span className="cg-brand-glyph cg-brand-glyph--small flex-none" aria-hidden="true"><IconHome /></span>
         <p className="animate-pulse font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">
           {label}
         </p>
@@ -296,7 +296,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-start gap-3 py-6">
-      <span className="cg-orb h-10 w-10" aria-hidden="true" />
+      <span className="cg-brand-glyph cg-brand-glyph--empty" aria-hidden="true"><IconHome /></span>
       <div>
         <p className="text-[14px] text-white/80">{title}</p>
         <p className="mt-1 max-w-md text-[12.5px] leading-relaxed text-white/45">{body}</p>

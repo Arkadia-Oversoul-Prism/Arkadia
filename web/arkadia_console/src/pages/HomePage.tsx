@@ -4,6 +4,7 @@ import { useHydration } from "../lib/useHydration";
 import { apiRequest } from "../lib/apiClient";
 import { endpoints } from "../lib/endpoints";
 import { SURFACES, type SurfaceId } from "../lib/surfaces";
+import { IconHome } from "../components/Icons";
 import type { ProjectList, VersionInfo } from "../lib/types";
 
 function Portal({ surface, onNavigate }: { surface: (typeof SURFACES)[number]; onNavigate: (id: SurfaceId) => void }) {
@@ -165,7 +166,7 @@ export function HomePage({ onNavigate }: { onNavigate: (id: SurfaceId, section?:
     >
       <Panel className="mb-6 overflow-hidden" tone="gold">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          <span className="cg-orb cg-orb-float h-16 w-16 flex-none" aria-hidden="true" />
+          <span className="cg-brand-glyph cg-brand-glyph--large flex-none" aria-hidden="true"><IconHome /></span>
           <div className="min-w-0 flex-1">
             <p className="cg-eyebrow mb-1.5">
               {isAuthenticated ? "Entry · signed in" : "Entry · not signed in"}

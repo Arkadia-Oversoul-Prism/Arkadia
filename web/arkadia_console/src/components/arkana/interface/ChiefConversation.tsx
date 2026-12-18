@@ -29,6 +29,7 @@ import { useRouter } from "../../../lib/router";
 import { proposeMission, targetsFromInstruction } from "../../../lib/missionHandoff";
 import MarkdownViewer from "../MarkdownViewer";
 import { ReadAloud } from "../../ReadAloud";
+import { IconHome } from "../../Icons";
 
 interface Turn extends ArkanaMessage {
   id: number;
@@ -161,9 +162,7 @@ export function ChiefConversation({
     <div className="aki-chat" data-testid="chief-conversation">
       {turns.length === 0 ? (
         <div className="aki-chat-empty" data-testid="chief-conversation-empty">
-          <span className="aki-chat-mark" aria-hidden="true">
-            A
-          </span>
+          <span className="aki-chat-mark" aria-hidden="true"><IconHome /></span>
           <p className="aki-chat-title">What are we working on?</p>
           <p className="aki-chat-sub">{CHIEF.summary}</p>
           <div className="aki-chat-chips">
