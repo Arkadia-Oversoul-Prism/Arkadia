@@ -25,10 +25,10 @@ def _install_fakes(monkeypatch, *, ingest_result=None, ingest_error=None):
         "title": "Architecture thread",
     }
 
-    def get_conversation(conv_id):
+    def get_conversation(conv_id, *, project_id=None):
         return conversation if conv_id == conversation["id"] else None
 
-    def append_message(conv_id, role, content):
+    def append_message(conv_id, role, content, *, project_id=None):
         calls["append"].append((conv_id, role, content))
         return {"ok": True}
 

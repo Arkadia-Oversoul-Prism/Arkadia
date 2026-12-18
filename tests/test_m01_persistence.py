@@ -92,7 +92,7 @@ def _seed(owner: str = USER_A) -> dict:
     project = pm.create("M01 Workspace", {"description": "representative"}, owner_uid=owner)
     pid = project.id
     conv = store_mod.create_conversation(pid, "Session")
-    store_mod.append_message(conv["id"], "user", "REPRESENTATIVE_MESSAGE")
+    store_mod.append_message(conv["id"], "user", "REPRESENTATIVE_MESSAGE", project_id=pid)
     f = store_mod.create_file(pid, "notes.md", "REPRESENTATIVE_CONTENT")
     store_mod.link_repository(pid, "Arkadia-Oversoul-Prism", "Arkadia", "main")
     store_mod.create_task(pid, "Representative task")
@@ -165,7 +165,7 @@ def test_project_and_subresources_survive_local_corpus_loss():
     assert project.owner_uid == USER_A
     # Representative data recovered in every sub-resource table.
     assert store_mod.get_file(seeded["file"])["content"] == "REPRESENTATIVE_CONTENT"
-    conv = store_mod.get_conversation(seeded["conv"])
+    conv = store_mod.get_conversation(seeded["conv"], project_id=seeded["pid"])
     assert conv["messages"][0]["content"] == "REPRESENTATIVE_MESSAGE"
     assert len(store_mod.list_repositories(seeded["pid"])) == 1
     assert len(store_mod.list_tasks(seeded["pid"])) == 1

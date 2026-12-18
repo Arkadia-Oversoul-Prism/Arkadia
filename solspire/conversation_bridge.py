@@ -47,12 +47,17 @@ def append_conversation_turn(
         log_event,
     )
 
-    conversation = get_conversation(conv_id)
+    conversation = get_conversation(conv_id, project_id=project_id)
     if not conversation or str(conversation.get("project_id")) != str(project_id):
         raise ConversationBridgeError("Conversation not found")
 
-    # Project conversation remains the canonical project record.
-    append_message(conv_id, role_value, content_value)
+    # Project conversation remains the canonical project record. The write is
+    # scoped by the same project identifier, so a conversation that belongs to
+    # another project cannot be appended to even if the ids are known.
+    try:
+        append_message(conv_id, role_value, content_value, project_id=project_id)
+    except KeyError:
+        raise ConversationBridgeError("Conversation not found")
 
     knowledge: dict[str, Any] = {
         "status": "not_attempted",

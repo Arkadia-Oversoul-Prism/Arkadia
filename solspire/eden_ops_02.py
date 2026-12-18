@@ -380,11 +380,19 @@ def update_task(
             raise ValueError(f"{new_status} requires non-empty evidence_note")
         new_title = title if title is not None else row["title"]
         now = _now()
-        c.execute(
-            "UPDATE enterprise_tasks SET status=?, evidence_note=?, title=?, updated_at=?, updated_by=? WHERE task_id=?",
-            (new_status, note, new_title, now, caller_uid, task_id),
+        cursor = c.execute(
+            "UPDATE enterprise_tasks SET status=?, evidence_note=?, title=?, updated_at=?, updated_by=?"
+            " WHERE enterprise_id=? AND task_id=?",
+            (new_status, note, new_title, now, caller_uid, enterprise_id, task_id),
         )
-        updated = c.execute("SELECT * FROM enterprise_tasks WHERE task_id=?", (task_id,)).fetchone()
+        # The authorized parent is the enterprise; a task id alone is not
+        # authority, so the write is conditional on both identifiers.
+        if cursor.rowcount != 1:
+            raise LookupError("task not found")
+        updated = c.execute(
+            "SELECT * FROM enterprise_tasks WHERE enterprise_id=? AND task_id=?",
+            (enterprise_id, task_id),
+        ).fetchone()
     return _row_task(updated)
 
 
