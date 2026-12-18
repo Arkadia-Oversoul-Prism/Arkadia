@@ -31,6 +31,11 @@ _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
 )
 
 
+def _using_postgres() -> bool:
+    """PostgreSQL is canonical when DATABASE_URL is set; SQLite is local-only."""
+    return bool(os.environ.get("DATABASE_URL", "").strip())
+
+
 def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(_DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -39,7 +44,14 @@ def _connect() -> sqlite3.Connection:
 
 
 @contextmanager
-def _db() -> Iterator[sqlite3.Connection]:
+def _db() -> Iterator[Any]:
+    if _using_postgres():
+        from .pg import connect as _pg_connect
+        # psycopg's connection context commits on clean exit and rolls back on
+        # an exception, so a failed governed write never leaves a partial row.
+        with _pg_connect() as conn:
+            yield conn
+        return
     conn = _connect()
     try:
         _migrate(conn)
@@ -47,6 +59,26 @@ def _db() -> Iterator[sqlite3.Connection]:
         conn.commit()
     finally:
         conn.close()
+
+
+def _upsert_sql(table: str, columns: tuple[str, ...], primary_key: str) -> str:
+    """Full-row upsert in the active dialect's syntax.
+
+    SQLite's ``INSERT OR REPLACE`` and PostgreSQL's ``ON CONFLICT ... DO UPDATE``
+    are not interchangeable spellings of the same statement, so the statement is
+    emitted per dialect rather than rewritten after the fact.
+    """
+    placeholders = ", ".join("?" for _ in columns)
+    if not _using_postgres():
+        return (
+            f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) "
+            f"VALUES ({placeholders})"
+        )
+    updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in columns if c != primary_key)
+    return (
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders}) "
+        f"ON CONFLICT ({primary_key}) DO UPDATE SET {updates}"
+    )
 
 
 _MIGRATION_LOCK = threading.Lock()
@@ -221,9 +253,11 @@ class EngineeringLabStore:
         payload = agent.to_dict() if hasattr(agent, "to_dict") else dict(agent)
         with _db() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO el_agents"
-                " (agent_id, subject_ref, role, payload, created_at)"
-                " VALUES (?, ?, ?, ?, ?)",
+                _upsert_sql(
+                    "el_agents",
+                    ("agent_id", "subject_ref", "role", "payload", "created_at"),
+                    "agent_id",
+                ),
                 (
                     payload["agent_id"],
                     payload.get("subject_ref", ""),
@@ -393,9 +427,12 @@ class EngineeringLabStore:
     def append_event(self, record: dict[str, Any], subject_ref: str) -> None:
         with _db() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO el_events"
-                " (event_id, session_id, subject_ref, run_id, event_type,"
-                "  sequence, payload, timestamp_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                _upsert_sql(
+                    "el_events",
+                    ("event_id", "session_id", "subject_ref", "run_id",
+                     "event_type", "sequence", "payload", "timestamp_utc"),
+                    "event_id",
+                ),
                 (
                     record["event_id"],
                     record["session_id"],
@@ -437,9 +474,12 @@ class EngineeringLabStore:
     def save_artifact(self, artifact: dict[str, Any], subject_ref: str) -> dict[str, Any]:
         with _db() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO el_artifacts"
-                " (artifact_id, subject_ref, session_id, run_id, kind, title,"
-                "  payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                _upsert_sql(
+                    "el_artifacts",
+                    ("artifact_id", "subject_ref", "session_id", "run_id",
+                     "kind", "title", "payload", "created_at"),
+                    "artifact_id",
+                ),
                 (
                     artifact["artifact_id"],
                     subject_ref,
@@ -485,9 +525,12 @@ class EngineeringLabStore:
         payload = record.to_dict()
         with _db() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO el_evidence"
-                " (evidence_id, subject_ref, workspace_ref, run_ref, state,"
-                "  summary, payload, timestamp_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                _upsert_sql(
+                    "el_evidence",
+                    ("evidence_id", "subject_ref", "workspace_ref", "run_ref",
+                     "state", "summary", "payload", "timestamp_utc"),
+                    "evidence_id",
+                ),
                 (
                     payload["evidence_id"],
                     payload["subject_ref"],
