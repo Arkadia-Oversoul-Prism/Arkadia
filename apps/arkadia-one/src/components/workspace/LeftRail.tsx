@@ -1,9 +1,9 @@
 /**
- * The conversation-first workspace rail.
+ * The secondary panel (280px, collapsible).
  *
  * Order is the product argument: identity, new conversation, conversation
  * search, conversation history, projects, account. Project tools are *not*
- * here — they belong to the selected project's console, so the rail never
+ * here — they belong to the selected project's console, so the panel never
  * competes with the work surface.
  *
  * Every conversation row and project is a canonical record. Search filters the
@@ -13,6 +13,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { ConversationSummary } from "../../lib/conversation";
 import type { WorkspaceState } from "../../lib/useWorkspace";
 import type { WorkspaceView } from "../../lib/workspaceView";
+import { BrandMark } from "../ui/BrandMark";
 import { Icon } from "../ui/Icon";
 
 function relativeTime(value: number): string {
@@ -98,13 +99,7 @@ export function LeftRail({
   return (
     <div className="rail">
       <div className="rail-brand">
-        <span className="rail-orb" aria-hidden>
-          <Icon name="spark" size={14} />
-        </span>
-        <div className="rail-brand-text">
-          <p className="rail-brand-name">Arkadia One</p>
-          <p className="rail-brand-sub">Human-governed workspace</p>
-        </div>
+        <BrandMark size={20} />
       </div>
 
       <button
