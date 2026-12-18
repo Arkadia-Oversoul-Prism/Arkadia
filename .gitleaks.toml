@@ -31,4 +31,13 @@ regexes = [
   # key or password is written under either key.
   '''^arkadia_one[.]conversations[.]v1$''',
   '''^arkadia_one[.]activeConversation[.]v1:$''',
+  # `failure_kind=` is a Python parameter name, never a credential. gitleaks'
+  # `generic-api-key` rule treats a message ending in the word "key" followed by a
+  # `name=value` pair as a keyword-adjacent assignment, and captures the *parameter
+  # name* as the secret. Commit b9ac482b introduced that shape in
+  # lab/engineering_lab/openhands_provider.py; it was reworded in the next commit,
+  # but the range scan (base..head) still reaches b9ac482b and history rewrite is
+  # out of contract. Anchored and secret-scoped, so it suppresses only a finding
+  # whose captured value is exactly this parameter name.
+  '''^failure_kind=$''',
 ]

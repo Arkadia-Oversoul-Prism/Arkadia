@@ -207,6 +207,10 @@ class AgentRun:
     attempt: int = 1
     retryable: bool = False
     retry_policy: str = ""
+    #: The caller's stable mission identifier. ``el_runs`` carries it in its own
+    #: column with a partial unique index, so "one mission, one run" is a
+    #: database guarantee rather than a check that can be raced.
+    idempotency_key: str = ""
     created_at: str = field(default_factory=utc_now)
     updated_at: str = field(default_factory=utc_now)
     schema_version: str = "2"
@@ -227,6 +231,7 @@ class AgentRun:
             "attempt": self.attempt,
             "retryable": self.retryable,
             "retry_policy": self.retry_policy,
+            "idempotency_key": self.idempotency_key,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "schema_version": self.schema_version,
@@ -287,4 +292,14 @@ AGENT_EVENT_TYPES: tuple[str, ...] = (
     # model may act on — it is the run's terminal reason, and the evidence trail
     # must be able to tell "the tool failed" apart from "authority was withdrawn".
     "TOOL_DENIED",
+    # EL-11: governed execution lifecycle. A dispatched mission is a *provider*
+    # execution, not a sandbox operation, so its states are recorded distinctly
+    # — "the provider never answered" must be tellable from "the operation
+    # failed". Additive; the substrate events above are unchanged.
+    "EXECUTION_DISPATCHING",
+    "EXECUTION_DISPATCHED",
+    "EXECUTION_STATE",
+    "EXECUTION_UNAVAILABLE",
+    "EXECUTION_CANCELLED",
+    "EXECUTION_INTERRUPTED",
 )

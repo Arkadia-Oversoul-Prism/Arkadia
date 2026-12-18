@@ -579,6 +579,119 @@ async def model_gateway() -> dict:
     return describe_gateway()
 
 
+@router.get("/engineering/execution/provider")
+async def execution_provider_status() -> dict:
+    """Execution provider status: configured, reachable, ready, verified.
+
+    Read-only by design. The four facts are reported separately so a reachable
+    host is never read as a compatibility claim, and a configured provider is
+    never read as a verified one.
+    """
+    from api.execution_providers import describe_execution_providers
+
+    return describe_execution_providers()
+
+
+def _execution_provider_unavailable(exc: Exception) -> HTTPException:
+    """A 5xx carries stable copy, never the exception text (test_http_error_contract).
+
+    The refusal reason is logged; the actionable detail lives on the read-only
+    status route, which reports configured / reachable / ready separately.
+    """
+    logger.warning("execution provider unavailable: %s", exc)
+    return HTTPException(
+        status_code=503,
+        detail=(
+            "execution provider is not available; see "
+            "GET /api/lab/engineering/execution/provider for configured, "
+            "reachable and ready"
+        ),
+    )
+
+
+class DispatchBody(BaseModel):
+    objective: str = Field(default="", max_length=2000)
+    operations: list[dict[str, Any]] = Field(default_factory=list)
+    idempotency_key: str = Field(default="", max_length=200)
+
+
+@router.post("/engineering/sessions/{session_id}/dispatch")
+async def dispatch_session_to_provider(
+    session_id: str, body: DispatchBody, user: dict = Depends(require_auth)
+) -> dict:
+    """Hand an AUTHORIZED session to the configured execution provider.
+
+    This route adds transport only. Authority, lifecycle and the evidence write
+    live in ``GovernedExecutionDispatch``: it refuses before a run record exists
+    when the grant is missing, revoked, expired or out of scope, and it cannot
+    approve anything a provider asserts. An unconfigured or unready provider is
+    refused with 503 rather than reported as a dispatch.
+    """
+    from api.execution_providers import get_execution_dispatch
+    from lab.engineering_lab.execution_provider import (
+        ExecutionRefused,
+        ProviderUnavailable,
+    )
+
+    try:
+        return get_execution_dispatch().dispatch(
+            subject_ref=user["uid"],
+            session_id=session_id,
+            objective=body.objective,
+            operations=tuple(body.operations),
+            idempotency_key=body.idempotency_key,
+        )
+    except KeyError:
+        raise HTTPException(status_code=404, detail="session not found")
+    except (BoundaryViolation, ExecutionRefused) as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ProviderUnavailable as exc:
+        raise _execution_provider_unavailable(exc)
+
+
+@router.get("/engineering/runs/{run_id}")
+async def get_dispatch_run(run_id: str, user: dict = Depends(require_auth)) -> dict:
+    """Poll one dispatched run. Reads are owner-scoped by the subject."""
+    from api.execution_providers import get_execution_dispatch
+    from lab.engineering_lab.execution_provider import (
+        ExecutionRefused,
+        ProviderUnavailable,
+    )
+
+    try:
+        return get_execution_dispatch().poll(subject_ref=user["uid"], run_id=run_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="run not found")
+    except (BoundaryViolation, ExecutionRefused) as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ProviderUnavailable as exc:
+        raise _execution_provider_unavailable(exc)
+
+
+@router.post("/engineering/runs/{run_id}/finalize")
+async def finalize_dispatch_run(run_id: str, user: dict = Depends(require_auth)) -> dict:
+    """Record the outcome as evidence and stop at the human review boundary.
+
+    Finalizing never approves: the session advances to READY_FOR_REVIEW and the
+    evidence carries review_state AWAITING_HUMAN_REVIEW. The human decision is a
+    separate act through the existing evidence-review route.
+    """
+    from api.execution_providers import get_execution_dispatch
+    from lab.engineering_lab.execution_provider import (
+        ExecutionRefused,
+        ProviderUnavailable,
+    )
+
+    try:
+        return get_execution_dispatch().finalize(subject_ref=user["uid"], run_id=run_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="run not found")
+    except (BoundaryViolation, ExecutionRefused) as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ProviderUnavailable as exc:
+        raise _execution_provider_unavailable(exc)
+
+
 class NAtlasRunBody(BaseModel):
     session_id: str
     prompt: str = Field(min_length=1, max_length=12000)

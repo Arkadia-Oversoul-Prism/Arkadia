@@ -49,6 +49,13 @@ ALLOWED_MUTATION_ENDPOINTS = {
     "/api/lab/engineering/sessions/{session_id}/evidence/{evidence_id}/review",
     "/api/lab/engineering/sessions/{session_id}/run-agent",
     "/api/lab/engineering/sessions/{session_id}/transition",
+    # EL-11 governed dispatch transport. Both operate on Lab state only: a
+    # dispatch writes a run record against an existing AUTHORIZED session and
+    # its human grant, and a finalize writes evidence. Neither mutates a
+    # repository, merges, deploys, nor approves anything a provider asserts —
+    # approval stays on the existing evidence-review route, by a human.
+    "/api/lab/engineering/sessions/{session_id}/dispatch",
+    "/api/lab/engineering/runs/{run_id}/finalize",
     "/api/lab/engineering/automations",
     "/api/lab/engineering/automations/{automation_id}/state",
     "/api/lab/engineering/voice/resolve",
