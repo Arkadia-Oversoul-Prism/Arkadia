@@ -1,0 +1,877 @@
+/* Arkadia One — flagship layer.
+ *
+ * Loaded after index.css, workspace.css and polish.css. It implements the
+ * agreed flagship specification: ChatGPT-quiet, content-first, almost no
+ * chrome; one type family; more air; a 56px icon rail → 280px collapsible
+ * panel → canvas → inspector; the staggered settle on project select; the
+ * command palette; the brand mark; and the mobile recomposition.
+ *
+ * Every value resolves to a token from index.css. No component defines its
+ * own palette.
+ */
+
+:root {
+  /* One type family throughout; hierarchy by weight and size only. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-sans);
+
+  /* More air. */
+  --text-body: 15px;
+  --text-meta: 12px;
+  --text-label: 11px;
+  --line-height-body: 1.7;
+
+  --icon-rail-w: 56px;
+  --rail-w: 280px;
+  --inspector-w: 340px;
+  --content-max: 760px;
+
+  --settle-dur: 180ms;
+  --settle-step: 40ms;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--font-sans);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Brand mark ------------------------------------------------------------- */
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-strong);
+}
+
+.brand-glyph {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.brand-wordmark {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+/* Shell ------------------------------------------------------------------ */
+
+.workspace {
+  display: grid;
+  grid-template-columns: var(--icon-rail-w) var(--rail-w) minmax(0, 1fr) var(--inspector-w);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.workspace-header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.workspace-topbar {
+  padding: 12px 24px;
+  gap: 16px;
+}
+
+.workspace-topbar h1 {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+.workspace-topbar .eyebrow {
+  display: none;
+}
+
+.workspace-topbar .identity {
+  gap: 12px;
+  font-size: var(--text-meta);
+}
+
+.topbar-palette-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+
+.topbar-palette-trigger:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.topbar-palette-trigger kbd {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: var(--muted-dim);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* Icon rail (56px) ------------------------------------------------------- */
+
+.workspace-icon-rail {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  border-right: 1px solid var(--line-subtle);
+  background: var(--bg);
+}
+
+.icon-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 14px 0 12px;
+}
+
+.icon-rail-brand {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  color: var(--text-strong);
+}
+
+.icon-rail-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.icon-rail-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-rail-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.icon-rail-button:hover {
+  color: var(--text);
+  background: var(--surface-1);
+}
+
+.icon-rail-button.is-active {
+  color: var(--gold-strong);
+  background: var(--gold-soft);
+}
+
+.icon-rail-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.icon-rail-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+/* Secondary panel (280px) ------------------------------------------------ */
+
+.workspace-rail {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 14px 16px;
+  border-right: 1px solid var(--line-subtle);
+  background: var(--bg);
+  background-image: none;
+}
+
+.workspace.rail-collapsed {
+  grid-template-columns: var(--icon-rail-w) 0 minmax(0, 1fr) var(--inspector-w);
+}
+
+.workspace.rail-collapsed .workspace-rail {
+  display: none;
+}
+
+.workspace.rail-collapsed.inspector-collapsed {
+  grid-template-columns: var(--icon-rail-w) 0 minmax(0, 1fr);
+}
+
+.rail {
+  gap: 18px;
+}
+
+.rail-brand {
+  padding: 2px 6px 4px;
+}
+
+.rail-new {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  justify-content: flex-start;
+  padding: 8px 12px;
+}
+
+.rail-new:hover {
+  background: var(--surface-1);
+  border-color: var(--line-strong);
+}
+
+.rail-label {
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-dim);
+}
+
+.rail-conversation {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  gap: 10px;
+}
+
+.rail-conversation-title {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.rail-conversation-meta {
+  font-size: 11px;
+  color: var(--muted-dim);
+}
+
+.rail-conversation.is-active {
+  background: var(--surface-1);
+  color: var(--text-strong);
+}
+
+.rail-project-open {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+}
+
+.rail-account-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
+/* Canvas ----------------------------------------------------------------- */
+
+.workspace-canvas-column {
+  grid-column: 3;
+  grid-row: 2;
+  background: var(--bg);
+}
+
+.workspace-canvas-bar {
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--bg);
+}
+
+.workspace-canvas {
+  background: var(--bg);
+}
+
+/* Conversation: content-first, generous air, nothing competing. */
+
+.conversation-head {
+  padding: 18px 28px 14px;
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--bg);
+}
+
+.conversation-head h2 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.conversation-scroll {
+  padding: 28px 28px 16px;
+}
+
+.turns {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  gap: 28px;
+}
+
+.turn {
+  gap: 10px;
+}
+
+.turn-body {
+  font-size: var(--text-body);
+  line-height: var(--line-height-body);
+  color: var(--text);
+}
+
+.turn-role {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.turn-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.conversation-empty {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 48px 24px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.conversation-empty h3 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.conversation-empty p {
+  max-width: 52ch;
+}
+
+.starters {
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.starter {
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+
+.starter:hover {
+  background: var(--surface-1);
+  border-color: var(--line-strong);
+  transform: none;
+}
+
+.composer {
+  padding: 12px 28px 20px;
+  background: var(--bg);
+}
+
+.composer-shell {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  box-shadow: none;
+}
+
+.composer-shell:focus-within {
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.composer textarea {
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+/* Inspector -------------------------------------------------------------- */
+
+.workspace-inspector {
+  grid-column: 4;
+  grid-row: 2;
+  border-left: 1px solid var(--line-subtle);
+  background: var(--bg);
+  background-image: none;
+}
+
+.workspace.inspector-collapsed {
+  grid-template-columns: var(--icon-rail-w) var(--rail-w) minmax(0, 1fr);
+}
+
+.workspace.inspector-collapsed .workspace-inspector {
+  display: none;
+}
+
+.inspector-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.inspector-body {
+  padding: 16px 18px 24px;
+}
+
+.inspector-section > summary {
+  padding: 10px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.inspector-label {
+  font-size: var(--text-label);
+  letter-spacing: 0.05em;
+}
+
+.inspector-value {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* Signature moment: the workspace assembles itself on project select. */
+
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.workspace.is-settling [data-region="rail"] {
+  animation: settle-in var(--settle-dur) var(--ease) both;
+}
+
+.workspace.is-settling [data-region="panel"] {
+  animation: settle-in var(--settle-dur) var(--ease) var(--settle-step) both;
+}
+
+.workspace.is-settling [data-region="canvas"] {
+  animation: settle-in var(--settle-dur) var(--ease) calc(var(--settle-step) * 2) both;
+}
+
+.workspace.is-settling [data-region="inspector"] {
+  animation: settle-in var(--settle-dur) var(--ease) calc(var(--settle-step) * 3) both;
+}
+
+/* Command palette -------------------------------------------------------- */
+
+.palette-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+}
+
+.palette-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+  cursor: default;
+}
+
+.palette {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: 70vh;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-3);
+  animation: settle-in 140ms var(--ease) both;
+}
+
+.palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  color: var(--muted);
+}
+
+.palette-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.palette-input-row input::placeholder {
+  color: var(--muted-dim);
+}
+
+.palette-kbd,
+.palette-foot kbd {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: var(--muted-dim);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.palette-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.palette-group {
+  margin: 10px 8px 4px;
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-dim);
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.palette-item.is-active {
+  background: var(--surface-2);
+}
+
+.palette-item-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.palette-item.is-active .palette-item-icon {
+  color: var(--gold-strong);
+}
+
+.palette-item-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.palette-item-label {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-item-detail {
+  font-size: 11px;
+  color: var(--muted-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-empty {
+  padding: 24px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.palette-foot {
+  display: flex;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-subtle);
+  font-size: 11px;
+  color: var(--muted-dim);
+}
+
+.palette-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Section surfaces ------------------------------------------------------- */
+
+.section-surface {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 28px 40px;
+  overflow-y: auto;
+}
+
+/* Mobile recomposition --------------------------------------------------- */
+
+@media (max-width: 1023px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .workspace-icon-rail {
+    display: none;
+  }
+
+  .workspace-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: min(86vw, 320px);
+    border-right: 1px solid var(--line);
+    background: var(--surface-0);
+    transform: translateX(-100%);
+    transition: transform var(--dur-base) var(--ease);
+    box-shadow: var(--shadow-3);
+  }
+
+  .workspace.nav-open .workspace-rail {
+    transform: translateX(0);
+  }
+
+  .workspace-inspector {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(92vw, 400px);
+    border-left: 1px solid var(--line);
+    background: var(--surface-0);
+    transform: translateX(100%);
+    transition: transform var(--dur-base) var(--ease);
+    box-shadow: var(--shadow-3);
+  }
+
+  .workspace.inspector-open .workspace-inspector {
+    transform: translateX(0);
+  }
+
+  .workspace-topbar {
+    padding: 10px 14px;
+  }
+
+  .workspace-topbar .identity > span {
+    max-width: 120px;
+  }
+
+  .topbar-palette-trigger span,
+  .topbar-palette-trigger kbd {
+    display: none;
+  }
+
+  .conversation-head {
+    padding: 12px 16px;
+  }
+
+  .conversation-scroll {
+    padding: 18px 16px 10px;
+  }
+
+  .turns {
+    gap: 22px;
+  }
+
+  .conversation-empty {
+    padding: 28px 4px;
+  }
+
+  .conversation-empty h3 {
+    font-size: 20px;
+  }
+
+  .composer {
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .composer-shell {
+    padding: 10px 12px;
+  }
+
+  .composer textarea {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+
+  .composer-actions button[type="submit"],
+  .composer-buttons .ghost {
+    min-height: 44px;
+  }
+
+  .workspace-mobile-nav {
+    display: block;
+    flex: 0 0 auto;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line-subtle);
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .tabbar-item {
+    min-height: 52px;
+    gap: 2px;
+  }
+
+  .tabbar-item.is-active {
+    background: transparent;
+    color: var(--gold-strong);
+  }
+
+  .tabbar-label {
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .tabbar-detail {
+    display: none;
+  }
+
+  .rail-new,
+  .rail-conversation,
+  .rail-project-open,
+  .rail-signout,
+  .rail-search-field input {
+    min-height: 44px;
+  }
+
+  .palette-layer {
+    padding: 8vh 10px 10px;
+  }
+
+  .palette {
+    max-height: 78vh;
+  }
+
+  .section-surface {
+    padding: 18px 16px 32px;
+  }
+}
+
+/* Tablet: icon rail + panel + canvas; inspector as a sheet. */
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .workspace {
+    grid-template-columns: var(--icon-rail-w) var(--rail-w) minmax(0, 1fr);
+  }
+
+  .workspace.rail-collapsed {
+    grid-template-columns: var(--icon-rail-w) 0 minmax(0, 1fr);
+  }
+
+  .workspace-inspector {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(90vw, 380px);
+    border-left: 1px solid var(--line);
+    background: var(--surface-0);
+    transform: translateX(100%);
+    transition: transform var(--dur-base) var(--ease);
+    box-shadow: var(--shadow-3);
+  }
+
+  .workspace.inspector-open .workspace-inspector {
+    transform: translateX(0);
+  }
+}
+
+@media (min-width: 1280px) {
+  .sheet-backdrop {
+    display: none;
+  }
+}
+
+/* Reduced motion: the settle cascade and palette entrance are removed. */
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace.is-settling [data-region],
+  .palette {
+    animation: none;
+  }
+
+  .workspace-rail,
+  .workspace-inspector {
+    transition: none;
+  }
+}
