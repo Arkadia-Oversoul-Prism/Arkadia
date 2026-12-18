@@ -11,11 +11,18 @@ import { MarkdownViewer } from "../../canonical";
 import { parseArtifacts } from "../../lib/artifacts";
 import type { WorkspaceState, WorkspaceTurn } from "../../lib/useWorkspace";
 import { ArtifactView } from "../artifacts/ArtifactRenderer";
+import { BrandGlyph } from "../ui/BrandMark";
 import { Icon } from "../ui/Icon";
 
-const STARTERS = [
+const PROJECT_STARTERS = [
   "Summarise what this project is trying to achieve.",
   "Draft a structured decision record for the current trade-off.",
+  "Search the Knowledge OS for related work and cite the sources.",
+];
+
+const GENERAL_STARTERS = [
+  "What can Arkana help me with in this workspace?",
+  "Draft a structured decision record for a trade-off I am weighing.",
   "Search the Knowledge OS for related work and cite the sources.",
 ];
 
@@ -129,7 +136,12 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
             <h2 data-testid="conversation-title">{conversation?.title ?? "New conversation"}</h2>
           </div>
         </div>
-        <span className="conversation-activity" data-testid="conversation-activity" aria-live="polite">
+        <span
+          className="conversation-activity"
+          data-testid="conversation-activity"
+          data-active={workspace.activity !== "Ready" ? "true" : "false"}
+          aria-live="polite"
+        >
           <span className="conversation-activity-dot" aria-hidden />
           {workspace.activity}
         </span>
@@ -158,25 +170,31 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
 
         {state === "ready" && messages.length === 0 ? (
           <div className="conversation-empty" data-testid="conversation-empty">
-            <span className="conversation-empty-orb" aria-hidden>
-              <Icon name="spark" size={22} />
+            <span className="conversation-empty-mark" aria-hidden>
+              <BrandGlyph size={22} />
             </span>
             <p className="eyebrow">{projectId ? "Project workspace" : "General workspace"}</p>
-            <h3>Ask Arkana</h3>
-            <p className="muted">
+            <h3 data-testid="conversation-empty-title">
+              {projectId ? (projectName || "This project") : "Start with Arkana"}
+            </h3>
+            <p className="muted conversation-empty-lede">
               {projectId
                 ? "This conversation is bound to the active project. Arkana answers with the project's context, and structured replies render as inspectable artifacts."
                 : "This is a general conversation. Select or create a project in the rail to bind the conversation to its work."}
             </p>
-            <div className="starters">
-              {STARTERS.map((starter) => (
+            <p className="conversation-empty-hint">Try one of these, or write your own below.</p>
+            <div className="starters" data-testid="conversation-starters">
+              {(projectId ? PROJECT_STARTERS : GENERAL_STARTERS).map((starter) => (
                 <button
                   key={starter}
                   type="button"
                   className="starter"
+                  data-testid="starter-prompt"
+                  disabled={sending}
                   onClick={() => {
-                    setDraft(starter);
-                    inputRef.current?.focus();
+                    if (sending) return;
+                    setDraft("");
+                    void workspace.send(starter);
                   }}
                 >
                   <span>{starter}</span>

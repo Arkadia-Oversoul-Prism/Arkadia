@@ -48,6 +48,27 @@ describe("conversation canvas", () => {
     expect(screen.getByTestId("composer-scope").textContent).toContain("General");
   });
 
+  it("shows the activity pill as calm when idle and active only while working", () => {
+    const { rerender } = render(<ConversationCanvas workspace={makeWorkspace()} />);
+    const idle = screen.getByTestId("conversation-activity");
+    expect(idle.textContent).toContain("Ready");
+    expect(idle.getAttribute("data-active")).toBe("false");
+    rerender(<ConversationCanvas workspace={makeWorkspace({ activity: "Arkana" })} />);
+    const active = screen.getByTestId("conversation-activity");
+    expect(active.textContent).toContain("Arkana");
+    expect(active.getAttribute("data-active")).toBe("true");
+  });
+
+  it("names the active project in the empty state and sends a starter when chosen", async () => {
+    const workspace = makeWorkspace({ projectId: "PRJ-1", projectName: "Aurora Continuity" });
+    render(<ConversationCanvas workspace={workspace} />);
+    expect(screen.getByTestId("conversation-empty-title").textContent).toContain("Aurora Continuity");
+    const starters = screen.getAllByTestId("starter-prompt");
+    expect(starters.length).toBeGreaterThan(0);
+    fireEvent.click(starters[0]);
+    await waitFor(() => expect(workspace.send).toHaveBeenCalledWith(starters[0].textContent?.trim()));
+  });
+
   it("renders prose as Markdown and a typed artifact for structured content", () => {
     render(<ConversationCanvas workspace={makeWorkspace({ messages: [chartTurn] })} />);
     expect(screen.getByText("Here is the result.")).toBeTruthy();

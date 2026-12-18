@@ -10,8 +10,8 @@
  * selected project's console. Conversation is the default landing surface, and
  * project tools live in the project console rather than in the global rail.
  */
-import { useState, type FormEvent } from "react";
-import { useAuth, useProjectContext } from "./canonical";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { apiRequest, solspireProjectFiles, useAuth, useProjectContext } from "./canonical";
 import { ProjectRail } from "./components/project/ProjectRail";
 import { ConversationCanvas } from "./components/conversation/ConversationCanvas";
 import { ProjectWorkspace } from "./components/project/ProjectWorkspace";
@@ -19,7 +19,13 @@ import { Inspector } from "./components/workspace/Inspector";
 import { LeftRail } from "./components/workspace/LeftRail";
 import { MobileTabBar } from "./components/workspace/MobileTabBar";
 import { WorkspaceShell } from "./components/workspace/WorkspaceShell";
+import { IconRail, type RailSection } from "./components/workspace/IconRail";
+import { CommandPalette, type PaletteItem } from "./components/workspace/CommandPalette";
+import { KnowledgeLens, EngineeringLens, WeaverLens } from "./components/capabilities/CapabilityLenses";
+import { BrandMark } from "./components/ui/BrandMark";
+import { Icon } from "./components/ui/Icon";
 import { useWorkspace } from "./lib/useWorkspace";
+import { parseArtifacts } from "./lib/artifacts";
 import type { ProjectTab, WorkspaceView } from "./lib/workspaceView";
 
 function SignIn() {
@@ -44,6 +50,9 @@ function SignIn() {
 
   return (
     <section className="panel auth" data-testid="auth-threshold">
+      <div className="auth-brand">
+        <BrandMark size={26} />
+      </div>
       <p className="eyebrow">Authenticated access</p>
       <h1>Arkadia One</h1>
       <p className="muted">
@@ -100,30 +109,236 @@ function SignIn() {
   );
 }
 
+interface ProjectFileRow {
+  id: string;
+  name: string;
+}
+
 function AuthenticatedWorkspace() {
   const { user, testIdentity, signOutNow, isAuthenticated } = useAuth();
   const { activeProject, workspaceRef, projectRows, selectProject } = useProjectContext();
   const workspace = useWorkspace();
   const [view, setView] = useState<WorkspaceView>("conversation");
   const [projectTab, setProjectTab] = useState<ProjectTab>("overview");
+  const [section, setSection] = useState<RailSection>("arkana");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [files, setFiles] = useState<ProjectFileRow[]>([]);
 
   const userLabel = user?.displayName ?? user?.email ?? "Authenticated account";
   const projectName = workspace.projectName;
 
+  // Files for the palette: a real read of the active project's canonical list.
+  useEffect(() => {
+    if (!workspace.projectId) {
+      setFiles([]);
+      return;
+    }
+    let cancelled = false;
+    apiRequest<{ files?: Array<{ id?: string; name?: string }> }>(solspireProjectFiles(workspace.projectId))
+      .then((payload) => {
+        if (cancelled) return;
+        const rows = Array.isArray(payload?.files) ? payload.files : [];
+        setFiles(
+          rows
+            .filter((row) => typeof row.id === "string")
+            .map((row) => ({ id: String(row.id), name: String(row.name ?? "Untitled file") })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setFiles([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspace.projectId]);
+
+  // ⌘K / Ctrl+K opens the command palette.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const openProject = () => {
+    setSection("projects");
     setView("project");
   };
+
+  const goSection = (next: RailSection) => {
+    setSection(next);
+    if (next === "arkana") setView("conversation");
+    if (next === "projects") setView("project");
+  };
+
+  const paletteItems = useMemo<PaletteItem[]>(() => {
+    const items: PaletteItem[] = [];
+    for (const conversation of workspace.conversations) {
+      items.push({
+        id: `conversation-${conversation.id}`,
+        label: conversation.title,
+        detail: conversation.source === "project" ? "Project conversation" : "General conversation",
+        group: "Conversations",
+        icon: "conversation",
+        keywords: "chat arkana",
+        run: () => {
+          setSection("arkana");
+          setView("conversation");
+          void workspace.selectConversation(conversation.id);
+        },
+      });
+    }
+    for (const project of projectRows) {
+      items.push({
+        id: `project-${project.id}`,
+        label: project.name || "Untitled project",
+        detail: `Project · ${project.id}`,
+        group: "Projects",
+        icon: "layers",
+        keywords: "solspire",
+        run: () => {
+          setSection("projects");
+          selectProject(project.id);
+        },
+      });
+    }
+    for (const file of files) {
+      items.push({
+        id: `file-${file.id}`,
+        label: file.name,
+        detail: "Project file",
+        group: "Files",
+        icon: "file",
+        keywords: "upload document",
+        run: () => {
+          setSection("projects");
+          setProjectTab("files");
+          setView("project");
+        },
+      });
+    }
+    for (const turn of workspace.messages) {
+      if (turn.role !== "assistant") continue;
+      for (const artifact of parseArtifacts(turn.id, turn.content).artifacts) {
+        const artifactLabel =
+          "title" in artifact && artifact.title
+            ? artifact.title
+            : artifact.kind === "code"
+              ? artifact.path ?? `${artifact.language || "code"} snippet`
+              : `${artifact.kind} artifact`;
+        items.push({
+          id: `artifact-${artifact.id}`,
+          label: artifactLabel,
+          detail: `${artifact.kind} artifact`,
+          group: "Artifacts",
+          icon: "spark",
+          keywords: "solariun",
+          run: () => {
+            setSection("projects");
+            setProjectTab("artifacts");
+            setView("project");
+          },
+        });
+      }
+    }
+    const sections: Array<{ id: RailSection; label: string; detail: string; icon: PaletteItem["icon"] }> = [
+      { id: "arkana", label: "Arkana", detail: "Conversations and intelligence", icon: "conversation" },
+      { id: "projects", label: "Projects", detail: "SolSpire project workspace", icon: "layers" },
+      { id: "knowledge", label: "Knowledge OS", detail: "Sources, search and graph", icon: "graph" },
+      { id: "engineering", label: "Engineering Lab", detail: "Weaver, agents and execution", icon: "shield" },
+      { id: "integrations", label: "Integrations", detail: "Providers, tools and skills", icon: "activity" },
+      { id: "settings", label: "Settings · Identity", detail: "Account and permissions", icon: "context" },
+    ];
+    for (const entry of sections) {
+      items.push({
+        id: `section-${entry.id}`,
+        label: entry.label,
+        detail: entry.detail,
+        group: "Sections",
+        icon: entry.icon,
+        keywords: "go to navigate",
+        run: () => goSection(entry.id),
+      });
+    }
+    items.push({
+      id: "action-new-conversation",
+      label: "New conversation",
+      detail: "Start a fresh Arkana thread",
+      group: "Actions",
+      icon: "plus",
+      keywords: "create chat",
+      run: () => {
+        setSection("arkana");
+        setView("conversation");
+        void workspace.newConversation();
+      },
+    });
+    items.push({
+      id: "action-new-project",
+      label: "Create project",
+      detail: "Open the canonical project form",
+      group: "Actions",
+      icon: "plus",
+      keywords: "new solspire",
+      run: () => {
+        setSection("projects");
+        setView("project");
+        setProjectTab("overview");
+      },
+    });
+    items.push({
+      id: "action-toggle-inspector",
+      label: "Toggle context inspector",
+      detail: "Show or hide the context panel",
+      group: "Actions",
+      icon: "context",
+      keywords: "inspector panel",
+      run: () => {
+        document.querySelector<HTMLButtonElement>('[data-testid="workspace-toggle-inspector"]')?.click();
+      },
+    });
+    return items;
+  }, [workspace, projectRows, files, selectProject]);
+
+  const sectionView = section === "knowledge" || section === "engineering" || section === "integrations" || section === "settings";
 
   return (
     <div className="workspace-root" data-testid="arkadia-one-shell">
       <WorkspaceShell
+        settleKey={workspace.projectId}
         header={
           <header className="workspace-topbar">
             <div className="workspace-topbar-title">
-              <p className="eyebrow">Arkadia One · authenticated</p>
-              <h1>{view === "project" ? projectName ?? "Project workspace" : "Arkana"}</h1>
+              <p className="eyebrow">Arkadia One</p>
+              <h1>
+                {section === "knowledge"
+                  ? "Knowledge OS"
+                  : section === "engineering"
+                    ? "Engineering Lab"
+                    : section === "integrations"
+                      ? "Integrations"
+                      : section === "settings"
+                        ? "Settings"
+                        : view === "project"
+                          ? projectName ?? "Project workspace"
+                          : "Arkana"}
+              </h1>
             </div>
             <div className="identity">
+              <button
+                type="button"
+                className="topbar-palette-trigger ghost"
+                onClick={() => setPaletteOpen(true)}
+                data-testid="topbar-palette-trigger"
+              >
+                <Icon name="search" size={14} />
+                <span>Search</span>
+                <kbd>⌘K</kbd>
+              </button>
               <span data-testid="signed-in-identity">{userLabel}</span>
               <details className="technical identity-details" data-testid="identity-technical">
                 <summary>Account details</summary>
@@ -139,12 +354,25 @@ function AuthenticatedWorkspace() {
             </div>
           </header>
         }
+        iconRail={
+          <IconRail
+            section={section}
+            onSection={goSection}
+            onOpenPalette={() => setPaletteOpen(true)}
+            onOpenSettings={() => setSection("settings")}
+            settingsActive={section === "settings"}
+            hasActiveProject={Boolean(workspace.projectId)}
+          />
+        }
         rail={
           <LeftRail
             userLabel={userLabel}
             testIdentity={testIdentity}
             view={view}
-            onView={setView}
+            onView={(next) => {
+              setSection(next === "project" ? "projects" : "arkana");
+              setView(next);
+            }}
             workspace={workspace}
             projects={<ProjectRail />}
             projectName={projectName}
@@ -157,14 +385,14 @@ function AuthenticatedWorkspace() {
           <>
             <div
               className="view-stack"
-              hidden={view !== "conversation"}
+              hidden={view !== "conversation" || sectionView}
               data-testid="conversation-view"
             >
               <ConversationCanvas workspace={workspace} />
             </div>
             <div
               className="view-stack"
-              hidden={view !== "project"}
+              hidden={view !== "project" || sectionView}
               data-testid="project-view"
             >
               <ProjectWorkspace
@@ -182,6 +410,58 @@ function AuthenticatedWorkspace() {
                 isAuthenticated={isAuthenticated}
               />
             </div>
+            <div className="view-stack" hidden={section !== "knowledge"} data-testid="knowledge-view">
+              <div className="section-surface">
+                <KnowledgeLens />
+              </div>
+            </div>
+            <div className="view-stack" hidden={section !== "engineering"} data-testid="engineering-view">
+              <div className="section-surface">
+                <EngineeringLens projectId={workspace.projectId} />
+                <WeaverLens />
+              </div>
+            </div>
+            <div className="view-stack" hidden={section !== "integrations"} data-testid="integrations-view">
+              <div className="section-surface">
+                <EngineeringLens projectId={workspace.projectId} />
+              </div>
+            </div>
+            <div className="view-stack" hidden={section !== "settings"} data-testid="settings-view">
+              <div className="section-surface settings-surface">
+                <header className="lens-head">
+                  <div>
+                    <p className="eyebrow">Identity and access</p>
+                    <h2>Settings</h2>
+                  </div>
+                </header>
+                <div className="lens-block">
+                  <p className="lens-label">Signed-in identity</p>
+                  <p>
+                    <strong data-testid="settings-identity">{userLabel}</strong>
+                  </p>
+                  <p className="muted">
+                    Account id <code>{user?.uid}</code>
+                  </p>
+                  {testIdentity ? (
+                    <p className="blocked">Disposable test identity (dev-mode) — not production authentication.</p>
+                  ) : null}
+                </div>
+                <div className="lens-block">
+                  <p className="lens-label">Authority</p>
+                  <p className="muted">
+                    Selecting a project grants no execution authority. Missions require explicit human
+                    authorization, and execution is bounded to read-only operations (READ, LIST, GIT_STATUS).
+                  </p>
+                </div>
+                <div className="lens-block">
+                  <p className="lens-label">Session</p>
+                  <button type="button" className="ghost" onClick={() => void signOutNow()} data-testid="settings-sign-out">
+                    <Icon name="signout" size={14} />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </>
         }
         inspector={
@@ -190,6 +470,7 @@ function AuthenticatedWorkspace() {
             isAuthenticated={isAuthenticated}
             onOpenProject={(tab) => {
               if (tab) setProjectTab(tab);
+              setSection("projects");
               setView("project");
             }}
           />
@@ -197,7 +478,10 @@ function AuthenticatedWorkspace() {
         mobileNav={({ openNav, openInspector, navOpen, inspectorOpen }) => (
           <MobileTabBar
             view={view}
-            onView={setView}
+            onView={(next) => {
+              setSection(next === "project" ? "projects" : "arkana");
+              setView(next);
+            }}
             destinations={[
               { id: "conversation", label: "Arkana" },
               { id: "project", label: "Project", detail: projectName ?? undefined },
@@ -210,6 +494,7 @@ function AuthenticatedWorkspace() {
           />
         )}
       />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={paletteItems} />
     </div>
   );
 }
