@@ -5,6 +5,7 @@ import { ArkadiaOneApp } from "./ArkadiaOneApp";
 import "./index.css";
 import "./workspace.css";
 import "./polish.css";
+import "./flagship.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
