@@ -1,17 +1,21 @@
 /**
  * The unified workspace shell.
  *
- * Three regions, one product:
+ * Four regions, one product:
  *
- *   - a left rail (identity, new conversation, history, projects, capabilities);
+ *   - a 56px icon rail (platform sections with a real backend);
+ *   - a 280px secondary panel (conversations, projects, account), collapsible;
  *   - a dominant central canvas (the conversation and its artifacts);
  *   - a collapsible contextual inspector.
  *
- * Each region is mounted exactly once. On narrow viewports CSS turns the rail
+ * Each region is mounted exactly once. On narrow viewports CSS turns the panel
  * and the inspector into independent sheets rather than compressing the desktop
  * columns; opening one closes the other so two overlays never compete. The same
  * DOM is used, so a screen reader never hears the state twice and no test id is
  * duplicated.
+ *
+ * When `settleKey` changes (a project is selected) the four regions settle in
+ * sequence — a staggered 40ms cascade of 180ms fades — rather than popping in.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
@@ -62,25 +66,43 @@ export interface ShellSheetHandlers {
 
 export function WorkspaceShell({
   header,
+  iconRail,
   rail,
   canvas,
   inspector,
   mobileNav,
+  settleKey,
 }: {
   header?: ReactNode;
+  iconRail?: ReactNode;
   rail: ReactNode;
   canvas: ReactNode;
   inspector?: ReactNode;
   /** Rendered as the mobile bottom bar; the shell owns the sheet handlers. */
   mobileNav?: (handlers: ShellSheetHandlers) => ReactNode;
+  /** Changing this key replays the staggered settle of the four regions. */
+  settleKey?: string | null;
 }) {
   const inlineInspector = useMediaQuery("(min-width: 1280px)");
   const [navOpen, setNavOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [settling, setSettling] = useState(false);
   const railRef = useRef<HTMLElement>(null);
   const inspectorRef = useRef<HTMLElement>(null);
+  const firstSettle = useRef(true);
+
+  useEffect(() => {
+    if (firstSettle.current) {
+      firstSettle.current = false;
+      return;
+    }
+    if (!settleKey) return;
+    setSettling(true);
+    const timer = window.setTimeout(() => setSettling(false), 420);
+    return () => window.clearTimeout(timer);
+  }, [settleKey]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -128,7 +150,8 @@ export function WorkspaceShell({
         navOpen ? "nav-open" : "",
         inspectorOpen ? "inspector-open" : "",
         inspectorCollapsed ? "inspector-collapsed" : "",
-        railCollapsed ? "rail-collapsed" : "",
+        panelCollapsed ? "rail-collapsed" : "",
+        settling ? "is-settling" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -156,11 +179,18 @@ export function WorkspaceShell({
           />
         ) : null}
 
+        {iconRail ? (
+          <div className="workspace-icon-rail" data-region="rail">
+            {iconRail}
+          </div>
+        ) : null}
+
         <nav
           ref={railRef}
           className="workspace-rail"
           aria-label="Workspace navigation"
           data-testid="workspace-rail"
+          data-region="panel"
           aria-hidden={!inlineInspector && !navOpen ? true : undefined}
         >
           <div className="sheet-head rail-sheet-head">
@@ -173,17 +203,17 @@ export function WorkspaceShell({
           <button
             type="button"
             className="rail-collapse-trigger ghost"
-            aria-label={railCollapsed ? "Expand navigation" : "Collapse navigation"}
-            aria-expanded={!railCollapsed}
-            onClick={() => setRailCollapsed((value) => !value)}
+            aria-label={panelCollapsed ? "Expand panel" : "Collapse panel"}
+            aria-expanded={!panelCollapsed}
+            onClick={() => setPanelCollapsed((value) => !value)}
             data-testid="workspace-collapse-rail"
           >
-            <Icon name={railCollapsed ? "chevron" : "menu"} size={15} />
+            <Icon name={panelCollapsed ? "chevron" : "menu"} size={15} />
           </button>
           {rail}
         </nav>
 
-        <div className="workspace-canvas-column">
+        <div className="workspace-canvas-column" data-region="canvas">
           <div className="workspace-canvas-bar">
             <button
               type="button"
@@ -222,6 +252,7 @@ export function WorkspaceShell({
             aria-label="Context and live state"
             id="workspace-inspector"
             data-testid="workspace-inspector"
+            data-region="inspector"
             aria-hidden={!inspectorVisible ? true : undefined}
           >
             <div className="inspector-head">
