@@ -194,7 +194,26 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         "GET /api/lab/engineering/execution/provider must require the Firebase bearer"
     )
 
-    assert len(operations) == 356, f"Expected captured 356-operation inventory; got {len(operations)}"
+    # Inventory 356 -> 359: the governed dispatch transport (EL-11). Dispatch,
+    # poll and finalize are Lab state operations behind the Firebase bearer.
+    # None of them mutates a repository, merges, deploys or approves, and they
+    # are named individually so the increase cannot hide an unreviewed route.
+    dispatch_ops = {
+        ("post", "/api/lab/engineering/sessions/{session_id}/dispatch"),
+        ("get", "/api/lab/engineering/runs/{run_id}"),
+        ("post", "/api/lab/engineering/runs/{run_id}/finalize"),
+    }
+    for method, path in dispatch_ops:
+        op = schema["paths"].get(path, {}).get(method, {})
+        assert op, f"the dispatch operation {method.upper()} {path} is no longer served"
+        assert op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer", (
+            f"{method.upper()} {path} must retain the Firebase bearer boundary"
+        )
+        assert op.get("security") == [{"FirebaseBearer": []}], (
+            f"{method.upper()} {path} must require the Firebase bearer"
+        )
+
+    assert len(operations) == 359, f"Expected captured 359-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

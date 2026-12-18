@@ -210,6 +210,45 @@ Proven with a live negative control: restoring the pre-fix call reddens exactly 
   `FORBIDDEN_OPERATIONS` is unchanged.
 - **`api/main.py` untouched** (2600-line budget unaffected).
 
+## 6b. Gate 3 — the dispatch transport (authenticated, scoped, cannot approve)
+
+Three operations, and nothing else:
+
+| Operation | Method | Why it exists |
+| --- | --- | --- |
+| `/api/lab/engineering/sessions/{session_id}/dispatch` | POST | hand an AUTHORIZED session to the configured provider |
+| `/api/lab/engineering/runs/{run_id}` | GET | poll one run, owner-scoped |
+| `/api/lab/engineering/runs/{run_id}/finalize` | POST | record the outcome as evidence, stop at review |
+
+The route is transport only. Every refusal, the session lifecycle and the evidence write stay
+in `GovernedExecutionDispatch`; the route maps exceptions to status codes and does nothing else:
+
+| Condition | Status |
+| --- | --- |
+| no bearer | 401 |
+| request has no operations | 409 |
+| session not owned by the caller | 404 (not 403 — another subject cannot see it exists) |
+| grant missing / revoked / expired / out of scope | 409 |
+| provider unconfigured or unready | 503, **and no run record is created** |
+
+Two pins moved, deliberately and by name:
+
+- `ALLOWED_MUTATION_ENDPOINTS` in `tests/test_engineering_lab_api.py` gains the two mutating
+  routes, with the boundary restated: Lab state only, never a repository, never an approval.
+- The OpenAPI inventory moves **356 → 359**. Each new operation is named and asserted to carry
+  `firebase_bearer`, so the increase cannot hide an unreviewed route.
+
+`tests/test_execution_dispatch_api.py` (5 tests) guards the properties that would be lost if
+the transport grew a lifecycle of its own: unauthenticated → 401; unconfigured → 503 with zero
+runs; cross-subject → 404 with zero runs; the full loop → `READY_FOR_REVIEW` with evidence
+carrying **no `review` key**; and a source assertion that the transport block never reaches
+`review_evidence`, `record_evidence_review` or `APPROVED`.
+
+One behaviour worth naming because a test found it: request-shape validation runs **before**
+the authority checks, so a caller with no operations gets 409 rather than 404. That leaks
+nothing about the session (the message is about the request), and it is the honest order — a
+malformed request is not an authority question.
+
 ## 7. Not claimed
 
 - **No live OpenHands runtime was contacted.** `OPENHANDS_EXECUTION_BASE_URL` and
@@ -220,8 +259,8 @@ Proven with a live negative control: restoring the pre-fix call reddens exactly 
 - **No production acceptance.** This is a repository-source change on an unmerged stack.
   PostgreSQL durability was proven against a disposable local engine, not against the
   production Neon instance — and the production database was deliberately not touched.
-- **No UI.** There is no dispatch surface in the console; the capability is reachable only
-  from Python and the read-only status route.
+- **No UI.** The transport exists, but there is no dispatch surface in the console: a user
+  cannot yet run this loop from the product interface.
 
 ## 8. Next authorized action
 

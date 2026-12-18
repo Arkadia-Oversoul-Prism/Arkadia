@@ -2009,3 +2009,23 @@ GOV-03's historical human-only execution rule is superseded prospectively by act
   `python-multipart` all vanished at different points). Re-run `pip install -r requirements.txt`
   rather than installing one package at a time, and re-check the interpreter before concluding a
   test failure is real.
+
+### Principle — Configured is not Reachable is not Ready is not Verified (EL-11)
+
+Named by the repository owner as a permanent Arkadia principle, not an implementation detail of
+one adapter. The four facts are reported **separately** and must never be collapsed into a
+single "the provider works":
+
+| Fact | Question it answers |
+| --- | --- |
+| `configured` | is a base URL and credential present at all? |
+| `reachable` | does a health request come back? |
+| `ready` | does the runtime report itself able to execute? |
+| `verified` | has an execution been independently checked? |
+
+`verified` is hard-coded `False` in `describe()` until an execution has actually been inspected.
+A healthy endpoint is not a compatibility claim; a completed run is not an acceptance. Collapsing
+these four into one boolean is how a system manufactures confidence it has not earned.
+
+Corollary, same pass: a provider cannot approve. Approval-shaped fields are stripped from the
+provider's response *and their names recorded*, so the attempt is visible instead of hidden.
