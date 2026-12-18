@@ -136,7 +136,12 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
             <h2 data-testid="conversation-title">{conversation?.title ?? "New conversation"}</h2>
           </div>
         </div>
-        <span className="conversation-activity" data-testid="conversation-activity" aria-live="polite">
+        <span
+          className="conversation-activity"
+          data-testid="conversation-activity"
+          data-active={workspace.activity !== "Ready" ? "true" : "false"}
+          aria-live="polite"
+        >
           <span className="conversation-activity-dot" aria-hidden />
           {workspace.activity}
         </span>
