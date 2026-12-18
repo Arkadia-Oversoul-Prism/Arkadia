@@ -231,6 +231,13 @@ in `GovernedExecutionDispatch`; the route maps exceptions to status codes and do
 | grant missing / revoked / expired / out of scope | 409 |
 | provider unconfigured or unready | 503, **and no run record is created** |
 
+A third gate caught a real defect in the transport, in CI, on the first push:
+`tests/test_http_error_contract.py::test_the_recorded_inventory_may_only_shrink` reported
+`{'api/lab_routes.py': 3}` — the three 503 sites echoed `str(exc)`. The contract is that a 4xx
+may carry the validation message while a **5xx must not disclose exception text**; the 503 now
+returns stable copy, logs the reason, and points at the status route that reports configured /
+reachable / ready separately. The inventory was not widened: the record may only shrink.
+
 Two pins moved, deliberately and by name:
 
 - `ALLOWED_MUTATION_ENDPOINTS` in `tests/test_engineering_lab_api.py` gains the two mutating

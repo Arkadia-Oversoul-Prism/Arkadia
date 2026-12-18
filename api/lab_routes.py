@@ -592,6 +592,23 @@ async def execution_provider_status() -> dict:
     return describe_execution_providers()
 
 
+def _execution_provider_unavailable(exc: Exception) -> HTTPException:
+    """A 5xx carries stable copy, never the exception text (test_http_error_contract).
+
+    The refusal reason is logged; the actionable detail lives on the read-only
+    status route, which reports configured / reachable / ready separately.
+    """
+    logger.warning("execution provider unavailable: %s", exc)
+    return HTTPException(
+        status_code=503,
+        detail=(
+            "execution provider is not available; see "
+            "GET /api/lab/engineering/execution/provider for configured, "
+            "reachable and ready"
+        ),
+    )
+
+
 class DispatchBody(BaseModel):
     objective: str = Field(default="", max_length=2000)
     operations: list[dict[str, Any]] = Field(default_factory=list)
@@ -629,7 +646,7 @@ async def dispatch_session_to_provider(
     except (BoundaryViolation, ExecutionRefused) as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     except ProviderUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise _execution_provider_unavailable(exc)
 
 
 @router.get("/engineering/runs/{run_id}")
@@ -648,7 +665,7 @@ async def get_dispatch_run(run_id: str, user: dict = Depends(require_auth)) -> d
     except (BoundaryViolation, ExecutionRefused) as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     except ProviderUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise _execution_provider_unavailable(exc)
 
 
 @router.post("/engineering/runs/{run_id}/finalize")
@@ -672,7 +689,7 @@ async def finalize_dispatch_run(run_id: str, user: dict = Depends(require_auth))
     except (BoundaryViolation, ExecutionRefused) as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     except ProviderUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise _execution_provider_unavailable(exc)
 
 
 class NAtlasRunBody(BaseModel):
