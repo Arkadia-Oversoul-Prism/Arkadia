@@ -119,6 +119,27 @@ def _migrate(conn: sqlite3.Connection) -> None:
             created_at  REAL NOT NULL
         )
     """)
+    _ensure_repository_authorization_columns(conn)
+
+
+#: Repository authorization readings. SQLite has no ADD COLUMN IF NOT EXISTS,
+#: so these are added through a PRAGMA-guarded helper; the Postgres schema
+#: carries the same columns via its own idempotent ALTERs.
+_REPOSITORY_AUTH_COLUMNS = {
+    "verified_state": "TEXT",
+    "verified_at": "REAL",
+    "verified_permissions": "TEXT",
+    "default_branch": "TEXT",
+}
+
+
+def _ensure_repository_authorization_columns(conn: sqlite3.Connection) -> None:
+    existing = {
+        row[1] for row in conn.execute("PRAGMA table_info(project_repositories)").fetchall()
+    }
+    for column, ddl in _REPOSITORY_AUTH_COLUMNS.items():
+        if column not in existing:
+            conn.execute(f"ALTER TABLE project_repositories ADD COLUMN {column} {ddl}")
 
 
 # ── Durable-corpus mirror hooks (M01) ─────────────────────────────────────────
@@ -561,17 +582,67 @@ def list_repositories(project_id: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def link_repository(project_id: str, owner: str, repo: str, branch: str = "main", label: str = "") -> dict:
+def link_repository(project_id: str, owner: str, repo: str, branch: str = "main", label: str = "",
+                    verification: dict | None = None) -> dict:
+    """Declare that this project is about ``owner/repo``.
+
+    A link is a declaration, not a grant. ``verification`` carries the
+    authorization reading taken at link time (see ``solspire.repository_access``);
+    when it is absent the link is stored unverified and no authority is implied.
+    """
+    import json as _json
+
     rid = str(uuid.uuid4())
     now = time.time()
+    v = verification or {}
+    state = str(v.get("state") or "unverified")
+    perms = v.get("permissions")
     with _db() as conn:
         conn.execute(
-            "INSERT INTO project_repositories (id,project_id,owner,repo,branch,label,created_at) VALUES (?,?,?,?,?,?,?)",
-            (rid, project_id, owner, repo, branch, label or f"{owner}/{repo}", now)
+            "INSERT INTO project_repositories "
+            "(id,project_id,owner,repo,branch,label,created_at,verified_state,verified_at,verified_permissions,default_branch) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (rid, project_id, owner, repo, branch, label or f"{owner}/{repo}", now,
+             state,
+             now if v.get("observed_at") else None,
+             _json.dumps(perms) if perms is not None else None,
+             v.get("default_branch")),
         )
-    log_event(project_id, "repo_linked", f"Linked repo: {owner}/{repo}@{branch}")
+    log_event(project_id, "repo_linked", f"Linked repo: {owner}/{repo}@{branch} ({state})")
     _mirror_project(project_id)
-    return {"id": rid, "project_id": project_id, "owner": owner, "repo": repo, "branch": branch, "label": label, "created_at": now}
+    return {"id": rid, "project_id": project_id, "owner": owner, "repo": repo, "branch": branch,
+            "label": label, "created_at": now, "verified_state": state,
+            "verified_at": now if v.get("observed_at") else None,
+            "verified_permissions": perms, "default_branch": v.get("default_branch")}
+
+
+def record_repository_verification(project_id: str, repo_id: str, verification: dict) -> dict | None:
+    """Persist a fresh authorization reading for one linked repository.
+
+    Scoped by ``project_id`` so a reading can never be written onto another
+    project's row by id alone.
+    """
+    import json as _json
+
+    state = str(verification.get("state") or "unverified")
+    perms = verification.get("permissions")
+    now = time.time()
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM project_repositories WHERE id=? AND project_id=?", (repo_id, project_id)
+        ).fetchone()
+        if row is None:
+            return None
+        conn.execute(
+            "UPDATE project_repositories SET verified_state=?, verified_at=?, "
+            "verified_permissions=?, default_branch=? WHERE id=? AND project_id=?",
+            (state, now if verification.get("observed_at") else None,
+             _json.dumps(perms) if perms is not None else None,
+             verification.get("default_branch"), repo_id, project_id),
+        )
+    return dict(row) | {"verified_state": state, "verified_at": now,
+                        "verified_permissions": perms,
+                        "default_branch": verification.get("default_branch")}
 
 
 def unlink_repository(project_id: str, repo_id: str) -> bool:

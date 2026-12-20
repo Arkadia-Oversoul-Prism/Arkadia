@@ -1154,14 +1154,56 @@ async def project_upload_file(project_id: str, request: Request,
 async def project_list_repos(project_id: str,
                              user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import list_repositories
-    return {"repositories": list_repositories(project_id)}
+    from solspire.repository_access import summarize_authorization
+    from api.source_connections import list_connections
+
+    has_connection = any(
+        c["source"] == "github" and c["configured"] for c in list_connections(user)
+    )
+    repositories = [
+        row | {"authorization": summarize_authorization(row, has_connection=has_connection)}
+        for row in list_repositories(project_id)
+    ]
+    return {"repositories": repositories, "github_connection": has_connection}
 
 
 @router.post("/projects/{project_id}/repositories")
 async def project_link_repo(project_id: str, body: LinkRepoRequest,
                             user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import link_repository
-    return link_repository(project_id, body.owner, body.repo, body.branch, body.label)
+    from solspire.repository_access import verify_repository_access, summarize_authorization
+
+    verification = verify_repository_access(user, body.owner, body.repo)
+    if verification["state"] == "invalid_slug":
+        raise HTTPException(status_code=400, detail=verification["reason"])
+    row = link_repository(project_id, body.owner, body.repo, body.branch, body.label,
+                          verification=verification)
+    row["authorization"] = summarize_authorization(
+        row, has_connection=verification["state"] != "no_connection"
+    )
+    row["reason"] = verification.get("reason")
+    return row
+
+
+@router.post("/projects/{project_id}/repositories/{repo_id}/verify")
+async def project_verify_repo(project_id: str, repo_id: str,
+                              user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Re-take the authorization reading for one linked repository."""
+    from solspire.project_store import list_repositories, record_repository_verification
+    from solspire.repository_access import verify_repository_access, summarize_authorization
+
+    target = next((r for r in list_repositories(project_id) if r["id"] == repo_id), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Repository not found")
+    verification = verify_repository_access(user, target["owner"], target["repo"])
+    row = record_repository_verification(project_id, repo_id, verification)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Repository not found")
+    row["authorization"] = summarize_authorization(
+        row, has_connection=verification["state"] != "no_connection"
+    )
+    row["reason"] = verification.get("reason")
+    return row
 
 
 @router.delete("/projects/{project_id}/repositories/{repo_id}")
