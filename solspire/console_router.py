@@ -883,11 +883,21 @@ async def update_project(project_id: str, body: UpdateProjectRequest,
     from solspire.project_manager import get_project_manager
     fields, vals = [], []
     if body.name is not None:
-        fields.append("name=?"); vals.append(body.name.strip())
+        name = body.name.strip()
+        # The same invariants `create_project` enforces. Without them a rename
+        # could blank the one field that identifies the project in every list
+        # and picker, which create would have refused.
+        if not name:
+            raise HTTPException(status_code=400, detail="Project name must not be empty")
+        if len(name) > 200:
+            raise HTTPException(status_code=400, detail="Project name must be at most 200 characters")
+        fields.append("name=?"); vals.append(name)
     if body.status is not None:
         fields.append("status=?"); vals.append(body.status)
     if body.description is not None:
         import json
+        if len(body.description) > 1000:
+            raise HTTPException(status_code=400, detail="Project description must be at most 1000 characters")
         p = get_project_manager().load(project_id)
         p.metadata["description"] = body.description
         fields.append("metadata=?"); vals.append(json.dumps(p.metadata))

@@ -113,7 +113,7 @@ function rememberProject(projectId: string | null): void {
   }
 }
 
-function rowDescription(row: Record<string, unknown>): string | undefined {
+export function rowDescription(row: Record<string, unknown>): string | undefined {
   if (typeof row.description === "string") return row.description;
   const metadata = row.metadata;
   if (typeof metadata === "object" && metadata !== null) {

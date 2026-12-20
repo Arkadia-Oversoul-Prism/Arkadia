@@ -101,6 +101,21 @@ export function solspireProject(projectId: string): string {
   return `${endpoints.solspireProjects}/${encodeURIComponent(projectId)}`;
 }
 
+/**
+ * Archive / restore for one project.
+ *
+ * Deletion is a soft delete (`status = 'deleted'`, `deleted_at` set) and the
+ * handler reports `recoverable: true`; archive is the reversible middle state
+ * that hides a project from the working list without pretending it is gone.
+ */
+export function solspireProjectArchive(projectId: string): string {
+  return `${solspireProject(projectId)}/archive`;
+}
+
+export function solspireProjectRestore(projectId: string): string {
+  return `${solspireProject(projectId)}/restore`;
+}
+
 /** The project's task list. */
 export function solspireProjectTasks(projectId: string): string {
   return `${solspireProject(projectId)}/tasks`;
