@@ -62,6 +62,30 @@ def _reading(state: str, *, reason: str | None = None, **extra: Any) -> dict[str
     return reading
 
 
+def _token_for(user: dict) -> str | None:
+    """The caller's GitHub token, or None.
+
+    Only the caller's own connection is consulted. ``GITHUB_TOKEN`` in the
+    environment is the deployment's identity, not the caller's authority.
+    """
+    from api.source_connections import get_connection
+
+    try:
+        config = get_connection(user, "github")
+    except Exception as exc:  # vault misconfiguration is a reading, not a crash
+        logger.warning("[repo-access] connection lookup failed: %s", exc)
+        return None
+    return str((config or {}).get("token") or "").strip() or None
+
+
+def _headers(token: str) -> dict[str, str]:
+    return {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Authorization": f"Bearer {token}",
+    }
+
+
 def verify_repository_access(
     user: dict,
     owner: str,
@@ -78,29 +102,17 @@ def verify_repository_access(
     if not valid_repository(slug):
         return _reading(INVALID_SLUG, reason="repository must be an 'owner/name' slug")
 
-    from api.source_connections import get_connection
-
-    try:
-        config = get_connection(user, "github")
-    except Exception as exc:  # vault misconfiguration is a reading, not a crash
-        logger.warning("[repo-access] connection lookup failed: %s", exc)
-        return _reading(NO_CONNECTION, reason="GitHub connection could not be read")
-    token = str((config or {}).get("token") or "").strip()
+    token = _token_for(user)
     if not token:
         return _reading(
             NO_CONNECTION,
             reason="no GitHub connection; connect one before linking a repository",
         )
 
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Authorization": f"Bearer {token}",
-    }
     factory = client_factory or (lambda: httpx.Client(timeout=_TIMEOUT))
     try:
         with factory() as client:
-            resp = client.get(f"{_API}/repos/{slug}", headers=headers)
+            resp = client.get(f"{_API}/repos/{slug}", headers=_headers(token))
     except Exception as exc:
         # The provider being unreachable says nothing about the caller's rights.
         logger.warning("[repo-access] provider unreachable for %s: %s", slug, exc)
@@ -132,6 +144,127 @@ def verify_repository_access(
         can_read=can_read,
         can_write_observed=can_write,
     )
+
+
+def observe_branch_access(
+    user: dict,
+    owner: str,
+    repo: str,
+    branch: str,
+    *,
+    client_factory: Callable[[], httpx.Client] | None = None,
+) -> dict[str, Any]:
+    """Read one branch's head with the caller's connection.
+
+    Read-only, and only meaningful after authorization: an unreadable branch is
+    a reading, never an empty one.
+    """
+    slug = f"{str(owner).strip()}/{str(repo).strip()}"
+    reading = {
+        "state": "unavailable",
+        "branch": branch,
+        "head": None,
+        "head_short": None,
+        "protected": None,
+        "reason": None,
+        "observed_at": _now(),
+    }
+    if not valid_repository(slug):
+        reading["reason"] = "repository must be an 'owner/name' slug"
+        return reading
+    token = _token_for(user)
+    if not token:
+        reading["reason"] = "no GitHub connection"
+        return reading
+
+    factory = client_factory or (lambda: httpx.Client(timeout=_TIMEOUT))
+    try:
+        with factory() as client:
+            resp = client.get(f"{_API}/repos/{slug}/branches/{branch}", headers=_headers(token))
+    except Exception as exc:
+        logger.warning("[repo-access] branch read failed for %s@%s: %s", slug, branch, exc)
+        reading["reason"] = "GitHub could not be reached"
+        return reading
+
+    if resp.status_code != 200:
+        reading["reason"] = f"GitHub returned HTTP {resp.status_code}"
+        return reading
+    try:
+        body = resp.json()
+    except Exception:
+        reading["reason"] = "GitHub returned an unreadable body"
+        return reading
+    head = str(((body.get("commit") or {}).get("sha")) or "")
+    reading.update(
+        state="observed",
+        head=head or None,
+        head_short=head[:12] or None,
+        protected=bool(body.get("protected")),
+    )
+    return reading
+
+
+#: A resolution request reads at most this many repositories. The cap is stated
+#: in the response rather than applied silently.
+RESOLUTION_LIMIT = 10
+
+
+def resolve_project_repositories(
+    user: dict,
+    repositories: list[dict[str, Any]],
+    *,
+    client_factory: Callable[[], httpx.Client] | None = None,
+) -> dict[str, Any]:
+    """Authorize and read every repository a project has declared.
+
+    This is the reading Phase 6 may depend on: per repository, whether the
+    caller is authorized right now, and what the provider currently reports for
+    the selected branch. Nothing here mutates the provider.
+    """
+    bounded = repositories[:RESOLUTION_LIMIT]
+    resolved: list[dict[str, Any]] = []
+    for row in bounded:
+        owner, repo = row.get("owner", ""), row.get("repo", "")
+        branch = (row.get("branch") or "main").strip() or "main"
+        verification = verify_repository_access(user, owner, repo, client_factory=client_factory)
+        entry: dict[str, Any] = {
+            "id": row.get("id"),
+            "owner": owner,
+            "repo": repo,
+            "branch": branch,
+            "label": row.get("label"),
+            "authorization": verification,
+            "observation": None,
+        }
+        if verification["authorized"]:
+            entry["observation"] = observe_branch_access(
+                user, owner, repo, branch, client_factory=client_factory
+            )
+        else:
+            entry["observation"] = {
+                "state": "unavailable",
+                "branch": branch,
+                "head": None,
+                "head_short": None,
+                "protected": None,
+                "observed_at": _now(),
+                "reason": verification.get("reason") or f"not authorized ({verification['state']})",
+            }
+        resolved.append(entry)
+
+    authorized = [r for r in resolved if r["authorization"]["authorized"]]
+    observed = [r for r in authorized if (r["observation"] or {}).get("state") == "observed"]
+    return {
+        "repositories": resolved,
+        "declared_count": len(repositories),
+        "resolved_count": len(resolved),
+        "truncated": len(repositories) > len(bounded),
+        "authorized_count": len(authorized),
+        "observed_count": len(observed),
+        # "resolved" means at least one repository is authorized *and* readable.
+        "resolved": bool(observed),
+        "scope": "project_declared_repositories_via_callers_github_connection",
+    }
 
 
 def summarize_authorization(row: dict[str, Any], *, has_connection: bool) -> dict[str, Any]:
@@ -168,7 +301,10 @@ def summarize_authorization(row: dict[str, Any], *, has_connection: bool) -> dic
 
 __all__ = [
     "verify_repository_access",
+    "observe_branch_access",
+    "resolve_project_repositories",
     "summarize_authorization",
+    "RESOLUTION_LIMIT",
     "AUTHORIZING_STATES",
     "VERIFIED",
     "NO_CONNECTION",

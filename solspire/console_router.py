@@ -1185,6 +1185,22 @@ async def project_link_repo(project_id: str, body: LinkRepoRequest,
     return row
 
 
+@router.get("/projects/{project_id}/repository-resolution")
+async def project_repository_resolution(project_id: str,
+                                        user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Resolve the project's declared repositories against the caller's access.
+
+    Read-only: it authorizes each declared repository with the caller's own
+    GitHub connection and reads the selected branch's head. It never writes to
+    the provider and never grants execution authority.
+    """
+    from solspire.project_store import list_repositories
+    from solspire.repository_access import resolve_project_repositories
+
+    resolution = resolve_project_repositories(user, list_repositories(project_id))
+    return {"project_id": project_id, **resolution}
+
+
 @router.post("/projects/{project_id}/repositories/{repo_id}/verify")
 async def project_verify_repo(project_id: str, repo_id: str,
                               user: dict = Depends(require_project_owner)) -> dict[str, Any]:

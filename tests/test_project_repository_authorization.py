@@ -311,3 +311,74 @@ def test_link_survives_a_lost_connection_but_loses_authorization(client, project
     # The declaration remains; it is not silently upgraded to authorized.
     assert row["authorization"]["connection_present"] is False
     assert row["authorization"]["authorized"] is False
+
+
+# ── D. Resolution: authorize and read, per project ───────────────────────────
+
+def test_resolution_reports_authorized_branch_head(client):
+    from solspire.project_store import link_repository
+
+    project = client.post("/solspire/projects", json={"name": "Resolver"},
+                          headers=_headers(USER_A)).json()["project"]
+    link_repository(project["id"], "Personal-Writer", "novel", branch="main")
+    _connect_github(USER_A)
+
+    # First call: repo metadata. Second call: the branch.
+    _RecordingClient.response = _Response(200, {
+        "full_name": "Personal-Writer/novel", "default_branch": "main",
+        "permissions": {"pull": True, "push": False},
+    })
+    original_get = _RecordingClient.get
+    branch_body = {"name": "main", "protected": True, "commit": {"sha": "a" * 40}}
+
+    def get(self, url, headers=None):
+        type(self).calls.append((url, headers or {}))
+        if "/branches/" in url:
+            return _Response(200, branch_body)
+        return type(self).response
+
+    _RecordingClient.get = get
+    try:
+        res = client.get(f"/solspire/projects/{project['id']}/repository-resolution",
+                         headers=_headers(USER_A)).json()
+    finally:
+        _RecordingClient.get = original_get
+
+    assert res["declared_count"] == 1
+    assert res["authorized_count"] == 1
+    assert res["observed_count"] == 1
+    assert res["resolved"] is True
+    entry = res["repositories"][0]
+    assert entry["authorization"]["state"] == repo_access.VERIFIED
+    assert entry["observation"]["state"] == "observed"
+    assert entry["observation"]["head_short"] == "a" * 12
+    assert entry["observation"]["protected"] is True
+
+
+def test_resolution_does_not_read_an_unauthorized_repository(client):
+    from solspire.project_store import link_repository
+
+    project = client.post("/solspire/projects", json={"name": "NoConn"},
+                          headers=_headers(USER_A)).json()["project"]
+    link_repository(project["id"], "o", "unreachable", branch="main")
+
+    _RecordingClient.calls = []
+    res = client.get(f"/solspire/projects/{project['id']}/repository-resolution",
+                     headers=_headers(USER_A)).json()
+    assert res["resolved"] is False
+    assert res["authorized_count"] == 0
+    entry = res["repositories"][0]
+    assert entry["authorization"]["state"] == repo_access.NO_CONNECTION
+    assert entry["observation"]["state"] == "unavailable"
+    assert entry["observation"]["reason"]
+    assert _RecordingClient.calls == [], "an unauthorized repository was read anyway"
+
+
+def test_resolution_is_project_scoped(client, project_b):
+    _connect_github(USER_A)
+    res_b = client.get(f"/solspire/projects/{project_b['id']}/repository-resolution",
+                       headers=_headers(USER_B)).json()
+    # B sees only B's declarations — never A's.
+    assert all(r["owner"] != "Personal-Writer" for r in res_b["repositories"])
+    assert client.get(f"/solspire/projects/{project_b['id']}/repository-resolution",
+                      headers=_headers(USER_A)).status_code == 404
