@@ -152,6 +152,10 @@ def connect(user: dict, source: str, config: dict) -> dict:
         raise ValueError(f"{SOURCES[source]['label']} requires an API token")
     if source == "github" and not clean.get("token"):
         raise ValueError("GitHub requires a token")
+    if source == "github" and clean.get("repository"):
+        from corpus.github import valid_repository
+        if not valid_repository(clean["repository"]):
+            raise ValueError("repository must be an 'owner/name' slug")
 
     with _LOCK:
         store = _load()
@@ -195,7 +199,7 @@ def record_sync(user: dict, source: str, count: int) -> None:
 
 def build_corpus_source(source: str, config: dict):
     """Build an existing corpus adapter from a decrypted connection config."""
-    from corpus.github import GitHubSource
+    from corpus.github import GitHubSource, valid_repository
     from corpus.gdrive import GoogleDriveSource
     from corpus.joplin import JoplinSource
     from corpus.obsidian import ObsidianSource
@@ -203,10 +207,16 @@ def build_corpus_source(source: str, config: dict):
     classes = {"github": GitHubSource, "gdrive": GoogleDriveSource, "joplin": JoplinSource, "obsidian": ObsidianSource}
     obj = classes[source]()
     if source == "github":
+        # The selected repository is the whole point of the connection: it must
+        # reach the adapter. It is set through ``set_repository`` so the derived
+        # API/raw URLs move with it.
+        selected = str(config.get("repository") or "").strip()
+        if selected:
+            if not valid_repository(selected):
+                raise ValueError("repository must be an 'owner/name' slug")
+            obj.set_repository(selected)
         if "token" in config:
             obj.token = config["token"]
-        if config.get("repository"):
-            obj.repository = config["repository"]
     elif source == "gdrive":
         obj.folder_id = config.get("folder_id", "")
         obj.service_account_json = config.get("service_account_json", "")
