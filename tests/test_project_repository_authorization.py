@@ -67,16 +67,24 @@ class _RecordingClient:
 
 @pytest.fixture(autouse=True)
 def isolated_vault(monkeypatch):
-    """Point the credential vault at a temp file and reset transport state."""
+    """Point the credential vault at a temp file and reset transport state.
+
+    The credential resolver is injected here exactly as the composition root
+    injects it in ``api/main.py``: the real vault, reached through the real
+    seam. Only the wiring is supplied, so the verification logic under test is
+    the production one.
+    """
     monkeypatch.setenv("SOVEREIGN_KEY", "phase4-test-sovereign-key")
     vault = source_connections.Path(_tmpdir) / "source_connections.json"
     if vault.exists():
         vault.unlink()
     monkeypatch.setattr(source_connections, "_PATH", vault)
+    repo_access.configure_credential_source(lambda user: source_connections.get_connection(user, "github"))
     _RecordingClient.calls = []
     _RecordingClient.response = _Response(200, {})
     monkeypatch.setattr(repo_access.httpx, "Client", _RecordingClient)
     yield
+    repo_access.configure_credential_source(None)
 
 
 def _connect_github(uid: str, token: str = "ghp_user_token_value", repository: str = "o/r") -> None:
@@ -118,6 +126,47 @@ def test_malformed_repository_is_refused(bad):
 
 
 # ── B. Verification semantics ─────────────────────────────────────────────────
+
+def test_an_unwired_credential_source_authorizes_nothing():
+    """Fail closed: no resolver means no connection, not ambient credentials."""
+    repo_access.configure_credential_source(None)
+    try:
+        assert repo_access.connection_present({"uid": USER_A}) is False
+        reading = repo_access.verify_repository_access({"uid": USER_A}, "o", "r")
+        assert reading["state"] == repo_access.NO_CONNECTION
+        assert reading["authorized"] is False
+        assert _RecordingClient.calls == []
+    finally:
+        repo_access.configure_credential_source(
+            lambda user: source_connections.get_connection(user, "github")
+        )
+
+
+def test_a_failing_resolver_is_a_reading_not_a_crash():
+    def explode(user):
+        raise RuntimeError("vault unavailable")
+
+    repo_access.configure_credential_source(explode)
+    try:
+        reading = repo_access.verify_repository_access({"uid": USER_A}, "o", "r")
+        assert reading["state"] == repo_access.NO_CONNECTION
+        assert reading["authorized"] is False
+    finally:
+        repo_access.configure_credential_source(
+            lambda user: source_connections.get_connection(user, "github")
+        )
+
+
+def test_the_composition_root_wires_the_credential_source():
+    """The seam is only useful if api/main.py actually injects it."""
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "api" / "main.py").read_text(encoding="utf-8")
+    assert "configure_credential_source" in text, (
+        "api/main.py does not wire the repository credential source, so every "
+        "repository reading would be no_connection in production"
+    )
+
 
 def test_no_connection_is_reported_without_calling_github():
     reading = repo_access.verify_repository_access({"uid": USER_A}, "o", "r")

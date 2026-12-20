@@ -62,20 +62,45 @@ def _reading(state: str, *, reason: str | None = None, **extra: Any) -> dict[str
     return reading
 
 
+#: Credential access is injected by the composition root, exactly as the
+#: router composition and tools counter are (ADR-014 Decision 4). SolSpire is
+#: layer 2 and ``api.source_connections`` is layer 1, so this module must not
+#: import it — the dependency points the other way.
+_CREDENTIAL_SOURCE: Callable[[dict], dict | None] | None = None
+
+
+def configure_credential_source(resolver: Callable[[dict], dict | None] | None) -> None:
+    """Inject the resolver that returns a caller's decrypted GitHub connection.
+
+    Unwired is the safe state: every reading is ``no_connection``, so nothing
+    is authorized until the composition root supplies real credential access.
+    """
+    global _CREDENTIAL_SOURCE
+    _CREDENTIAL_SOURCE = resolver
+
+
+def _github_connection(user: dict) -> dict | None:
+    if _CREDENTIAL_SOURCE is None:
+        return None
+    try:
+        return _CREDENTIAL_SOURCE(user) or None
+    except Exception as exc:  # vault misconfiguration is a reading, not a crash
+        logger.warning("[repo-access] connection lookup failed: %s", exc)
+        return None
+
+
+def connection_present(user: dict) -> bool:
+    """True when the caller has a usable GitHub connection configured."""
+    return bool(str((_github_connection(user) or {}).get("token") or "").strip())
+
+
 def _token_for(user: dict) -> str | None:
     """The caller's GitHub token, or None.
 
     Only the caller's own connection is consulted. ``GITHUB_TOKEN`` in the
     environment is the deployment's identity, not the caller's authority.
     """
-    from api.source_connections import get_connection
-
-    try:
-        config = get_connection(user, "github")
-    except Exception as exc:  # vault misconfiguration is a reading, not a crash
-        logger.warning("[repo-access] connection lookup failed: %s", exc)
-        return None
-    return str((config or {}).get("token") or "").strip() or None
+    return str((_github_connection(user) or {}).get("token") or "").strip() or None
 
 
 def _headers(token: str) -> dict[str, str]:

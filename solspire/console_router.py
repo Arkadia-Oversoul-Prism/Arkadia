@@ -1154,12 +1154,9 @@ async def project_upload_file(project_id: str, request: Request,
 async def project_list_repos(project_id: str,
                              user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import list_repositories
-    from solspire.repository_access import summarize_authorization
-    from api.source_connections import list_connections
+    from solspire.repository_access import summarize_authorization, connection_present
 
-    has_connection = any(
-        c["source"] == "github" and c["configured"] for c in list_connections(user)
-    )
+    has_connection = connection_present(user)
     repositories = [
         row | {"authorization": summarize_authorization(row, has_connection=has_connection)}
         for row in list_repositories(project_id)

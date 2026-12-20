@@ -193,11 +193,19 @@ def test_the_panel_attributes_permissions_to_the_token():
 def test_the_backend_reads_only_the_callers_connection():
     """The deployment's own GITHUB_TOKEN must never authorize a user."""
     text = ACCESS.read_text(encoding="utf-8")
-    assert "get_connection" in text
     assert "GITHUB_TOKEN" not in text.replace("``GITHUB_TOKEN``", ""), (
         "repository_access reads the process-global GITHUB_TOKEN"
     )
     assert "os.environ" not in text, "repository_access reads ambient credentials directly"
+    # Credential access is injected (SolSpire is layer 2, the vault is layer 1)
+    # and unwired is the safe state.
+    assert "configure_credential_source" in text
+    assert "if _CREDENTIAL_SOURCE is None:" in text, (
+        "an unwired credential source must authorize nothing"
+    )
+    assert "from api.source_connections import" not in text, (
+        "the layer-2 module imports the layer-1 vault directly"
+    )
 
 
 # ---------------------------------------------------------------------------

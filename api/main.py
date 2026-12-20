@@ -283,6 +283,20 @@ try:
 except Exception as _nr_err:
     logger.warning(f"[NODES] Router mount skipped: {_nr_err}")
 
+# ── Project repository credential seam ────────────────────────────────────────
+# solspire/repository_access.py is layer 2 and api.source_connections.py is
+# layer 1, so the module cannot import the vault itself. The composition root
+# injects the resolver here (ADR-014 Decision 4, as with the node routers). If
+# this is skipped, every repository reading is `no_connection` — fail closed.
+try:
+    from api.source_connections import get_connection as _get_connection
+    from solspire.repository_access import configure_credential_source as _configure_creds
+
+    _configure_creds(lambda user: _get_connection(user, "github"))
+    logger.info("[REPO-ACCESS] Project repository credential source wired")
+except Exception as _ra_err:
+    logger.warning(f"[REPO-ACCESS] Credential source not wired: {_ra_err}")
+
 # ── Distribution module router ────────────────────────────────────────────────
 try:
     from api.distribution import router as _dist_router
