@@ -20,6 +20,7 @@
  * rendered view, and a project link is deep-linkable.
  */
 import { useEffect, useMemo, useState } from "react";
+import { ReadAloud } from "../components/ReadAloud";
 import { Page, Panel, Facts, ContractState, NotYetWired } from "../components/ui";
 import { ProjectRuntimeCanvas } from "../components/solariun/ProjectRuntimeCanvas";
 import { useHydration, type Hydration } from "../lib/useHydration";
@@ -223,6 +224,11 @@ export function ProjectsPage({
                   <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-white/35">
                     {p.status}
                   </p>
+                  <ReadAloud
+                    text={`${p.name}. ${p.description ?? ""}`}
+                    label="Listen"
+                    testId={`project-listen-${p.id}`}
+                  />
                 </li>
               ))}
             </ul>

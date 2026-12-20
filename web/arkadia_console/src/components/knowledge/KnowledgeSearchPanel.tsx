@@ -18,6 +18,7 @@
  * selected, so an unwired contract cannot masquerade as a real search.
  */
 import { useState, type FormEvent } from "react";
+import { ReadAloud } from "../ReadAloud";
 import { ApiError, apiRequest } from "../../lib/apiClient";
 import { Panel } from "../ui";
 import {
@@ -148,6 +149,11 @@ export function KnowledgeSearchPanel({ endpoint }: { endpoint: string }) {
                         <li key={`${mode}-${index}`} className="border-l border-line pl-3">
                           <p className="text-sm text-white/85">{title}</p>
                           {detail && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-white/45">{detail}</p>}
+                          <ReadAloud
+                            text={`${title}. ${detail ?? ""}`}
+                            label="Listen"
+                            testId={`knowledge-result-listen-${mode}-${index}`}
+                          />
                         </li>
                       );
                     })}

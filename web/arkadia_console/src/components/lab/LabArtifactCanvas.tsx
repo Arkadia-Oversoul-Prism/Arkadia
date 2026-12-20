@@ -16,6 +16,7 @@
  * a real artifact, so an unavailable artifact states *why* it is empty.
  */
 import { useState } from "react";
+import { ReadAloud } from "../ReadAloud";
 import { Panel, Facts, ContractState } from "../ui";
 import { useHydration } from "../../lib/useHydration";
 import { apiRequest } from "../../lib/apiClient";
@@ -87,9 +88,16 @@ function CanvasDetail({ artifactId }: { artifactId: string }) {
       />
 
       {text !== null ? (
-        <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-black/40 p-2 font-mono text-[11px] text-white/70">
-          {text}
-        </pre>
+        <>
+          <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-black/40 p-2 font-mono text-[11px] text-white/70">
+            {text}
+          </pre>
+          <ReadAloud
+            text={text}
+            label="Listen"
+            testId={`lab-artifact-listen-${descriptor.artifact?.artifact_id ?? "unknown"}`}
+          />
+        </>
       ) : (
         <p className="mt-3 text-xs text-white/45" data-testid="lab-canvas-unavailable">
           {note}
