@@ -1,0 +1,328 @@
+"""Durable store substrate — one dialect-aware connection surface.
+
+Every SolSpire/Weaver/Knowledge store was written against SQLite and calls
+``with _db() as conn:``. ``DATABASE_URL`` selects PostgreSQL for the canonical
+deployment. Rather than maintaining a second hand-written schema per store
+(which drifts), this module derives the PostgreSQL rendering from the *existing*
+SQLite DDL and adapts the connection.
+
+Guarantees:
+
+* SQLite behaviour is unchanged — the raw ``sqlite3.Connection`` is returned, so
+  ``with`` keeps SQLite's commit-on-success / rollback-on-error semantics and
+  the connection is not closed early.
+* PostgreSQL returns an adapter with the same surface (``execute``, ``commit``,
+  ``rollback``, ``close``, context-manager) and the same ``with`` semantics.
+* Schema materialisation is additive (``CREATE TABLE IF NOT EXISTS``) and runs
+  once per process per store, under a PostgreSQL advisory lock so concurrent
+  workers cannot race the DDL.
+
+The translator is deliberately conservative: it rewrites types and skips
+statements that have no PostgreSQL meaning (``PRAGMA``). A store that needs
+SQLite-only DDL (table rebuilds via ``PRAGMA legacy_alter_table``) must keep
+using SQLite explicitly and say so.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import sqlite3
+import threading
+from typing import Any, Iterable, Sequence
+
+#: Advisory lock key. Any stable int64 works; this one is the ASCII of "ARKADIA".
+ADVISORY_LOCK_KEY = 0x41524B41444941
+
+_lock = threading.Lock()
+#: Stores whose schema has already been materialised in this process.
+_ready: set[str] = set()
+
+#: SQLite type affinities mapped onto their PostgreSQL equivalents.
+_TYPE_MAP: tuple[tuple[re.Pattern[str], str], ...] = (
+    # Whole-phrase rewrites must precede the bare-type rewrites below.
+    (
+        re.compile(r"\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b", re.IGNORECASE),
+        "BIGSERIAL PRIMARY KEY",
+    ),
+    (re.compile(r"\bdatetime\s*\(\s*'now'\s*\)", re.IGNORECASE), "CURRENT_TIMESTAMP"),
+    (re.compile(r"\bDOUBLE\s+PRECISION\b", re.IGNORECASE), "DOUBLE PRECISION"),
+    (re.compile(r"\bBLOB\b", re.IGNORECASE), "BYTEA"),
+    (re.compile(r"\bREAL\b", re.IGNORECASE), "DOUBLE PRECISION"),
+    (re.compile(r"\bDATETIME\b", re.IGNORECASE), "TIMESTAMPTZ"),
+    (re.compile(r"\bAUTOINCREMENT\b", re.IGNORECASE), ""),
+)
+
+#: Statements with no PostgreSQL meaning. ``None`` from the translator means
+#: "skip this statement", never "emit something approximate".
+_SKIP_PREFIXES = ("PRAGMA", "VACUUM", "ATTACH", "DETACH")
+
+
+def postgres_enabled() -> bool:
+    """True when the canonical durable backend is PostgreSQL."""
+    return bool(os.environ.get("DATABASE_URL", "").strip())
+
+
+def to_postgres_ddl(statement: str) -> str | None:
+    """Translate one SQLite DDL/DML statement to PostgreSQL, or ``None`` to skip.
+
+    Only the constructs the repository actually uses are rewritten. Anything
+    unrecognised is passed through unchanged rather than guessed at — a
+    passthrough that PostgreSQL rejects fails loudly at connect time, which is
+    the correct outcome.
+    """
+    text = statement.strip()
+    if not text:
+        return None
+    if text.upper().startswith(_SKIP_PREFIXES):
+        return None
+    for pattern, replacement in _TYPE_MAP:
+        text = pattern.sub(replacement, text)
+    # ``ALTER TABLE … ADD COLUMN x`` is tolerated on SQLite by catching the
+    # "duplicate column" error. PostgreSQL is transactional, so one failing
+    # statement would abort the whole batch — make the statement itself
+    # idempotent instead of relying on the caller to swallow the error.
+    text = re.sub(
+        r"\bADD\s+COLUMN\s+(?!IF\s+NOT\s+EXISTS\b)",
+        "ADD COLUMN IF NOT EXISTS ",
+        text,
+        flags=re.IGNORECASE,
+    )
+    # SQLite tolerates a trailing comma in some hand-written DDL; PostgreSQL does not.
+    text = re.sub(r",\s*\)", ")", text)
+    return text
+
+
+def table_names(schema: Sequence[str]) -> tuple[str, ...]:
+    """Every table a store's DDL creates. Derived so it cannot drift."""
+    return tuple(
+        re.findall(
+            r"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+(\w+)",
+            "\n".join(schema),
+            re.IGNORECASE,
+        )
+    )
+
+
+class _CursorAdapter:
+    """The small DB-API surface the stores use, over a psycopg cursor."""
+
+    def __init__(self, cursor: Any) -> None:
+        self._cursor = cursor
+
+    @property
+    def rowcount(self) -> int:
+        return self._cursor.rowcount
+
+    @property
+    def description(self) -> Any:
+        """Column metadata, so callers that build dicts from it keep working."""
+        return self._cursor.description
+
+    def fetchone(self) -> Any:
+        return self._cursor.fetchone()
+
+    def fetchall(self) -> Any:
+        return self._cursor.fetchall()
+
+    def __iter__(self) -> Any:
+        return iter(self._cursor)
+
+
+class PgConnection:
+    """A ``sqlite3.Connection``-shaped adapter over a psycopg connection.
+
+    ``with`` semantics match SQLite: commit on clean exit, rollback on error,
+    and the connection stays open afterwards (the caller's ``with`` is not a
+    lifetime boundary in the existing stores).
+    """
+
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+
+    def execute(self, sql: str, params: Sequence[Any] = ()) -> _CursorAdapter:
+        return _CursorAdapter(self._conn.execute(_qmark_to_pyformat(sql), tuple(params)))
+
+    def executemany(self, sql: str, seq: Iterable[Sequence[Any]]) -> _CursorAdapter:
+        cursor = self._conn.cursor()
+        cursor.executemany(_qmark_to_pyformat(sql), [tuple(p) for p in seq])
+        return _CursorAdapter(cursor)
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> "PgConnection":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
+        if exc_type is not None:
+            self._conn.rollback()
+        else:
+            self._conn.commit()
+        return False
+
+
+def _qmark_to_pyformat(sql: str) -> str:
+    """Rewrite SQLite ``?`` placeholders to psycopg ``%s``, safely.
+
+    A blind ``str.replace`` corrupts any literal ``?`` inside a quoted string.
+    This walks the statement and rewrites only placeholders that sit outside
+    single-quoted literals.
+
+    ``%`` is escaped **everywhere**, including inside literals: psycopg scans the
+    whole statement for format specifiers, so a ``LIKE '%foo%'`` pattern would
+    otherwise be read as a malformed placeholder. ``%%`` always means a literal
+    ``%`` in the format string, so escaping unconditionally is correct.
+    """
+    out: list[str] = []
+    in_quote = False
+    index = 0
+    while index < len(sql):
+        char = sql[index]
+        if char == "'":
+            # A doubled '' is an escaped quote inside a literal, not a terminator.
+            if in_quote and sql[index + 1 : index + 2] == "'":
+                out.append("''")
+                index += 2
+                continue
+            in_quote = not in_quote
+            out.append(char)
+        elif char == "?" and not in_quote:
+            out.append("%s")
+        elif char == "%":
+            out.append("%%")
+        else:
+            out.append(char)
+        index += 1
+    return "".join(out)
+
+
+def _materialise_postgres_schema(raw: Any, key: str, schema: Sequence[str]) -> None:
+    """Create the store's tables once per process, under an advisory lock.
+
+    The lock is released before the function returns and the DDL is committed
+    before the ready-flag is set, so a later failed transaction cannot roll the
+    schema back while this process still believes it exists.
+    """
+    if key in _ready:
+        return
+    with _lock:
+        if key in _ready:
+            return
+        raw.execute("SELECT pg_advisory_lock(%s)", (ADVISORY_LOCK_KEY,))
+        try:
+            for statement in schema:
+                translated = to_postgres_ddl(statement)
+                if translated:
+                    raw.execute(translated)
+            raw.commit()
+        finally:
+            raw.execute("SELECT pg_advisory_unlock(%s)", (ADVISORY_LOCK_KEY,))
+        _ready.add(key)
+
+
+def reset_schema_cache() -> None:
+    """Forget materialised schemas. Test seam only."""
+    with _lock:
+        _ready.clear()
+
+
+def _store_key(db_path: str, schema: Sequence[str], key: str | None) -> str:
+    """Cache key for schema materialisation.
+
+    Stores share one database file, so ``db_path`` alone is not a valid key: the
+    first store to connect would mark the path ready and every other store's
+    tables would never be created. Deriving the key from the schema content makes
+    the cache correct without every caller having to remember a unique name.
+    """
+    if key:
+        return key
+    digest = hashlib.sha256("\n".join(schema).encode("utf-8")).hexdigest()[:16]
+    return f"{db_path}::{digest}"
+
+
+def _split_statements(schema: Sequence[str]) -> list[str]:
+    """Split schema entries into single statements.
+
+    Stores declare their DDL either as one statement per entry or as one block
+    containing many (``ew_*`` declares fourteen in a single string). ``sqlite3``
+    executes one statement per ``execute`` call, so both shapes must be split.
+    """
+    statements: list[str] = []
+    for entry in schema:
+        for part in entry.split(";"):
+            if part.strip():
+                statements.append(part.strip())
+    return statements
+
+
+def connect(
+    db_path: str, schema: Sequence[str] = (), *, key: str | None = None
+) -> Any:
+    """Return a dialect-appropriate connection for one store.
+
+    PostgreSQL when ``DATABASE_URL`` is set, SQLite otherwise. The return value
+    is a *live connection object*, not a generator: the existing stores use
+    ``_db()`` in both styles — ``with _db() as conn:`` and ``conn = _db()``
+    followed by ``conn.execute(...)`` / ``conn.close()`` — so the object must
+    support both. ``sqlite3.Connection`` already does; ``PgConnection`` mirrors
+    it.
+
+    The SQLite branch reproduces the pre-existing behaviour exactly: directory
+    created, WAL enabled, schema applied, ``with`` commits on success and rolls
+    back on error, and the connection is not closed by the ``with`` block.
+    """
+    store_key = _store_key(db_path, schema, key)
+    if postgres_enabled():
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:  # pragma: no cover - dependency guard
+            raise RuntimeError(
+                "psycopg is required when DATABASE_URL is configured"
+            ) from exc
+        raw = psycopg.connect(os.environ["DATABASE_URL"].strip(), row_factory=dict_row)
+        _materialise_postgres_schema(raw, store_key, schema)
+        return PgConnection(raw)
+
+    directory = os.path.dirname(os.path.abspath(db_path))
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    for statement in _split_statements(schema):
+        try:
+            conn.execute(statement)
+        except sqlite3.OperationalError:
+            # Additive migrations must be re-runnable. PostgreSQL gets
+            # ``ADD COLUMN IF NOT EXISTS`` from the translator; SQLite has no
+            # such form, so a duplicate-column ALTER is tolerated here and
+            # every other error still surfaces.
+            if not statement.upper().startswith("ALTER TABLE"):
+                raise
+    conn.commit()
+    return conn
+
+
+def open_store(db_path: str, schema: Sequence[str] = (), *, key: str | None = None) -> Any:
+    """Alias for :func:`connect`, kept for readability at call sites."""
+    return connect(db_path, schema, key=key)
+
+
+__all__ = [
+    "ADVISORY_LOCK_KEY",
+    "PgConnection",
+    "connect",
+    "open_store",
+    "postgres_enabled",
+    "reset_schema_cache",
+    "table_names",
+    "to_postgres_ddl",
+]

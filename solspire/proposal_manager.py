@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+
+from persistence import durable
 import time
 import uuid
 from dataclasses import asdict, dataclass
@@ -98,74 +100,61 @@ class ProposalFeedback:
         return asdict(self)
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS proposals (
-            proposal_id TEXT PRIMARY KEY,
-            proposal_version INTEGER NOT NULL,
-            subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            workload_ref TEXT,
-            objective TEXT NOT NULL,
-            scope TEXT NOT NULL,
-            assumptions TEXT NOT NULL,
-            alternatives TEXT NOT NULL,
-            requested_decision TEXT NOT NULL,
-            proposal_status TEXT NOT NULL,
-            feedback_refs TEXT NOT NULL,
-            revision_refs TEXT NOT NULL,
-            decision_ref TEXT,
-            provenance_ref TEXT,
-            authorization_ref TEXT,
-            evidence_refs TEXT NOT NULL,
-            work_event_refs TEXT NOT NULL,
-            supersedes_ref TEXT,
-            effective_from REAL,
-            effective_until REAL,
-            closure_ref TEXT,
-            integrity_ref TEXT,
-            created_by_event TEXT,
-            schema_version TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
-        )
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS proposal_feedback (
-            feedback_id TEXT PRIMARY KEY,
-            proposal_id TEXT NOT NULL,
-            subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            feedback_type TEXT NOT NULL,
-            observation TEXT NOT NULL,
-            recommendation TEXT NOT NULL,
-            evidence_refs TEXT NOT NULL,
-            status TEXT NOT NULL,
-            created_by_event TEXT,
-            schema_version TEXT NOT NULL,
-            created_at REAL NOT NULL
-        )
-        """
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_proposals_subject_ws "
-        "ON proposals(subject_ref, workspace_ref)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_feedback_proposal "
-        "ON proposal_feedback(proposal_id, subject_ref)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+            CREATE TABLE IF NOT EXISTS proposals (
+                proposal_id TEXT PRIMARY KEY,
+                proposal_version INTEGER NOT NULL,
+                subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                workload_ref TEXT,
+                objective TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                assumptions TEXT NOT NULL,
+                alternatives TEXT NOT NULL,
+                requested_decision TEXT NOT NULL,
+                proposal_status TEXT NOT NULL,
+                feedback_refs TEXT NOT NULL,
+                revision_refs TEXT NOT NULL,
+                decision_ref TEXT,
+                provenance_ref TEXT,
+                authorization_ref TEXT,
+                evidence_refs TEXT NOT NULL,
+                work_event_refs TEXT NOT NULL,
+                supersedes_ref TEXT,
+                effective_from REAL,
+                effective_until REAL,
+                closure_ref TEXT,
+                integrity_ref TEXT,
+                created_by_event TEXT,
+                schema_version TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL
+            )
+        
+    """,
+    """
+            CREATE TABLE IF NOT EXISTS proposal_feedback (
+                feedback_id TEXT PRIMARY KEY,
+                proposal_id TEXT NOT NULL,
+                subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                feedback_type TEXT NOT NULL,
+                observation TEXT NOT NULL,
+                recommendation TEXT NOT NULL,
+                evidence_refs TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_by_event TEXT,
+                schema_version TEXT NOT NULL,
+                created_at REAL NOT NULL
+            )
+        
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='proposals')
 
 
 def _loads_list(raw: str | None) -> list[str]:

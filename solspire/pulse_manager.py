@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+
+from persistence import durable
 import time
 import uuid
 from dataclasses import asdict, dataclass
@@ -59,49 +61,41 @@ class DailyPulse:
         return asdict(self)
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS daily_pulses (
-            pulse_id TEXT PRIMARY KEY,
-            version INTEGER NOT NULL,
-            date TEXT NOT NULL,
-            subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            workload_ref TEXT,
-            previous_pulse_ref TEXT,
-            period TEXT NOT NULL,
-            state_summary TEXT NOT NULL,
-            changes TEXT NOT NULL,
-            work_event_refs TEXT NOT NULL,
-            evidence_refs TEXT NOT NULL,
-            decision_refs TEXT NOT NULL,
-            blockers TEXT NOT NULL,
-            proposal_refs TEXT NOT NULL,
-            feedback_refs TEXT NOT NULL,
-            human_attention_refs TEXT NOT NULL,
-            status TEXT NOT NULL,
-            integrity_ref TEXT,
-            created_by_event TEXT,
-            schema_version TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL,
-            UNIQUE(subject_ref, workspace_ref, date)
-        )
-        """
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_daily_pulses_subject_ws "
-        "ON daily_pulses(subject_ref, workspace_ref)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+            CREATE TABLE IF NOT EXISTS daily_pulses (
+                pulse_id TEXT PRIMARY KEY,
+                version INTEGER NOT NULL,
+                date TEXT NOT NULL,
+                subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                workload_ref TEXT,
+                previous_pulse_ref TEXT,
+                period TEXT NOT NULL,
+                state_summary TEXT NOT NULL,
+                changes TEXT NOT NULL,
+                work_event_refs TEXT NOT NULL,
+                evidence_refs TEXT NOT NULL,
+                decision_refs TEXT NOT NULL,
+                blockers TEXT NOT NULL,
+                proposal_refs TEXT NOT NULL,
+                feedback_refs TEXT NOT NULL,
+                human_attention_refs TEXT NOT NULL,
+                status TEXT NOT NULL,
+                integrity_ref TEXT,
+                created_by_event TEXT,
+                schema_version TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                UNIQUE(subject_ref, workspace_ref, date)
+            )
+        
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='pulses')
 
 
 def _row_to_pulse(row: sqlite3.Row) -> DailyPulse:

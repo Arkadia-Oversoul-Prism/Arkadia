@@ -11,32 +11,74 @@ import threading
 import os
 from pathlib import Path
 
+from persistence import durable
+
 _DB_PATH = Path(os.environ.get("ARKADIA_DB_PATH", "knowledge/arkadia.db"))
 _SCHEMA_PATH = Path(__file__).parent / "schema.sql"
 
 # Per-thread connection storage — each thread gets its own connection
 _local = threading.local()
 
+#: Additive migrations for databases created before these columns existed.
+#: ``CREATE TABLE IF NOT EXISTS`` does not alter an existing table.
+_ALTERATIONS: tuple[str, ...] = (
+    "ALTER TABLE threads ADD COLUMN user_id TEXT",
+    "ALTER TABLE notes ADD COLUMN user_id TEXT",
+    "ALTER TABLE projects ADD COLUMN user_id TEXT",
+    "ALTER TABLE timeline ADD COLUMN user_id TEXT",
+    "CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_threads_user ON threads(user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_timeline_user ON timeline(user_id)",
+)
 
-def get_connection() -> sqlite3.Connection:
+
+def get_connection():
     """
-    Return the per-thread SQLite connection.
-    Creates and initialises it on first access by this thread.
-    Thread-safe: each thread owns its own connection.
+    Return the per-thread connection.
+
+    PostgreSQL when ``DATABASE_URL`` is set (the canonical durable backend),
+    otherwise the thread-local SQLite connection. Each thread owns its own
+    connection in both dialects, so no shared-state race is introduced.
     """
     if not hasattr(_local, "conn") or _local.conn is None:
-        _DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(str(_DB_PATH), timeout=30.0, check_same_thread=True)
-        conn.row_factory = sqlite3.Row
-        # Static ingestion, API requests, and background workers each own a
-        # thread-local connection but still contend for SQLite’s single writer.
-        # Wait for the writer lock instead of failing after sqlite3’s 5s default.
-        conn.execute("PRAGMA busy_timeout=30000")
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA foreign_keys=ON")
-        _apply_schema(conn)
-        _local.conn = conn
+        if durable.postgres_enabled():
+            _local.conn = _postgres_connection()
+        else:
+            _DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            conn = sqlite3.connect(str(_DB_PATH), timeout=30.0, check_same_thread=True)
+            conn.row_factory = sqlite3.Row
+            # Static ingestion, API requests, and background workers each own a
+            # thread-local connection but still contend for SQLite’s single writer.
+            # Wait for the writer lock instead of failing after sqlite3’s 5s default.
+            conn.execute("PRAGMA busy_timeout=30000")
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            _apply_schema(conn)
+            _local.conn = conn
     return _local.conn
+
+
+def _postgres_connection():
+    """Open one PostgreSQL connection and materialise the Knowledge schema."""
+    import psycopg
+    from psycopg.rows import dict_row
+
+    from persistence.durable import PgConnection, to_postgres_ddl
+
+    raw = psycopg.connect(os.environ["DATABASE_URL"].strip(), row_factory=dict_row)
+    conn = PgConnection(raw)
+    schema = _SCHEMA_PATH.read_text()
+    for statement in [s.strip() for s in schema.split(";") if s.strip()]:
+        translated = to_postgres_ddl(statement)
+        if translated:
+            raw.execute(translated)
+    for alteration in _ALTERATIONS:
+        translated = to_postgres_ddl(alteration)
+        if translated:
+            raw.execute(translated)
+    raw.commit()
+    return conn
 
 
 def _apply_schema(conn: sqlite3.Connection) -> None:
@@ -47,17 +89,7 @@ def _apply_schema(conn: sqlite3.Connection) -> None:
             conn.execute(stmt)
         except sqlite3.OperationalError:
             pass  # e.g. duplicate INSERT OR IGNORE on re-initialise
-    # Additive migrations for existing DBs (CREATE TABLE IF NOT EXISTS does not alter columns)
-    for alter in (
-        "ALTER TABLE threads ADD COLUMN user_id TEXT",
-        "ALTER TABLE notes ADD COLUMN user_id TEXT",
-        "ALTER TABLE projects ADD COLUMN user_id TEXT",
-        "ALTER TABLE timeline ADD COLUMN user_id TEXT",
-        "CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id)",
-        "CREATE INDEX IF NOT EXISTS idx_threads_user ON threads(user_id)",
-        "CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id)",
-        "CREATE INDEX IF NOT EXISTS idx_timeline_user ON timeline(user_id)",
-    ):
+    for alter in _ALTERATIONS:
         try:
             conn.execute(alter)
         except sqlite3.OperationalError:
@@ -77,8 +109,12 @@ def execute(sql: str, params: tuple = ()) -> list[dict]:
     if any(sql_upper.startswith(kw) for kw in ("INSERT", "UPDATE", "DELETE", "REPLACE")):
         conn.commit()
     if cur.description:
+        rows = cur.fetchall()
+        # psycopg's dict_row already yields dicts; SQLite yields Row/sequences.
+        if rows and isinstance(rows[0], dict):
+            return [dict(row) for row in rows]
         cols = [d[0] for d in cur.description]
-        return [dict(zip(cols, row)) for row in cur.fetchall()]
+        return [dict(zip(cols, row)) for row in rows]
     return []
 
 
@@ -89,9 +125,14 @@ def execute_one(sql: str, params: tuple = ()) -> dict | None:
 
 def last_insert_id() -> int:
     """
-    Return the last rowid inserted by THIS thread's connection.
+    Return the last identifier inserted by THIS thread's connection.
     Safe because each thread owns its own connection.
     """
     conn = get_connection()
+    if durable.postgres_enabled():
+        # ``lastval()`` is the per-session equivalent of ``last_insert_rowid()``.
+        cur = conn.execute("SELECT lastval() AS id")
+        row = cur.fetchone()
+        return row["id"] if isinstance(row, dict) else row[0]
     cur = conn.execute("SELECT last_insert_rowid()")
     return cur.fetchone()[0]

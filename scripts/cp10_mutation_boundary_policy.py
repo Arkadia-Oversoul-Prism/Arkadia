@@ -63,7 +63,7 @@ LEGIT = re.compile(
     r"|runtime_worker/"
     # google_workspace/ is the Weaver Google Workspace Attention Bus Apps Script surface introduced by PR #311.
     r"|google_workspace/"
-    r"|enterprises/|knowledge/|spiral_grove/|android/|arkadia-android/|sonata-android/"
+    r"|enterprises/|knowledge/|persistence/|spiral_grove/|android/|arkadia-android/|sonata-android/"
     # arkadia-console-android/ is the native Arkadia Console Android project, merged
     # to main via PRs #233/#234/#235. It was tracked while this allowlist still
     # omitted it, so the CP10 gate rejected the merge that introduced it and left
