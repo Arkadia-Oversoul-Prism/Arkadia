@@ -22,6 +22,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ReadAloud } from "../components/ReadAloud";
 import { ProjectLifecyclePanel } from "../components/projects/ProjectLifecyclePanel";
+import { ProjectRepositoriesPanel } from "../components/projects/ProjectRepositoriesPanel";
 import { Page, Panel, Facts, ContractState, NotYetWired } from "../components/ui";
 import { ProjectRuntimeCanvas } from "../components/solariun/ProjectRuntimeCanvas";
 import { useHydration, type Hydration } from "../lib/useHydration";
@@ -164,6 +165,7 @@ function ProjectDetail({ projectId, onNavigate }: { projectId: string; onNavigat
       />
 
       <ProjectRuntimeCanvas projectId={projectId} />
+      <ProjectRepositoriesPanel projectId={projectId} />
       <RecordList title="Tasks" read={tasks} testid="projects-tasks" />
       <RecordList title="Files" read={files} testid="projects-files" />
       <RecordList title="Activity" read={events} testid="projects-events" />

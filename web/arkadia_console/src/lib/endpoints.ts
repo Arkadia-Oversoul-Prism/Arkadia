@@ -132,6 +132,32 @@ export function solspireProjectEvents(projectId: string): string {
 }
 
 /**
+ * The repositories this project has declared.
+ *
+ * A link is a declaration, not a grant: each row carries an `authorization`
+ * reading taken with the caller's own GitHub connection.
+ */
+export function solspireProjectRepositories(projectId: string): string {
+  return `${solspireProject(projectId)}/repositories`;
+}
+
+/** Re-take the authorization reading for one linked repository. */
+export function solspireProjectRepositoryVerify(projectId: string, repoId: string): string {
+  return `${solspireProjectRepositories(projectId)}/${encodeURIComponent(repoId)}/verify`;
+}
+
+/**
+ * Authorize and read every declared repository in one bounded, read-only call.
+ *
+ * This is what an execution surface must consult before acting on a project:
+ * it reports, per repository, whether the caller is authorized right now and
+ * what the provider currently reports for the selected branch.
+ */
+export function solspireProjectRepositoryResolution(projectId: string): string {
+  return `${solspireProject(projectId)}/repository-resolution`;
+}
+
+/**
  * The project's conversation collection.
  *
  * Served by `solspire/console_router.py` (`GET`/`POST

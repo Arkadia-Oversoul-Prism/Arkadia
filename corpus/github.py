@@ -6,7 +6,7 @@ Any .md (or configured extension) file added to the repo is automatically
 picked up on next refresh.
 
 Config env vars:
-  CORPUS_GITHUB_REPO          e.g. "Arkadia-Oversoul-Prism/Arkadia"
+  CORPUS_GITHUB_REPO          "owner/name" — no default; unset means unconfigured
   CORPUS_GITHUB_TOKEN         Personal access token (optional for public repos)
   CORPUS_GITHUB_BRANCH        default "main"
   CORPUS_GITHUB_EXTENSIONS    default ".md" (comma-sep: ".md,.txt")
