@@ -178,7 +178,27 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 355, f"Expected captured 355-operation inventory; got {len(operations)}"
+    # Inventory 355 -> 359: conversation lifecycle adds rename, clear, and
+    # per-message edit/delete. Every one of them is owner-scoped through
+    # `require_project_owner`, so each must keep the Firebase bearer boundary —
+    # named here so the inventory increase cannot hide an unreviewed route.
+    conversation_lifecycle_ops = {
+        ("patch", "/solspire/projects/{project_id}/conversations/{conv_id}"),
+        ("post", "/solspire/projects/{project_id}/conversations/{conv_id}/clear"),
+        ("patch", "/solspire/projects/{project_id}/conversations/{conv_id}/messages/{message_id}"),
+        ("delete", "/solspire/projects/{project_id}/conversations/{conv_id}/messages/{message_id}"),
+    }
+    for method, path in conversation_lifecycle_ops:
+        op = schema["paths"].get(path, {}).get(method, {})
+        assert op, f"the conversation lifecycle operation {method.upper()} {path} is no longer served"
+        assert op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer", (
+            f"{method.upper()} {path} must retain the Firebase bearer boundary"
+        )
+        assert op.get("security") == [{"FirebaseBearer": []}], (
+            f"{method.upper()} {path} must require the Firebase bearer"
+        )
+
+    assert len(operations) == 359, f"Expected captured 359-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

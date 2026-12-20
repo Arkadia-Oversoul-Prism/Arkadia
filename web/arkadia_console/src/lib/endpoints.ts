@@ -161,6 +161,25 @@ export function solspireProjectConversationMessages(projectId: string, convId: s
   return `${solspireProjectConversation(projectId, convId)}/messages`;
 }
 
+/** Clearing one conversation's turns without deleting its identity. */
+export function solspireProjectConversationClear(projectId: string, convId: string): string {
+  return `${solspireProjectConversation(projectId, convId)}/clear`;
+}
+
+/**
+ * One message inside a project conversation, addressed by its stable id.
+ *
+ * Not a positional index: an index retargets the moment a turn is appended, so
+ * "edit this message" would silently edit a different one.
+ */
+export function solspireProjectConversationMessage(
+  projectId: string,
+  convId: string,
+  messageId: string,
+): string {
+  return `${solspireProjectConversationMessages(projectId, convId)}/${encodeURIComponent(messageId)}`;
+}
+
 /** One voice event (the governed mission conversation), addressed by its canonical id. */
 export function voiceEvent(eventId: string): string {
   return `${endpoints.voiceEvents}/${encodeURIComponent(eventId)}`;

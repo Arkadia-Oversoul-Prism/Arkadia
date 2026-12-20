@@ -242,8 +242,8 @@ def append_message(conv_id: str, role: str, content: str, *, project_id: str) ->
         ).fetchone()
         if not row:
             raise KeyError(f"Conversation {conv_id} not found")
-        msgs = json.loads(row["messages"] or "[]")
-        msgs.append({"role": role, "content": content, "ts": time.time()})
+        msgs = _ensure_message_ids(json.loads(row["messages"] or "[]"))
+        msgs.append({"id": uuid.uuid4().hex, "role": role, "content": content, "ts": time.time()})
         cursor = conn.execute(
             "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
             (json.dumps(msgs), time.time(), conv_id, project_id),
@@ -252,6 +252,115 @@ def append_message(conv_id: str, role: str, content: str, *, project_id: str) ->
             raise KeyError(f"Conversation {conv_id} not found")
     _mirror_project(project_id)
     return {"ok": True}
+
+
+def rename_conversation(project_id: str, conv_id: str, title: str) -> dict | None:
+    """Rename one conversation, scoped to its owning project.
+
+    Returns the updated conversation, or None when no row matched both
+    identifiers — a conversation belonging to another project is reported
+    exactly as a missing one.
+    """
+    title = (title or "").strip()
+    if not title:
+        raise ValueError("A conversation needs a title")
+    with _db() as conn:
+        cursor = conn.execute(
+            "UPDATE project_conversations SET title=?,updated_at=? WHERE id=? AND project_id=?",
+            (title, time.time(), conv_id, project_id),
+        )
+        if cursor.rowcount != 1:
+            return None
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    _mirror_project(project_id)
+    return _conv_row(row) if row else None
+
+
+def clear_conversation(project_id: str, conv_id: str) -> dict | None:
+    """Drop every message while keeping the conversation's identity.
+
+    The row survives — id, title and creation time are untouched — so clearing
+    is not a delete and the conversation keeps its place in the project. Only
+    the turns are removed.
+    """
+    with _db() as conn:
+        cursor = conn.execute(
+            "UPDATE project_conversations SET messages='[]',updated_at=? WHERE id=? AND project_id=?",
+            (time.time(), conv_id, project_id),
+        )
+        if cursor.rowcount != 1:
+            return None
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    log_event(project_id, "conversation_cleared", f"Cleared conversation {conv_id}")
+    _mirror_project(project_id)
+    return _conv_row(row) if row else None
+
+
+def update_message(project_id: str, conv_id: str, message_id: str, content: str) -> dict | None:
+    """Edit one message in place.
+
+    Editing an earlier turn changes what later assistant replies were written
+    against, but it does not rewrite them: the stored history is a record of
+    what was said, and silently regenerating answers would fabricate turns the
+    model never produced. The caller decides whether to regenerate; this
+    operation only changes the one message it names.
+    """
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+        if not row:
+            return None
+        msgs = _ensure_message_ids(json.loads(row["messages"] or "[]"))
+        for message in msgs:
+            if message.get("id") == message_id:
+                message["content"] = content
+                message["edited_at"] = time.time()
+                break
+        else:
+            return None
+        conn.execute(
+            "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
+            (json.dumps(msgs), time.time(), conv_id, project_id),
+        )
+        updated = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    _mirror_project(project_id)
+    return _conv_row(updated) if updated else None
+
+
+def delete_message(project_id: str, conv_id: str, message_id: str) -> dict | None:
+    """Remove one message from a conversation, keeping the rest intact."""
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+        if not row:
+            return None
+        msgs = _ensure_message_ids(json.loads(row["messages"] or "[]"))
+        remaining = [message for message in msgs if message.get("id") != message_id]
+        if len(remaining) == len(msgs):
+            return None
+        conn.execute(
+            "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
+            (json.dumps(remaining), time.time(), conv_id, project_id),
+        )
+        updated = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    _mirror_project(project_id)
+    return _conv_row(updated) if updated else None
 
 
 def archive_conversation(project_id: str, conv_id: str) -> bool:
@@ -276,8 +385,30 @@ def archive_conversation(project_id: str, conv_id: str) -> bool:
 
 def _conv_row(r) -> dict:
     return {"id": r["id"], "project_id": r["project_id"], "title": r["title"],
-            "status": r["status"], "messages": json.loads(r["messages"] or "[]"),
+            "status": r["status"], "messages": _ensure_message_ids(json.loads(r["messages"] or "[]")),
             "created_at": r["created_at"], "updated_at": r["updated_at"]}
+
+
+def _ensure_message_ids(msgs: list[dict]) -> list[dict]:
+    """Give every message a stable id, deterministically and without a write.
+
+    Messages were historically stored as ``{role, content, ts}`` with no
+    identifier, so "edit *this* message" had no address to name. A positional
+    index is not that address: it silently retargets when a turn is appended.
+
+    Legacy messages derive ``legacy-<index>`` — a pure function of the stored
+    order, so the same row always yields the same ids and a client may round-trip
+    one. New messages carry a generated id. Ids are assigned on read so the
+    migration is a no-op: nothing is rewritten until a mutation actually needs to
+    persist the list.
+    """
+    for index, message in enumerate(msgs):
+        if not isinstance(message, dict):
+            continue
+        if not message.get("id"):
+            message["id"] = f"legacy-{index}"
+    return msgs
+
 
 
 # ── Files ─────────────────────────────────────────────────────────────────────

@@ -833,6 +833,12 @@ class AppendMessageRequest(BaseModel):
     role: str = "user"
     content: str
 
+class RenameConversationRequest(BaseModel):
+    title: str
+
+class UpdateMessageRequest(BaseModel):
+    content: str
+
 class CreateFileRequest(BaseModel):
     name: str
     content: str = ""
@@ -950,6 +956,55 @@ async def project_append_message(project_id: str, conv_id: str, body: AppendMess
     except ConversationBridgeError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
+
+@router.patch("/projects/{project_id}/conversations/{conv_id}")
+async def project_rename_conversation(project_id: str, conv_id: str, body: RenameConversationRequest,
+                                      user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_store import rename_conversation
+    try:
+        updated = rename_conversation(project_id, conv_id, body.title)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return updated
+
+
+@router.post("/projects/{project_id}/conversations/{conv_id}/clear")
+async def project_clear_conversation(project_id: str, conv_id: str,
+                                     user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Drop every turn, keeping the conversation's identity.
+
+    Distinct from the DELETE on the same collection, which archives the
+    conversation. Clearing is not a delete: the row, its title and its creation
+    time survive, so it keeps its place in the project.
+    """
+    from solspire.project_store import clear_conversation
+    cleared = clear_conversation(project_id, conv_id)
+    if not cleared:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return cleared
+
+
+@router.patch("/projects/{project_id}/conversations/{conv_id}/messages/{message_id}")
+async def project_update_message(project_id: str, conv_id: str, message_id: str,
+                                 body: UpdateMessageRequest,
+                                 user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_store import update_message
+    updated = update_message(project_id, conv_id, message_id, body.content)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return updated
+
+
+@router.delete("/projects/{project_id}/conversations/{conv_id}/messages/{message_id}")
+async def project_delete_message(project_id: str, conv_id: str, message_id: str,
+                                 user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_store import delete_message
+    updated = delete_message(project_id, conv_id, message_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return updated
 
 @router.get("/projects/{project_id}/files")
 async def project_list_files(project_id: str,
