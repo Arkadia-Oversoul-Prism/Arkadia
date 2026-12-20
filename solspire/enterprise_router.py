@@ -10,6 +10,8 @@ but it never creates authorization or executes consequential work.
 """
 from __future__ import annotations
 
+from persistence import durable
+
 import json
 import os
 import sqlite3
@@ -81,59 +83,50 @@ class AnalysisPayload(BaseModel):
     context: dict[str, Any] = Field(default_factory=dict)
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS enterprise_organizations (
-            enterprise_id TEXT PRIMARY KEY,
-            owner_subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            display_name TEXT NOT NULL,
-            legal_name TEXT NOT NULL DEFAULT '',
-            lifecycle TEXT NOT NULL DEFAULT 'ONBOARDING',
-            onboarding_step INTEGER NOT NULL DEFAULT 1,
-            context_json TEXT NOT NULL DEFAULT '{}',
-            pilot_workload_json TEXT NOT NULL DEFAULT '{}',
-            workstreams_json TEXT NOT NULL DEFAULT '[]',
-            members_json TEXT NOT NULL DEFAULT '[]',
-            operating_context_json TEXT NOT NULL DEFAULT '{}',
-            week_one_json TEXT NOT NULL DEFAULT '{}',
-            dashboard_config_json TEXT NOT NULL DEFAULT '{}',
-            analysis_json TEXT NOT NULL DEFAULT '[]',
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
-        )
-    """)
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_enterprise_owner ON enterprise_organizations(owner_subject_ref, updated_at)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_enterprise_workspace ON enterprise_organizations(workspace_ref)"
-    )
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS enterprise_attachments (
-            attachment_id TEXT PRIMARY KEY,
-            enterprise_id TEXT NOT NULL,
-            owner_subject_ref TEXT NOT NULL,
-            original_name TEXT NOT NULL,
-            stored_path TEXT NOT NULL,
-            content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
-            size_bytes INTEGER NOT NULL DEFAULT 0,
-            extracted_text TEXT NOT NULL DEFAULT '',
-            extraction_status TEXT NOT NULL DEFAULT 'EXTRACTED',
-            created_at REAL NOT NULL
-        )
-    """)
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_enterprise_attachment_owner ON enterprise_attachments(enterprise_id, owner_subject_ref, created_at)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS enterprise_organizations (
+                enterprise_id TEXT PRIMARY KEY,
+                owner_subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                legal_name TEXT NOT NULL DEFAULT '',
+                lifecycle TEXT NOT NULL DEFAULT 'ONBOARDING',
+                onboarding_step INTEGER NOT NULL DEFAULT 1,
+                context_json TEXT NOT NULL DEFAULT '{}',
+                pilot_workload_json TEXT NOT NULL DEFAULT '{}',
+                workstreams_json TEXT NOT NULL DEFAULT '[]',
+                members_json TEXT NOT NULL DEFAULT '[]',
+                operating_context_json TEXT NOT NULL DEFAULT '{}',
+                week_one_json TEXT NOT NULL DEFAULT '{}',
+                dashboard_config_json TEXT NOT NULL DEFAULT '{}',
+                analysis_json TEXT NOT NULL DEFAULT '[]',
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL
+            )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS enterprise_attachments (
+                attachment_id TEXT PRIMARY KEY,
+                enterprise_id TEXT NOT NULL,
+                owner_subject_ref TEXT NOT NULL,
+                original_name TEXT NOT NULL,
+                stored_path TEXT NOT NULL,
+                content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+                size_bytes INTEGER NOT NULL DEFAULT 0,
+                extracted_text TEXT NOT NULL DEFAULT '',
+                extraction_status TEXT NOT NULL DEFAULT 'EXTRACTED',
+                created_at REAL NOT NULL
+            )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_enterprise_owner ON enterprise_organizations(owner_subject_ref, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_enterprise_workspace ON enterprise_organizations(workspace_ref)",
+    "CREATE INDEX IF NOT EXISTS idx_enterprise_attachment_owner ON enterprise_attachments(enterprise_id, owner_subject_ref, created_at)",
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='enterprise_router')
 
 
 def _decode(row: sqlite3.Row) -> Enterprise:

@@ -15,6 +15,8 @@ Design constraints honoured here:
 """
 from __future__ import annotations
 
+from persistence import durable
+
 import json
 import os
 import sqlite3
@@ -36,47 +38,29 @@ def _id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex}"
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS ew_authorization_revocations (
-            revocation_id TEXT PRIMARY KEY,
-            authorization_id TEXT NOT NULL,
-            subject TEXT NOT NULL,
-            delegation_id TEXT,
-            reason TEXT NOT NULL,
-            revoked_by TEXT NOT NULL,
-            revoked_at REAL NOT NULL,
-            correlation_id TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_ew_auth_revocation_auth
-            ON ew_authorization_revocations(authorization_id);
-        CREATE INDEX IF NOT EXISTS idx_ew_auth_revocation_delegation
-            ON ew_authorization_revocations(delegation_id);
-        """
-    )
-    # Additive column: which delegation (if any) an authorization was issued
-    # under. Existing rows keep NULL, which is correct — they predate the
-    # executive delegation model and are not agent-associated.
-    #
-    # The table may not exist yet: this store can be opened before the
-    # enterprise orchestration store has created its schema. In that case there
-    # is nothing to migrate, and the column is added when the table appears.
-    table_exists = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='ew_authorizations'"
-    ).fetchone()
-    if table_exists:
-        columns = {row["name"] for row in conn.execute("PRAGMA table_info(ew_authorizations)").fetchall()}
-        if "delegation_id" not in columns:
-            conn.execute("ALTER TABLE ew_authorizations ADD COLUMN delegation_id TEXT")
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS ew_authorization_revocations (
+                revocation_id TEXT PRIMARY KEY,
+                authorization_id TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                delegation_id TEXT,
+                reason TEXT NOT NULL,
+                revoked_by TEXT NOT NULL,
+                revoked_at REAL NOT NULL,
+                correlation_id TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_ew_auth_revocation_auth
+                ON ew_authorization_revocations(authorization_id);
+            CREATE INDEX IF NOT EXISTS idx_ew_auth_revocation_delegation
+                ON ew_authorization_revocations(delegation_id);
+    """,
+    "ALTER TABLE ew_authorizations ADD COLUMN delegation_id TEXT",
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='authorization_revocation')
 
 
 class AuthorizationRevoked(PermissionError):

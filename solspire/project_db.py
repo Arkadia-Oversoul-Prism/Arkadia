@@ -30,7 +30,12 @@ class ConnectionAdapter:
         self._conn = conn
     def execute(self, sql, params=()):
         # Existing project-store statements use SQLite's qmark placeholders.
-        return CursorAdapter(self._conn.execute(sql.replace("?", "%s"), params))
+        # Use the shared quote-aware translator rather than a blind
+        # ``replace("?", "%s")``, which corrupts a literal ``?`` and turns a
+        # ``%`` inside a quoted string into a format specifier.
+        from persistence.durable import qmark_to_pyformat
+
+        return CursorAdapter(self._conn.execute(qmark_to_pyformat(sql), params))
 
 
 def _ensure_schema(conn):

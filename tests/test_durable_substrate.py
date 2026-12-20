@@ -263,6 +263,116 @@ def test_pg_adapter_exposes_rowcount():
     assert PgConnection(raw).execute("UPDATE t SET a=?", ("b",)).rowcount == 1
 
 
+# ── Upsert rewriting (SQLite-only DML) ───────────────────────────────────────
+
+
+WORK_EVENTS_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS work_events (
+        work_event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        status TEXT NOT NULL
+    )""",
+)
+
+OBSERVATIONS_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS observations (
+        id TEXT PRIMARY KEY,
+        source_id TEXT,
+        url TEXT,
+        excerpt TEXT
+    )""",
+)
+
+
+def test_insert_or_ignore_becomes_on_conflict_do_nothing():
+    sql = "INSERT OR IGNORE INTO tags (name) VALUES (?)"
+    assert durable.rewrite_upsert(sql, {}) == (
+        "INSERT INTO tags (name) VALUES (?) ON CONFLICT DO NOTHING"
+    )
+
+
+def test_insert_or_replace_with_columns_uses_the_declared_pk():
+    shapes = durable.table_shapes(WORK_EVENTS_SCHEMA)
+    sql = "INSERT OR REPLACE INTO work_events (work_event_id, event_type, status) VALUES (?,?,?)"
+    rewritten = durable.rewrite_upsert(sql, shapes)
+    assert rewritten == (
+        "INSERT INTO work_events (work_event_id, event_type, status) VALUES (?,?,?) "
+        "ON CONFLICT (work_event_id) DO UPDATE SET "
+        "event_type = EXCLUDED.event_type, status = EXCLUDED.status"
+    )
+
+
+def test_insert_or_replace_positional_expands_the_column_list():
+    shapes = durable.table_shapes(OBSERVATIONS_SCHEMA)
+    sql = "INSERT OR REPLACE INTO observations VALUES (?,?,?,?)"
+    rewritten = durable.rewrite_upsert(sql, shapes)
+    assert rewritten.startswith(
+        "INSERT INTO observations (id, source_id, url, excerpt) VALUES (?,?,?,?)"
+    )
+    assert "ON CONFLICT (id) DO UPDATE SET" in rewritten
+
+
+def test_plain_insert_is_untouched():
+    sql = "INSERT INTO t (a) VALUES (?)"
+    assert durable.rewrite_upsert(sql, {}) == sql
+
+
+def test_negative_control_replace_without_a_primary_key_raises():
+    """Fail closed: no conflict target means no faithful rewrite.
+
+    Emitting ``ON CONFLICT DO NOTHING`` here would silently change
+    delete-then-insert into insert-if-absent, so the rewrite must refuse.
+    """
+    shapes = durable.table_shapes(
+        ("CREATE TABLE IF NOT EXISTS nokey (a TEXT, b TEXT)",)
+    )
+    with pytest.raises(ValueError, match="no declared primary key"):
+        durable.rewrite_upsert("INSERT OR REPLACE INTO nokey (a, b) VALUES (?,?)", shapes)
+
+
+def test_negative_control_positional_replace_without_schema_raises():
+    with pytest.raises(ValueError, match="column order is unknown"):
+        durable.rewrite_upsert("INSERT OR REPLACE INTO unknown_table VALUES (?,?)", {})
+
+
+def test_table_shapes_parses_inline_and_table_level_primary_keys():
+    shapes = durable.table_shapes(
+        (
+            "CREATE TABLE IF NOT EXISTS a (id TEXT PRIMARY KEY, x TEXT)",
+            "CREATE TABLE IF NOT EXISTS b (p TEXT, q TEXT, PRIMARY KEY (p, q))",
+        )
+    )
+    assert shapes["a"]["pk"] == ["id"]
+    assert shapes["a"]["columns"] == ["id", "x"]
+    assert shapes["b"]["pk"] == ["p", "q"]
+
+
+def test_table_shapes_skips_table_constraints_from_the_column_list():
+    shapes = durable.table_shapes(
+        (
+            """CREATE TABLE IF NOT EXISTS c (
+                id TEXT PRIMARY KEY,
+                other TEXT,
+                FOREIGN KEY(other) REFERENCES a(id)
+            )""",
+        )
+    )
+    assert shapes["c"]["columns"] == ["id", "other"]
+
+
+def test_pg_adapter_rewrites_upsert_end_to_end():
+    raw = _FakeRaw()
+    adapter = PgConnection(raw, durable.table_shapes(WORK_EVENTS_SCHEMA))
+    adapter.execute(
+        "INSERT OR REPLACE INTO work_events (work_event_id, event_type, status) VALUES (?,?,?)",
+        ("w1", "t", "s"),
+    )
+    sql, params = raw.calls[-1]
+    assert "ON CONFLICT (work_event_id) DO UPDATE SET" in sql
+    assert "%s" in sql and "?" not in sql
+    assert params == ("w1", "t", "s")
+
+
 # ── Environment gating ───────────────────────────────────────────────────────
 
 

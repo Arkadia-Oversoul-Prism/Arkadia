@@ -137,15 +137,19 @@ class PgConnection:
     lifetime boundary in the existing stores).
     """
 
-    def __init__(self, conn: Any) -> None:
+    def __init__(self, conn: Any, shapes: dict[str, dict[str, Any]] | None = None) -> None:
         self._conn = conn
+        self._shapes = shapes or {}
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> _CursorAdapter:
-        return _CursorAdapter(self._conn.execute(_qmark_to_pyformat(sql), tuple(params)))
+        return _CursorAdapter(
+            self._conn.execute(_qmark_to_pyformat(rewrite_upsert(sql, self._shapes)), tuple(params))
+        )
 
     def executemany(self, sql: str, seq: Iterable[Sequence[Any]]) -> _CursorAdapter:
         cursor = self._conn.cursor()
-        cursor.executemany(_qmark_to_pyformat(sql), [tuple(p) for p in seq])
+        rewritten = _qmark_to_pyformat(rewrite_upsert(sql, self._shapes))
+        cursor.executemany(rewritten, [tuple(p) for p in seq])
         return _CursorAdapter(cursor)
 
     def commit(self) -> None:
@@ -166,6 +170,11 @@ class PgConnection:
         else:
             self._conn.commit()
         return False
+
+
+def qmark_to_pyformat(sql: str) -> str:
+    """Public alias for the quote-aware placeholder translator."""
+    return _qmark_to_pyformat(sql)
 
 
 def _qmark_to_pyformat(sql: str) -> str:
@@ -262,6 +271,126 @@ def _split_statements(schema: Sequence[str]) -> list[str]:
     return statements
 
 
+def table_shapes(schema: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """Parse ``CREATE TABLE`` bodies into ``{table: {"pk": [...], "columns": [...]}}``.
+
+    Needed because SQLite's ``INSERT OR REPLACE`` has no PostgreSQL equivalent
+    without a conflict target, and some call sites insert positionally. Deriving
+    the shape from the DDL the store already declares keeps this honest: the
+    rewrite is generated from the same schema the table is created from.
+    """
+    shapes: dict[str, dict[str, Any]] = {}
+    for statement in _split_statements(schema):
+        match = re.match(
+            r"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+(\w+)\s*\((.*)\)\s*$",
+            statement,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if not match:
+            continue
+        table, body = match.group(1), match.group(2)
+        columns: list[str] = []
+        primary: list[str] = []
+        depth = 0
+        current = ""
+        parts: list[str] = []
+        for char in body:
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            if char == "," and depth == 0:
+                parts.append(current)
+                current = ""
+            else:
+                current += char
+        parts.append(current)
+        for part in parts:
+            text = part.strip()
+            if not text:
+                continue
+            table_pk = re.match(r"PRIMARY\s+KEY\s*\((.*?)\)", text, re.IGNORECASE)
+            if table_pk:
+                primary.extend(c.strip().strip('"') for c in table_pk.group(1).split(","))
+                continue
+            if re.match(r"(FOREIGN|UNIQUE|CONSTRAINT|CHECK)\b", text, re.IGNORECASE):
+                continue
+            name = text.split()[0].strip('"')
+            columns.append(name)
+            if re.search(r"\bPRIMARY\s+KEY\b", text, re.IGNORECASE):
+                primary.append(name)
+        shapes[table] = {"pk": primary, "columns": columns}
+    return shapes
+
+
+_UPSERT_IGNORE = re.compile(
+    r"^\s*INSERT\s+OR\s+IGNORE\s+INTO\s+(\w+)\s*\((.*?)\)\s*VALUES\s*\((.*?)\)\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_UPSERT_REPLACE_COLS = re.compile(
+    r"^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\((.*?)\)\s*VALUES\s*\((.*?)\)\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_UPSERT_REPLACE_POSITIONAL = re.compile(
+    r"^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s+VALUES\s*\((.*?)\)\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def rewrite_upsert(statement: str, shapes: dict[str, dict[str, Any]]) -> str:
+    """Rewrite SQLite ``INSERT OR IGNORE`` / ``INSERT OR REPLACE`` for PostgreSQL.
+
+    ``OR IGNORE`` maps exactly onto ``ON CONFLICT DO NOTHING``.
+
+    ``OR REPLACE`` (delete-then-insert) maps onto ``ON CONFLICT (pk) DO UPDATE
+    SET c = EXCLUDED.c``. That needs the conflict target, so it is derived from
+    the table's declared primary key. When the key cannot be derived the rewrite
+    raises rather than emitting a statement with different semantics — a silent
+    mistranslation here would corrupt rows rather than fail.
+    """
+    match = _UPSERT_IGNORE.match(statement)
+    if match:
+        return (
+            f"INSERT INTO {match.group(1)} ({match.group(2)}) "
+            f"VALUES ({match.group(3)}) ON CONFLICT DO NOTHING"
+        )
+
+    match = _UPSERT_REPLACE_COLS.match(statement) or _UPSERT_REPLACE_POSITIONAL.match(statement)
+    if not match:
+        return statement
+    table = match.group(1)
+    if _UPSERT_REPLACE_COLS.match(statement):
+        columns = [c.strip().strip('"') for c in match.group(2).split(",")]
+        values = match.group(3)
+    else:
+        shape = shapes.get(table)
+        if not shape:
+            raise ValueError(
+                f"INSERT OR REPLACE into '{table}' inserts positionally but no "
+                "CREATE TABLE for it was declared, so its column order is unknown"
+            )
+        columns = list(shape["columns"])
+        values = match.group(2)
+
+    shape = shapes.get(table, {})
+    primary = shape.get("pk") or []
+    if not primary:
+        raise ValueError(
+            f"INSERT OR REPLACE into '{table}' has no declared primary key, so it "
+            "has no PostgreSQL conflict target; rewrite the call site explicitly"
+        )
+    updates = ", ".join(
+        f"{column} = EXCLUDED.{column}" for column in columns if column not in primary
+    )
+    target = ", ".join(primary)
+    conflict = f"ON CONFLICT ({target}) DO UPDATE SET {updates}" if updates else (
+        f"ON CONFLICT ({target}) DO NOTHING"
+    )
+    return (
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({values}) {conflict}"
+    )
+
+
 def connect(
     db_path: str, schema: Sequence[str] = (), *, key: str | None = None
 ) -> Any:
@@ -289,7 +418,7 @@ def connect(
             ) from exc
         raw = psycopg.connect(os.environ["DATABASE_URL"].strip(), row_factory=dict_row)
         _materialise_postgres_schema(raw, store_key, schema)
-        return PgConnection(raw)
+        return PgConnection(raw, table_shapes(schema))
 
     directory = os.path.dirname(os.path.abspath(db_path))
     if directory:
@@ -322,7 +451,10 @@ __all__ = [
     "connect",
     "open_store",
     "postgres_enabled",
+    "qmark_to_pyformat",
     "reset_schema_cache",
+    "rewrite_upsert",
     "table_names",
+    "table_shapes",
     "to_postgres_ddl",
 ]
