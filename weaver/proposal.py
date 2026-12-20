@@ -227,8 +227,16 @@ def execute_approved_proposal(
     *,
     task: str | None = None,
     repo_root: str = ".",
+    authorization_store=None,
+    execution_context=None,
+    revocations=None,
+    registry=None,
 ):
-    """Hand off to K3 transaction only when APPROVED and in-scope."""
+    """Hand off to K3 transaction only when APPROVED and in-scope.
+
+    K5 approval is not authorization: K3 still resolves the human-originated
+    authorization the spec references, and refuses without one.
+    """
     if proposal.authorization_status != ProposalStatus.APPROVED.value:
         raise ProposalError("unapproved or rejected proposal cannot execute")
     validate_proposal_against_spec(proposal, spec)
@@ -242,6 +250,10 @@ def execute_approved_proposal(
         task=task or proposal.objective,
         plan=plan,
         require_plan_approval=True,
-        auto_approve_if_spec_is_authorization=False,
+        auto_approve_derived_plan=False,
         repo_root=repo_root,
+        authorization_store=authorization_store,
+        execution_context=execution_context,
+        revocations=revocations,
+        registry=registry,
     )

@@ -530,6 +530,23 @@ class EnterpriseOrchestrationStore:
             row["granted_at"], row["correlation_id"], delegation_id, delegation_epoch,
         )
 
+    def authority_event_record(self, *, authority_event_id: str) -> HumanAuthorityEvent | None:
+        """Read one human authority event. Never creates or mutates one.
+
+        Used by the K15/K3 authorization boundary to establish that the
+        authorization it is about to honour was issued by a human-originated
+        decision, rather than trusting the authorization row alone.
+        """
+        row = self._row("ew_authority_events", authority_event_id)
+        if not row:
+            return None
+        return HumanAuthorityEvent(
+            row["id"], row["subject"], row["actor"], row["authority_context"],
+            row["action"], json.loads(row["previous_state"]), json.loads(row["new_state"]),
+            row["timestamp"], row["origin"], row["authentication_context"],
+            row["correlation_id"], json.loads(row["evidence_refs"]),
+        )
+
     def complete_execution_attempt(self, *, subject: str, execution_attempt_id: str,
                                    result_status: str) -> ExecutionAttempt:
         status = str(result_status).upper()

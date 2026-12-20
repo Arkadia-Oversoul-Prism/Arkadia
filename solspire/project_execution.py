@@ -89,8 +89,15 @@ def execute_project_patch(
     *,
     repo_root: str = ".",
     run_k3: bool = False,
+    authorization_store: Any | None = None,
+    execution_context: Any | None = None,
 ) -> dict[str, Any]:
-    """Project adapter around the canonical Weaver K15 → K3 execution seam."""
+    """Project adapter around the canonical Weaver K15 → K3 execution seam.
+
+    The project supplies the *context*; the permission still comes from the
+    human-originated authorization the PassSpec references. A spec without one
+    is refused by K15, not here.
+    """
     readiness = evaluate_execution_state(
         patch=patch, pass_spec=pass_spec, approval=approval, repo_root=repo_root
     )
@@ -110,7 +117,15 @@ def execute_project_patch(
         }
 
     spec = pass_spec if isinstance(pass_spec, PassSpec) else PassSpec.from_dict(pass_spec)
-    result = execute_patch(patch, spec, approval, repo_root=repo_root, run_k3=run_k3)
+    result = execute_patch(
+        patch,
+        spec,
+        approval,
+        repo_root=repo_root,
+        run_k3=run_k3,
+        authorization_store=authorization_store,
+        execution_context=execution_context,
+    )
     rd = result.to_dict() if hasattr(result, "to_dict") else dict(result)
     final = rd.get("final_status") or "BLOCKED"
     ver = rd.get("verification") or {}

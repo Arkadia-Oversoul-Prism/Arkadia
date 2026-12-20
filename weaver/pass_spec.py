@@ -4,6 +4,8 @@ Model output is never treated as authorization.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import subprocess
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -30,6 +32,15 @@ class PassSpec:
     checkpoint_required: bool = True
     provider: str = "gemini"
     pass_type: str = "engineering"  # engineering | recon | blocked | no_change
+    #: Reference to an independently recorded, human-originated authorization
+    #: (an ``ew_authorizations`` row). This is a *reference*: constructing a
+    #: PassSpec never creates authority, and an absent reference means the spec
+    #: may be inspected but not executed. Validated at the K15/K3 boundary by
+    #: ``weaver.execution_authorization``.
+    authorization_ref: str | None = None
+    #: The subject the referenced authorization belongs to. Required to resolve
+    #: it: authorizations are subject-scoped, so a bare id is not enough.
+    subject_ref: str | None = None
 
     def validate_structure(self) -> None:
         if not self.pass_id or not str(self.pass_id).strip():
@@ -54,6 +65,30 @@ class PassSpec:
         spec = cls(**{k: v for k, v in data.items() if k in known})
         spec.validate_structure()
         return spec
+
+
+def spec_content_hash(spec: "PassSpec") -> str:
+    """Deterministic hash of a PassSpec's execution-relevant content.
+
+    An authorization binds this hash, so a spec edited after authorization no
+    longer matches and is refused. ``authorization_ref``/``subject_ref`` are
+    deliberately excluded: they identify the authorization rather than describe
+    the intended execution, and including them would make the hash
+    self-referential.
+    """
+    blob = json.dumps(
+        {
+            "pass_id": spec.pass_id,
+            "objective": spec.objective,
+            "base_sha": spec.base_sha,
+            "allowed_paths": list(spec.allowed_paths),
+            "forbidden_paths": list(spec.forbidden_paths),
+            "required_tests": list(spec.required_tests),
+            "publication_required": bool(getattr(spec, "publication_required", True)),
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(blob.encode()).hexdigest()
 
 
 def current_head(repo_root: str = ".") -> str:

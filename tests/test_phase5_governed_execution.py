@@ -70,7 +70,8 @@ def test_prepare_pr_with_injected_callables():
 
 
 # Comparative Examination I — Arkadia-native disposable execution boundary.
-def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypatch, tmp_path):
+def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypatch, tmp_path, human_authorization):
+    store, grant = human_authorization
     import os
     import subprocess
     from pathlib import Path
@@ -143,6 +144,10 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
             pass_type="engineering",
         )
         spec.validate_structure()
+        # Control A needs a real human authorization: K15 refuses a spec that
+        # references none. Examination B changes the spec after this grant, so
+        # its authorization no longer covers the content it is asked to execute.
+        grant(spec, operations=["patch", "commit"])
         ps = spec.to_dict()
         ps["pass_spec_hash"] = pass_spec_hash(spec)
         ps["bound_patch_id"] = patch_id
@@ -188,6 +193,7 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
             control_approval,
             repo_root=control_root,
             run_k3=True,
+            authorization_store=store,
         )
     finally:
         os.chdir(prev_cwd)
@@ -225,6 +231,7 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
             exam_approval,
             repo_root=exam_root,
             run_k3=True,
+            authorization_store=store,
         )
     finally:
         os.chdir(prev_cwd)

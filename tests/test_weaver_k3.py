@@ -57,17 +57,22 @@ def test_plan_cannot_expand_spec():
     assert out is s or out.allowed_paths == ["weaver/pass_spec.py"]
 
 
-def test_unapproved_external_plan_blocked(monkeypatch):
+def test_unapproved_external_plan_blocked(monkeypatch, tmp_path, human_authorization):
+    store, grant = human_authorization
     s = _spec(base_sha="0" * 40)
+    grant(s)
     p = Plan(pass_id=s.pass_id, objective="x", proposed_files=["weaver/"], approved=False)
     monkeypatch.setattr("weaver.transaction.preflight", lambda *a, **k: "0" * 40)
-    res = run_transaction(s, plan=p, require_plan_approval=True, auto_approve_if_spec_is_authorization=False)
+    res = run_transaction(s, plan=p, require_plan_approval=True, auto_approve_derived_plan=False,
+                          authorization_store=store, repo_root=str(tmp_path))
     assert res.status == "BLOCKED"
     assert res.stage == "plan_approval"
 
 
-def test_derived_plan_auto_approves_when_spec_is_auth(monkeypatch):
+def test_derived_plan_auto_approves_when_spec_is_auth(monkeypatch, tmp_path, human_authorization):
+    store, grant = human_authorization
     s = _spec(base_sha="0" * 40)
+    grant(s)
     monkeypatch.setattr("weaver.transaction.preflight", lambda *a, **k: "0" * 40)
 
     from weaver.session_kernel import SessionResult
@@ -82,7 +87,8 @@ def test_derived_plan_auto_approves_when_spec_is_auth(monkeypatch):
             message="noop",
         ),
     )
-    res = run_transaction(s, require_plan_approval=True, auto_approve_if_spec_is_authorization=True)
+    res = run_transaction(s, require_plan_approval=True, auto_approve_derived_plan=True,
+                          authorization_store=store, repo_root=str(tmp_path))
     assert res.ok
     assert res.plan.get("approved") is True
 

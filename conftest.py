@@ -165,3 +165,76 @@ def _sandbox_engineering_lab_events():
             module._DEFAULT_LOG = log_path
 
     yield
+
+
+@pytest.fixture()
+def human_authorization(tmp_path_factory, monkeypatch):
+    """An isolated enterprise store plus a helper that records a human decision.
+
+    D1: a PassSpec *references* a human-originated authorization; it never is
+    one. ``grant(spec)`` records a real ``HumanAuthorityEvent`` -> ``Authorization``
+    pair (the canonical chain) and stamps the reference onto the spec. Pass
+    ``origin=`` to record a non-human origin, or ``scope_override=`` to build an
+    authorization that does not match the spec.
+    """
+    import weaver.enterprise_orchestration as mod
+    from weaver.execution_authorization import build_engineering_scope
+
+    # A sibling directory, not tmp_path: the store must not dirty a test repo
+    # that K15 requires to have a clean working tree.
+    db_dir = tmp_path_factory.mktemp("authorization")
+    monkeypatch.setattr(mod, "_DB_PATH", str(db_dir / "orchestration.db"))
+    store = mod.EnterpriseOrchestrationStore()
+
+    def grant(
+        spec,
+        *,
+        subject: str = "subject-1",
+        project_ref: str = "proj-1",
+        repository: str = "owner/name",
+        session_ref: str = "sess-1",
+        operations=None,
+        origin: str = "human",
+        expires_at: float | None = None,
+        scope_override: dict | None = None,
+    ):
+        proposal = store.proposal(
+            subject=subject,
+            enterprise_id="eng",
+            objective=spec.objective,
+            rationale="authorize governed execution",
+            recommended_actions=[],
+            required_authority="human",
+            tool_selections=[],
+        )
+        event = store.authority_event(
+            subject=subject,
+            actor=subject,
+            authority_context="workspace-1",
+            action="AUTHORIZE",
+            previous_state="PROPOSED",
+            new_state="AUTHORIZED",
+            origin=origin,
+            authentication_context="firebase",
+            correlation_id=proposal.correlation_id,
+        )
+        scope = scope_override if scope_override is not None else build_engineering_scope(
+            spec,
+            project_ref=project_ref,
+            repository=repository,
+            session_ref=session_ref,
+            operations=operations,
+        )
+        authorization = store.authorize(
+            subject=subject,
+            proposal_id=proposal.id,
+            authority_event_id=event.id,
+            scope=scope,
+            constraints={},
+            expires_at=expires_at,
+        )
+        spec.authorization_ref = authorization.id
+        spec.subject_ref = subject
+        return authorization
+
+    return store, grant

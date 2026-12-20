@@ -75,37 +75,48 @@ def test_no_pass_spec_blocked(tmp_path):
     assert "PassSpec" in r.message
 
 
-def test_no_approval_blocked(tmp_path):
+def test_no_approval_blocked(tmp_path, human_authorization):
+    store, grant = human_authorization
     head = _repo(tmp_path)
     p = _patch(tmp_path, head)
-    r = execute_patch(p, _spec(head), None, repo_root=str(tmp_path), run_k3=False)
+    spec = _spec(head)
+    grant(spec)
+    r = execute_patch(p, spec, None, repo_root=str(tmp_path), run_k3=False, authorization_store=store)
     assert r.final_status == "BLOCKED"
+    assert "approval" in r.message
 
 
-def test_approval_patch_mismatch(tmp_path):
+def test_approval_patch_mismatch(tmp_path, human_authorization):
+    store, grant = human_authorization
     head = _repo(tmp_path)
     p = _patch(tmp_path, head)
-    a = _approval(p, _spec(head))
+    spec = _spec(head)
+    grant(spec)
+    a = _approval(p, spec)
     a.patch_hash = "deadbeef"
-    r = execute_patch(p, _spec(head), a, repo_root=str(tmp_path), run_k3=False)
+    r = execute_patch(p, spec, a, repo_root=str(tmp_path), run_k3=False, authorization_store=store)
     assert r.final_status == "BLOCKED"
     assert "patch binding" in r.message
 
 
-def test_head_drift(tmp_path):
+def test_head_drift(tmp_path, human_authorization):
+    store, grant = human_authorization
     head = _repo(tmp_path)
     p = _patch(tmp_path, head)
-    a = _approval(p, _spec(head))
+    spec = _spec(head)
+    grant(spec)
+    a = _approval(p, spec)
     # mutate p base
     p.base_head_sha = "0" * 40
     a.base_head_sha = "0" * 40
     a.patch_hash = patch_content_hash(p)
-    r = execute_patch(p, _spec(head), a, repo_root=str(tmp_path), run_k3=False)
+    r = execute_patch(p, spec, a, repo_root=str(tmp_path), run_k3=False, authorization_store=store)
     assert r.final_status == "BLOCKED"
     assert "HEAD drift" in r.message
 
 
-def test_out_of_scope(tmp_path):
+def test_out_of_scope(tmp_path, human_authorization):
+    store, grant = human_authorization
     head = _repo(tmp_path)
     plan = EngineeringPlan(
         plan_id="ep",
@@ -132,16 +143,23 @@ def test_out_of_scope(tmp_path):
     # force a file path out of scope for execute gate
     if not p.files:
         p.files = [{"path": "api/x.py", "operation": "MODIFY", "patch_text": ""}]
-    a = _approval(p, _spec(head, allowed_paths=["weaver/"], forbidden_paths=["api/"]))
-    r = execute_patch(p, _spec(head, allowed_paths=["weaver/"], forbidden_paths=["api/"]), a, repo_root=str(tmp_path), run_k3=False)
+    spec = _spec(head, allowed_paths=["weaver/"], forbidden_paths=["api/"])
+    grant(spec)
+    a = _approval(p, spec)
+    r = execute_patch(p, spec, a, repo_root=str(tmp_path), run_k3=False, authorization_store=store)
     assert r.final_status == "BLOCKED"
+    assert "OUT_OF_SCOPE" in r.message or "forbidden path" in r.message
 
 
-def test_preflight_ok_no_k3(tmp_path):
+def test_preflight_ok_no_k3(tmp_path, human_authorization):
+    store, grant = human_authorization
     head = _repo(tmp_path)
     p = _patch(tmp_path, head)
-    a = _approval(p, _spec(head))
-    r = execute_patch(p, _spec(head), a, repo_root=str(tmp_path), run_k3=False)
+    spec = _spec(head)
+    grant(spec)
+    a = _approval(p, spec)
+    r = execute_patch(p, spec, a, repo_root=str(tmp_path), run_k3=False, authorization_store=store)
+    assert r.preflight["human_authorization"] is True
     assert r.preflight["authorization"] is True
     assert r.preflight["scope"] is True
     assert r.preflight["binding"] is True

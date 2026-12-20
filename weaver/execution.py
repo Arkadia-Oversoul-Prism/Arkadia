@@ -11,7 +11,8 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .pass_spec import PassSpec, PassSpecError, current_head, current_origin_main, path_in_allowlist
+from .pass_spec import PassSpec, PassSpecError, current_head, current_origin_main, path_in_allowlist, spec_content_hash
+from .execution_authorization import ExecutionAuthorizationError, validate_execution_authorization
 from .patch import ProposedPatch
 from .plan import Plan, PlanError, approve_plan, validate_plan_against_spec
 from .transaction import TransactionResult, run_transaction
@@ -82,19 +83,8 @@ def patch_content_hash(patch: ProposedPatch | dict[str, Any]) -> str:
 
 
 def pass_spec_hash(spec: PassSpec) -> str:
-    blob = json.dumps(
-        {
-            "pass_id": spec.pass_id,
-            "objective": spec.objective,
-            "base_sha": spec.base_sha,
-            "allowed_paths": list(spec.allowed_paths),
-            "forbidden_paths": list(spec.forbidden_paths),
-            "required_tests": list(spec.required_tests),
-            "publication_required": bool(getattr(spec, "publication_required", True)),
-        },
-        sort_keys=True,
-    )
-    return hashlib.sha256(blob.encode()).hexdigest()
+    """Content hash of a PassSpec. Delegates to the canonical implementation."""
+    return spec_content_hash(spec)
 
 
 def _eid(*parts: str) -> str:
@@ -177,12 +167,22 @@ def execute_patch(
     *,
     repo_root: str = ".",
     run_k3: bool = True,
+    authorization_store: Any | None = None,
+    execution_context: Any | None = None,
+    revocations: Any | None = None,
+    registry: Any | None = None,
 ) -> ExecutionResult:
     """
     Orchestrate approved patch through K3. Does not write/commit itself.
+
+    Before any preflight work, the PassSpec's ``authorization_ref`` is resolved
+    and validated against the human-originated authorization record. A spec that
+    cannot prove its authorization is refused here, so the reference cannot be
+    bypassed by reaching K3 through this path.
     """
     preflight: dict[str, Any] = {
         "repository": True,
+        "human_authorization": False,
         "authorization": False,
         "scope": False,
         "binding": False,
@@ -191,6 +191,19 @@ def execute_patch(
 
     if pass_spec is None:
         return _blocked(patch=patch, spec=None, message="PassSpec required", preflight=preflight)
+
+    try:
+        authorization = validate_execution_authorization(
+            pass_spec,
+            store=authorization_store,
+            revocations=revocations,
+            registry=registry,
+            execution_context=execution_context,
+            repo_root=repo_root,
+        )
+    except ExecutionAuthorizationError as exc:
+        return _blocked(patch=patch, spec=pass_spec, message=str(exc), preflight=preflight)
+    preflight["human_authorization"] = True
 
     if approval is None:
         return _blocked(patch=patch, spec=pass_spec, message="explicit patch approval required", preflight=preflight)
@@ -289,10 +302,12 @@ def execute_patch(
             preflight=preflight,
         )
 
-    # Build K3 plan and require explicit approval on plan (PassSpec is auth; plan still marked approved for K3)
+    # Build the K3 plan. The plan is approved because a human-originated
+    # authorization was validated above and a PatchApproval binds this exact
+    # patch; the PassSpec itself is not the authority.
     try:
         plan = patch_to_k3_plan(patch, pass_spec)
-        approve_plan(plan)  # human already approved via PatchApproval bound to this patch
+        approve_plan(plan)  # authorized by the referenced authorization + PatchApproval binding
     except PlanError as e:
         return _blocked(patch=patch, spec=pass_spec, message=str(e), preflight=preflight)
 
@@ -314,7 +329,9 @@ def execute_patch(
             final_status="BLOCKED",  # no mutation without K3
             authorization={
                 "current_pass_authorized": False,
-                "note": "Preflight OK but run_k3=False; no mutation. Future session still needs PassSpec.",
+                "authorization_ref": getattr(authorization, "id", None),
+                "human_authorization_validated": True,
+                "note": "Preflight OK but run_k3=False; no mutation. A future execution still needs a human authorization.",
             },
             message="preflight passed; K3 not invoked",
         )
@@ -326,8 +343,12 @@ def execute_patch(
             task=pass_spec.objective,
             plan=plan,
             require_plan_approval=True,
-            auto_approve_if_spec_is_authorization=False,
+            auto_approve_derived_plan=False,
             repo_root=repo_root,
+            authorization_store=authorization_store,
+            execution_context=execution_context,
+            revocations=revocations,
+            registry=registry,
         )
     except Exception as e:
         return _blocked(patch=patch, spec=pass_spec, message=f"K3 transaction error: {e}", preflight=preflight, status="FAILED")
@@ -408,7 +429,9 @@ def execute_patch(
         final_status=final,
         authorization={
             "current_pass_authorized": False,
-            "note": "Execution complete. Fresh sessions require a new PassSpec. MEMORY ≠ AUTHORIZATION.",
+            "authorization_ref": getattr(authorization, "id", None),
+            "human_authorization_validated": True,
+            "note": "Execution complete. A fresh execution requires a new human authorization. MEMORY ≠ AUTHORIZATION.",
         },
         message=tx.message,
     )
