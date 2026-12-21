@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MarkdownViewer } from "../../canonical";
-import { ReadAloud } from "../../../../web/arkadia_console/src/components/ReadAloud";
+import { ReadAloud } from "../../../../../web/arkadia_console/src/components/ReadAloud";
 import { parseArtifacts } from "../../lib/artifacts";
 import type { WorkspaceState, WorkspaceTurn } from "../../lib/useWorkspace";
 import { ArtifactView } from "../artifacts/ArtifactRenderer";
