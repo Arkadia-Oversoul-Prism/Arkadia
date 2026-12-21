@@ -164,7 +164,7 @@ function projectMessages(conversation: ProjectConversation): ChatMessage[] {
   return conversation.messages
     .filter((turn) => turn.content.trim().length > 0)
     .map((turn, index) => ({
-      id: `${conversation.id}-${index}`,
+      id: turn.id || `${conversation.id}-${index}`,
       role: turn.role === "arkana" || turn.role === "assistant" ? "assistant" : "user",
       content: turn.content,
       createdAt: turn.ts ? new Date(turn.ts).toISOString() : null,
