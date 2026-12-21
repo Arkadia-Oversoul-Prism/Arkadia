@@ -170,6 +170,8 @@ def request_approval(
     non_goals: Sequence[str] = (),
     publication_required: bool = False,
     ttl_seconds: int | None = None,
+    requires_checkout: bool = True,
+    binding_ref: str | None = None,
     store: EnterpriseOrchestrationStore | None = None,
 ) -> dict[str, Any]:
     """Build and persist the artifact a human is asked to authorize.
@@ -194,10 +196,16 @@ def request_approval(
     project = _load_project(project_ref)
     _require_owned(project, subject)
     _require_declared_repository(project_ref, repository)
-    checkout = _resolve_checkout(repository)
+    # A checkout binds a git operation to a tree. An operation that writes through
+    # a provider API (a Contents-API publication) has no tree to bind, so it is
+    # bound by repository + exact path instead. Requiring a checkout there would
+    # refuse a legitimately authorizable operation.
+    checkout = _resolve_checkout(repository) if requires_checkout else ""
 
     try:
-        head = current_head(checkout)
+        # Without a checkout the binding is the named reference (a branch),
+        # which is what an API-side publication can actually be bound to.
+        head = current_head(checkout) if checkout else _text(binding_ref)
         spec = PassSpec(
             pass_id=f"D3-{uuid.uuid4().hex[:12]}",
             objective=_text(objective),

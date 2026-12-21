@@ -1,3 +1,6 @@
+> **Status:** implemented — see `IMPLEMENTATION.md` for what was changed,
+> measured, and deliberately not done.
+
 # Phase 6 — D4/D5 reconnaissance: containment and the write envelope
 
 **Status:** reconnaissance and plan. No implementation in this change.

@@ -1,6 +1,6 @@
 # D4 — contain and adjudicate the ungoverned mutation paths
 
-**Status:** reconnaissance + plan. No implementation.
+**Status:** implemented. See `IMPLEMENTATION.md`.
 **Base:** `c40ee96c` (`feat/arkadia-one-governed-campaign`).
 
 The Phase 6 authority reconciliation identified three ungoverned mutation paths. Re-verified

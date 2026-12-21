@@ -40,10 +40,12 @@ def test_path_escape_is_rejected(path):
         safe_relative_path(path)
 
 
-def test_review_gate_rejects_unapproved_patch():
-    with pytest.raises(BoundaryError, match="explicit human approval"):
+def test_review_gate_rejects_unacknowledged_readiness():
+    # The message must not claim to be an authorization: this gate is a review
+    # acknowledgement, and authority is resolved separately at K15.
+    with pytest.raises(BoundaryError, match="acknowledged readiness review"):
         require_reviewed_patch(
-            approved=False, expected_base_digest="abc", observed_base_digest="abc",
+            readiness_acknowledged=False, expected_base_digest="abc", observed_base_digest="abc",
             changed_paths=("README.md",), allowed_paths=("README.md",),
         )
 
@@ -51,7 +53,7 @@ def test_review_gate_rejects_unapproved_patch():
 def test_review_gate_rejects_stale_base():
     with pytest.raises(BoundaryError, match="base changed"):
         require_reviewed_patch(
-            approved=True, expected_base_digest="old", observed_base_digest="new",
+            readiness_acknowledged=True, expected_base_digest="old", observed_base_digest="new",
             changed_paths=("README.md",), allowed_paths=("README.md",),
         )
 
@@ -59,7 +61,7 @@ def test_review_gate_rejects_stale_base():
 def test_review_gate_rejects_paths_outside_approved_allowlist():
     with pytest.raises(BoundaryError, match="allowlist"):
         require_reviewed_patch(
-            approved=True, expected_base_digest="same", observed_base_digest="same",
+            readiness_acknowledged=True, expected_base_digest="same", observed_base_digest="same",
             changed_paths=("src/main.py", "secrets/token.txt"),
             allowed_paths=("src/main.py",),
         )
@@ -67,6 +69,6 @@ def test_review_gate_rejects_paths_outside_approved_allowlist():
 
 def test_review_gate_accepts_only_approved_current_patch():
     assert require_reviewed_patch(
-        approved=True, expected_base_digest="same", observed_base_digest="same",
+        readiness_acknowledged=True, expected_base_digest="same", observed_base_digest="same",
         changed_paths=("src/main.py",), allowed_paths=("src/main.py",),
     ) == ("src/main.py",)

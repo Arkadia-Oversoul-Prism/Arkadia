@@ -82,10 +82,18 @@ def build_patch_approval(
     patch: dict[str, Any],
     pass_spec: dict[str, Any],
     *,
-    approved: bool = True,
+    readiness_acknowledged: bool = True,
 ) -> dict[str, Any]:
-    """Compatibility adapter; PatchApproval binding semantics belong to Weaver."""
-    approval = _weaver_build_patch_approval(patch, pass_spec, approved=approved)
+    """Compatibility adapter; PatchApproval binding semantics belong to Weaver.
+
+    ``readiness_acknowledged`` is a client acknowledgement that the patch was
+    reviewed against its base — not a human authorization decision. Authority to
+    execute comes from the authorization the PassSpec references, resolved at the
+    K15 boundary; nothing here can grant it.
+    """
+    approval = _weaver_build_patch_approval(
+        patch, pass_spec, approved=readiness_acknowledged
+    )
     data = approval.to_dict()
     data["project_note"] = "Explicit human bind. Not ownership. Not knowledge. Not UI alone."
     return data

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .autonomy.guard import AutonomyGuard
-from .git_ops import commit_and_push, push_current
+from .git_ops import commit_and_push
 from .logger import get_logger
 from .pass_spec import (
     PassSpec,

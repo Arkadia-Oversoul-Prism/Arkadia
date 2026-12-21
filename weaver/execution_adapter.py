@@ -20,7 +20,7 @@ and PR handling belong to ``weaver/git_ops.py`` and remain gated by the caller.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -53,6 +53,10 @@ class ExecutionRequest:
     changes: dict[str, str] = field(default_factory=dict)
     #: Optional allowlist of path prefixes this move may touch.
     allowed_paths: list[str] = field(default_factory=list)
+    #: The human authorization this write executes under. Absent => refuse.
+    authorization_ref: str | None = None
+    #: The subject the authorization was minted for. Absent => refuse.
+    subject_ref: str | None = None
 
 
 @dataclass
@@ -156,9 +160,19 @@ class LocalRepositoryExecutionAdapter:
 
     name = "local-repository"
 
-    def __init__(self, max_files: int = 40, max_bytes: int = 512_000) -> None:
+    def __init__(
+        self,
+        max_files: int = 40,
+        max_bytes: int = 512_000,
+        *,
+        write_capability: bool = False,
+    ) -> None:
         self.max_files = max_files
         self.max_bytes = max_bytes
+        #: Gate 1 of 2 — is this deployment configured to permit writes at all?
+        #: This is a capability, not a permission: it says nothing about whether
+        #: any particular change was authorized.
+        self.write_capability = write_capability
 
     def execute(self, request: ExecutionRequest) -> ExecutionResult:
         if request.dry_run:
@@ -177,6 +191,31 @@ class LocalRepositoryExecutionAdapter:
                 message=(
                     "no changes supplied; this adapter executes a bounded change set "
                     "and will not fabricate one"
+                ),
+                files_changed=[],
+                provider=self.name,
+                refused=True,
+            )
+
+        # Two independent gates. Neither substitutes for the other, and each
+        # refusal names the gate that failed so an operator is not left guessing.
+        if not self.write_capability:
+            return ExecutionResult(
+                ok=False,
+                message=(
+                    "CAPABILITY_REQUIRED: this deployment is not configured to permit "
+                    "writes; no authorization can substitute for the capability"
+                ),
+                files_changed=[],
+                provider=self.name,
+                refused=True,
+            )
+        if not request.authorization_ref or not request.subject_ref:
+            return ExecutionResult(
+                ok=False,
+                message=(
+                    "AUTHORIZATION_REQUIRED: this operation carries no human "
+                    "authorization; no deployment capability can substitute for it"
                 ),
                 files_changed=[],
                 provider=self.name,
@@ -260,6 +299,30 @@ class ForbiddenMergeAdapter:
         raise RuntimeError("production deploy is human-only")
 
 
+def derive_envelope(request: ExecutionRequest, authorization: Any) -> ExecutionRequest:
+    """Bind a request to the authorization it executes under.
+
+    The authorization's scope supplies the allowlist. A caller-supplied
+    ``allowed_paths`` is discarded rather than merged: two independently set path
+    sets are not a policy, and the wider one would always win.
+    """
+    scope = getattr(authorization, "scope", None) or {}
+    if not isinstance(scope, dict):
+        scope = {}
+    return replace(
+        request,
+        authorization_ref=str(getattr(authorization, "id", "") or ""),
+        subject_ref=str(getattr(authorization, "subject", "") or ""),
+        allowed_paths=[str(p) for p in (scope.get("allowed_paths") or [])],
+    )
+
+
 def default_adapter(*, live: bool = False) -> ExecutionAdapter:
     """Select an adapter. Live execution is opt-in, never the default."""
-    return LocalRepositoryExecutionAdapter() if live else NullExecutionAdapter()
+    # ``live`` is the deployment capability gate; the adapter still refuses any
+    # write that carries no authorization.
+    return (
+        LocalRepositoryExecutionAdapter(write_capability=True)
+        if live
+        else NullExecutionAdapter()
+    )

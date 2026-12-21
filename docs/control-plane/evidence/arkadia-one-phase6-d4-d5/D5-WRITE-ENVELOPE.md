@@ -1,6 +1,15 @@
+> **Correction (implementation pass).** This document's D5-2 plan assumed the two entry
+> paths "converge on `execute_patch`". **They do not.** `weaver/transaction.py::run_transaction`
+> never calls `execute_patch`; it validates authorization and drives K3 itself, so there are
+> two execution *implementations*, not one mechanism with two adapters. The D5-1 envelope
+> plan is unaffected and was implemented. The D5-2 retirement was **not** executed: it is
+> the seam `tests/test_identity_continuity.py` proves D2 through, so retiring it needs its
+> own pass that re-points that evidence first. See `IMPLEMENTATION.md` and
+> `tests/test_single_execution_path.py`.
+
 # D5 — the authorization-backed write envelope
 
-**Status:** reconnaissance + plan. No implementation.
+**Status:** D5-1 implemented; D5-2 corrected and deferred (see the correction above).
 **Base:** `c40ee96c`.
 
 D5 makes **the authorized write the only write**. It has two parts, and the second was

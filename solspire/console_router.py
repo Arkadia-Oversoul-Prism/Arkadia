@@ -1479,7 +1479,9 @@ class WeaverPassSpecRequest(BaseModel):
 class WeaverApprovalRequest(BaseModel):
     patch: dict[str, Any]
     pass_spec: dict[str, Any]
-    approved: bool = True
+    #: Client acknowledgement that the patch was reviewed against its base.
+    #: NOT an authorization — execution still needs a resolvable authorization_ref.
+    readiness_acknowledged: bool = True
 
 
 class WeaverExecuteRequest(BaseModel):
@@ -1534,7 +1536,10 @@ async def project_weaver_bind_approval(project_id: str, body: WeaverApprovalRequ
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
     pdata = p.to_dict() if hasattr(p, "to_dict") else dict(p.__dict__)
-    return project_bind_patch_approval(pdata, body.patch, body.pass_spec, approved=body.approved)
+    return project_bind_patch_approval(
+        pdata, body.patch, body.pass_spec,
+        readiness_acknowledged=body.readiness_acknowledged,
+    )
 
 
 @router.post("/projects/{project_id}/weaver/execution/execute")

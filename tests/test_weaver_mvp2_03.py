@@ -142,7 +142,7 @@ def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch, human_author
         "weaver.execution", fromlist=["patch_content_hash"]
     ).patch_content_hash(patch)
 
-    approval = build_patch_approval(patch, pass_spec, approved=True)
+    approval = build_patch_approval(patch, pass_spec, readiness_acknowledged=True)
 
     # K3 path uses process cwd + REPO_ROOT for writes/commits
     prev_cwd = os.getcwd()
@@ -254,7 +254,7 @@ def test_mvp203_run_k3_false_still_not_run(disposable_repo):
     spec.validate_structure()
     ps = spec.to_dict()
     ps["pass_spec_hash"] = pass_spec_hash(spec)
-    approval = build_patch_approval(patch, ps, approved=True)
+    approval = build_patch_approval(patch, ps, readiness_acknowledged=True)
     out = execute_project_patch(
         project.to_dict(), patch, ps, approval, repo_root=repo_root, run_k3=False
     )
@@ -318,7 +318,7 @@ def test_mvp203_project_seam_refuses_a_spec_without_authorization(disposable_rep
         pass_type="engineering",
     )
     pass_spec = spec.to_dict()
-    approval = build_patch_approval(patch, pass_spec, approved=True)
+    approval = build_patch_approval(patch, pass_spec, readiness_acknowledged=True)
 
     out = execute_project_patch({}, patch, pass_spec, approval, repo_root=repo_root, run_k3=False)
 

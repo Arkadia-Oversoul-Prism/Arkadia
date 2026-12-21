@@ -137,17 +137,6 @@ def commit_only(msg: str = "Arkadia Code Weaver update",
     return commit_and_push(msg, paths=paths, meta=meta, **kwargs)
 
 
-def push_current() -> bool:
-    """Publish current branch to origin. Requires explicit authorization."""
-    try:
-        run(["git", "push"])
-        LOGGER.info("Pushed changes to origin")
-        return True
-    except subprocess.CalledProcessError:
-        LOGGER.exception("Git push failed")
-        return False
-
-
 def last_commit_messages(n: int = 1) -> list[str]:
     try:
         res = subprocess.run(["git", "log", f"-n", str(n), "--pretty=%B"], capture_output=True, text=True, check=True)

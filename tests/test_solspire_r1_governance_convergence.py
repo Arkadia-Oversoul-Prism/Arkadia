@@ -70,7 +70,7 @@ def test_r1_solspire_builders_delegate_to_weaver(repo_root=REPO_ROOT):
         assert sol_spec[key] == canonical_spec[key]
     assert sol_spec["project_ref"] == "r1-project"
 
-    sol_approval = build_patch_approval(patch, sol_spec, approved=True)
+    sol_approval = build_patch_approval(patch, sol_spec, readiness_acknowledged=True)
     canonical_approval = weaver_build_approval(patch, sol_spec, approved=True).to_dict()
     assert canonical_approval
     for key in canonical_approval:
@@ -117,7 +117,7 @@ def test_r1_project_execution_remains_k15_k3_adapter(repo_root=REPO_ROOT):
     patch = _patch(repo_root)
     project = {"id": "r1-project", "name": "R1 Project"}
     spec = build_pass_spec_for_patch(project, patch, repo_root=repo_root)
-    approval = build_patch_approval(patch, spec, approved=True)
+    approval = build_patch_approval(patch, spec, readiness_acknowledged=True)
     result = execute_project_patch(project, patch, spec, approval, repo_root=repo_root, run_k3=False)
     assert result["k15_ready"] is True
     assert result["execution"]["status"] == "NOT_RUN"

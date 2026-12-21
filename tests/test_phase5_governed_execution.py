@@ -154,7 +154,7 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
         ps["pass_spec_hash"] = pass_spec_hash(spec)
         ps["bound_patch_id"] = patch_id
         ps["bound_patch_hash"] = patch_content_hash(patch)
-        approval = build_patch_approval(patch, ps, approved=True)
+        approval = build_patch_approval(patch, ps, readiness_acknowledged=True)
         return patch, spec, ps, approval
 
     # The governed K3 write boundary normalises leading/trailing whitespace of the

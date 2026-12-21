@@ -1398,6 +1398,19 @@ async def forge(request: Request):
     base_prompt = body.get("prompt", "")
     count       = min(int(body.get("count", 2)), 4)
 
+    # D4-1: the deployment token writes only under an authorization that names
+    # this project, repository, operation and exact file. No approval, no write.
+    from api.forge_governance import (
+        ForgePublicationError, record_publication, resolve_forge_authorization)
+    try:
+        _caller = await _get_current_user(request)
+        _publication = resolve_forge_authorization(
+            subject=str((_caller or {}).get("uid") or ""), project_ref=str(body.get("project_id") or ""),
+            approval_request_id=str(body.get("approval_request_id") or ""),
+            filename=str(body.get("filename") or ""), repository=GITHUB_REPO)
+    except ForgePublicationError as _fp:
+        raise HTTPException(status_code=403, detail=f"Forge publication refused: {_fp}")
+
     # Build full prompt using the archetype template
     compiled = _compile_forge_prompt(archetype, base_prompt)
     logger.info(f"Forging {count}x [{archetype}]: {compiled[:80]}...")
@@ -1409,9 +1422,11 @@ async def forge(request: Request):
         try:
             image_b64 = await _generate_image(compiled)
             if image_b64:
-                ts       = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-                filename = f"{archetype}_{ts}_{i+1}.png"
-                url      = await _push_image_to_github(image_b64, filename)
+                url = await _push_image_to_github(image_b64, _publication["filename"])
+                record_publication(
+                    subject=str((_caller or {}).get("uid") or ""), path=_publication["path"],
+                    authorization_id=_publication["authorization_id"], url=url,
+                    repository=GITHUB_REPO)
                 urls.append(url)
             else:
                 errors.append(f"Image {i+1}: no data returned")
