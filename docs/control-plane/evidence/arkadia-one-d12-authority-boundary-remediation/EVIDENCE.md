@@ -383,5 +383,52 @@ tests/test_d12_authority_boundaries.py        46 passed   (23 D12 + 23 closure)
   mutation matrix                             6/6 redden exactly their nodes
   restores                                    byte-identical (git diff --quiet)
 tests/test_authorization_capability.py        18 passed
+tests/test_forge_governance.py                14 passed
+prefix (subdirs + every file through the aggregator)   1759 passed, 58 s
 ```
+
+### The full-suite run is blocked by a pre-existing lock, not by this change
+
+Two full runs on this tree did not produce a comparable node set:
+
+* **Run A** — `36:54`, `8 failed, 5772 passed, 24 skipped, 2 xfailed, 1 error`.
+  The 3 baseline failures and the CE-01 error are unchanged; the 5 extra nodes are
+  all `tests/test_echofeild_aggregator.py` with `sqlite3.OperationalError:
+  database is locked` at `knowledge/db.py:106`.
+* **Run B** — stalled at the same phase for over 15 minutes and was terminated
+  (`exit=143`).
+
+**Mechanism (measured while run B was stalled).** `tests/test_relational_lineage.py:9`
+sets `ARKADIA_DB_PATH` at *import* time, and `knowledge.db` snapshots that value,
+so for the whole session the knowledge DB is that module's `test.db` — not the
+session sandbox. With the run stalled, probing every recently-written
+`knowledge.db` found exactly one write-locked file:
+
+```
+LOCKED: /tmp/arkadia_lineage_qjir3oiv/test.db -> database is locked
+free  : /tmp/arkadia_echofeild_*/solspire_projects.db   (all)
+```
+
+The aggregator's own connection was *blocked* by that lock, so the holder is a
+different connection — therefore a different thread in the process (9 threads).
+The fixture's 8 `DELETE`s then wait `busy_timeout=30000` each, which is the
+36-minute runtime and the eventual failure.
+
+**Attribution control.** A session-finish probe (`BEGIN IMMEDIATE` on the
+knowledge DB, 1 s timeout) run immediately after the D12 suite reports it leaves
+**no** leaked write transaction — with the default binding and again under the
+full-run binding:
+
+```
+tests/test_relational_lineage.py tests/test_d12_authority_boundaries.py
+  49 passed
+  [probe] knowledge db: /tmp/arkadia_lineage_sw2ctv7x/test.db
+  [probe] knowledge db: FREE (no leaked write transaction)
+```
+
+The same prefix run that includes the closure suite passes the aggregator in
+58 s, so the lock is a race in another module's use of the shared DB, not a
+regression from these controls. It is recorded here because it can flake the
+CI full-suite job on any branch.
+
 
