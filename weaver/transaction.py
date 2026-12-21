@@ -36,6 +36,7 @@ def run_transaction(
     execution_context: Any | None = None,
     revocations: Any | None = None,
     registry: Any | None = None,
+    patch: dict[str, Any] | None = None,
 ) -> TransactionResult:
     """
     Execute a governed K3 transaction.
@@ -101,7 +102,7 @@ def run_transaction(
         spec.required_tests = list(plan.required_tests)
 
     task_text = task or spec.objective
-    session = run_authorized(task_text, spec, repo_root=repo_root)
+    session = run_authorized(task_text, spec, repo_root=repo_root, patch=patch)
 
     status = session.status if session else "FAILED"
     return TransactionResult(

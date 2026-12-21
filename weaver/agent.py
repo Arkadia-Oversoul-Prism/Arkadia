@@ -1,9 +1,16 @@
-"""Weaver agent — K0.1: PassSpec required; scoped writes; terminal publication policy."""
+"""Weaver agent — K0.1: PassSpec required; scoped writes; terminal publication policy.
+
+D7: this module may *propose* an edit; it may not apply one. The model produces
+bytes, `weaver.applier` writes them, and nothing else writes at all. `run_authorized`
+therefore requires an already-bound patch — there is no model-driven mutation
+route left for an operator or a route to reach.
+"""
 from __future__ import annotations
 
 import re
 
-from .fs import read_repo, write_file
+from .applier import ApplyError, BoundPatch, apply_bound, bind_patch, validate_before_apply
+from .fs import read_repo
 from .llm import call_llm
 from .provider import invoke_provider, ProviderRequest, ProviderOutcome
 from .logger import get_logger
@@ -40,6 +47,7 @@ def run_authorized(
     engine_cycle: int | None = None,
     provider: str | None = None,
     repo_root: str = ".",
+    patch: dict | BoundPatch | None = None,
 ) -> SessionResult:
     try:
         preflight(pass_spec, repo_root)
@@ -59,86 +67,36 @@ def run_authorized(
             pass_id=pass_spec.pass_id,
             stage="guard",
             status="BLOCKED",
-            message="AutonomyGuard denied execution",
+            message="guard refused this PassSpec",
         )
 
-    files = read_repo(repo_root)
-    scoped = {
-        k: v
-        for k, v in files.items()
-        if guard.path_allowed(k.replace("\\", "/").lstrip("./"))
-    }
-    prompt = build_prompt(task, scoped or files)
-    model = provider or pass_spec.provider or "gemini"
-    try:
-        # Prefer structured provider result (K2); never treat failure as success
-        pres = invoke_provider(
-            ProviderRequest(
-                provider=model,
-                prompt=prompt,
-                task_type=pass_spec.pass_type,
-                required_capabilities=("chat",),
-            )
-        )
-        if not pres.ok:
-            LOGGER.warning("Provider failed for task '%s': %s %s", task, pres.outcome, pres.error)
-            return SessionResult(
-                ok=False,
-                pass_id=pass_spec.pass_id,
-                stage="llm",
-                status="FAILED",
-                message=f"{pres.outcome.value}: {pres.error}",
-            )
-        response = pres.text
-    except Exception as e:
-        LOGGER.warning("LLM call failed for task '%s': %s", task, e)
+    if patch is None:
+        # D7: no patch, no write. Generation happens in `propose_patch`, which
+        # touches nothing; execution applies an approved artifact or nothing.
         return SessionResult(
             ok=False,
             pass_id=pass_spec.pass_id,
-            stage="llm",
-            status="FAILED",
-            message=str(e),
-        )
-
-    pattern = r"--- FILE: (.*?) ---\n(.*?)(?=--- FILE:|\Z)"
-    matches = re.findall(pattern, response, re.S)
-    if not matches:
-        # Durable no-op: still finalize (checkpoint + optional publish policy)
-        return finalize_session(
-            pass_spec,
-            [],
-            commit_message=f"weaver: {pass_spec.pass_id} — NO_CHANGE",
-            status_hint="NO_CHANGE",
-            repo_root=repo_root,
-        )
-
-    proposed, content_map = [], {}
-    for path, content in matches:
-        p = path.strip()
-        proposed.append(p)
-        content_map[p] = content.strip()
-
-    accepted, rejected = filter_authorized_writes(proposed, content_map, pass_spec)
-    if rejected:
-        LOGGER.warning("Rejected unauthorized paths: %s", rejected)
-    if not accepted:
-        return SessionResult(
-            ok=False,
-            pass_id=pass_spec.pass_id,
-            stage="scope",
+            stage="apply",
             status="BLOCKED",
-            message=f"no authorized paths; rejected={rejected}",
+            message=(
+                "APPLY_UNBOUND: run_authorized applies an approved patch; it does "
+                "not generate one. Use propose_patch() to generate, bind_patch() to "
+                "freeze it, then apply the bound artifact."
+            ),
         )
 
-    updated_files = []
-    for p in accepted:
-        try:
-            assert_paths_authorized([p], pass_spec)
-        except PassSpecError as e:
-            LOGGER.warning("%s", e)
-            continue
-        if write_file(p, content_map[p]):
-            updated_files.append(p)
+    try:
+        bound = patch if isinstance(patch, BoundPatch) else bind_patch(patch)
+        validate_before_apply(bound, spec=pass_spec, repo_root=repo_root)
+        updated_files = apply_bound(bound, repo_root)
+    except ApplyError as exc:
+        return SessionResult(
+            ok=False,
+            pass_id=pass_spec.pass_id,
+            stage="apply",
+            status="BLOCKED",
+            message=f"{exc.code}: {exc}",
+        )
 
     commit_msg = f"weaver: {pass_spec.pass_id} — {task[:120]}"
     if engine_cycle is not None:
@@ -151,3 +109,52 @@ def run_authorized(
         status_hint="PASS" if updated_files else "NO_CHANGE",
         repo_root=repo_root,
     )
+
+
+def propose_patch(
+    task: str,
+    pass_spec: PassSpec,
+    *,
+    provider: str | None = None,
+    repo_root: str = ".",
+) -> dict:
+    """Model-assisted proposal. Produces bytes and writes nothing.
+
+    The result is a patch in the shape `bind_patch` accepts, so a proposal can be
+    reviewed, bound and authorized before anything is applied.
+    """
+    # Reuse the applier's resolution so there is one definition of "the base".
+    from . import applier as _applier
+
+    base_sha = _applier._head_sha(repo_root)
+
+    files = read_repo(pass_spec.allowed_paths, repo_root)
+    prompt = build_prompt(task, pass_spec, files)
+    model = provider or pass_spec.provider or "gemini"
+    pres = invoke_provider(ProviderRequest(prompt=prompt, provider=model))
+    if pres.outcome != ProviderOutcome.SUCCESS:
+        raise ApplyError("PROPOSAL_FAILED", f"provider failed: {pres.error or pres.outcome}")
+    response = pres.text
+
+    pattern = r"--- FILE: (.*?) ---\n(.*?)(?=--- FILE:|\Z)"
+    matches = re.findall(pattern, response, re.S)
+    proposed, content_map = [], {}
+    for path, content in matches:
+        p = path.strip()
+        proposed.append(p)
+        content_map[p] = content.strip()
+
+    accepted, _rejected = filter_authorized_writes(proposed, content_map, pass_spec)
+    return {
+        "patch_id": f"proposal-{pass_spec.pass_id}",
+        "base_head_sha": base_sha,
+        "files": [
+            {
+                "path": p,
+                "operation": "MODIFY",
+                "before": files.get(p, ""),
+                "after": content_map[p],
+            }
+            for p in accepted
+        ],
+    }

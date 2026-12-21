@@ -349,6 +349,7 @@ def execute_patch(
             execution_context=execution_context,
             revocations=revocations,
             registry=registry,
+            patch=patch,
         )
     except Exception as e:
         return _blocked(patch=patch, spec=pass_spec, message=f"K3 transaction error: {e}", preflight=preflight, status="FAILED")

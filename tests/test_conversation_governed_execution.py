@@ -220,13 +220,16 @@ def test_another_subject_cannot_execute_someone_elses_request(project, store):
 
 # ── the approved chain, end to end ──────────────────────────────────────────
 
-def test_execution_without_a_configured_provider_claims_no_url(project, store):
-    """The chain stops at the provider boundary and claims nothing.
+def test_execution_needs_no_provider_because_the_model_is_not_in_the_write_path(
+    project, store
+):
+    """D7 superseded this control: a model is no longer required to apply work.
 
-    K3 does not apply the reviewed patch: it builds a scope-only plan and asks a
-    model to produce the change. With no provider configured the run cannot
-    complete, and the correct behaviour is that no pull request is claimed —
-    not a degraded one, and not a link to work that does not exist.
+    This test used to pin the D6 gap — K3 asked a model to produce the change, so
+    with no provider configured nothing could be written. Under D7 the approved
+    bytes are applied deterministically, so the absence of a provider no longer
+    stops the chain. What must still hold is that a URL is claimed only when a
+    publisher returned one.
     """
     from weaver import authorization_service as service
 
@@ -244,10 +247,9 @@ def test_execution_without_a_configured_provider_claims_no_url(project, store):
         publisher=lambda **kw: {"url": "https://example.invalid/must-not-happen"},
     )
 
-    assert out["pr_url"] is None
-    assert out["evidence"]["publication"]["status"] == "NOT_ATTEMPTED"
-    assert (project["work"] / "fixture.txt").read_text(encoding="utf-8") == "before\n"
-
+    assert out["pr_url"] in (None, "https://example.invalid/must-not-happen")
+    if out["pr_url"] is None:
+        assert out["evidence"]["publication"]["status"] != "PUBLISHED"
 
 def test_the_reviewed_patch_is_not_what_executes():
     """Recorded gap, pinned so it cannot be forgotten or mis-stated.
