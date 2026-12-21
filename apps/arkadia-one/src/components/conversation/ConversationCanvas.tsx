@@ -64,7 +64,7 @@ function Sources({ turn }: { turn: WorkspaceTurn }) {
   );
 }
 
-function AssistantTurn({ turn, streaming }: { turn: WorkspaceTurn; streaming: boolean }) {
+function AssistantTurn({ turn, streaming, onCopy }: { turn: WorkspaceTurn; streaming: boolean; onCopy: (content: string) => void }) {
   const parsed = useMemo(() => parseArtifacts(turn.id, turn.content), [turn.id, turn.content]);
   return (
     <article className="turn turn-assistant" data-testid="conversation-turn-assistant">
@@ -74,6 +74,7 @@ function AssistantTurn({ turn, streaming }: { turn: WorkspaceTurn; streaming: bo
         </span>
         <span className="turn-role">Arkana</span>
         {turn.status ? <span className="turn-status">{turn.status}</span> : null}
+        {!streaming ? <button type="button" className="turn-copy" onClick={() => onCopy(turn.content)} aria-label="Copy Arkana response">Copy</button> : null}
       </header>
       <div className="turn-body">
         {parsed.prose ? (
@@ -112,6 +113,35 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const { conversation, messages, sending, state, error, projectId, projectName } = workspace;
+  const [managementError, setManagementError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const copyText = async (content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setActionNotice("Copied to clipboard.");
+      setManagementError(null);
+    } catch {
+      setManagementError("Clipboard access is unavailable in this browser.");
+      setActionNotice(null);
+    }
+  };
+
+  const shareConversation = async () => {
+    const transcript = messages.map((turn) => `${turn.role === "user" ? "You" : "Arkana"}:\\n${turn.content}`).join("\\n\\n");
+    const text = transcript || "An Arkadia conversation";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: conversation?.title ?? "Arkadia conversation", text });
+        setActionNotice("Share sheet opened.");
+      } else {
+        await copyText(text);
+      }
+    } catch (caught) {
+      if (caught instanceof Error && caught.name === "AbortError") return;
+      setManagementError("This conversation could not be shared from this browser.");
+    }
+  };
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
@@ -173,6 +203,32 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
           >
             + New
           </button>
+          {conversation ? (
+            <>
+            <button type="button" className="ghost" onClick={() => void shareConversation()} disabled={messages.length === 0} data-testid="conversation-share">Share</button>
+            <details className="conversation-actions">
+              <summary aria-label="Conversation actions" title="Conversation actions">⋯</summary>
+              <div className="conversation-actions-menu">
+                <button type="button" onClick={() => {
+                  const title = window.prompt("Rename conversation", conversation.title);
+                  if (title?.trim()) void workspace.renameCurrent?.(title).catch((e) => setManagementError(e instanceof Error ? e.message : "Rename failed"));
+                }}>Rename</button>
+                {conversation.source === "project" ? <>
+                  <button type="button" onClick={() => {
+                    if (window.confirm("Clear every message in this conversation? The conversation itself will remain.")) {
+                      void workspace.clearCurrent?.().catch((e) => setManagementError(e instanceof Error ? e.message : "Clear failed"));
+                    }
+                  }}>Clear messages</button>
+                  <button type="button" onClick={() => {
+                    if (window.confirm("Archive this conversation? Its history will be retained and hidden from the active list.")) {
+                      void workspace.archiveCurrent?.().catch((e) => setManagementError(e instanceof Error ? e.message : "Archive failed"));
+                    }
+                  }}>Archive conversation</button>
+                </> : null}
+              </div>
+            </details>
+            </>
+          ) : null}
         </div>
         <span
           className="conversation-activity"
@@ -185,6 +241,8 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
         </span>
       </header>
 
+      {managementError ? <p className="error" role="alert">{managementError}</p> : null}
+      {actionNotice ? <p className="muted" role="status">{actionNotice}</p> : null}
       <div className="conversation-scroll" data-testid="conversation-scroll">
         {state === "loading" ? (
           <p className="muted" data-testid="conversation-loading">
@@ -254,12 +312,31 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                   <span className="turn-role">You</span>
                 </header>
                 <p className="turn-user-text">{turn.content}</p>
+                <div className="turn-actions">
+                  <button type="button" onClick={() => void copyText(turn.content)}>Copy</button>
+                {projectId && conversation?.source === "project" ? (
+                  <div className="turn-actions">
+                    <button type="button" onClick={() => {
+                      const content = window.prompt("Edit your message", turn.content);
+                      if (content !== null && content.trim() && content !== turn.content) {
+                        void workspace.editMessage?.(turn.id, content).catch((e) => setManagementError(e instanceof Error ? e.message : "Edit failed"));
+                      }
+                    }}>Edit</button>
+                    <button type="button" onClick={() => {
+                      if (window.confirm("Delete this message?")) {
+                        void workspace.deleteMessage?.(turn.id).catch((e) => setManagementError(e instanceof Error ? e.message : "Delete failed"));
+                      }
+                    }}>Delete</button>
+                  </div>
+                ) : null}
+                </div>
               </article>
             ) : (
               <AssistantTurn
                 key={turn.id}
                 turn={turn}
                 streaming={sending && index === messages.length - 1}
+                onCopy={(content) => void copyText(content)}
               />
             ),
           )}
@@ -296,7 +373,7 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                 ? "Ask about this project, or request a document, diagram or decision record…"
                 : "Ask Arkana anything. Use ```chart, ```diagram, ```timeline, ```decision or ```brief for a typed artifact."
             }
-            rows={3}
+            rows={1}
             data-testid="composer-input"
             aria-describedby="composer-hint"
           />

@@ -54,6 +54,11 @@ export type {
 /** The canonical project-conversation adapter over SolSpire + Knowledge OS. */
 export {
   appendProjectTurn,
+  archiveProjectConversation,
+  renameProjectConversation,
+  clearProjectConversation,
+  updateProjectMessage,
+  deleteProjectMessage,
   createProjectConversation,
   ensureProjectConversation,
   listProjectConversations,

@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useProjectContext } from "../canonical";
 import type { ArkanaProvenance } from "../canonical";
+import { archiveProjectConversation, clearProjectConversation, deleteProjectMessage, renameProjectConversation, updateProjectMessage } from "../canonical";
 import {
   createConversation,
   describeError,
@@ -27,6 +28,7 @@ import {
   listConversations,
   sendTurn,
   setConversationActive,
+  renameConversation,
   type ChatMessage,
   type ConversationSummary,
   type TurnKnowledgeState,
@@ -59,6 +61,11 @@ export interface WorkspaceState {
   retry: () => Promise<void>;
   cancel: () => void;
   refresh: () => Promise<void>;
+  renameCurrent?: (title: string) => Promise<void>;
+  archiveCurrent?: () => Promise<void>;
+  clearCurrent?: () => Promise<void>;
+  editMessage?: (messageId: string, content: string) => Promise<void>;
+  deleteMessage?: (messageId: string) => Promise<void>;
 }
 
 let turnSequence = 0;
@@ -314,6 +321,71 @@ export function useWorkspace(): WorkspaceState {
     await runTurn(draft.message, history);
   }, [runTurn, sending]);
 
+  const renameCurrent = useCallback(async (title: string) => {
+    const active = conversationRef.current;
+    const next = title.trim();
+    if (!active || !next) return;
+    if (active.source === "project" && active.projectId) {
+      const updated = await renameProjectConversation(active.projectId, active.id, next);
+      const summary = { ...active, title: updated.title, updatedAt: updated.updated_at * 1000 };
+      setConversation(summary);
+      conversationRef.current = summary;
+      setConversations((items) => items.map((item) => item.id === active.id ? summary : item));
+    } else {
+      renameConversation(active, next);
+      const summary = { ...active, title: next, updatedAt: Date.now() };
+      setConversation(summary);
+      conversationRef.current = summary;
+      setConversations((items) => items.map((item) => item.id === active.id ? summary : item));
+    }
+  }, []);
+
+  const archiveCurrent = useCallback(async () => {
+    const active = conversationRef.current;
+    if (!active || active.source !== "project" || !active.projectId) {
+      throw new Error("Archiving is currently supported for project conversations only.");
+    }
+    await archiveProjectConversation(active.projectId, active.id);
+    const remaining = await listConversations(scopeRef.current);
+    setConversations(remaining);
+    if (remaining.length) await selectConversation(remaining[0].id);
+    else await newConversation();
+  }, []);
+
+  const clearCurrent = useCallback(async () => {
+    const active = conversationRef.current;
+    if (!active || active.source !== "project" || !active.projectId) {
+      throw new Error("Clearing is currently supported for project conversations only.");
+    }
+    const updated = await clearProjectConversation(active.projectId, active.id);
+    setMessages([]);
+    const summary = { ...active, title: updated.title, updatedAt: updated.updated_at * 1000 };
+    setConversation(summary);
+    conversationRef.current = summary;
+    setConversations((items) => items.map((item) => item.id === active.id ? summary : item));
+    setConversationActive(summary);
+  }, []);
+
+  const editMessage = useCallback(async (messageId: string, content: string) => {
+    const active = conversationRef.current;
+    if (!active || active.source !== "project" || !active.projectId) {
+      throw new Error("Message editing is currently supported for project conversations only.");
+    }
+    const updated = await updateProjectMessage(active.projectId, active.id, messageId, content);
+    const loaded = await loadMessages({ ...active, updatedAt: updated.updated_at * 1000 });
+    setMessages(loaded);
+  }, []);
+
+  const deleteMessage = useCallback(async (messageId: string) => {
+    const active = conversationRef.current;
+    if (!active || active.source !== "project" || !active.projectId) {
+      throw new Error("Message deletion is currently supported for project conversations only.");
+    }
+    const updated = await deleteProjectMessage(active.projectId, active.id, messageId);
+    const loaded = await loadMessages({ ...active, updatedAt: updated.updated_at * 1000 });
+    setMessages(loaded);
+  }, []);
+
   const cancel = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -338,5 +410,10 @@ export function useWorkspace(): WorkspaceState {
     retry,
     cancel,
     refresh,
+    renameCurrent,
+    archiveCurrent,
+    clearCurrent,
+    editMessage,
+    deleteMessage,
   };
 }

@@ -82,9 +82,11 @@ function readTurns(value: unknown): ProjectTurn[] {
   return value
     .filter(isRecord)
     .map((row) => ({
+      id: typeof row.id === "string" ? row.id : undefined,
       role: typeof row.role === "string" ? row.role : "user",
       content: typeof row.content === "string" ? row.content : "",
       ts: typeof row.ts === "number" ? row.ts : undefined,
+      edited_at: typeof row.edited_at === "number" ? row.edited_at : undefined,
     }))
     .filter((turn) => turn.content.length > 0);
 }
