@@ -25,6 +25,19 @@ logger = logging.getLogger(__name__)
 TOKEN_ENV = "GITHUB_PERSONAL_ACCESS_TOKEN"
 _REFUSAL_STATUSES = frozenset({401, 403, 404})
 
+
+def _is_rate_limited(response: httpx.Response) -> bool:
+    """Distinguish GitHub throttling from an invalid/forbidden credential."""
+    if response.status_code != 403:
+        return False
+    if response.headers.get("x-ratelimit-remaining") == "0" or response.headers.get("retry-after"):
+        return True
+    try:
+        message = str(response.json().get("message", "")).lower()
+    except (ValueError, TypeError, AttributeError):
+        message = response.text.lower()
+    return "rate limit" in message or "secondary rate" in message
+
 # Process-local observation of the configured credential. Once GitHub has
 # refused it, later reads skip it: the value cannot change without a restart,
 # and re-sending it would turn each of the corpus's ~700 reads into a doomed
@@ -75,6 +88,9 @@ async def _get(
         skip_token = anonymous_retry and credential_state() == "rejected"
         sent = "" if skip_token else token()
         response = await client.get(url, headers=headers(sent))
+        if anonymous_retry and _is_rate_limited(response):
+            logger.warning("GitHub corpus request rate-limited; preserving credential state")
+            response.raise_for_status()
         if anonymous_retry and _refused(response, sent):
             logger.warning(
                 "GitHub refused the configured credential (%s); reading %s anonymously",
