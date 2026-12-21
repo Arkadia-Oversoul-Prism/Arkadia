@@ -359,8 +359,11 @@ export function useWorkspace(): WorkspaceState {
     }
     const updated = await clearProjectConversation(active.projectId, active.id);
     setMessages([]);
-    setConversation({ ...active, title: updated.title, updatedAt: updated.updated_at * 1000 });
-    setConversationActive(active);
+    const summary = { ...active, title: updated.title, updatedAt: updated.updated_at * 1000 };
+    setConversation(summary);
+    conversationRef.current = summary;
+    setConversations((items) => items.map((item) => item.id === active.id ? summary : item));
+    setConversationActive(summary);
   }, []);
 
   const editMessage = useCallback(async (messageId: string, content: string) => {
