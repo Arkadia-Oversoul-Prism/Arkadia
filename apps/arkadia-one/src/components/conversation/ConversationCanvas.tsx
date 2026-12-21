@@ -112,6 +112,7 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const { conversation, messages, sending, state, error, projectId, projectName } = workspace;
+  const [managementError, setManagementError] = useState<string | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
@@ -173,6 +174,29 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
           >
             + New
           </button>
+          {conversation ? (
+            <details className="conversation-actions">
+              <summary aria-label="Conversation actions" title="Conversation actions">⋯</summary>
+              <div className="conversation-actions-menu">
+                <button type="button" onClick={() => {
+                  const title = window.prompt("Rename conversation", conversation.title);
+                  if (title?.trim()) void workspace.renameCurrent(title).catch((e) => setManagementError(e instanceof Error ? e.message : "Rename failed"));
+                }}>Rename</button>
+                {conversation.source === "project" ? <>
+                  <button type="button" onClick={() => {
+                    if (window.confirm("Clear every message in this conversation? The conversation itself will remain.")) {
+                      void workspace.clearCurrent().catch((e) => setManagementError(e instanceof Error ? e.message : "Clear failed"));
+                    }
+                  }}>Clear messages</button>
+                  <button type="button" onClick={() => {
+                    if (window.confirm("Archive this conversation? Its history will be retained and hidden from the active list.")) {
+                      void workspace.archiveCurrent().catch((e) => setManagementError(e instanceof Error ? e.message : "Archive failed"));
+                    }
+                  }}>Archive conversation</button>
+                </> : null}
+              </div>
+            </details>
+          ) : null}
         </div>
         <span
           className="conversation-activity"
@@ -185,6 +209,7 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
         </span>
       </header>
 
+      {managementError ? <p className="error" role="alert">{managementError}</p> : null}
       <div className="conversation-scroll" data-testid="conversation-scroll">
         {state === "loading" ? (
           <p className="muted" data-testid="conversation-loading">
@@ -254,6 +279,21 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                   <span className="turn-role">You</span>
                 </header>
                 <p className="turn-user-text">{turn.content}</p>
+                {projectId && conversation?.source === "project" ? (
+                  <div className="turn-actions">
+                    <button type="button" onClick={() => {
+                      const content = window.prompt("Edit your message", turn.content);
+                      if (content !== null && content.trim() && content !== turn.content) {
+                        void workspace.editMessage(turn.id, content).catch((e) => setManagementError(e instanceof Error ? e.message : "Edit failed"));
+                      }
+                    }}>Edit</button>
+                    <button type="button" onClick={() => {
+                      if (window.confirm("Delete this message?")) {
+                        void workspace.deleteMessage(turn.id).catch((e) => setManagementError(e instanceof Error ? e.message : "Delete failed"));
+                      }
+                    }}>Delete</button>
+                  </div>
+                ) : null}
               </article>
             ) : (
               <AssistantTurn
