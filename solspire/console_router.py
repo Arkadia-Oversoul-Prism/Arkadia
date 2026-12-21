@@ -848,6 +848,16 @@ class UpdateFileRequest(BaseModel):
     content: str
     name: str | None = None
 
+class EngineeringRequestCreate(BaseModel):
+    """A conversation's engineering request, as a preview a human will review."""
+    repository: str
+    session_ref: str
+    instruction: str
+    allowed_paths: list[str]
+    required_tests: list[str] = []
+    publication_required: bool = True
+
+
 class LinkRepoRequest(BaseModel):
     owner: str
     repo: str
@@ -1148,6 +1158,36 @@ async def project_upload_file(project_id: str, request: Request,
             else f"'{file_name}' attached to the project; Knowledge OS ingestion failed."
         ),
     }
+
+
+@router.post("/projects/{project_id}/engineering-requests")
+async def project_create_engineering_request(project_id: str,
+                                             body: EngineeringRequestCreate,
+                                             user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Persist the preview of an engineering request. Mints no authority.
+
+    This is the conversation-side entry to governed execution, and it stops at
+    the preview: the human decision is made through the approval route, never by
+    the conversation that asked for the work. Execution is deliberately not
+    exposed here — see ``solspire/conversation_execution.py`` for the recorded
+    gap between the reviewed patch and what K3 actually applies.
+    """
+    from solspire.conversation_execution import ConversationExecutionError, build_request
+
+    try:
+        record = build_request(
+            subject=user["uid"],
+            project_ref=project_id,
+            repository=body.repository,
+            session_ref=body.session_ref,
+            instruction=body.instruction,
+            allowed_paths=body.allowed_paths,
+            required_tests=body.required_tests,
+            publication_required=body.publication_required,
+        )
+    except ConversationExecutionError as exc:
+        raise HTTPException(status_code=400, detail=f"{exc.code}: {exc}") from None
+    return {"request": record, "authorization": "NOT_GRANTED"}
 
 
 @router.get("/projects/{project_id}/repositories")

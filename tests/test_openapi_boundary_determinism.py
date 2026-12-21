@@ -65,7 +65,7 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 366, f"expected the 366-operation inventory, got {len(live)}"
+    assert len(live) == 367, f"expected the 367-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "
