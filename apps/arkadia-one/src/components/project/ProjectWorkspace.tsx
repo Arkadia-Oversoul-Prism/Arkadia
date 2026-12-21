@@ -19,6 +19,7 @@ import { ProjectOverview } from "./ProjectOverview";
 import { ProjectLifecyclePanel } from "../../../../../web/arkadia_console/src/components/projects/ProjectLifecyclePanel";
 import { ProjectRepositoriesPanel } from "../../../../../web/arkadia_console/src/components/projects/ProjectRepositoriesPanel";
 import { useProjectContext } from "../../canonical";
+import "../../production-ux.css";
 
 export function ProjectWorkspace({
   projectId,
