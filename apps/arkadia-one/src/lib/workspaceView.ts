@@ -15,7 +15,9 @@ export type ProjectTab =
   | "engineering"
   | "missions"
   | "artifacts"
-  | "activity";
+  | "activity"
+  | "settings"
+  | "repositories";
 
 export interface ProjectTabDefinition {
   id: ProjectTab;
@@ -32,6 +34,8 @@ export const PROJECT_TABS: ProjectTabDefinition[] = [
   { id: "missions", label: "Missions", summary: "Create, authorize and review bounded read-only missions." },
   { id: "artifacts", label: "Artifacts", summary: "Solariun: structured work products from this conversation." },
   { id: "activity", label: "Activity & Evidence", summary: "The project's recorded events and the evidence trail." },
+  { id: "settings", label: "Settings", summary: "Edit project identity, instructions, archive, restore or retire it." },
+  { id: "repositories", label: "Repositories", summary: "Declare repositories and inspect access through your own GitHub connection." },
 ];
 
 export function projectTabLabel(tab: ProjectTab): string {
