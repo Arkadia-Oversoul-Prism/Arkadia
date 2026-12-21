@@ -146,6 +146,34 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
             <h2 data-testid="conversation-title">{conversation?.title ?? "New conversation"}</h2>
           </div>
         </div>
+        <div className="conversation-head-controls" data-testid="conversation-management">
+          <label className="conversation-history-label">
+            <span className="eyebrow">History</span>
+            <select
+              aria-label="Choose conversation"
+              value={conversation?.id ?? ""}
+              onChange={(event) => void workspace.selectConversation(event.target.value)}
+              disabled={sending || state === "loading"}
+              data-testid="conversation-history-select"
+            >
+              {workspace.conversations.map((item) => (
+                <option key={item.id} value={item.id}>{item.title}</option>
+              ))}
+              {conversation && !workspace.conversations.some((item) => item.id === conversation.id) ? (
+                <option value={conversation.id}>{conversation.title}</option>
+              ) : null}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => void workspace.newConversation()}
+            disabled={sending}
+            data-testid="conversation-new"
+          >
+            + New
+          </button>
+        </div>
         <span
           className="conversation-activity"
           data-testid="conversation-activity"
