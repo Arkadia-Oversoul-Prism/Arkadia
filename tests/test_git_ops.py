@@ -12,7 +12,7 @@ class DummyCompleted:
 def test_commit_and_push_no_staged(monkeypatch):
     calls = []
 
-    def fake_run(cmd, capture_output=False, text=False, check=True):
+    def fake_run(cmd, capture_output=False, text=False, check=True, cwd=None):
         calls.append(cmd)
         if cmd[:3] == ["git", "diff", "--staged"] or cmd[:3] == ["git", "diff", "--staged", "--name-only"]:
             return DummyCompleted(stdout="")
@@ -27,7 +27,7 @@ def test_commit_and_push_no_staged(monkeypatch):
 def test_commit_and_push_success(monkeypatch):
     calls = []
 
-    def fake_run(cmd, capture_output=False, text=False, check=True):
+    def fake_run(cmd, capture_output=False, text=False, check=True, cwd=None):
         calls.append(cmd)
         # simulate staged files, commit and push succeed
         if cmd[:4] == ["git", "diff", "--staged", "--name-only"]:
@@ -52,7 +52,7 @@ def test_commit_and_push_success(monkeypatch):
 
 def test_commit_and_push_allowed_extensions_refused(monkeypatch, tmp_path):
     # Attempt to commit a .txt file when only .py is allowed should be refused
-    def fake_run(cmd, capture_output=False, text=False, check=True):
+    def fake_run(cmd, capture_output=False, text=False, check=True, cwd=None):
         # if diff --staged, return our .txt file
         if cmd[:4] == ["git", "diff", "--staged", "--name-only"]:
             return DummyCompleted(stdout="evil.txt\n")
@@ -73,7 +73,7 @@ def test_commit_and_push_max_size_refused(monkeypatch, tmp_path):
     big_file = tmp_path / 'big.bin'
     big_file.write_bytes(b"0" * 200)
 
-    def fake_run(cmd, capture_output=False, text=False, check=True):
+    def fake_run(cmd, capture_output=False, text=False, check=True, cwd=None):
         if cmd[:4] == ["git", "diff", "--staged", "--name-only"]:
             return DummyCompleted(stdout=f"{big_file.name}\n")
         return DummyCompleted(stdout="", returncode=0)
@@ -83,3 +83,33 @@ def test_commit_and_push_max_size_refused(monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, 'run', fake_run)
     ok = git_ops.commit_and_push("msg", paths=[str(big_file)])
     assert ok is False
+
+
+def test_commit_targets_repo_root_not_the_process_cwd(monkeypatch, tmp_path):
+    """D9: the commit step must act on the checkout it is given.
+
+    `commit_and_push` resolves its target from REPO_ROOT, and git must be invoked
+    with that directory as its working directory. Before this was fixed, git ran
+    in the process CWD, so a project execution would have committed into the
+    Arkadia tree instead of the project checkout.
+    """
+    repo = tmp_path / "checkout"
+    repo.mkdir()
+    (repo / "note.txt").write_text("x\n", encoding="utf-8")
+    monkeypatch.setenv("REPO_ROOT", str(repo))
+
+    seen = []
+
+    def fake_run(cmd, capture_output=False, text=False, check=True, cwd=None):
+        seen.append({"cmd": cmd, "cwd": cwd})
+        if cmd[:2] == ["git", "diff"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="note.txt\n", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr("weaver.git_ops.subprocess.run", fake_run)
+
+    assert git_ops.commit_and_push(msg="d9", paths=["note.txt"], push=False) is True
+
+    git_calls = [c for c in seen if c["cmd"][:2] in (["git", "add"], ["git", "diff"], ["git", "commit"])]
+    assert git_calls, seen
+    assert all(c["cwd"] == str(repo) for c in git_calls), git_calls

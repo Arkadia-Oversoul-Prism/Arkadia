@@ -30,15 +30,21 @@
  */
 import { apiRequest } from "./apiClient";
 import {
+  solspireProjectConversation,
+  solspireProjectConversationClear,
+  solspireProjectConversationMessage,
   solspireProjectConversations,
   solspireProjectConversationMessages,
 } from "./endpoints";
 
 /** One persisted turn, as the project conversation record stores it. */
 export interface ProjectTurn {
+  /** Stable server-assigned id. Legacy rows derive `legacy-<index>` on read. */
+  id?: string;
   role: string;
   content: string;
   ts?: number;
+  edited_at?: number;
 }
 
 /** One project conversation, as `project_store._conv_row` publishes it. */
@@ -116,6 +122,102 @@ export async function createProjectConversation(
     method: "POST",
     body: JSON.stringify({ title }),
   });
+  const conversation = readConversation(payload);
+  if (!conversation) {
+    throw new Error("The conversation contract returned an unrecognised shape.");
+  }
+  return conversation;
+}
+
+/**
+ * Archive one conversation.
+ *
+ * The route is `DELETE`, but the store sets `status = 'archived'` rather than
+ * removing the row: the conversation leaves the working list and its history is
+ * kept. Callers must say "archived", not "deleted", because that is what
+ * happens.
+ */
+export async function archiveProjectConversation(
+  projectId: string,
+  conversationId: string,
+): Promise<void> {
+  await apiRequest<unknown>(solspireProjectConversation(projectId, conversationId), {
+    method: "DELETE",
+  });
+}
+
+/** Rename one conversation. The server returns the updated record. */
+export async function renameProjectConversation(
+  projectId: string,
+  conversationId: string,
+  title: string,
+): Promise<ProjectConversation> {
+  const payload = await apiRequest<unknown>(solspireProjectConversation(projectId, conversationId), {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+  const conversation = readConversation(payload);
+  if (!conversation) {
+    throw new Error("The conversation contract returned an unrecognised shape.");
+  }
+  return conversation;
+}
+
+/**
+ * Drop every turn while keeping the conversation's identity.
+ *
+ * Distinct from `archiveProjectConversation`: clearing leaves the row, its
+ * title and its creation time in place, so the conversation keeps its position
+ * in the project. The returned record is the server's, not a local guess.
+ */
+export async function clearProjectConversation(
+  projectId: string,
+  conversationId: string,
+): Promise<ProjectConversation> {
+  const payload = await apiRequest<unknown>(
+    solspireProjectConversationClear(projectId, conversationId),
+    { method: "POST" },
+  );
+  const conversation = readConversation(payload);
+  if (!conversation) {
+    throw new Error("The conversation contract returned an unrecognised shape.");
+  }
+  return conversation;
+}
+
+/**
+ * Edit one message in place, addressed by its stable id.
+ *
+ * Editing an earlier turn does not rewrite later replies: the stored history is
+ * a record of what was said. Regeneration is a separate, explicit action.
+ */
+export async function updateProjectMessage(
+  projectId: string,
+  conversationId: string,
+  messageId: string,
+  content: string,
+): Promise<ProjectConversation> {
+  const payload = await apiRequest<unknown>(
+    solspireProjectConversationMessage(projectId, conversationId, messageId),
+    { method: "PATCH", body: JSON.stringify({ content }) },
+  );
+  const conversation = readConversation(payload);
+  if (!conversation) {
+    throw new Error("The conversation contract returned an unrecognised shape.");
+  }
+  return conversation;
+}
+
+/** Remove one message, keeping the rest of the conversation intact. */
+export async function deleteProjectMessage(
+  projectId: string,
+  conversationId: string,
+  messageId: string,
+): Promise<ProjectConversation> {
+  const payload = await apiRequest<unknown>(
+    solspireProjectConversationMessage(projectId, conversationId, messageId),
+    { method: "DELETE" },
+  );
   const conversation = readConversation(payload);
   if (!conversation) {
     throw new Error("The conversation contract returned an unrecognised shape.");

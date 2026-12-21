@@ -178,7 +178,7 @@ def _invoke_gemini(req: ProviderRequest) -> ProviderResult:
     import time
     import requests
 
-    MODEL = req.model or os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
+    MODEL = req.model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
     BASE_URL = "https://generativelanguage.googleapis.com/v1"
     TIMEOUT = int(os.environ.get("WEAVER_PROVIDER_TIMEOUT", "180"))
 

@@ -11,6 +11,8 @@ import hashlib
 import json
 import os
 import sqlite3
+
+from persistence import durable
 import time
 import uuid
 from dataclasses import asdict, dataclass
@@ -64,123 +66,135 @@ def _scope_contains(accepted: Any, requested: Any) -> bool:
         return all(any(_scope_contains(allowed, item) for allowed in accepted) for item in requested)
     return accepted == requested
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript("""
-    CREATE TABLE IF NOT EXISTS ew_canonical_records (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, source_channel TEXT NOT NULL,
-        raw_payload TEXT, payload_hash TEXT NOT NULL, received_at REAL NOT NULL,
-        ingested_by TEXT NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_authority_events (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, actor TEXT NOT NULL,
-        authority_context TEXT NOT NULL, action TEXT NOT NULL,
-        previous_state TEXT NOT NULL, new_state TEXT NOT NULL, timestamp REAL NOT NULL,
-        origin TEXT NOT NULL, authentication_context TEXT NOT NULL,
-        correlation_id TEXT NOT NULL, evidence_refs TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_interpretations (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, canonical_record_id TEXT NOT NULL,
-        interpreter TEXT NOT NULL, interpretation TEXT NOT NULL, confidence REAL,
-        derived_at REAL NOT NULL, correlation_id TEXT NOT NULL,
-        FOREIGN KEY(canonical_record_id) REFERENCES ew_canonical_records(id)
-    );
-    CREATE TABLE IF NOT EXISTS ew_knowledge_mutations (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, previous_knowledge_refs TEXT NOT NULL,
-        new_knowledge_refs TEXT NOT NULL, mutation_type TEXT NOT NULL,
-        caused_by_kind TEXT NOT NULL, caused_by_id TEXT NOT NULL,
-        timestamp REAL NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_operational_events (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, enterprise_id TEXT NOT NULL,
-        workload_id TEXT, workstream_id TEXT, event_type TEXT NOT NULL,
-        payload TEXT NOT NULL, timestamp REAL NOT NULL, caused_by_kind TEXT,
-        caused_by_id TEXT, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_proposals (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, enterprise_id TEXT NOT NULL,
-        objective TEXT NOT NULL, rationale TEXT NOT NULL,
-        recommended_actions TEXT NOT NULL, required_authority TEXT NOT NULL,
-        tool_selections TEXT NOT NULL, status TEXT NOT NULL,
-        created_at REAL NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_authorizations (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, proposal_id TEXT NOT NULL,
-        authority_event_id TEXT NOT NULL, acceptance_id TEXT, scope TEXT NOT NULL, constraints TEXT NOT NULL,
-        expires_at REAL, granted_at REAL NOT NULL, correlation_id TEXT NOT NULL,
-        FOREIGN KEY(proposal_id) REFERENCES ew_proposals(id),
-        FOREIGN KEY(authority_event_id) REFERENCES ew_authority_events(id)
-    );
-    CREATE TABLE IF NOT EXISTS ew_execution_attempts (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, authorization_id TEXT NOT NULL,
-        tool_channel TEXT NOT NULL, request_payload TEXT NOT NULL,
-        attempted_at REAL NOT NULL, result_status TEXT NOT NULL,
-        correlation_id TEXT NOT NULL,
-        FOREIGN KEY(authorization_id) REFERENCES ew_authorizations(id)
-    );
-    CREATE TABLE IF NOT EXISTS ew_evidence (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, execution_attempt_id TEXT,
-        source_ref TEXT, evidence_type TEXT NOT NULL, content_or_ref TEXT NOT NULL,
-        captured_at REAL NOT NULL, correlation_id TEXT NOT NULL,
-        FOREIGN KEY(execution_attempt_id) REFERENCES ew_execution_attempts(id)
-    );
-    CREATE TABLE IF NOT EXISTS ew_verifications (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, claim TEXT NOT NULL,
-        evidence_refs TEXT NOT NULL, verdict TEXT NOT NULL, verified_at REAL NOT NULL,
-        verifier TEXT NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_ew_ops_stream ON ew_operational_events(subject, enterprise_id, timestamp);
-    CREATE TABLE IF NOT EXISTS ew_acceptances (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, verification_id TEXT NOT NULL,
-        accepted_result_ref TEXT NOT NULL, accepting_authority TEXT NOT NULL,
-        authorization_scope TEXT NOT NULL, context_ref TEXT NOT NULL,
-        accepted_at REAL NOT NULL, status TEXT NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_reviews (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, work_event_id TEXT NOT NULL,
-        reviewer TEXT NOT NULL, verdict TEXT NOT NULL, findings TEXT NOT NULL,
-        reviewed_at REAL NOT NULL, amendment_of TEXT, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_completions (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, work_event_id TEXT NOT NULL,
-        review_id TEXT NOT NULL, condition TEXT NOT NULL,
-        supporting_evidence_refs TEXT NOT NULL, completed_at REAL NOT NULL,
-        status TEXT NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ew_production_acceptances (
-        id TEXT PRIMARY KEY, subject TEXT NOT NULL, completion_id TEXT NOT NULL,
-        accepting_authority TEXT NOT NULL, context_ref TEXT NOT NULL,
-        accepted_at REAL NOT NULL, status TEXT NOT NULL, correlation_id TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_ew_verifications_subject ON ew_verifications(subject, verified_at);
-    CREATE INDEX IF NOT EXISTS idx_ew_acceptances_subject ON ew_acceptances(subject, accepted_at);
-    CREATE INDEX IF NOT EXISTS idx_ew_reviews_work_event ON ew_reviews(work_event_id, reviewed_at);
-    CREATE INDEX IF NOT EXISTS idx_ew_completions_work_event ON ew_completions(work_event_id, completed_at);
-    CREATE INDEX IF NOT EXISTS idx_ew_prod_acceptances_completion ON ew_production_acceptances(completion_id, accepted_at);
-    """)
-    auth_columns = {row["name"] for row in conn.execute("PRAGMA table_info(ew_authorizations)").fetchall()}
-    if "acceptance_id" not in auth_columns:
-        conn.execute("ALTER TABLE ew_authorizations ADD COLUMN acceptance_id TEXT")
-    # Gate 1C: an authorization may be issued under an executive delegation, so
-    # that revoking the delegation can withdraw it. Existing rows keep NULL —
-    # they predate the delegation model and are not agent-associated.
-    if "delegation_id" not in auth_columns:
-        conn.execute("ALTER TABLE ew_authorizations ADD COLUMN delegation_id TEXT")
-    # Gate 1C reconciliation: the credential epoch in force when the
-    # authorization was issued. The dispatch guard compares this against the
-    # delegation's *current* epoch, so a suspend/revoke that bumped the epoch
-    # invalidates the authorization even if its own expires_at has not passed
-    # and even if the revocation cascade only partially completed.
-    if "delegation_epoch" not in auth_columns:
-        conn.execute("ALTER TABLE ew_authorizations ADD COLUMN delegation_epoch INTEGER")
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+        CREATE TABLE IF NOT EXISTS ew_canonical_records (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, source_channel TEXT NOT NULL,
+            raw_payload TEXT, payload_hash TEXT NOT NULL, received_at REAL NOT NULL,
+            ingested_by TEXT NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_authority_events (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, actor TEXT NOT NULL,
+            authority_context TEXT NOT NULL, action TEXT NOT NULL,
+            previous_state TEXT NOT NULL, new_state TEXT NOT NULL, timestamp REAL NOT NULL,
+            origin TEXT NOT NULL, authentication_context TEXT NOT NULL,
+            correlation_id TEXT NOT NULL, evidence_refs TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_interpretations (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, canonical_record_id TEXT NOT NULL,
+            interpreter TEXT NOT NULL, interpretation TEXT NOT NULL, confidence REAL,
+            derived_at REAL NOT NULL, correlation_id TEXT NOT NULL,
+            FOREIGN KEY(canonical_record_id) REFERENCES ew_canonical_records(id)
+        );
+        CREATE TABLE IF NOT EXISTS ew_knowledge_mutations (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, previous_knowledge_refs TEXT NOT NULL,
+            new_knowledge_refs TEXT NOT NULL, mutation_type TEXT NOT NULL,
+            caused_by_kind TEXT NOT NULL, caused_by_id TEXT NOT NULL,
+            timestamp REAL NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_operational_events (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, enterprise_id TEXT NOT NULL,
+            workload_id TEXT, workstream_id TEXT, event_type TEXT NOT NULL,
+            payload TEXT NOT NULL, timestamp REAL NOT NULL, caused_by_kind TEXT,
+            caused_by_id TEXT, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_proposals (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, enterprise_id TEXT NOT NULL,
+            objective TEXT NOT NULL, rationale TEXT NOT NULL,
+            recommended_actions TEXT NOT NULL, required_authority TEXT NOT NULL,
+            tool_selections TEXT NOT NULL, status TEXT NOT NULL,
+            created_at REAL NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_approval_requests (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, proposal_id TEXT NOT NULL,
+            correlation_id TEXT NOT NULL, project_ref TEXT NOT NULL, repository TEXT NOT NULL,
+            session_ref TEXT NOT NULL, checkout_ref TEXT, spec TEXT NOT NULL, scope TEXT NOT NULL,
+            digest TEXT NOT NULL, state TEXT NOT NULL, created_at REAL NOT NULL,
+            expires_at REAL, decided_at REAL, decided_by TEXT, authorization_id TEXT,
+            FOREIGN KEY(proposal_id) REFERENCES ew_proposals(id)
+        );
+        CREATE TABLE IF NOT EXISTS ew_authorizations (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, proposal_id TEXT NOT NULL,
+            authority_event_id TEXT NOT NULL, acceptance_id TEXT, scope TEXT NOT NULL, constraints TEXT NOT NULL,
+            expires_at REAL, granted_at REAL NOT NULL, correlation_id TEXT NOT NULL,
+            FOREIGN KEY(proposal_id) REFERENCES ew_proposals(id),
+            FOREIGN KEY(authority_event_id) REFERENCES ew_authority_events(id)
+        );
+        CREATE TABLE IF NOT EXISTS ew_execution_attempts (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, authorization_id TEXT NOT NULL,
+            tool_channel TEXT NOT NULL, request_payload TEXT NOT NULL,
+            attempted_at REAL NOT NULL, result_status TEXT NOT NULL,
+            correlation_id TEXT NOT NULL,
+            FOREIGN KEY(authorization_id) REFERENCES ew_authorizations(id)
+        );
+        CREATE TABLE IF NOT EXISTS ew_evidence (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, execution_attempt_id TEXT,
+            source_ref TEXT, evidence_type TEXT NOT NULL, content_or_ref TEXT NOT NULL,
+            captured_at REAL NOT NULL, correlation_id TEXT NOT NULL,
+            FOREIGN KEY(execution_attempt_id) REFERENCES ew_execution_attempts(id)
+        );
+        CREATE TABLE IF NOT EXISTS ew_verifications (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, claim TEXT NOT NULL,
+            evidence_refs TEXT NOT NULL, verdict TEXT NOT NULL, verified_at REAL NOT NULL,
+            verifier TEXT NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ew_ops_stream ON ew_operational_events(subject, enterprise_id, timestamp);
+        CREATE TABLE IF NOT EXISTS ew_acceptances (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, verification_id TEXT NOT NULL,
+            accepted_result_ref TEXT NOT NULL, accepting_authority TEXT NOT NULL,
+            authorization_scope TEXT NOT NULL, context_ref TEXT NOT NULL,
+            accepted_at REAL NOT NULL, status TEXT NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_reviews (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, work_event_id TEXT NOT NULL,
+            reviewer TEXT NOT NULL, verdict TEXT NOT NULL, findings TEXT NOT NULL,
+            reviewed_at REAL NOT NULL, amendment_of TEXT, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_completions (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, work_event_id TEXT NOT NULL,
+            review_id TEXT NOT NULL, condition TEXT NOT NULL,
+            supporting_evidence_refs TEXT NOT NULL, completed_at REAL NOT NULL,
+            status TEXT NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ew_production_acceptances (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, completion_id TEXT NOT NULL,
+            accepting_authority TEXT NOT NULL, context_ref TEXT NOT NULL,
+            accepted_at REAL NOT NULL, status TEXT NOT NULL, correlation_id TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ew_verifications_subject ON ew_verifications(subject, verified_at);
+        CREATE INDEX IF NOT EXISTS idx_ew_acceptances_subject ON ew_acceptances(subject, accepted_at);
+        CREATE INDEX IF NOT EXISTS idx_ew_reviews_work_event ON ew_reviews(work_event_id, reviewed_at);
+        CREATE INDEX IF NOT EXISTS idx_ew_completions_work_event ON ew_completions(work_event_id, completed_at);
+        CREATE INDEX IF NOT EXISTS idx_ew_prod_acceptances_completion ON ew_production_acceptances(completion_id, accepted_at);
+    
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='enterprise_orchestration')
+
+#: Additive columns for authorizations issued under an executive delegation.
+#: Existing rows keep NULL — they predate the delegation model. Re-runnable in
+#: both dialects: PostgreSQL renders ``ADD COLUMN IF NOT EXISTS``, SQLite
+#: tolerates the duplicate-column error.
+_SCHEMA += (
+    "ALTER TABLE ew_authorizations ADD COLUMN acceptance_id TEXT",
+    "ALTER TABLE ew_authorizations ADD COLUMN delegation_id TEXT",
+    "ALTER TABLE ew_authorizations ADD COLUMN delegation_epoch INTEGER",
+)
+
+#: D12: the exact artifact a human approved. Persisted on the request so that
+#: execution can prove it is running the thing that was reviewed, and so that an
+#: approval that binds no artifact is visibly distinct from one that does.
+_SCHEMA += (
+    "ALTER TABLE ew_approval_requests ADD COLUMN artifact TEXT",
+    "ALTER TABLE ew_approval_requests ADD COLUMN reviewed_by TEXT",
+    "ALTER TABLE ew_approval_requests ADD COLUMN review_source TEXT",
+    "ALTER TABLE ew_approval_requests ADD COLUMN executed_at REAL",
+)
+
+
 
 @dataclass(frozen=True)
 class CanonicalRecord:
@@ -518,6 +532,93 @@ class EnterpriseOrchestrationStore:
             c.execute("UPDATE ew_proposals SET status='AUTHORIZED' WHERE id=?", (proposal_id,))
         return row
 
+    def approval_request(self, *, subject: str, proposal_id: str, correlation_id: str,
+                        project_ref: str, repository: str, session_ref: str,
+                        checkout_ref: str | None, spec: Any, scope: Any, digest: str,
+                        expires_at: float | None = None) -> dict[str, Any]:
+        """Record what a human is being asked to authorize.
+
+        This row is the reviewable artifact: the exact spec and scope presented,
+        stored server-side so an approval can never mint from a client-submitted
+        replacement. It grants nothing.
+        """
+        rid = _id("apr")
+        now = _now()
+        with _db() as c:
+            c.execute(
+                """INSERT INTO ew_approval_requests
+                   (id, subject, proposal_id, correlation_id, project_ref, repository,
+                    session_ref, checkout_ref, spec, scope, digest, state, created_at,
+                    expires_at, decided_at, decided_by, authorization_id)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (rid, subject, proposal_id, correlation_id, project_ref, repository,
+                 session_ref, checkout_ref, _json(spec), _json(scope), digest, "PENDING",
+                 now, expires_at, None, None, None),
+            )
+        return self.approval_request_row(rid)
+
+    def approval_request_row(self, request_id: str | None) -> dict[str, Any] | None:
+        return self._row("ew_approval_requests", request_id)
+
+    def approval_requests(self, *, subject: str | None = None) -> list[dict[str, Any]]:
+        with _db() as c:
+            if subject:
+                rows = c.execute(
+                    "SELECT * FROM ew_approval_requests WHERE subject=? ORDER BY created_at DESC",
+                    (subject,),
+                ).fetchall()
+            else:
+                rows = c.execute(
+                    "SELECT * FROM ew_approval_requests ORDER BY created_at DESC"
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def claim_approval_request(
+        self, request_id: str, *, decider: str, state: str, expect: str = "PENDING"
+    ) -> bool:
+        """Atomically move *expect* -> *state*. False means someone else got there first.
+
+        The state predicate is what makes this a claim rather than an assignment:
+        two concurrent callers cannot both move the same row out of the same state.
+        """
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET state=?, decided_at=?, decided_by=? "
+                "WHERE id=? AND state=?",
+                (state, _now(), decider, request_id, expect),
+            )
+            return cur.rowcount > 0
+
+    def bind_approval_artifact(
+        self, request_id: str, *, artifact: str, reviewed_by: str | None = None,
+        review_source: str | None = None,
+    ) -> bool:
+        """Record the exact artifact (and reviewer identity) on the request."""
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET artifact=?, reviewed_by=?, review_source=? "
+                "WHERE id=?",
+                (artifact, reviewed_by, review_source, request_id),
+            )
+            return cur.rowcount > 0
+
+    def mark_approval_executed(self, request_id: str, *, state: str) -> bool:
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET state=?, executed_at=? WHERE id=?",
+                (state, _now(), request_id),
+            )
+            return cur.rowcount > 0
+
+    def finalize_approval_request(self, request_id: str, *, state: str,
+                                  authorization_id: str | None = None) -> bool:
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET state=?, authorization_id=? WHERE id=?",
+                (state, authorization_id, request_id),
+            )
+            return cur.rowcount > 0
+
     def authorization(self, *, subject: str, authorization_id: str) -> Authorization:
         row = self._row("ew_authorizations", authorization_id)
         if not row or row["subject"] != subject:
@@ -532,6 +633,23 @@ class EnterpriseOrchestrationStore:
             row["id"], row["subject"], row["proposal_id"], row["authority_event_id"],
             row["acceptance_id"], json.loads(row["scope"]), json.loads(row["constraints"]), row["expires_at"],
             row["granted_at"], row["correlation_id"], delegation_id, delegation_epoch,
+        )
+
+    def authority_event_record(self, *, authority_event_id: str) -> HumanAuthorityEvent | None:
+        """Read one human authority event. Never creates or mutates one.
+
+        Used by the K15/K3 authorization boundary to establish that the
+        authorization it is about to honour was issued by a human-originated
+        decision, rather than trusting the authorization row alone.
+        """
+        row = self._row("ew_authority_events", authority_event_id)
+        if not row:
+            return None
+        return HumanAuthorityEvent(
+            row["id"], row["subject"], row["actor"], row["authority_context"],
+            row["action"], json.loads(row["previous_state"]), json.loads(row["new_state"]),
+            row["timestamp"], row["origin"], row["authentication_context"],
+            row["correlation_id"], json.loads(row["evidence_refs"]),
         )
 
     def complete_execution_attempt(self, *, subject: str, execution_attempt_id: str,

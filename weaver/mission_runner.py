@@ -119,12 +119,16 @@ class MissionRunner:
         repo_root: str = ".",
         units: list[Unit] | None = None,
         on_unit: Callable[[Unit, ExecutionResult], None] | None = None,
+        authorization: Any | None = None,
     ) -> None:
         self.state_path = state_path
         self.adapter = adapter
         self.repo_root = repo_root
         self.units = units or []
         self.on_unit = on_unit
+        #: The human authorization this cycle's writes execute under. Absent, a
+        #: write-capable adapter still refuses every mutation.
+        self.authorization = authorization
 
     def _load(self, mission_id: str) -> MissionState:
         return MissionState.load(self.state_path, mission_id=mission_id)
@@ -164,6 +168,10 @@ class MissionRunner:
                 changes=unit.changes,
                 allowed_paths=unit.paths,
             )
+            if self.authorization is not None:
+                from .execution_adapter import derive_envelope
+
+                request = derive_envelope(request, self.authorization)
             exec_result = self.adapter.execute(request)
             result.dispatched.append(unit.id)
 

@@ -202,11 +202,27 @@ def verify_implementation(
             if not path_in_allowlist(a, pass_spec.allowed_paths):
                 unauthorized_actual.append(a)
 
-    # Tests
+    # Tests. The kernel reports {"passed": bool, "items": [...]}; older callers
+    # report {"executed": [...], "passed": [...], "failed": [...]}. Both are
+    # accepted, because the bool form is what a real execution actually produces.
     tr = test_results or {}
-    executed = list(tr.get("executed") or [])
-    passed = list(tr.get("passed") or [])
-    failed = list(tr.get("failed") or [])
+    if isinstance(tr.get("passed"), bool):
+        items = tr.get("items") or []
+        executed = [i.get("target") for i in items if i.get("target")]
+        passed = [
+            i.get("target")
+            for i in items
+            if i.get("target") and i.get("returncode") == 0
+        ]
+        failed = [
+            i.get("target")
+            for i in items
+            if i.get("target") and i.get("returncode") not in (0, None)
+        ]
+    else:
+        executed = list(tr.get("executed") or [])
+        passed = list(tr.get("passed") or [])
+        failed = list(tr.get("failed") or [])
     not_executed = [t for t in required_tests if t not in executed]
     test_block = {
         "required": sorted(required_tests),

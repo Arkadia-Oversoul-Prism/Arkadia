@@ -47,7 +47,7 @@ def test_eb_owner_reaches_k15_ready(project_a, sample_patch, repo_root):
         build_pass_spec_for_patch, build_patch_approval, evaluate_execution_state,
     )
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     st = evaluate_execution_state(patch=sample_patch, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert st["k15_ready"] is True and st["state"] == "K15_READY"
 
@@ -70,7 +70,7 @@ def test_eb_patch_hash_mismatch_locked(project_a, sample_patch, repo_root):
         build_pass_spec_for_patch, build_patch_approval, evaluate_execution_state,
     )
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     approval["patch_hash"] = "0" * 64
     st = evaluate_execution_state(patch=sample_patch, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert st["k15_ready"] is False and st["state"] == "BLOCKED"
@@ -81,7 +81,7 @@ def test_eb_pass_spec_hash_mismatch_locked(project_a, sample_patch, repo_root):
         build_pass_spec_for_patch, build_patch_approval, evaluate_execution_state,
     )
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     approval["pass_spec_hash"] = "0" * 64
     st = evaluate_execution_state(patch=sample_patch, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert st["k15_ready"] is False and st["state"] == "BLOCKED"
@@ -94,7 +94,7 @@ def test_eb_head_drift_locked(project_a, sample_patch, repo_root):
     drifted = dict(sample_patch)
     drifted["base_head_sha"] = "deadbeef" * 5
     spec = build_pass_spec_for_patch(project_a.to_dict(), drifted, repo_root=repo_root)
-    approval = build_patch_approval(drifted, spec, approved=True)
+    approval = build_patch_approval(drifted, spec, readiness_acknowledged=True)
     st = evaluate_execution_state(patch=drifted, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert st["k15_ready"] is False and st["state"] == "BLOCKED"
     assert any("drift" in r.lower() for r in st.get("lock_reasons") or [])
@@ -113,7 +113,7 @@ def test_eb_out_of_scope_locked(project_a, sample_patch, repo_root):
     spec = build_pass_spec_for_patch(
         project_a.to_dict(), oos, allowed_paths=["weaver/"], repo_root=repo_root
     )
-    approval = build_patch_approval(oos, spec, approved=True)
+    approval = build_patch_approval(oos, spec, readiness_acknowledged=True)
     st = evaluate_execution_state(patch=oos, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert st["k15_ready"] is False and st["state"] == "BLOCKED"
     assert any("OUT_OF_SCOPE" in r for r in st.get("lock_reasons") or [])
@@ -133,7 +133,7 @@ def test_eb_forbidden_path_locked(project_a, sample_patch, repo_root):
     spec["forbidden_paths"] = ["weaver/pass_spec.py"]
     psh = pass_spec_hash(PassSpec.from_dict(spec))
     spec["pass_spec_hash"] = psh
-    approval = build_patch_approval(patch, spec, approved=True)
+    approval = build_patch_approval(patch, spec, readiness_acknowledged=True)
     st = evaluate_execution_state(patch=patch, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert st["k15_ready"] is False and st["state"] == "BLOCKED"
     assert any("forbidden" in r.lower() for r in st.get("lock_reasons") or [])
@@ -151,7 +151,7 @@ def test_eb_precheck_no_mutation(project_a, sample_patch, repo_root):
         build_pass_spec_for_patch, build_patch_approval, execute_project_patch,
     )
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     out = execute_project_patch(
         project_a.to_dict(), sample_patch, spec, approval, repo_root=repo_root, run_k3=False
     )
@@ -180,7 +180,7 @@ def test_eb_valid_reaches_k15_seam(project_a, sample_patch, repo_root):
     from solspire.weaver_bridge import project_execute_governed
     from solspire.project_execution import build_pass_spec_for_patch, build_patch_approval
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     out = project_execute_governed(
         project_a.to_dict(), sample_patch, spec, approval, run_k3=False, repo_root=repo_root
     )

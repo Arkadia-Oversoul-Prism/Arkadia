@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import requests
 
+from persistence import durable
+
 logger = logging.getLogger("arkadia.economic_seams")
 DB_PATH = os.environ.get("ECONOMIC_SEAMS_DB") or os.path.join(os.environ.get("SOLSPIRE_DATA_DIR", "data"), "economic_seams.db")
 DEFAULT_INTERVAL = int(os.environ.get("ECONOMIC_SEAM_INTERVAL_SECONDS", "1800"))
@@ -51,16 +53,17 @@ KEYWORDS = {
 
 def _now(): return datetime.now(timezone.utc).isoformat()
 
+_SCHEMA: tuple[str, ...] = (
+    "CREATE TABLE IF NOT EXISTS source_runs (source_id TEXT PRIMARY KEY, last_run TEXT, status TEXT, item_count INTEGER DEFAULT 0, error TEXT)",
+    "CREATE TABLE IF NOT EXISTS observations (id TEXT PRIMARY KEY, source_id TEXT, url TEXT, title TEXT, published_at TEXT, fetched_at TEXT, content_hash TEXT, excerpt TEXT, legal_basis TEXT, evidence_level TEXT)",
+    "CREATE TABLE IF NOT EXISTS opportunities (id TEXT PRIMARY KEY, title TEXT, seam_type TEXT, status TEXT, legal_basis TEXT, evidence_ids TEXT, evidence_level TEXT, rationale TEXT, created_at TEXT, updated_at TEXT)",
+    "CREATE INDEX IF NOT EXISTS idx_obs_source ON observations(source_id)",
+    "CREATE INDEX IF NOT EXISTS idx_opp_status ON opportunities(status)",
+)
+
+
 def _db():
-    os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-    c = sqlite3.connect(DB_PATH, timeout=30)
-    c.row_factory = sqlite3.Row
-    c.execute("CREATE TABLE IF NOT EXISTS source_runs (source_id TEXT PRIMARY KEY, last_run TEXT, status TEXT, item_count INTEGER DEFAULT 0, error TEXT)")
-    c.execute("CREATE TABLE IF NOT EXISTS observations (id TEXT PRIMARY KEY, source_id TEXT, url TEXT, title TEXT, published_at TEXT, fetched_at TEXT, content_hash TEXT, excerpt TEXT, legal_basis TEXT, evidence_level TEXT)")
-    c.execute("CREATE TABLE IF NOT EXISTS opportunities (id TEXT PRIMARY KEY, title TEXT, seam_type TEXT, status TEXT, legal_basis TEXT, evidence_ids TEXT, evidence_level TEXT, rationale TEXT, created_at TEXT, updated_at TEXT)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_obs_source ON observations(source_id)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_opp_status ON opportunities(status)")
-    return c
+    return durable.connect(DB_PATH, _SCHEMA, key="economic_seams")
 
 def _clean_html(raw):
     text = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", raw, flags=re.I)

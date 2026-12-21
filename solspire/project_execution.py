@@ -42,8 +42,16 @@ def build_pass_spec_for_patch(
     allowed_paths: list[str] | None = None,
     required_tests: list[str] | None = None,
     repo_root: str = ".",
+    repository: str | None = None,
+    session_ref: str | None = None,
 ) -> dict[str, Any]:
-    """Compatibility adapter; PassSpec construction semantics belong to Weaver."""
+    """Compatibility adapter; PassSpec construction semantics belong to Weaver.
+
+    The project identity is written into the *spec contract* (``project_ref``),
+    not beside it. It used to be added to the returned dict after
+    ``spec.to_dict()``, where ``PassSpec.from_dict`` discarded it, so the project
+    a spec belonged to never reached the authorization or the execution.
+    """
     resolved_pass_id = pass_id or f"mvp1-{hashlib.sha256((patch.get('patch_id') or 'x').encode()).hexdigest()[:10]}"
     resolved_objective = objective or str(
         (patch.get("review") or {}).get("objective")
@@ -58,11 +66,13 @@ def build_pass_spec_for_patch(
         required_tests=required_tests,
         repo_root=repo_root,
     )
+    spec.project_ref = str(project.get("id") or "").strip() or None
+    spec.repository = (repository or str(project.get("repository") or "").strip()) or None
+    spec.session_ref = (session_ref or "").strip() or None
     data = spec.to_dict()
     data["pass_spec_hash"] = pass_spec_hash(spec)
     data["bound_patch_id"] = patch.get("patch_id")
     data["bound_patch_hash"] = patch_content_hash(patch)
-    data["project_id"] = project.get("id")
     data["authorization_note"] = "PassSpec bound. PatchApproval still required. Execution LOCKED."
     data["origin_sha"] = current_origin_main(repo_root)
     return data
@@ -72,10 +82,18 @@ def build_patch_approval(
     patch: dict[str, Any],
     pass_spec: dict[str, Any],
     *,
-    approved: bool = True,
+    readiness_acknowledged: bool = True,
 ) -> dict[str, Any]:
-    """Compatibility adapter; PatchApproval binding semantics belong to Weaver."""
-    approval = _weaver_build_patch_approval(patch, pass_spec, approved=approved)
+    """Compatibility adapter; PatchApproval binding semantics belong to Weaver.
+
+    ``readiness_acknowledged`` is a client acknowledgement that the patch was
+    reviewed against its base — not a human authorization decision. Authority to
+    execute comes from the authorization the PassSpec references, resolved at the
+    K15 boundary; nothing here can grant it.
+    """
+    approval = _weaver_build_patch_approval(
+        patch, pass_spec, approved=readiness_acknowledged
+    )
     data = approval.to_dict()
     data["project_note"] = "Explicit human bind. Not ownership. Not knowledge. Not UI alone."
     return data
@@ -89,8 +107,37 @@ def execute_project_patch(
     *,
     repo_root: str = ".",
     run_k3: bool = False,
+    authorization_store: Any | None = None,
+    execution_context: Any | None = None,
 ) -> dict[str, Any]:
-    """Project adapter around the canonical Weaver K15 → K3 execution seam."""
+    """Project adapter around the canonical Weaver K15 → K3 execution seam.
+
+    The project supplies the *context*; the permission still comes from the
+    human-originated authorization the PassSpec references. A spec without one
+    is refused by K15, not here.
+    """
+    spec = pass_spec if isinstance(pass_spec, PassSpec) else PassSpec.from_dict(pass_spec)
+    declared_project = str(project.get("id") or "").strip()
+    if declared_project and spec.project_ref and spec.project_ref != declared_project:
+        return {
+            "state": "BLOCKED",
+            "execution": {
+                "status": "NOT_RUN",
+                "final_status": "BLOCKED",
+                "message": (
+                    f"IDENTITY_DISCONTINUITY: spec names project '{spec.project_ref}' "
+                    f"but this call is for project '{declared_project}'"
+                ),
+            },
+            "verification": {"status": "NOT_RUN"},
+            "authorization": None,
+            "k15_ready": False,
+            "project_id": declared_project,
+            "mutation_path": "NONE — K15 not invoked",
+        }
+    # Identity before readiness: whether this spec is even about this project is
+    # cheaper to answer than whether the patch is ready, and a mismatch is not a
+    # readiness problem.
     readiness = evaluate_execution_state(
         patch=patch, pass_spec=pass_spec, approval=approval, repo_root=repo_root
     )
@@ -109,8 +156,25 @@ def execute_project_patch(
             "mutation_path": "NONE — K15 not invoked",
         }
 
-    spec = pass_spec if isinstance(pass_spec, PassSpec) else PassSpec.from_dict(pass_spec)
-    result = execute_patch(patch, spec, approval, repo_root=repo_root, run_k3=run_k3)
+    # Session bookkeeping is scoped to this project/repository/session so the
+    # checkpoint can be found later without touching the checkout.
+    scope = {
+        "owner": project.get("owner_uid") or project.get("owner"),
+        "project": project.get("id"),
+        "repository": project.get("repository") or patch.get("repository"),
+        "session": (pass_spec or {}).get("pass_id") if isinstance(pass_spec, dict) else None,
+    }
+
+    result = execute_patch(
+        patch,
+        spec,
+        approval,
+        repo_root=repo_root,
+        run_k3=run_k3,
+        authorization_store=authorization_store,
+        execution_context=execution_context,
+        scope=scope,
+    )
     rd = result.to_dict() if hasattr(result, "to_dict") else dict(result)
     final = rd.get("final_status") or "BLOCKED"
     ver = rd.get("verification") or {}

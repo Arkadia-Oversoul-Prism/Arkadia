@@ -8,9 +8,9 @@ from typing import Dict
 LOGGER = get_logger()
 
 
-def run(cmd, *, check=True):
+def run(cmd, *, check=True, cwd=None):
     LOGGER.info("Running command: %s", " ".join(cmd))
-    return subprocess.run(cmd, check=check)
+    return subprocess.run(cmd, check=check, cwd=cwd)
 
 
 def _format_meta(meta: Dict[str, str] | None) -> str:
@@ -26,15 +26,19 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
                     max_commit_size: int | None = None,
                     allowed_exts: list[str] | None = None,
                     sign_commit: bool | None = None,
-                    push: bool = False) -> bool:
+                    push: bool = False,
+                    repo_root: str | None = None) -> bool:
     """Commit and push with optional metadata and safety checks.
 
     - `meta` will be appended to the commit message in the form: " | key=value | key=value"
     - `max_commit_size` limits the total size of staged files (bytes); if exceeded the commit will be skipped.
     - `allowed_exts` is a list of file extensions (e.g. ['.py','.md']) which limits commits to those file types.
     - `sign_commit` will attempt to pass `-S` to `git commit` if True.
+    - `repo_root` names the checkout to commit in. An explicit value wins; the
+      ``REPO_ROOT`` environment variable is the fallback for callers that have no
+      checkout of their own to name.
     """
-    repo_root = os.environ.get("REPO_ROOT", ".")
+    repo_root = repo_root or os.environ.get("REPO_ROOT", ".")
     env_allowed = os.environ.get("COMMIT_FILE_EXT_WHITELIST")
     if allowed_exts is None and env_allowed:
         allowed_exts = [e.strip() for e in env_allowed.split(",") if e.strip()]
@@ -51,9 +55,17 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
     else:
         sign_flag = bool(sign_commit)
 
+    def _resolved(path: str) -> str:
+        # Callers hand us paths relative to repo_root; realpath would otherwise
+        # resolve them against the process CWD and reject every one of them.
+        return path if os.path.isabs(path) else os.path.join(repo_root, path)
+
     add_cmd = ["git", "add", "--"]
     if paths:
-        filtered = [p for p in paths if str(os.path.realpath(p)).startswith(str(os.path.realpath(repo_root)))]
+        filtered = [
+            p for p in paths
+            if str(os.path.realpath(_resolved(p))).startswith(str(os.path.realpath(repo_root)))
+        ]
         if not filtered:
             LOGGER.warning("No files to add inside REPO_ROOT; skipping add/commit")
             return False
@@ -66,11 +78,11 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
         add_cmd.extend(filtered)
     else:
         add_cmd.append(".")
-    run(add_cmd)
+    run(add_cmd, cwd=repo_root)
 
     # Only commit if there are staged changes
     try:
-        staged = subprocess.run(["git", "diff", "--staged", "--name-only"], capture_output=True, text=True, check=True)
+        staged = subprocess.run(["git", "diff", "--staged", "--name-only"], capture_output=True, text=True, check=True, cwd=repo_root)
         staged_files = [l.strip() for l in staged.stdout.splitlines() if l.strip()]
         if not staged_files:
             LOGGER.info("No staged changes to commit; skipping commit/push")
@@ -109,7 +121,7 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
         commit_cmd = ["git", "commit", "-m", full_msg]
         if sign_flag:
             commit_cmd.insert(2, "-S")
-        run(commit_cmd)
+        run(commit_cmd, cwd=repo_root)
     except subprocess.CalledProcessError as e:
         # If there are no changes to commit, this is okay; otherwise re-raise
         LOGGER.warning("Git commit failed: %s", e)
@@ -118,8 +130,13 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
     if not push:
         LOGGER.info("Push skipped (push=False); commit-only")
         return True
+    # The capability is enforced here, at the push, not at a caller: a direct
+    # transaction or CLI path reaches this line without passing any other gate.
+    from .publication import require_publication_capability
+
+    require_publication_capability()
     try:
-        run(["git", "push"])
+        run(["git", "push"], cwd=repo_root)
         LOGGER.info("Pushed changes to origin")
         return True
     except subprocess.CalledProcessError:
@@ -135,17 +152,6 @@ def commit_only(msg: str = "Arkadia Code Weaver update",
     kwargs = dict(kwargs)
     kwargs["push"] = False
     return commit_and_push(msg, paths=paths, meta=meta, **kwargs)
-
-
-def push_current() -> bool:
-    """Publish current branch to origin. Requires explicit authorization."""
-    try:
-        run(["git", "push"])
-        LOGGER.info("Pushed changes to origin")
-        return True
-    except subprocess.CalledProcessError:
-        LOGGER.exception("Git push failed")
-        return False
 
 
 def last_commit_messages(n: int = 1) -> list[str]:

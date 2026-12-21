@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+
+from persistence import durable
 import time
 import uuid
 from dataclasses import asdict, dataclass
@@ -64,54 +66,46 @@ class WeeklySynthesis:
         return asdict(self)
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS weekly_syntheses (
-            synthesis_id TEXT PRIMARY KEY,
-            version INTEGER NOT NULL,
-            period_start TEXT NOT NULL,
-            period_end TEXT NOT NULL,
-            subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            workload_ref TEXT,
-            source_pulse_refs TEXT NOT NULL,
-            source_event_refs TEXT NOT NULL,
-            evidence_refs TEXT NOT NULL,
-            summary TEXT NOT NULL,
-            changes TEXT NOT NULL,
-            patterns TEXT NOT NULL,
-            contradictions TEXT NOT NULL,
-            unknowns TEXT NOT NULL,
-            risks TEXT NOT NULL,
-            blockers TEXT NOT NULL,
-            decisions_pending TEXT NOT NULL,
-            candidate_directions TEXT NOT NULL,
-            proposal_refs TEXT NOT NULL,
-            feedback_refs TEXT NOT NULL,
-            status TEXT NOT NULL,
-            supersedes_ref TEXT,
-            integrity_ref TEXT,
-            created_by_event TEXT,
-            schema_version TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL,
-            UNIQUE(subject_ref, workspace_ref, period_start, period_end)
-        )
-        """
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_weekly_syntheses_subject_ws "
-        "ON weekly_syntheses(subject_ref, workspace_ref)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+            CREATE TABLE IF NOT EXISTS weekly_syntheses (
+                synthesis_id TEXT PRIMARY KEY,
+                version INTEGER NOT NULL,
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                workload_ref TEXT,
+                source_pulse_refs TEXT NOT NULL,
+                source_event_refs TEXT NOT NULL,
+                evidence_refs TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                changes TEXT NOT NULL,
+                patterns TEXT NOT NULL,
+                contradictions TEXT NOT NULL,
+                unknowns TEXT NOT NULL,
+                risks TEXT NOT NULL,
+                blockers TEXT NOT NULL,
+                decisions_pending TEXT NOT NULL,
+                candidate_directions TEXT NOT NULL,
+                proposal_refs TEXT NOT NULL,
+                feedback_refs TEXT NOT NULL,
+                status TEXT NOT NULL,
+                supersedes_ref TEXT,
+                integrity_ref TEXT,
+                created_by_event TEXT,
+                schema_version TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                UNIQUE(subject_ref, workspace_ref, period_start, period_end)
+            )
+        
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='syntheses')
 
 
 def _loads_list(raw: str | None) -> list[str]:

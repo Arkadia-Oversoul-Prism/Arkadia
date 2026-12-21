@@ -91,7 +91,7 @@ def test_mvp201_full_auth_k15_ready(project_a, sample_patch, repo_root):
     )
 
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     st = evaluate_execution_state(
         patch=sample_patch, pass_spec=spec, approval=approval, repo_root=repo_root
     )
@@ -111,7 +111,7 @@ def test_mvp201_hash_mismatch_blocked(project_a, sample_patch, repo_root):
     )
 
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     approval["patch_hash"] = "0" * 64
     st = evaluate_execution_state(
         patch=sample_patch, pass_spec=spec, approval=approval, repo_root=repo_root

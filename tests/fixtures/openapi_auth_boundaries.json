@@ -1,0 +1,2555 @@
+{
+  "DELETE /api/goals/{goal_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /api/google-workspace/push/device": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /api/keys/{key_id}": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "DELETE /api/knowledge/notes/{note_uuid}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "DELETE /api/me": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "DELETE /api/provider-keys/{provider}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "DELETE /api/scrolls/{scroll_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "DELETE /api/transmissions/{post_id}": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "DELETE /api/tts/keys/{key_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "DELETE /solspire/enterprise/workspaces/{enterprise_id}/members/{handle}/desks/{desk}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}/conversations/{conv_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}/conversations/{conv_id}/messages/{message_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}/files/{file_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}/memory/{mem_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}/repositories/{repo_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/projects/{project_id}/tasks/{task_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/providers/keys/{key_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "DELETE /solspire/sources/{source}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/approvals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/ark-date": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/canvas": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/canvas/sessions/{session_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/canvas/surfaces": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/codex": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/codex/github-tree": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/codex/personal": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/commune/threads": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/commune/threads/{thread_uuid}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/commune/threads/{thread_uuid}/messages": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/dashboard/loops": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/distribution/analytics/{release_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/distribution/release/{release_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/distribution/releases/{artist_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/echoes": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/economic-seams/opportunities": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/economic-seams/status": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/goals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/google-workspace/oauth/callback": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/google-workspace/oauth/start": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/google-workspace/status": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/heartbeat": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/ims/inquiries": {
+    "classification": "sovereign_key_header",
+    "security": [
+      {
+        "SovereignKeyHeader": []
+      }
+    ]
+  },
+  "GET /api/job/{job_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/job/{job_id}/trace": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/jobs": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/keys": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "GET /api/keys/pool": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/embeddings/status": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/graph": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/graph/health": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/graph/{note_id}/path/{target_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/graph/{note_id}/traverse": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/migrate/edges/report": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/neighbors/{note_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/node/{note_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/notes": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/notes/{note_uuid}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/path": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/personas": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/personas/{name}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/projects": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/projects/{name_or_uuid}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/providers": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/providers/health": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/relationships": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/search/fulltext": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/search/semantic": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/status": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/timeline": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/timeline/recent": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/knowledge/timeline/replay/{project_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/lab/engineering/agents": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/android": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/android/session/{session_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/artifacts": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/automations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/canvas/{artifact_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/gateway": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/integrations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/loop": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/n-atlas/catalog": {
+    "classification": "public_capability_entry",
+    "security": []
+  },
+  "GET /api/lab/engineering/overview": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/pr-review/jobs": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/pr-review/jobs/{job_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/pr-review/status": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/pr/{number}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/repository": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/sessions": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/sessions/{session_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/engineering/voice": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/lab/overview": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/me": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/me/ais-profile": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/me/codex": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/me/field": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/me/identity-spine": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/messages/inbox": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/messages/thread/{peer_uid}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/metrics": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/nodes": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/nodes/public": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/nodes/{node_key}": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/nodes/{node_key}/codex": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/open-loops": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/operator/security-verification": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/oracle-context": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/orders": {
+    "classification": "sovereign_key_header",
+    "security": [
+      {
+        "SovereignKeyHeader": []
+      }
+    ]
+  },
+  "GET /api/products/dashboard/{client_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/provider-keys": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/relationships/{peer_uid}/context": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/scrolls": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/social/handle/{handle}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/social/nodes": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/social/nodes/{uid}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/sources": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/stellar-cartography": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/tools": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/transmissions": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/tts/keys": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/tts/status": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/tts/voices": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/users/by-handle/{handle}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/users/search": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/version": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /api/weaver/approvals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/weaver/approvals/{request_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /health": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "GET /solspire/buyer-recon": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/buyer-recon/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/sovereign-field": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/workspaces": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/workspaces/{enterprise_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/workspaces/{enterprise_id}/attachments": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/workspaces/{enterprise_id}/control-room": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/workspaces/{enterprise_id}/dashboard": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/enterprise/workspaces/{enterprise_id}/tasks": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/executions": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/executions/{execution_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/executive/delegations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/executive/knowledge/curated": {
+    "classification": "executive_machine_bearer",
+    "security": [
+      {
+        "ExecutiveMachineBearer": []
+      }
+    ]
+  },
+  "GET /solspire/executive/whoami": {
+    "classification": "executive_machine_bearer",
+    "security": [
+      {
+        "ExecutiveMachineBearer": []
+      }
+    ]
+  },
+  "GET /solspire/project-templates": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/conversations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/events": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/files": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/files/{file_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/integration-health": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/knowledge": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/knowledge/embeddings": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/knowledge/graph": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/memory": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/repositories": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/repository-resolution": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/runtime-context": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/tasks": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/weaver/capabilities": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/weaver/context": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/weaver/knowledge-summary": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/projects/{project_id}/weaver/validation": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/proposals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/proposals/{proposal_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/proposals/{proposal_id}/feedback": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/proposals/{proposal_id}/preparations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/providers": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/providers/keys": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/pulses": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/pulses/today": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/sources": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/status": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/syntheses": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/syntheses/current": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/voice/events": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/voice/events/{event_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/voice/events/{event_id}/audio": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/voice/events/{event_id}/chain": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/voice/providers": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/voice/status": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/workevents": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/workevents/{work_event_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/workloads": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /solspire/workspace": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/commune/threads/{thread_uuid}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/goals/{goal_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/keys/{key_id}/activate": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "PATCH /api/keys/{key_id}/reset-quota": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "PATCH /api/knowledge/notes/{note_uuid}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "PATCH /api/me": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/me/ais-profile": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/provider-keys/{provider}/reset-quota": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "PATCH /api/transmissions/{post_id}": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "PATCH /api/tts/keys/{key_id}/activate": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "PATCH /api/tts/keys/{key_id}/reset-quota": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "PATCH /solspire/buyer-recon/entries/{entry_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /solspire/buyer-recon/projects/{project_id}/entries/{entry_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /solspire/enterprise/sovereign-field/buyer-recon/{candidate_id}": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /solspire/enterprise/workspaces/{enterprise_id}/tasks/{task_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /solspire/projects/{project_id}/conversations/{conv_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /solspire/projects/{project_id}/conversations/{conv_id}/messages/{message_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/agent/spawn": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/approvals/request": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/approvals/{approval_id}/approve": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/approvals/{approval_id}/reject": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/arkana/signal/ingest": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/arkana/signal/respond": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/ceo/chat": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/codex/upload": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/commune/resonance": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/commune/resonance/stream": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/commune/threads": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/corpus/refresh": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/distribution/covenant/sign": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/distribution/submit": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/distribution/upload": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/economic-seams/assess": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/economic-seams/scan": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/forge": {
+    "classification": "sovereign_key_header",
+    "security": [
+      {
+        "SovereignKeyHeader": []
+      }
+    ]
+  },
+  "POST /api/github/webhook": {
+    "classification": "github_webhook_hmac",
+    "security": [
+      {
+        "GitHubWebhookHMAC": []
+      }
+    ]
+  },
+  "POST /api/goals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/google-workspace/deliver": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/google-workspace/internal/deliver": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/google-workspace/push/device": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/google-workspace/studio/manage": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/ims/archetypal-analyze": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/ims/diagnostic": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/ims/inquiry": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/ims/recommendations": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/job/create": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/keys": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/keys/pool/reset": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/context": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/embeddings/process": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/enrich/orphans": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/enrich/{note_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/graph/edge": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/ingest": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/ingest/conversation": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/migrate/edges/apply": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/projects": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/providers/send": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/knowledge/search": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/lab/engineering/agents": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/automations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/automations/{automation_id}/state": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/n-atlas/run": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/n-atlas/test-session": {
+    "classification": "public_capability_entry",
+    "security": []
+  },
+  "POST /api/lab/engineering/pr-review/jobs/{job_id}/grant": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/pr-review/jobs/{job_id}/publish": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/pr-review/jobs/{job_id}/run": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/pr-review/request": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/pr-review/webhook": {
+    "classification": "github_webhook_hmac",
+    "security": [
+      {
+        "GitHubWebhookHMAC": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/sessions": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/sessions/{session_id}/authorize": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/sessions/{session_id}/evidence/{evidence_id}/review": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/sessions/{session_id}/execute": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/sessions/{session_id}/run-agent": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/sessions/{session_id}/transition": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/lab/engineering/voice/resolve": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/me/identity-spine/development": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/me/identity-spine/relational-observation": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/messages": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/nodes/{node_key}/codex": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/orders": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/paystack/initialize": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/personal/ingest-file": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/personal/ingest-note": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/plan/run": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/products/deliver/{product_id}": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/products/purchase": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/provider-keys": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/pulse/analyze": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/scrolls": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/tools/{tool_name}/run": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/transmissions": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/transmissions/{post_id}/comment": {
+    "classification": "optional_firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      },
+      {}
+    ]
+  },
+  "POST /api/transmissions/{post_id}/react": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/tts": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/tts/keys": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /api/weaver/approvals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/weaver/approvals/{request_id}/approve": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/weaver/approvals/{request_id}/decline": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/webhook/github": {
+    "classification": "anonymous_no_auth_guard",
+    "security": []
+  },
+  "POST /solspire/authority/authorizations/{authorization_id}/execute": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/authority/captures": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/authority/executions/{execution_id}/evidence": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/authority/proposals/{proposal_id}/authorize": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/authority/verification": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/buyer-recon/entries": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/buyer-recon/projects/{project_id}/entries": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/enterprise/sovereign-field/buyer-recon": {
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/enterprise/workspaces": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/enterprise/workspaces/templates/eden-food-systems": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/enterprise/workspaces/{enterprise_id}/analysis": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/enterprise/workspaces/{enterprise_id}/attachments": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/enterprise/workspaces/{enterprise_id}/members": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executions/{execution_id}/cancel": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executions/{execution_id}/pause": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executions/{execution_id}/resume": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executive/delegations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executive/delegations/{delegation_id}/reactivate": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executive/delegations/{delegation_id}/revoke": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executive/delegations/{delegation_id}/suspend": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/executive/token": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/instantiate-eden": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/archive": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/conversations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/conversations/{conv_id}/clear": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/conversations/{conv_id}/messages": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/engineering-requests": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/files": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/files/upload": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/files/{file_id}/copy": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/knowledge/search": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/living-larder/orders/{order_id}/bind": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/memory": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/patches/apply": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/patches/preview": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/repositories": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/repositories/{repo_id}/verify": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/restore": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/run": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/tasks": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/weaver/analyze": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/weaver/execution/approval": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/weaver/execution/execute": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/weaver/execution/pass-spec": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/projects/{project_id}/weaver/execution/readiness": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/proposals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/proposals/{proposal_id}/decision": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/proposals/{proposal_id}/feedback": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/proposals/{proposal_id}/prepare-execution": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/providers/fallback": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/providers/keys": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/providers/keys/{key_id}/activate": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/providers/model": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/providers/select": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/pulses": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/run": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/sources/{source}/connect": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/sources/{source}/sync": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/syntheses": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/fs/list": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/fs/read": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/fs/write": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/github/commit": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/github/read": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/github/repos": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/tools/github/tree": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/authorize": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/decision": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/execute": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/propose": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/revise": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/understand": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/voice/events/{event_id}/verify": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/workevents": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /solspire/workloads": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PUT /solspire/enterprise/workspaces/{enterprise_id}/steps/{step}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PUT /solspire/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PUT /solspire/projects/{project_id}/files/{file_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PUT /solspire/projects/{project_id}/memory/{mem_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PUT /solspire/projects/{project_id}/tasks/{task_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  }
+}

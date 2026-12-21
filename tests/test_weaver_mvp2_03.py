@@ -37,10 +37,13 @@ def disposable_repo(tmp_path: Path):
     head = _git(str(root), "rev-parse", "HEAD")
     # Synthetic origin/main without network
     _git(str(root), "update-ref", "refs/remotes/origin/main", head)
+    # D2: a resolvable origin binds this checkout to the authorized repository.
+    _git(str(root), "remote", "add", "origin", "https://github.com/owner/name.git")
     return str(root), head
 
 
-def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch):
+def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch, human_authorization):
+    store, grant = human_authorization
     from weaver.provider import ProviderOutcome, ProviderResult
     from solspire.project_manager import get_project_manager
     from solspire.project_execution import (
@@ -125,6 +128,13 @@ def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch):
         pass_type="engineering",
     )
     spec.validate_structure()
+    # D1: the project supplies context; permission comes from a recorded human
+    # authorization that this spec references. K15 refuses a spec without one.
+    grant(
+        spec,
+        operations=["patch", "commit"],
+        project_ref=project.to_dict().get("id"),
+    )
     pass_spec = spec.to_dict()
     pass_spec["pass_spec_hash"] = pass_spec_hash(spec)
     pass_spec["bound_patch_id"] = patch["patch_id"]
@@ -132,7 +142,7 @@ def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch):
         "weaver.execution", fromlist=["patch_content_hash"]
     ).patch_content_hash(patch)
 
-    approval = build_patch_approval(patch, pass_spec, approved=True)
+    approval = build_patch_approval(patch, pass_spec, readiness_acknowledged=True)
 
     # K3 path uses process cwd + REPO_ROOT for writes/commits
     prev_cwd = os.getcwd()
@@ -147,6 +157,7 @@ def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch):
             approval,
             repo_root=repo_root,
             run_k3=True,
+            authorization_store=store,
         )
     finally:
         os.chdir(prev_cwd)
@@ -243,10 +254,74 @@ def test_mvp203_run_k3_false_still_not_run(disposable_repo):
     spec.validate_structure()
     ps = spec.to_dict()
     ps["pass_spec_hash"] = pass_spec_hash(spec)
-    approval = build_patch_approval(patch, ps, approved=True)
+    approval = build_patch_approval(patch, ps, readiness_acknowledged=True)
     out = execute_project_patch(
         project.to_dict(), patch, ps, approval, repo_root=repo_root, run_k3=False
     )
     assert (out.get("execution") or {}).get("status") == "NOT_RUN"
     assert (out.get("verification") or {}).get("status") == "NOT_RUN"
+    assert Path(repo_root, "fixture.txt").read_text(encoding="utf-8") == before
+
+
+def test_mvp203_project_seam_refuses_a_spec_without_authorization(disposable_repo):
+    """D1: the project seam supplies context, never permission.
+
+    A spec that references no human-originated authorization is refused at K15,
+    so the project adapter cannot revive the pre-D1 "project access is enough"
+    path.
+    """
+    from solspire.project_execution import build_patch_approval, execute_project_patch
+    from weaver.patch import _unified_diff
+    from weaver.pass_spec import PassSpec
+
+    repo_root, head = disposable_repo
+    before = Path(repo_root, "fixture.txt").read_text(encoding="utf-8")
+    after = "REFUSED: this write must not happen\n"
+    patch = {
+        "patch_id": "patch-mvp203-unauthorized",
+        "plan_id": "plan-mvp203-unauthorized",
+        "plan_content_hash": "planhash-mvp203-unauthorized",
+        "changeset_id": "cs-mvp203-unauthorized",
+        "status": "VALID",
+        "base_head_sha": head,
+        "base_origin_sha": head,
+        "files": [
+            {
+                "path": "fixture.txt",
+                "operation": "MODIFY",
+                "symbols_or_regions": [],
+                "before": before,
+                "after": after,
+                "patch_text": _unified_diff("fixture.txt", before, after, "MODIFY"),
+            }
+        ],
+        "tests": {},
+        "impact": {},
+        "validation": {},
+        "review": {"objective": "Unauthorized mutation attempt"},
+        "authorization": {},
+        "execution": {},
+    }
+    spec = PassSpec(
+        pass_id="mvp203-unauthorized",
+        objective="Attempt a governed write without an authorization reference",
+        base_sha=head,
+        allowed_paths=["fixture.txt", "fixture"],
+        forbidden_paths=[],
+        required_tests=[],
+        required_builds=[],
+        non_goals=[],
+        commit_required=True,
+        push_allowed=False,
+        publication_required=False,
+        checkpoint_required=False,
+        pass_type="engineering",
+    )
+    pass_spec = spec.to_dict()
+    approval = build_patch_approval(patch, pass_spec, readiness_acknowledged=True)
+
+    out = execute_project_patch({}, patch, pass_spec, approval, repo_root=repo_root, run_k3=False)
+
+    assert out["execution"]["final_status"] == "BLOCKED"
+    assert "AUTHORIZATION_REQUIRED" in str(out["execution"]["message"])
     assert Path(repo_root, "fixture.txt").read_text(encoding="utf-8") == before

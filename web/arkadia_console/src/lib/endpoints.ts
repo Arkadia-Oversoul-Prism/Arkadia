@@ -63,6 +63,12 @@ export const endpoints = {
   solspirePulses: "/solspire/pulses",
   solspireSyntheses: "/solspire/syntheses",
   approvals: "/api/approvals",
+  /**
+   * Engineering authorization capability (Phase 6 D3). The collection the
+   * preview/approve/decline handlers hang off; sub-paths are derived from it so
+   * the base cannot drift from the handlers' own prefix.
+   */
+  weaverApprovals: "/api/weaver/approvals",
 
   tts: "/api/tts",
   ttsStatus: "/api/tts/status",
@@ -84,6 +90,19 @@ export const endpoints = {
 
 export type EndpointName = keyof typeof endpoints;
 
+/** One engineering authorization request (Phase 6 D3). */
+export function weaverApproval(requestId: string): string {
+  return `${endpoints.weaverApprovals}/${encodeURIComponent(requestId)}`;
+}
+
+/** The decision sub-resource of one request — approve or decline. */
+export function weaverApprovalDecision(
+  requestId: string,
+  verb: "approve" | "decline",
+): string {
+  return `${weaverApproval(requestId)}/${verb}`;
+}
+
 export function labSession(sessionId: string): string {
   return `${endpoints.labSessions}/${encodeURIComponent(sessionId)}`;
 }
@@ -101,6 +120,21 @@ export function solspireProject(projectId: string): string {
   return `${endpoints.solspireProjects}/${encodeURIComponent(projectId)}`;
 }
 
+/**
+ * Archive / restore for one project.
+ *
+ * Deletion is a soft delete (`status = 'deleted'`, `deleted_at` set) and the
+ * handler reports `recoverable: true`; archive is the reversible middle state
+ * that hides a project from the working list without pretending it is gone.
+ */
+export function solspireProjectArchive(projectId: string): string {
+  return `${solspireProject(projectId)}/archive`;
+}
+
+export function solspireProjectRestore(projectId: string): string {
+  return `${solspireProject(projectId)}/restore`;
+}
+
 /** The project's task list. */
 export function solspireProjectTasks(projectId: string): string {
   return `${solspireProject(projectId)}/tasks`;
@@ -114,6 +148,32 @@ export function solspireProjectFiles(projectId: string): string {
 /** The project's activity (event) stream. */
 export function solspireProjectEvents(projectId: string): string {
   return `${solspireProject(projectId)}/events`;
+}
+
+/**
+ * The repositories this project has declared.
+ *
+ * A link is a declaration, not a grant: each row carries an `authorization`
+ * reading taken with the caller's own GitHub connection.
+ */
+export function solspireProjectRepositories(projectId: string): string {
+  return `${solspireProject(projectId)}/repositories`;
+}
+
+/** Re-take the authorization reading for one linked repository. */
+export function solspireProjectRepositoryVerify(projectId: string, repoId: string): string {
+  return `${solspireProjectRepositories(projectId)}/${encodeURIComponent(repoId)}/verify`;
+}
+
+/**
+ * Authorize and read every declared repository in one bounded, read-only call.
+ *
+ * This is what an execution surface must consult before acting on a project:
+ * it reports, per repository, whether the caller is authorized right now and
+ * what the provider currently reports for the selected branch.
+ */
+export function solspireProjectRepositoryResolution(projectId: string): string {
+  return `${solspireProject(projectId)}/repository-resolution`;
 }
 
 /**
@@ -144,6 +204,25 @@ export function solspireProjectConversation(projectId: string, convId: string): 
  */
 export function solspireProjectConversationMessages(projectId: string, convId: string): string {
   return `${solspireProjectConversation(projectId, convId)}/messages`;
+}
+
+/** Clearing one conversation's turns without deleting its identity. */
+export function solspireProjectConversationClear(projectId: string, convId: string): string {
+  return `${solspireProjectConversation(projectId, convId)}/clear`;
+}
+
+/**
+ * One message inside a project conversation, addressed by its stable id.
+ *
+ * Not a positional index: an index retargets the moment a turn is appended, so
+ * "edit this message" would silently edit a different one.
+ */
+export function solspireProjectConversationMessage(
+  projectId: string,
+  convId: string,
+  messageId: string,
+): string {
+  return `${solspireProjectConversationMessages(projectId, convId)}/${encodeURIComponent(messageId)}`;
 }
 
 /** One voice event (the governed mission conversation), addressed by its canonical id. */

@@ -11,6 +11,8 @@ import json
 import os
 import sys
 
+from types import SimpleNamespace
+
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -157,6 +159,11 @@ def test_assert_may_raises_for_a_human_only_capability():
 
 # ---------------------------------------------------- EXECUTION ADAPTER REALITY -
 
+#: A write needs both gates: deployment capability and a human authorization.
+_AUTHORIZATION = SimpleNamespace(
+    id="auth-ada001", subject="sub-ada001", scope={"allowed_paths": ["pkg/"]}
+)
+
 def test_null_adapter_refuses_live_execution():
     result = NullExecutionAdapter().execute(
         ExecutionRequest(move_id="m", plan={}, dry_run=False, repo_root=".")
@@ -165,10 +172,12 @@ def test_null_adapter_refuses_live_execution():
 
 
 def test_local_adapter_writes_inside_the_allowlist(tmp_path):
-    adapter = LocalRepositoryExecutionAdapter()
+    adapter = LocalRepositoryExecutionAdapter(write_capability=True)
     result = adapter.execute(
         ExecutionRequest(
             move_id="m",
+            authorization_ref="auth-test",
+            subject_ref="sub-test",
             plan={},
             dry_run=False,
             repo_root=str(tmp_path),
@@ -182,10 +191,12 @@ def test_local_adapter_writes_inside_the_allowlist(tmp_path):
 
 
 def test_local_adapter_refuses_a_forbidden_surface_and_writes_nothing(tmp_path):
-    adapter = LocalRepositoryExecutionAdapter()
+    adapter = LocalRepositoryExecutionAdapter(write_capability=True)
     result = adapter.execute(
         ExecutionRequest(
             move_id="m",
+            authorization_ref="auth-test",
+            subject_ref="sub-test",
             plan={},
             dry_run=False,
             repo_root=str(tmp_path),
@@ -204,9 +215,11 @@ def test_local_adapter_refuses_a_forbidden_surface_and_writes_nothing(tmp_path):
 
 
 def test_local_adapter_refuses_outside_allowlist(tmp_path):
-    result = LocalRepositoryExecutionAdapter().execute(
+    result = LocalRepositoryExecutionAdapter(write_capability=True).execute(
         ExecutionRequest(
             move_id="m",
+            authorization_ref="auth-test",
+            subject_ref="sub-test",
             plan={},
             dry_run=False,
             repo_root=str(tmp_path),
@@ -218,9 +231,11 @@ def test_local_adapter_refuses_outside_allowlist(tmp_path):
 
 
 def test_local_adapter_refuses_path_traversal(tmp_path):
-    result = LocalRepositoryExecutionAdapter().execute(
+    result = LocalRepositoryExecutionAdapter(write_capability=True).execute(
         ExecutionRequest(
             move_id="m",
+            authorization_ref="auth-test",
+            subject_ref="sub-test",
             plan={},
             dry_run=False,
             repo_root=str(tmp_path / "repo"),
@@ -232,16 +247,18 @@ def test_local_adapter_refuses_path_traversal(tmp_path):
 
 
 def test_local_adapter_will_not_fabricate_a_change(tmp_path):
-    result = LocalRepositoryExecutionAdapter().execute(
+    result = LocalRepositoryExecutionAdapter(write_capability=True).execute(
         ExecutionRequest(move_id="m", plan={}, dry_run=False, repo_root=str(tmp_path))
     )
     assert result.ok is False and result.refused is True
 
 
 def test_dry_run_writes_nothing(tmp_path):
-    result = LocalRepositoryExecutionAdapter().execute(
+    result = LocalRepositoryExecutionAdapter(write_capability=True).execute(
         ExecutionRequest(
             move_id="m",
+            authorization_ref="auth-test",
+            subject_ref="sub-test",
             plan={},
             dry_run=True,
             repo_root=str(tmp_path),
@@ -325,12 +342,15 @@ def _unit(uid, deps=None, paths=None, changes=None):
 
 def test_completed_units_are_never_dispatched_twice(tmp_path):
     units = [_unit("u1")]
-    adapter = LocalRepositoryExecutionAdapter()
+    adapter = LocalRepositoryExecutionAdapter(write_capability=True)
     state = MissionState(mission_id="m1", phase="EXECUTING", completed_units=["u1"])
     state_path = str(tmp_path / "state.json")
     state.save(state_path)
 
-    runner = MissionRunner(state_path, adapter=adapter, repo_root=str(tmp_path), units=units)
+    runner = MissionRunner(
+        state_path, adapter=adapter, repo_root=str(tmp_path), units=units,
+        authorization=_AUTHORIZATION,
+    )
     result = runner.run_cycle("m1", live=True)
     assert "u1" not in result.dispatched
     assert result.completed == []
@@ -341,7 +361,8 @@ def test_a_dependent_unit_is_skipped_not_attempted(tmp_path):
     state_path = str(tmp_path / "state.json")
     runner = MissionRunner(
         state_path,
-        adapter=LocalRepositoryExecutionAdapter(),
+        adapter=LocalRepositoryExecutionAdapter(write_capability=True),
+        authorization=_AUTHORIZATION,
         repo_root=str(tmp_path),
         units=units,
     )
@@ -355,7 +376,8 @@ def test_two_cycles_overlap_without_duplicating_work(tmp_path):
     state_path = str(tmp_path / "state.json")
     runner = MissionRunner(
         state_path,
-        adapter=LocalRepositoryExecutionAdapter(),
+        adapter=LocalRepositoryExecutionAdapter(write_capability=True),
+        authorization=_AUTHORIZATION,
         repo_root=str(tmp_path),
         units=units,
     )
@@ -374,7 +396,8 @@ def test_the_checkpoint_survives_between_cycles(tmp_path):
     state_path = str(tmp_path / "state.json")
     MissionRunner(
         state_path,
-        adapter=LocalRepositoryExecutionAdapter(),
+        adapter=LocalRepositoryExecutionAdapter(write_capability=True),
+        authorization=_AUTHORIZATION,
         repo_root=str(tmp_path),
         units=units,
     ).run_cycle("m1", max_units=1)

@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+
+from persistence import durable
 import time
 import uuid
 from dataclasses import asdict, dataclass
@@ -66,58 +68,48 @@ class CanonicalWorkload:
         return asdict(self)
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS canonical_workloads (
-            workload_id TEXT PRIMARY KEY,
-            workload_type TEXT NOT NULL,
-            canonical_subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            display_name TEXT NOT NULL,
-            title TEXT NOT NULL,
-            objective TEXT NOT NULL,
-            scope_ref TEXT,
-            market_intelligence_scope_ref TEXT,
-            principal_ref TEXT,
-            owner_ref TEXT,
-            participant_refs TEXT NOT NULL DEFAULT '[]',
-            phase TEXT NOT NULL,
-            status TEXT NOT NULL,
-            deliverable_refs TEXT NOT NULL DEFAULT '[]',
-            artifact_refs TEXT NOT NULL DEFAULT '[]',
-            evidence_refs TEXT NOT NULL DEFAULT '[]',
-            work_event_refs TEXT NOT NULL DEFAULT '[]',
-            decision_refs TEXT NOT NULL DEFAULT '[]',
-            provenance_refs TEXT NOT NULL DEFAULT '[]',
-            authorization_refs TEXT NOT NULL DEFAULT '[]',
-            approval_refs TEXT NOT NULL DEFAULT '[]',
-            created_by_event TEXT,
-            effective_from REAL,
-            effective_until REAL,
-            supersedes_ref TEXT,
-            closure_ref TEXT,
-            schema_version TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL,
-            UNIQUE(canonical_subject_ref, workspace_ref)
-        )
-        """
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_workloads_subject ON canonical_workloads(canonical_subject_ref, created_at)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_workloads_workspace ON canonical_workloads(workspace_ref, created_at)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+            CREATE TABLE IF NOT EXISTS canonical_workloads (
+                workload_id TEXT PRIMARY KEY,
+                workload_type TEXT NOT NULL,
+                canonical_subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                title TEXT NOT NULL,
+                objective TEXT NOT NULL,
+                scope_ref TEXT,
+                market_intelligence_scope_ref TEXT,
+                principal_ref TEXT,
+                owner_ref TEXT,
+                participant_refs TEXT NOT NULL DEFAULT '[]',
+                phase TEXT NOT NULL,
+                status TEXT NOT NULL,
+                deliverable_refs TEXT NOT NULL DEFAULT '[]',
+                artifact_refs TEXT NOT NULL DEFAULT '[]',
+                evidence_refs TEXT NOT NULL DEFAULT '[]',
+                work_event_refs TEXT NOT NULL DEFAULT '[]',
+                decision_refs TEXT NOT NULL DEFAULT '[]',
+                provenance_refs TEXT NOT NULL DEFAULT '[]',
+                authorization_refs TEXT NOT NULL DEFAULT '[]',
+                approval_refs TEXT NOT NULL DEFAULT '[]',
+                created_by_event TEXT,
+                effective_from REAL,
+                effective_until REAL,
+                supersedes_ref TEXT,
+                closure_ref TEXT,
+                schema_version TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                UNIQUE(canonical_subject_ref, workspace_ref)
+            )
+        
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='workloads')
 
 
 class CanonicalWorkloadManager:

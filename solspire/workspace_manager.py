@@ -13,8 +13,24 @@ import time
 import uuid
 from dataclasses import asdict, dataclass
 
+from persistence import durable
+
 _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
     os.environ.get("SOLSPIRE_DATA_DIR", "data"), "solspire_projects.db"
+)
+
+_SCHEMA: tuple[str, ...] = (
+    """
+        CREATE TABLE IF NOT EXISTS workspaces (
+            id TEXT PRIMARY KEY,
+            workspace_type TEXT NOT NULL,
+            canonical_subject_ref TEXT NOT NULL UNIQUE,
+            display_name TEXT NOT NULL,
+            lifecycle TEXT NOT NULL DEFAULT 'active',
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL
+        )
+        """,
 )
 
 
@@ -32,26 +48,8 @@ class Workspace:
         return asdict(self)
 
 
-def _db() -> sqlite3.Connection:
-    os.makedirs(os.path.dirname(_DB_PATH), exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS workspaces (
-            id TEXT PRIMARY KEY,
-            workspace_type TEXT NOT NULL,
-            canonical_subject_ref TEXT NOT NULL UNIQUE,
-            display_name TEXT NOT NULL,
-            lifecycle TEXT NOT NULL DEFAULT 'active',
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
-        )
-        """
-    )
-    conn.commit()
-    return conn
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key="workspaces")
 
 
 class WorkspaceManager:

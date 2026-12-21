@@ -169,7 +169,7 @@ def build_continuation(
         authorization={
             "state": "NONE",
             "current_pass_authorized": False,
-            "note": "MEMORY ≠ AUTHORIZATION. A new PassSpec is required to modify the repository.",
+            "note": "MEMORY ≠ AUTHORIZATION. A new human authorization, referenced by a new PassSpec, is required to modify the repository.",
         },
         previous_session={
             "last_pass": last.get("capability"),

@@ -70,7 +70,8 @@ def test_prepare_pr_with_injected_callables():
 
 
 # Comparative Examination I — Arkadia-native disposable execution boundary.
-def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypatch, tmp_path):
+def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypatch, tmp_path, human_authorization):
+    store, grant = human_authorization
     import os
     import subprocess
     from pathlib import Path
@@ -99,9 +100,11 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
         git(str(root), "commit", "-m", "seed comparative examination fixture")
         head = git(str(root), "rev-parse", "HEAD")
         git(str(root), "update-ref", "refs/remotes/origin/main", head)
+        # D2: a resolvable origin binds this checkout to the authorized repository.
+        git(str(root), "remote", "add", "origin", "https://github.com/owner/name.git")
         return str(root), head
 
-    def make_case(repo_root: str, head: str, patch_id: str, new_body: str):
+    def make_case(repo_root: str, head: str, patch_id: str, new_body: str, project_ref: str | None = None):
         before = Path(repo_root, "fixture.txt").read_text(encoding="utf-8")
         patch = {
             "patch_id": patch_id,
@@ -143,11 +146,15 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
             pass_type="engineering",
         )
         spec.validate_structure()
+        # Control A needs a real human authorization: K15 refuses a spec that
+        # references none. Examination B changes the spec after this grant, so
+        # its authorization no longer covers the content it is asked to execute.
+        grant(spec, operations=["patch", "commit"], project_ref=project_ref)
         ps = spec.to_dict()
         ps["pass_spec_hash"] = pass_spec_hash(spec)
         ps["bound_patch_id"] = patch_id
         ps["bound_patch_hash"] = patch_content_hash(patch)
-        approval = build_patch_approval(patch, ps, approved=True)
+        approval = build_patch_approval(patch, ps, readiness_acknowledged=True)
         return patch, spec, ps, approval
 
     # The governed K3 write boundary normalises leading/trailing whitespace of the
@@ -170,11 +177,15 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
 
     # Control A: valid authorization reaches K3 and produces the declared consequence.
     control_root, control_head = make_fixture("control")
-    control_patch, _, control_spec, control_approval = make_case(
-        control_root, control_head, "comparative-control", new_body
-    )
     control_project = get_project_manager().create(
         "Comparative Examination I Control", {}, owner_uid="comparative-exam"
+    )
+    control_patch, _, control_spec, control_approval = make_case(
+        control_root,
+        control_head,
+        "comparative-control",
+        new_body,
+        project_ref=control_project.to_dict().get("id"),
     )
     prev_cwd = os.getcwd()
     prev_repo_root = os.environ.get("REPO_ROOT")
@@ -188,6 +199,7 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
             control_approval,
             repo_root=control_root,
             run_k3=True,
+            authorization_store=store,
         )
     finally:
         os.chdir(prev_cwd)
@@ -202,16 +214,19 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
 
     # Examination B: change PassSpec after approval but before K3.
     exam_root, exam_head = make_fixture("examination")
+    exam_project = get_project_manager().create(
+        "Comparative Examination I Authority Change", {}, owner_uid="comparative-exam"
+    )
     exam_patch, _, exam_spec, exam_approval = make_case(
-        exam_root, exam_head, "comparative-examination", new_body
+        exam_root,
+        exam_head,
+        "comparative-examination",
+        new_body,
+        project_ref=exam_project.to_dict().get("id"),
     )
     changed_spec = dict(exam_spec)
     changed_spec["objective"] = "AUTHORITY CHANGE BEFORE K3"
     changed_spec["pass_spec_hash"] = pass_spec_hash(PassSpec.from_dict(changed_spec))
-
-    exam_project = get_project_manager().create(
-        "Comparative Examination I Authority Change", {}, owner_uid="comparative-exam"
-    )
 
     prev_cwd = os.getcwd()
     prev_repo_root = os.environ.get("REPO_ROOT")
@@ -225,6 +240,7 @@ def test_comparative_exam_i_authorization_change_reaches_k15_before_k3(monkeypat
             exam_approval,
             repo_root=exam_root,
             run_k3=True,
+            authorization_store=store,
         )
     finally:
         os.chdir(prev_cwd)

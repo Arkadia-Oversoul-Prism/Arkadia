@@ -42,6 +42,11 @@ LAYER_MAP: dict[str, int] = {
     # Layer 4 — Storage Substrate
     "data":                 4,
     "vault":                4,
+    # Dialect-aware connection substrate (SQLite ⇄ PostgreSQL). A stable leaf
+    # consumed by every durable store in layer 2/3, so it must sit below them:
+    # knowledge(3) → persistence(4) and solspire(2) → persistence(4) are both
+    # permitted directions. Placing it under solspire/ would invert knowledge.
+    "persistence":          4,
 
     # Layer 3 — Knowledge (orthogonal)
     "knowledge":            3,

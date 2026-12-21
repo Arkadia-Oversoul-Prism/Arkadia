@@ -119,6 +119,56 @@ export interface SynthesisedAudio {
 }
 
 /**
+ * Split speakable text into synthesizable chunks.
+ *
+ * A single synthesis call is bounded by the provider, so a long document must
+ * be spoken in pieces. Splitting on sentence boundaries keeps each request
+ * self-contained and lets the player report progress across the document.
+ *
+ * Pure and provider-agnostic: the caller decides what to do with the pieces, so
+ * there is exactly one splitting rule in the console rather than one per
+ * surface.
+ */
+export function speechChunks(text: string, maxChars = 800): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  // A sentence ends at terminal punctuation followed by whitespace, or at the
+  // end of the text.
+  const sentences = clean.match(/[^.!?]+[.!?]*\s*/g) ?? [clean];
+  const chunks: string[] = [];
+  let current = "";
+  const flush = () => {
+    const piece = current.trim();
+    if (piece) chunks.push(piece);
+    current = "";
+  };
+  for (const sentence of sentences) {
+    const piece = sentence.trim();
+    if (!piece) continue;
+    if (piece.length > maxChars) {
+      // A single sentence longer than the limit is split on word boundaries so
+      // no chunk can exceed it.
+      flush();
+      let buffer = "";
+      for (const word of piece.split(/\s+/)) {
+        if (buffer && buffer.length + word.length + 1 > maxChars) {
+          chunks.push(buffer);
+          buffer = word;
+        } else {
+          buffer = buffer ? `${buffer} ${word}` : word;
+        }
+      }
+      if (buffer) chunks.push(buffer);
+      continue;
+    }
+    if (current && current.length + piece.length + 1 > maxChars) flush();
+    current = current ? `${current} ${piece}` : piece;
+  }
+  flush();
+  return chunks;
+}
+
+/**
  * Synthesise speech for `text`.
  *
  * The returned `engine` is the backend's own report of what served the request,

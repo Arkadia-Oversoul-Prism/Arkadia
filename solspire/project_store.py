@@ -119,6 +119,27 @@ def _migrate(conn: sqlite3.Connection) -> None:
             created_at  REAL NOT NULL
         )
     """)
+    _ensure_repository_authorization_columns(conn)
+
+
+#: Repository authorization readings. SQLite has no ADD COLUMN IF NOT EXISTS,
+#: so these are added through a PRAGMA-guarded helper; the Postgres schema
+#: carries the same columns via its own idempotent ALTERs.
+_REPOSITORY_AUTH_COLUMNS = {
+    "verified_state": "TEXT",
+    "verified_at": "REAL",
+    "verified_permissions": "TEXT",
+    "default_branch": "TEXT",
+}
+
+
+def _ensure_repository_authorization_columns(conn: sqlite3.Connection) -> None:
+    existing = {
+        row[1] for row in conn.execute("PRAGMA table_info(project_repositories)").fetchall()
+    }
+    for column, ddl in _REPOSITORY_AUTH_COLUMNS.items():
+        if column not in existing:
+            conn.execute(f"ALTER TABLE project_repositories ADD COLUMN {column} {ddl}")
 
 
 # ── Durable-corpus mirror hooks (M01) ─────────────────────────────────────────
@@ -242,8 +263,8 @@ def append_message(conv_id: str, role: str, content: str, *, project_id: str) ->
         ).fetchone()
         if not row:
             raise KeyError(f"Conversation {conv_id} not found")
-        msgs = json.loads(row["messages"] or "[]")
-        msgs.append({"role": role, "content": content, "ts": time.time()})
+        msgs = _ensure_message_ids(json.loads(row["messages"] or "[]"))
+        msgs.append({"id": uuid.uuid4().hex, "role": role, "content": content, "ts": time.time()})
         cursor = conn.execute(
             "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
             (json.dumps(msgs), time.time(), conv_id, project_id),
@@ -252,6 +273,115 @@ def append_message(conv_id: str, role: str, content: str, *, project_id: str) ->
             raise KeyError(f"Conversation {conv_id} not found")
     _mirror_project(project_id)
     return {"ok": True}
+
+
+def rename_conversation(project_id: str, conv_id: str, title: str) -> dict | None:
+    """Rename one conversation, scoped to its owning project.
+
+    Returns the updated conversation, or None when no row matched both
+    identifiers — a conversation belonging to another project is reported
+    exactly as a missing one.
+    """
+    title = (title or "").strip()
+    if not title:
+        raise ValueError("A conversation needs a title")
+    with _db() as conn:
+        cursor = conn.execute(
+            "UPDATE project_conversations SET title=?,updated_at=? WHERE id=? AND project_id=?",
+            (title, time.time(), conv_id, project_id),
+        )
+        if cursor.rowcount != 1:
+            return None
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    _mirror_project(project_id)
+    return _conv_row(row) if row else None
+
+
+def clear_conversation(project_id: str, conv_id: str) -> dict | None:
+    """Drop every message while keeping the conversation's identity.
+
+    The row survives — id, title and creation time are untouched — so clearing
+    is not a delete and the conversation keeps its place in the project. Only
+    the turns are removed.
+    """
+    with _db() as conn:
+        cursor = conn.execute(
+            "UPDATE project_conversations SET messages='[]',updated_at=? WHERE id=? AND project_id=?",
+            (time.time(), conv_id, project_id),
+        )
+        if cursor.rowcount != 1:
+            return None
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    log_event(project_id, "conversation_cleared", f"Cleared conversation {conv_id}")
+    _mirror_project(project_id)
+    return _conv_row(row) if row else None
+
+
+def update_message(project_id: str, conv_id: str, message_id: str, content: str) -> dict | None:
+    """Edit one message in place.
+
+    Editing an earlier turn changes what later assistant replies were written
+    against, but it does not rewrite them: the stored history is a record of
+    what was said, and silently regenerating answers would fabricate turns the
+    model never produced. The caller decides whether to regenerate; this
+    operation only changes the one message it names.
+    """
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+        if not row:
+            return None
+        msgs = _ensure_message_ids(json.loads(row["messages"] or "[]"))
+        for message in msgs:
+            if message.get("id") == message_id:
+                message["content"] = content
+                message["edited_at"] = time.time()
+                break
+        else:
+            return None
+        conn.execute(
+            "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
+            (json.dumps(msgs), time.time(), conv_id, project_id),
+        )
+        updated = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    _mirror_project(project_id)
+    return _conv_row(updated) if updated else None
+
+
+def delete_message(project_id: str, conv_id: str, message_id: str) -> dict | None:
+    """Remove one message from a conversation, keeping the rest intact."""
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+        if not row:
+            return None
+        msgs = _ensure_message_ids(json.loads(row["messages"] or "[]"))
+        remaining = [message for message in msgs if message.get("id") != message_id]
+        if len(remaining) == len(msgs):
+            return None
+        conn.execute(
+            "UPDATE project_conversations SET messages=?,updated_at=? WHERE id=? AND project_id=?",
+            (json.dumps(remaining), time.time(), conv_id, project_id),
+        )
+        updated = conn.execute(
+            "SELECT * FROM project_conversations WHERE id=? AND project_id=?",
+            (conv_id, project_id),
+        ).fetchone()
+    _mirror_project(project_id)
+    return _conv_row(updated) if updated else None
 
 
 def archive_conversation(project_id: str, conv_id: str) -> bool:
@@ -276,8 +406,30 @@ def archive_conversation(project_id: str, conv_id: str) -> bool:
 
 def _conv_row(r) -> dict:
     return {"id": r["id"], "project_id": r["project_id"], "title": r["title"],
-            "status": r["status"], "messages": json.loads(r["messages"] or "[]"),
+            "status": r["status"], "messages": _ensure_message_ids(json.loads(r["messages"] or "[]")),
             "created_at": r["created_at"], "updated_at": r["updated_at"]}
+
+
+def _ensure_message_ids(msgs: list[dict]) -> list[dict]:
+    """Give every message a stable id, deterministically and without a write.
+
+    Messages were historically stored as ``{role, content, ts}`` with no
+    identifier, so "edit *this* message" had no address to name. A positional
+    index is not that address: it silently retargets when a turn is appended.
+
+    Legacy messages derive ``legacy-<index>`` — a pure function of the stored
+    order, so the same row always yields the same ids and a client may round-trip
+    one. New messages carry a generated id. Ids are assigned on read so the
+    migration is a no-op: nothing is rewritten until a mutation actually needs to
+    persist the list.
+    """
+    for index, message in enumerate(msgs):
+        if not isinstance(message, dict):
+            continue
+        if not message.get("id"):
+            message["id"] = f"legacy-{index}"
+    return msgs
+
 
 
 # ── Files ─────────────────────────────────────────────────────────────────────
@@ -430,17 +582,67 @@ def list_repositories(project_id: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def link_repository(project_id: str, owner: str, repo: str, branch: str = "main", label: str = "") -> dict:
+def link_repository(project_id: str, owner: str, repo: str, branch: str = "main", label: str = "",
+                    verification: dict | None = None) -> dict:
+    """Declare that this project is about ``owner/repo``.
+
+    A link is a declaration, not a grant. ``verification`` carries the
+    authorization reading taken at link time (see ``solspire.repository_access``);
+    when it is absent the link is stored unverified and no authority is implied.
+    """
+    import json as _json
+
     rid = str(uuid.uuid4())
     now = time.time()
+    v = verification or {}
+    state = str(v.get("state") or "unverified")
+    perms = v.get("permissions")
     with _db() as conn:
         conn.execute(
-            "INSERT INTO project_repositories (id,project_id,owner,repo,branch,label,created_at) VALUES (?,?,?,?,?,?,?)",
-            (rid, project_id, owner, repo, branch, label or f"{owner}/{repo}", now)
+            "INSERT INTO project_repositories "
+            "(id,project_id,owner,repo,branch,label,created_at,verified_state,verified_at,verified_permissions,default_branch) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (rid, project_id, owner, repo, branch, label or f"{owner}/{repo}", now,
+             state,
+             now if v.get("observed_at") else None,
+             _json.dumps(perms) if perms is not None else None,
+             v.get("default_branch")),
         )
-    log_event(project_id, "repo_linked", f"Linked repo: {owner}/{repo}@{branch}")
+    log_event(project_id, "repo_linked", f"Linked repo: {owner}/{repo}@{branch} ({state})")
     _mirror_project(project_id)
-    return {"id": rid, "project_id": project_id, "owner": owner, "repo": repo, "branch": branch, "label": label, "created_at": now}
+    return {"id": rid, "project_id": project_id, "owner": owner, "repo": repo, "branch": branch,
+            "label": label, "created_at": now, "verified_state": state,
+            "verified_at": now if v.get("observed_at") else None,
+            "verified_permissions": perms, "default_branch": v.get("default_branch")}
+
+
+def record_repository_verification(project_id: str, repo_id: str, verification: dict) -> dict | None:
+    """Persist a fresh authorization reading for one linked repository.
+
+    Scoped by ``project_id`` so a reading can never be written onto another
+    project's row by id alone.
+    """
+    import json as _json
+
+    state = str(verification.get("state") or "unverified")
+    perms = verification.get("permissions")
+    now = time.time()
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM project_repositories WHERE id=? AND project_id=?", (repo_id, project_id)
+        ).fetchone()
+        if row is None:
+            return None
+        conn.execute(
+            "UPDATE project_repositories SET verified_state=?, verified_at=?, "
+            "verified_permissions=?, default_branch=? WHERE id=? AND project_id=?",
+            (state, now if verification.get("observed_at") else None,
+             _json.dumps(perms) if perms is not None else None,
+             verification.get("default_branch"), repo_id, project_id),
+        )
+    return dict(row) | {"verified_state": state, "verified_at": now,
+                        "verified_permissions": perms,
+                        "default_branch": verification.get("default_branch")}
 
 
 def unlink_repository(project_id: str, repo_id: str) -> bool:

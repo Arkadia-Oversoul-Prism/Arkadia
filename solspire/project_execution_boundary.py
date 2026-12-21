@@ -141,12 +141,19 @@ def run_isolated(
         raise BoundaryError("isolated command timed out; container cleanup was attempted") from exc
 
 
-def require_reviewed_patch(*, approved: bool, expected_base_digest: str,
+def require_reviewed_patch(*, readiness_acknowledged: bool, expected_base_digest: str,
                            observed_base_digest: str, changed_paths: Sequence[str],
                            allowed_paths: Sequence[str]) -> tuple[str, ...]:
-    """Gate candidate changes before a separate canonical-store persistence step."""
-    if not approved:
-        raise BoundaryError("canonical persistence requires explicit human approval")
+    """Gate candidate changes before a separate canonical-store persistence step.
+
+    ``readiness_acknowledged`` is the caller's acknowledgement that the candidate
+    was reviewed against the base digest. It is **not** an authorization: this
+    gate says nothing about whether a human authorized the change, and passing it
+    does not permit persistence. The authority to write is resolved separately,
+    against the human-originated authorization a PassSpec references.
+    """
+    if not readiness_acknowledged:
+        raise BoundaryError("canonical persistence requires an acknowledged readiness review")
     if not expected_base_digest or expected_base_digest != observed_base_digest:
         raise BoundaryError("canonical base changed; review must be refreshed")
     allowed = {safe_relative_path(p) for p in allowed_paths}

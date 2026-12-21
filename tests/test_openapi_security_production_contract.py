@@ -50,6 +50,17 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         f"{len(unreviewed)} operations still require auth-boundary adjudication:\n"
         + "\n".join(unreviewed)
     )
+    # Inventory 366 -> 367 is the same reviewable act for Phase 6 D6: the
+    # conversation-side entry to governed execution
+    # (`POST /solspire/projects/{project_id}/engineering-requests`) persists a
+    # preview and mints nothing. It is named here with its adjudicated boundary
+    # so the count cannot drift onto an operation nobody reviewed.
+    request_op = schema["paths"].get(
+        "/solspire/projects/{project_id}/engineering-requests", {}
+    ).get("post", {})
+    assert request_op, "the D6 engineering-request operation is no longer served"
+    assert request_op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer"
+    assert request_op.get("security") == [{"FirebaseBearer": []}]
     # Inventory 331 -> 332 is a deliberate, reviewable act (AEAS-01 P0.3,
     # issue #590): the Engineering Lab gained a read-only repository
     # observation, `GET /api/lab/engineering/repository`. The count is pinned
@@ -178,7 +189,50 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 355, f"Expected captured 355-operation inventory; got {len(operations)}"
+    # Inventory 355 -> 359: conversation lifecycle adds rename, clear, and
+    # per-message edit/delete. Every one of them is owner-scoped through
+    # `require_project_owner`, so each must keep the Firebase bearer boundary —
+    # named here so the inventory increase cannot hide an unreviewed route.
+    conversation_lifecycle_ops = {
+        ("patch", "/solspire/projects/{project_id}/conversations/{conv_id}"),
+        ("post", "/solspire/projects/{project_id}/conversations/{conv_id}/clear"),
+        ("patch", "/solspire/projects/{project_id}/conversations/{conv_id}/messages/{message_id}"),
+        ("delete", "/solspire/projects/{project_id}/conversations/{conv_id}/messages/{message_id}"),
+    }
+    for method, path in conversation_lifecycle_ops:
+        op = schema["paths"].get(path, {}).get(method, {})
+        assert op, f"the conversation lifecycle operation {method.upper()} {path} is no longer served"
+        assert op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer", (
+            f"{method.upper()} {path} must retain the Firebase bearer boundary"
+        )
+        assert op.get("security") == [{"FirebaseBearer": []}], (
+            f"{method.upper()} {path} must require the Firebase bearer"
+        )
+
+    # Inventory 361 -> 366: the engineering authorization capability (D3) adds
+    # five `firebase_bearer` operations under /api/weaver/approvals — preview,
+    # list, detail, approve, decline. Purely additive: no existing operation
+    # changed classification (verified by diffing the pinned fixture).
+    # Inventory 359 -> 361: project-scoped repository resolution adds a
+    # re-verification action and a resolution read. Both are owner-scoped
+    # through `require_project_owner` and take the caller's own GitHub
+    # connection, so each must keep the Firebase bearer boundary — named here
+    # so the inventory increase cannot hide an unreviewed route.
+    repository_resolution_ops = {
+        ("get", "/solspire/projects/{project_id}/repository-resolution"),
+        ("post", "/solspire/projects/{project_id}/repositories/{repo_id}/verify"),
+    }
+    for method, path in repository_resolution_ops:
+        op = schema["paths"].get(path, {}).get(method, {})
+        assert op, f"the repository resolution operation {method.upper()} {path} is no longer served"
+        assert op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer", (
+            f"{method.upper()} {path} must retain the Firebase bearer boundary"
+        )
+        assert op.get("security") == [{"FirebaseBearer": []}], (
+            f"{method.upper()} {path} must require the Firebase bearer"
+        )
+
+    assert len(operations) == 367, f"Expected captured 367-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

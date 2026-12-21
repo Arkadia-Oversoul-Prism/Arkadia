@@ -21,6 +21,7 @@ re-pinned to the retained properties. The provenance gap is recorded as an open
 delta rather than fixed here: closing it changes what the kernel commits for
 governance, which is not test hygiene.
 """
+import os
 from pathlib import Path
 
 from weaver import agent
@@ -80,6 +81,8 @@ def test_agent_run_authorized_reaches_terminal_publication_on_the_kernel_seam(
         return True
 
     monkeypatch.setattr("weaver.session_kernel.commit_and_push", fake_commit)
+    # D7: execution applies an approved artifact, so the base must be resolvable.
+    monkeypatch.setattr("weaver.applier._head_sha", lambda root: SENTINEL_SHA)
 
     spec = PassSpec(
         pass_id="WEAVER-K0-SH02E",
@@ -96,15 +99,35 @@ def test_agent_run_authorized_reaches_terminal_publication_on_the_kernel_seam(
         provider="gemini",
     )
 
-    result = agent.run_authorized("test task", spec, engine_cycle=5, repo_root=str(tmp_path))
+    # D7: run_authorized applies a bound patch; it no longer asks a model to write.
+    patch = {
+        "patch_id": "re-pin",
+        "base_head_sha": SENTINEL_SHA,
+        "files": [
+            {
+                "path": "weaver/note.txt",
+                "operation": "ADD",
+                "before": "",
+                "after": "re-pin\n",
+            }
+        ],
+    }
+    result = agent.run_authorized(
+        "test task", spec, engine_cycle=5, repo_root=str(tmp_path), patch=patch
+    )
 
     assert isinstance(result, SessionResult)
     assert result.ok is True, result.message
     assert result.status == "PASS"
     assert result.result_sha == SENTINEL_SHA
     assert "weaver/note.txt" in result.changed_paths
-    # The turn also materializes its durable checkpoint into the changed set.
-    assert any(p.startswith("data/weaver/checkpoints/") for p in result.changed_paths)
+    # D10: the turn materializes its checkpoint, but NOT as a project change.
+    assert not any(p.startswith("data/weaver/") for p in result.changed_paths)
+    assert result.checkpoint_path, "the turn must still record a durable checkpoint"
+    assert not str(result.checkpoint_path).startswith(str(tmp_path)), (
+        "the checkpoint belongs to Arkadia's control plane, not the checkout"
+    )
+    assert os.path.exists(result.checkpoint_path)
     assert (tmp_path / "weaver" / "note.txt").read_text().strip() == "re-pin"
     assert commits, "terminal commit did not run through the session kernel"
     # The iteration still reaches the commit message...

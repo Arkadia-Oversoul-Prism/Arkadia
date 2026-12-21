@@ -23,6 +23,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+
+from persistence import durable
 import threading
 from typing import Any
 
@@ -49,15 +51,8 @@ _EVENT_SELECT = """
 """
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
+_SCHEMA: tuple[str, ...] = (
+    """
         CREATE TABLE IF NOT EXISTS voice_events (
             event_id TEXT PRIMARY KEY,
             session_id TEXT NOT NULL,
@@ -85,10 +80,9 @@ def _db() -> sqlite3.Connection:
             evidence_ref TEXT,
             verification_ref TEXT
         )
-        """
-    )
-    conn.execute(
-        """
+        
+    """,
+    """
         CREATE TABLE IF NOT EXISTS voice_chain (
             chain_id TEXT NOT NULL,
             seq INTEGER NOT NULL,
@@ -101,10 +95,13 @@ def _db() -> sqlite3.Connection:
             created_at REAL NOT NULL,
             PRIMARY KEY (chain_id, seq)
         )
-        """
-    )
-    conn.commit()
-    return conn
+        
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key="voice_store")
 
 
 def _loads(raw: str | None) -> Any:

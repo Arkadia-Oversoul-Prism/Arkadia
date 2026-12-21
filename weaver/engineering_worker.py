@@ -23,6 +23,7 @@ from weaver.execution_adapter import (
     ExecutionRequest,
     NullExecutionAdapter,
     default_adapter,
+    derive_envelope,
 )
 
 #: Explicit opt-in for live (mutating) execution.
@@ -64,6 +65,7 @@ class EngineeringWorker:
         session_id: str | None = None,
         dry_run: bool = True,
         adapter: ExecutionAdapter | None = None,
+        authorization: Any | None = None,
     ) -> None:
         self.router = EngineeringRouter(repo_root=repo_root, session_id=session_id, dry_run=dry_run)
 
@@ -79,6 +81,9 @@ class EngineeringWorker:
                 f"env:{LIVE_ADAPTER_ENV}" if live else f"default (opt-in {LIVE_ADAPTER_ENV} unset)"
             )
         self.dry_run = dry_run
+        #: The human authorization this worker's writes execute under. The worker
+        #: never mints one; it carries the record a caller resolved.
+        self.authorization = authorization
 
     def run(self) -> dict[str, Any]:
         phases_completed: list[str] = ["WAKE", "LOAD", "VALIDATE"]
@@ -105,14 +110,16 @@ class EngineeringWorker:
         move = route.get("next_move") or {}
         plan = route.get("plan") or {}
         phases_completed.append("EXECUTE")
-        exec_result = self.adapter.execute(
-            ExecutionRequest(
-                move_id=str(move.get("id") or ""),
-                plan=plan,
-                dry_run=self.dry_run,
-                repo_root=str(self.router.repo_root),
-            )
+        request = ExecutionRequest(
+            move_id=str(move.get("id") or ""),
+            plan=plan,
+            dry_run=self.dry_run,
+            repo_root=str(self.router.repo_root),
         )
+        if self.authorization is not None:
+            # The scope decides the allowlist; the caller never supplies one.
+            request = derive_envelope(request, self.authorization)
+        exec_result = self.adapter.execute(request)
         phases_completed.extend(["CHECKPOINT", "VERIFY", "REPORT", "TERMINATE"])
         result = {
             **route,

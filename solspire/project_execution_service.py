@@ -245,7 +245,8 @@ def apply_reviewed_project_patch(*, subject_uid: str, project_id: str,
         raise BoundaryError("canonical workspace missing; refusing patch without WorkEvent evidence binding")
     paths = [str(change.get("path") or "") for change in changes]
     accepted = require_reviewed_patch(
-        approved=bool(approved_patch_digest), expected_base_digest=expected_base_digest,
+        readiness_acknowledged=bool(approved_patch_digest),
+        expected_base_digest=expected_base_digest,
         observed_base_digest=observed, changed_paths=paths,
         allowed_paths=allowed_paths,
     )

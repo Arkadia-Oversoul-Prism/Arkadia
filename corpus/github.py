@@ -6,7 +6,7 @@ Any .md (or configured extension) file added to the repo is automatically
 picked up on next refresh.
 
 Config env vars:
-  CORPUS_GITHUB_REPO          e.g. "Arkadia-Oversoul-Prism/Arkadia"
+  CORPUS_GITHUB_REPO          "owner/name" — no default; unset means unconfigured
   CORPUS_GITHUB_TOKEN         Personal access token (optional for public repos)
   CORPUS_GITHUB_BRANCH        default "main"
   CORPUS_GITHUB_EXTENSIONS    default ".md" (comma-sep: ".md,.txt")
@@ -32,6 +32,7 @@ Optional manifest:
 """
 
 import os
+import re
 import requests
 from .base import BaseCorpusSource, CorpusDoc
 
@@ -53,11 +54,26 @@ def _prettify_label(path: str) -> str:
     return name.title()
 
 
+_REPO_SHAPE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+
+def valid_repository(repo: str) -> bool:
+    """True for a bare ``owner/name`` slug.
+
+    Anything else (an absolute URL, a path with ``..``, a query string) is
+    refused rather than concatenated into the API base, because the slug is
+    interpolated into a URL and a filesystem-free path.
+    """
+    return bool(repo) and bool(_REPO_SHAPE.match(repo)) and ".." not in repo
+
+
 class GitHubSource(BaseCorpusSource):
     name = "github"
 
-    def __init__(self):
-        self.repo = _env("CORPUS_GITHUB_REPO", "Arkadia-Oversoul-Prism/Arkadia")
+    def __init__(self, repo: str | None = None):
+        # No implicit repository. A caller that has not selected one gets an
+        # unconfigured source; it never silently targets Arkadia's own tree.
+        self.repo = (repo if repo is not None else _env("CORPUS_GITHUB_REPO", "")).strip()
         self.token = _env("CORPUS_GITHUB_TOKEN") or _env("GITHUB_TOKEN")
         self.branch = _env("CORPUS_GITHUB_BRANCH", "main")
         self.extensions = [
@@ -67,10 +83,22 @@ class GitHubSource(BaseCorpusSource):
         self.include_dirs = [d.strip() for d in include_raw.split(",") if d.strip()] if include_raw else []
         exclude_raw = _env("CORPUS_GITHUB_EXCLUDE_DIRS", ".github,node_modules,bot,web,api")
         self.exclude_dirs = [d.strip() for d in exclude_raw.split(",") if d.strip()]
-        self._raw_base = f"https://raw.githubusercontent.com/{self.repo}/{self.branch}"
-        self._api_base = f"https://api.github.com/repos/{self.repo}"
+        self._derive_bases()
         self._dir_categories = self._parse_dir_categories()
         self._manifest: dict = {}
+
+    def _derive_bases(self) -> None:
+        self._raw_base = f"https://raw.githubusercontent.com/{self.repo}/{self.branch}"
+        self._api_base = f"https://api.github.com/repos/{self.repo}"
+
+    def set_repository(self, repo: str) -> None:
+        """Point this source at an explicitly selected repository.
+
+        Derived URLs are recomputed here so a caller can select a repository
+        after construction without leaving the source addressing the old one.
+        """
+        self.repo = (repo or "").strip()
+        self._derive_bases()
 
     def _parse_dir_categories(self) -> dict:
         raw = _env("CORPUS_DIR_CATEGORIES", "docs:NEURAL_SPINE,creative:CREATIVE_OS,collective:COLLECTIVE,governance:GOVERNANCE")

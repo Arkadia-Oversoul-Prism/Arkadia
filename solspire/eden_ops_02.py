@@ -7,6 +7,8 @@ UID never leaves the server on member-facing payloads.
 """
 from __future__ import annotations
 
+from persistence import durable
+
 import json
 import os
 import re
@@ -75,49 +77,43 @@ def _id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex}"
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS eden_role_bindings (
-            id TEXT PRIMARY KEY,
-            enterprise_id TEXT NOT NULL,
-            subject TEXT NOT NULL,
-            human_name TEXT NOT NULL,
-            desk TEXT NOT NULL,
-            bound_at REAL NOT NULL,
-            unbound_at REAL,
-            UNIQUE(enterprise_id, subject, desk)
-        );
-        CREATE TABLE IF NOT EXISTS enterprise_tasks (
-            task_id TEXT PRIMARY KEY,
-            enterprise_id TEXT NOT NULL,
-            desk TEXT NOT NULL,
-            title TEXT NOT NULL,
-            status TEXT NOT NULL,
-            owner_subject TEXT,
-            day_ref TEXT,
-            seed_key TEXT,
-            evidence_note TEXT,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL,
-            updated_by TEXT,
-            UNIQUE(enterprise_id, seed_key)
-        );
-        CREATE INDEX IF NOT EXISTS idx_e02_bindings
-            ON eden_role_bindings(enterprise_id, subject, unbound_at);
-        CREATE INDEX IF NOT EXISTS idx_e02_tasks
-            ON enterprise_tasks(enterprise_id, desk, status);
-        """
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS eden_role_bindings (
+                id TEXT PRIMARY KEY,
+                enterprise_id TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                human_name TEXT NOT NULL,
+                desk TEXT NOT NULL,
+                bound_at REAL NOT NULL,
+                unbound_at REAL,
+                UNIQUE(enterprise_id, subject, desk)
+            );
+            CREATE TABLE IF NOT EXISTS enterprise_tasks (
+                task_id TEXT PRIMARY KEY,
+                enterprise_id TEXT NOT NULL,
+                desk TEXT NOT NULL,
+                title TEXT NOT NULL,
+                status TEXT NOT NULL,
+                owner_subject TEXT,
+                day_ref TEXT,
+                seed_key TEXT,
+                evidence_note TEXT,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                updated_by TEXT,
+                UNIQUE(enterprise_id, seed_key)
+            );
+            CREATE INDEX IF NOT EXISTS idx_e02_bindings
+                ON eden_role_bindings(enterprise_id, subject, unbound_at);
+            CREATE INDEX IF NOT EXISTS idx_e02_tasks
+                ON enterprise_tasks(enterprise_id, desk, status);
+    """,
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='eden_ops_02')
 
 
 @dataclass(frozen=True)

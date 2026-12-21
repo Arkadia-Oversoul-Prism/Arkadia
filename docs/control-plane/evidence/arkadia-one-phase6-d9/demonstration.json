@@ -1,0 +1,124 @@
+{
+  "steps": [
+    {
+      "step": "project created",
+      "project": "dac55dcb-fe0c-4bed-8326-7cb1e4d9fd2f",
+      "repositories_declared": []
+    },
+    {
+      "step": "commit target pinned",
+      "note": "weaver/git_ops.commit_and_push reads REPO_ROOT, not repo_root"
+    },
+    {
+      "step": "checkout state before",
+      "head": "499054792442a6882be5a6d4d9713893959fc350",
+      "status": "",
+      "content": "TOKEN = 'stale'\n\n\ndef refresh():\n    return TOKEN\n"
+    },
+    {
+      "step": "undeclared repository refused",
+      "code": "APPROVAL_REPOSITORY_NOT_DECLARED"
+    },
+    {
+      "step": "repository explicitly attached",
+      "repository": "demo-owner/demo-repo"
+    },
+    {
+      "step": "preview persisted, nothing written",
+      "request_id": "apr-d66c9021165b4b8993e8a64b214fa75e",
+      "state": "PENDING",
+      "checkout_unchanged": true
+    },
+    {
+      "step": "authorization granted",
+      "state": "Decision(request_id='apr-d66c9021165b4b8993e8a64b214fa75e', state='APPROVED', authorization_id='auth-3f6a52aa9e9d405d82d33bd4285fe637', subject='demo-subject', decided_by='demo-subject')"
+    },
+    {
+      "step": "proposal source",
+      "source": "deterministic_fixture",
+      "model_exercised": false
+    },
+    {
+      "step": "execution",
+      "state": "VERIFICATION_PENDING",
+      "message": "session complete",
+      "publication": {
+        "status": "NOT_ATTEMPTED",
+        "reason": "execution did not complete"
+      }
+    },
+    {
+      "step": "checkout state after",
+      "head": "7bb4960b8e6a2c597667fd813b08bef4d9661ec3",
+      "status": " M data/weaver/checkpoints/D3-1dfbba9d66e4_1797837134.json",
+      "content": "TOKEN = 'refreshed'\n\n\ndef refresh():\n    return TOKEN\n"
+    },
+    {
+      "step": "verify_applied",
+      "findings": []
+    },
+    {
+      "step": "publication refusal",
+      "code": "CAPABILITY_REQUIRED",
+      "publisher_calls": 0,
+      "checkout_unchanged": true
+    },
+    {
+      "step": "publication module refusal",
+      "code": "PUBLICATION_CREDENTIAL_MISSING"
+    },
+    {
+      "step": "Arkadia tree unchanged",
+      "before": [
+        " M tests/test_git_ops.py",
+        " M weaver/applier.py",
+        " M weaver/git_ops.py",
+        " M weaver/verification.py",
+        "?? scripts/d9_offline_demonstration.py",
+        "?? tests/test_d9_offline_demonstration.py"
+      ],
+      "after": [
+        " M tests/test_git_ops.py",
+        " M weaver/applier.py",
+        " M weaver/git_ops.py",
+        " M weaver/verification.py",
+        "?? scripts/d9_offline_demonstration.py",
+        "?? tests/test_d9_offline_demonstration.py"
+      ]
+    }
+  ],
+  "assertions": {
+    "undeclared_repository_refused": true,
+    "no_mutation_before_authorization": true,
+    "exact_approved_bytes_applied": true,
+    "only_the_approved_path_changed": true,
+    "approved_change_was_committed": true,
+    "verify_applied_clean": true,
+    "capability_off": true,
+    "publication_refused_capability": true,
+    "refusal_before_any_work": true,
+    "publisher_never_called": true,
+    "publication_module_refuses_without_credential": true,
+    "arkadia_tree_untouched": true
+  },
+  "limitation": "No model credential present. A deterministic fixture produced the proposal. Model generation was NOT exercised.",
+  "changed_paths_after": [
+    "data/weaver/checkpoints/D3-1dfbba9d66e4_1797837134.json"
+  ],
+  "commit": {
+    "head_after": "7bb4960b8e6a2c597667fd813b08bef4d9661ec3",
+    "files": [
+      "data/weaver/checkpoints/D3-1dfbba9d66e4_1797837134.json",
+      "session.py"
+    ]
+  },
+  "repository": {
+    "work": "/tmp/d9-ceqk1ag9/checkouts/demo-owner/demo-repo",
+    "head": "499054792442a6882be5a6d4d9713893959fc350"
+  },
+  "instruction": "refresh the session token",
+  "project": "dac55dcb-fe0c-4bed-8326-7cb1e4d9fd2f",
+  "disposable": true,
+  "result": "PASS",
+  "failed_assertions": []
+}

@@ -47,6 +47,35 @@ def _dependency_callables(dependant: Any) -> Iterable[Any]:
 def _name(call: Any) -> str:
     return getattr(call, "__name__", call.__class__.__name__)
 
+
+def _handler_source(endpoint: Any) -> str:
+    """Read a handler's own lines straight from its compiled file.
+
+    `inspect.getsource` resolves through `linecache`, whose entries survive
+    `checkcache()` when they carry the file's real (size, mtime). A stale entry
+    therefore returns *wrong lines with no error*: a route whose handler
+    authenticates inline was silently classified `anonymous_no_auth_guard`, which
+    is a false claim about a security boundary rather than a missing one. Reading
+    the compiled file directly cannot be poisoned by another module's cache.
+
+    Raises OSError when the source cannot be read, so the caller can refuse to
+    adjudicate instead of guessing.
+    """
+    code = getattr(endpoint, "__code__", None)
+    filename = getattr(code, "co_filename", None)
+    if not code or not filename:
+        raise OSError("endpoint has no compiled source file")
+    with open(filename, "r", encoding="utf-8") as handle:
+        lines = handle.readlines()
+    first = code.co_firstlineno
+    if hasattr(code, "co_lines"):
+        last = max((lineno for _, _, lineno in code.co_lines() if lineno), default=first)
+    else:
+        last = first
+    if first < 1 or last > len(lines):
+        raise OSError(f"handler lines {first}-{last} fall outside {filename}")
+    return "".join(lines[first - 1:last])
+
 def _join_path(prefix: str, path: str) -> str:
     if not prefix:
         return path
@@ -148,9 +177,18 @@ def _boundary(
         }
 
     try:
-        source = inspect.getsource(route.endpoint)
-    except (OSError, TypeError):
-        source = ""
+        source = _handler_source(route.endpoint)
+    except (OSError, TypeError, ValueError) as exc:
+        # An unreadable handler is an *unknown* boundary, not an anonymous one.
+        # Reporting `anonymous_no_auth_guard` here asserts a security property we
+        # could not read, which is how the `/api/forge` boundary silently degraded.
+        # Fail closed and demand adjudication.
+        return [], {
+            "classification": "source_unavailable",
+            "runtime_guard": None,
+            "review_required": True,
+            "note": f"handler source unreadable ({type(exc).__name__}); boundary not adjudicated",
+        }
 
     # Inline calls to the same auth helpers are runtime boundaries even when they
     # are not expressed as FastAPI Depends nodes.

@@ -13,6 +13,7 @@ the false-completion failure the mandate forbids.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 import os
 
 import pytest
@@ -38,6 +39,14 @@ from weaver.mission_state import MissionState
 
 
 # -- opt-in gate -------------------------------------------------------------
+
+
+#: A write needs both gates: deployment capability and a human authorization.
+#: This stands in for the record D3 mints; the runner derives the allowlist from
+#: its scope, never from the unit's own ``paths``.
+_AUTHORIZATION = SimpleNamespace(
+    id="auth-cycle-test", subject="sub-cycle-test", scope={"allowed_paths": ["src"]}
+)
 
 
 def test_opt_in_absent_by_default(monkeypatch):
@@ -152,10 +161,11 @@ def test_unit_with_unmet_dependency_is_not_ready():
 def test_ready_unit_is_dispatched_and_completes(tmp_path):
     state_path = tmp_path / "state.json"
     target = tmp_path / "src" / "thing.py"
-    adapter = LocalRepositoryExecutionAdapter()
+    adapter = LocalRepositoryExecutionAdapter(write_capability=True)
     runner = MissionRunner(
         str(state_path),
         adapter=adapter,
+        authorization=_AUTHORIZATION,
         repo_root=str(tmp_path),
         units=[Unit(id="U1", title="write", paths=["src"], changes={"src/thing.py": "x = 1\n"})],
     )
@@ -170,9 +180,10 @@ def test_second_cycle_does_not_redispatch(tmp_path):
     """Idempotency: a settled unit is never executed twice."""
     state_path = tmp_path / "state.json"
     unit = Unit(id="U1", title="write", paths=["src"], changes={"src/a.py": "1\n"})
-    adapter = LocalRepositoryExecutionAdapter()
+    adapter = LocalRepositoryExecutionAdapter(write_capability=True)
     runner = MissionRunner(
-        str(state_path), adapter=adapter, repo_root=str(tmp_path), units=[unit]
+        str(state_path), adapter=adapter, repo_root=str(tmp_path), units=[unit],
+        authorization=_AUTHORIZATION,
     )
     runner.run_cycle("M", live=True)
     second = runner.run_cycle("M", live=True)

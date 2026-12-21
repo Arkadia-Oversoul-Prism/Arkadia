@@ -125,12 +125,14 @@ def project_bind_patch_approval(
     patch: dict[str, Any],
     pass_spec: dict[str, Any],
     *,
-    approved: bool = True,
+    readiness_acknowledged: bool = True,
     repo_root: str = ".",
 ) -> dict[str, Any]:
     from solspire.project_execution import build_patch_approval, evaluate_execution_state
 
-    approval = build_patch_approval(patch, pass_spec, approved=approved)
+    approval = build_patch_approval(
+        patch, pass_spec, readiness_acknowledged=readiness_acknowledged
+    )
     readiness = evaluate_execution_state(
         patch=patch, pass_spec=pass_spec, approval=approval, repo_root=repo_root
     )

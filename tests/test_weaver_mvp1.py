@@ -89,7 +89,7 @@ def test_mvp1_pass_spec_approval_and_hash(project_a, sample_patch, repo_root):
     assert evaluate_execution_state(patch=sample_patch, repo_root=repo_root)["state"] == "PASSSPEC_REQUIRED"
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
     assert evaluate_execution_state(patch=sample_patch, pass_spec=spec, repo_root=repo_root)["state"] == "PATCH_APPROVAL_REQUIRED"
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     ready = evaluate_execution_state(patch=sample_patch, pass_spec=spec, approval=approval, repo_root=repo_root)
     assert ready["k15_ready"] is True
     approval2 = dict(approval)
@@ -117,7 +117,7 @@ def test_mvp1_precheck_no_mutation(project_a, sample_patch, repo_root):
 
     before = subprocess.run(["git", "status", "--porcelain"], cwd=repo_root, capture_output=True, text=True).stdout
     spec = build_pass_spec_for_patch(project_a.to_dict(), sample_patch, repo_root=repo_root)
-    approval = build_patch_approval(sample_patch, spec, approved=True)
+    approval = build_patch_approval(sample_patch, spec, readiness_acknowledged=True)
     result = execute_project_patch(
         project_a.to_dict(), sample_patch, spec, approval, repo_root=repo_root, run_k3=False
     )

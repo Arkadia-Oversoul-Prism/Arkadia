@@ -833,6 +833,12 @@ class AppendMessageRequest(BaseModel):
     role: str = "user"
     content: str
 
+class RenameConversationRequest(BaseModel):
+    title: str
+
+class UpdateMessageRequest(BaseModel):
+    content: str
+
 class CreateFileRequest(BaseModel):
     name: str
     content: str = ""
@@ -841,6 +847,16 @@ class CreateFileRequest(BaseModel):
 class UpdateFileRequest(BaseModel):
     content: str
     name: str | None = None
+
+class EngineeringRequestCreate(BaseModel):
+    """A conversation's engineering request, as a preview a human will review."""
+    repository: str
+    session_ref: str
+    instruction: str
+    allowed_paths: list[str]
+    required_tests: list[str] = []
+    publication_required: bool = True
+
 
 class LinkRepoRequest(BaseModel):
     owner: str
@@ -883,11 +899,21 @@ async def update_project(project_id: str, body: UpdateProjectRequest,
     from solspire.project_manager import get_project_manager
     fields, vals = [], []
     if body.name is not None:
-        fields.append("name=?"); vals.append(body.name.strip())
+        name = body.name.strip()
+        # The same invariants `create_project` enforces. Without them a rename
+        # could blank the one field that identifies the project in every list
+        # and picker, which create would have refused.
+        if not name:
+            raise HTTPException(status_code=400, detail="Project name must not be empty")
+        if len(name) > 200:
+            raise HTTPException(status_code=400, detail="Project name must be at most 200 characters")
+        fields.append("name=?"); vals.append(name)
     if body.status is not None:
         fields.append("status=?"); vals.append(body.status)
     if body.description is not None:
         import json
+        if len(body.description) > 1000:
+            raise HTTPException(status_code=400, detail="Project description must be at most 1000 characters")
         p = get_project_manager().load(project_id)
         p.metadata["description"] = body.description
         fields.append("metadata=?"); vals.append(json.dumps(p.metadata))
@@ -940,6 +966,55 @@ async def project_append_message(project_id: str, conv_id: str, body: AppendMess
     except ConversationBridgeError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
+
+@router.patch("/projects/{project_id}/conversations/{conv_id}")
+async def project_rename_conversation(project_id: str, conv_id: str, body: RenameConversationRequest,
+                                      user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_store import rename_conversation
+    try:
+        updated = rename_conversation(project_id, conv_id, body.title)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return updated
+
+
+@router.post("/projects/{project_id}/conversations/{conv_id}/clear")
+async def project_clear_conversation(project_id: str, conv_id: str,
+                                     user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Drop every turn, keeping the conversation's identity.
+
+    Distinct from the DELETE on the same collection, which archives the
+    conversation. Clearing is not a delete: the row, its title and its creation
+    time survive, so it keeps its place in the project.
+    """
+    from solspire.project_store import clear_conversation
+    cleared = clear_conversation(project_id, conv_id)
+    if not cleared:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return cleared
+
+
+@router.patch("/projects/{project_id}/conversations/{conv_id}/messages/{message_id}")
+async def project_update_message(project_id: str, conv_id: str, message_id: str,
+                                 body: UpdateMessageRequest,
+                                 user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_store import update_message
+    updated = update_message(project_id, conv_id, message_id, body.content)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return updated
+
+
+@router.delete("/projects/{project_id}/conversations/{conv_id}/messages/{message_id}")
+async def project_delete_message(project_id: str, conv_id: str, message_id: str,
+                                 user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    from solspire.project_store import delete_message
+    updated = delete_message(project_id, conv_id, message_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return updated
 
 @router.get("/projects/{project_id}/files")
 async def project_list_files(project_id: str,
@@ -1085,18 +1160,103 @@ async def project_upload_file(project_id: str, request: Request,
     }
 
 
+@router.post("/projects/{project_id}/engineering-requests")
+async def project_create_engineering_request(project_id: str,
+                                             body: EngineeringRequestCreate,
+                                             user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Persist the preview of an engineering request. Mints no authority.
+
+    This is the conversation-side entry to governed execution, and it stops at
+    the preview: the human decision is made through the approval route, never by
+    the conversation that asked for the work. Execution is deliberately not
+    exposed here — see ``solspire/conversation_execution.py`` for the recorded
+    gap between the reviewed patch and what K3 actually applies.
+    """
+    from solspire.conversation_execution import ConversationExecutionError, build_request
+
+    try:
+        record = build_request(
+            subject=user["uid"],
+            project_ref=project_id,
+            repository=body.repository,
+            session_ref=body.session_ref,
+            instruction=body.instruction,
+            allowed_paths=body.allowed_paths,
+            required_tests=body.required_tests,
+            publication_required=body.publication_required,
+        )
+    except ConversationExecutionError as exc:
+        raise HTTPException(status_code=400, detail=f"{exc.code}: {exc}") from None
+    return {"request": record, "authorization": "NOT_GRANTED"}
+
+
 @router.get("/projects/{project_id}/repositories")
 async def project_list_repos(project_id: str,
                              user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import list_repositories
-    return {"repositories": list_repositories(project_id)}
+    from solspire.repository_access import summarize_authorization, connection_present
+
+    has_connection = connection_present(user)
+    repositories = [
+        row | {"authorization": summarize_authorization(row, has_connection=has_connection)}
+        for row in list_repositories(project_id)
+    ]
+    return {"repositories": repositories, "github_connection": has_connection}
 
 
 @router.post("/projects/{project_id}/repositories")
 async def project_link_repo(project_id: str, body: LinkRepoRequest,
                             user: dict = Depends(require_project_owner)) -> dict[str, Any]:
     from solspire.project_store import link_repository
-    return link_repository(project_id, body.owner, body.repo, body.branch, body.label)
+    from solspire.repository_access import verify_repository_access, summarize_authorization
+
+    verification = verify_repository_access(user, body.owner, body.repo)
+    if verification["state"] == "invalid_slug":
+        raise HTTPException(status_code=400, detail=verification["reason"])
+    row = link_repository(project_id, body.owner, body.repo, body.branch, body.label,
+                          verification=verification)
+    row["authorization"] = summarize_authorization(
+        row, has_connection=verification["state"] != "no_connection"
+    )
+    row["reason"] = verification.get("reason")
+    return row
+
+
+@router.get("/projects/{project_id}/repository-resolution")
+async def project_repository_resolution(project_id: str,
+                                        user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Resolve the project's declared repositories against the caller's access.
+
+    Read-only: it authorizes each declared repository with the caller's own
+    GitHub connection and reads the selected branch's head. It never writes to
+    the provider and never grants execution authority.
+    """
+    from solspire.project_store import list_repositories
+    from solspire.repository_access import resolve_project_repositories
+
+    resolution = resolve_project_repositories(user, list_repositories(project_id))
+    return {"project_id": project_id, **resolution}
+
+
+@router.post("/projects/{project_id}/repositories/{repo_id}/verify")
+async def project_verify_repo(project_id: str, repo_id: str,
+                              user: dict = Depends(require_project_owner)) -> dict[str, Any]:
+    """Re-take the authorization reading for one linked repository."""
+    from solspire.project_store import list_repositories, record_repository_verification
+    from solspire.repository_access import verify_repository_access, summarize_authorization
+
+    target = next((r for r in list_repositories(project_id) if r["id"] == repo_id), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Repository not found")
+    verification = verify_repository_access(user, target["owner"], target["repo"])
+    row = record_repository_verification(project_id, repo_id, verification)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Repository not found")
+    row["authorization"] = summarize_authorization(
+        row, has_connection=verification["state"] != "no_connection"
+    )
+    row["reason"] = verification.get("reason")
+    return row
 
 
 @router.delete("/projects/{project_id}/repositories/{repo_id}")
@@ -1359,7 +1519,9 @@ class WeaverPassSpecRequest(BaseModel):
 class WeaverApprovalRequest(BaseModel):
     patch: dict[str, Any]
     pass_spec: dict[str, Any]
-    approved: bool = True
+    #: Client acknowledgement that the patch was reviewed against its base.
+    #: NOT an authorization — execution still needs a resolvable authorization_ref.
+    readiness_acknowledged: bool = True
 
 
 class WeaverExecuteRequest(BaseModel):
@@ -1414,7 +1576,10 @@ async def project_weaver_bind_approval(project_id: str, body: WeaverApprovalRequ
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
     pdata = p.to_dict() if hasattr(p, "to_dict") else dict(p.__dict__)
-    return project_bind_patch_approval(pdata, body.patch, body.pass_spec, approved=body.approved)
+    return project_bind_patch_approval(
+        pdata, body.patch, body.pass_spec,
+        readiness_acknowledged=body.readiness_acknowledged,
+    )
 
 
 @router.post("/projects/{project_id}/weaver/execution/execute")

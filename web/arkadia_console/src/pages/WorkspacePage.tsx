@@ -21,7 +21,7 @@
  * survives a reload; the inspector reports the bridge's own Knowledge OS state
  * rather than claiming continuity it did not get.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IconHome } from "../components/Icons";
 import { streamArkana, type ArkanaMessage } from "../lib/arkana";
 import { apiRequest, ApiError } from "../lib/apiClient";
@@ -38,6 +38,7 @@ import { isKnowledgeSearchData, recordDetail, recordTitle } from "./knowledge/kn
 import type { KnowledgeSearchData } from "./knowledge/knowledgeContracts";
 import MarkdownViewer from "../components/arkana/MarkdownViewer";
 import { ArkanaThreadHistory } from "../components/arkana/ArkanaThreadHistory";
+import { ProjectThreadBar } from "../components/arkana/ProjectThreadBar";
 // The unified Arkana Interface — the one frame Arkana, Weaver, the Workspace
 // and the Engineering Lab all render. The workspace contributes its own
 // conversation (capability tokens, project threading, evidence) and the frame
@@ -137,6 +138,27 @@ export function WorkspacePage() {
     "idle",
   );
   const [threadNote, setThreadNote] = useState<string | null>(null);
+
+  /**
+   * Switch the workspace to a conversation and show *its* turns.
+   *
+   * Setting the thread without replacing `turns` would leave the previous
+   * conversation's content on screen under the new conversation's name — the
+   * canvas would claim continuity that does not exist.
+   */
+  const selectConversation = useCallback((conversation: ProjectConversation) => {
+    setThread(conversation);
+    setThreadState("attached");
+    setThreadNote(null);
+    setTurns(
+      conversation.messages.map((message, index) => ({
+        id: index,
+        role: (message.role === "assistant" ? "assistant" : "user") as TurnRole,
+        content: message.content,
+      })),
+    );
+    nextId.current = conversation.messages.length;
+  }, []);
 
   // The governed mission lifecycle is a *read* of the canonical voice chain
   // (GET /solspire/voice/events/{id}/chain). When no identity is present the
@@ -639,6 +661,14 @@ export function WorkspacePage() {
       composer={composer}
       status={sending ? activity + "…" : "Arkana · Solariun canvas"}
     >
+      {activeProjectId ? (
+        <ProjectThreadBar
+          projectId={activeProjectId}
+          activeConversationId={thread?.id ?? null}
+          onSelect={selectConversation}
+        />
+      ) : null}
+
       {turns.length === 0 ? (
         <div className="cg-welcome" data-testid="workspace-welcome">
           <span className="cg-brand-glyph" aria-hidden><IconHome /></span>

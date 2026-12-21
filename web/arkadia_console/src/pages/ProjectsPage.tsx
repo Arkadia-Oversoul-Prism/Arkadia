@@ -20,6 +20,9 @@
  * rendered view, and a project link is deep-linkable.
  */
 import { useEffect, useMemo, useState } from "react";
+import { ReadAloud } from "../components/ReadAloud";
+import { ProjectLifecyclePanel } from "../components/projects/ProjectLifecyclePanel";
+import { ProjectRepositoriesPanel } from "../components/projects/ProjectRepositoriesPanel";
 import { Page, Panel, Facts, ContractState, NotYetWired } from "../components/ui";
 import { ProjectRuntimeCanvas } from "../components/solariun/ProjectRuntimeCanvas";
 import { useHydration, type Hydration } from "../lib/useHydration";
@@ -31,7 +34,7 @@ import {
   solspireProjectEvents,
 } from "../lib/endpoints";
 import { asItems, readRecord, scalarRows } from "../lib/records";
-import { useProjectContext } from "../lib/projectContext";
+import { rowDescription, useProjectContext } from "../lib/projectContext";
 import type { SurfaceId } from "../lib/surfaces";
 
 const UNKNOWN_CONTRACT = "UNKNOWN";
@@ -78,7 +81,8 @@ function RecordList({ title, read, testid }: { title: string; read: Hydration<un
 }
 
 function ProjectDetail({ projectId, onNavigate }: { projectId: string; onNavigate: (id: SurfaceId, section?: string) => void }) {
-  const { selectProject } = useProjectContext();
+  const { selectProject, projects: projectList } = useProjectContext();
+  const reloadProjects = projectList.reload;
 
   // Opening a project's detail *is* the act of selecting it. The selection is
   // shared, so "Discuss in Arkana" and "Open Engineering Lab" open on the same
@@ -90,6 +94,14 @@ function ProjectDetail({ projectId, onNavigate }: { projectId: string; onNavigat
   const detail = useHydration<Record<string, unknown>>(solspireProject(projectId), (p) =>
     readRecord(p, (q) => apiRequest<unknown>(q)),
   );
+  // The record's own fields, not the route id: a project detail headed by a raw
+  // UUID tells the reader nothing about which project they are editing.
+  const record = detail.state === "ready" ? detail.data : null;
+  const projectName = typeof record?.name === "string" ? record.name : undefined;
+  // The canonical record keeps the description in `metadata.description`; the
+  // shared reader already knows that, so this page does not re-derive it.
+  const projectDescription = record ? rowDescription(record) : undefined;
+  const projectStatus = typeof record?.status === "string" ? record.status : undefined;
   const tasks = useHydration<unknown>(solspireProjectTasks(projectId), (p) => apiRequest<unknown>(p));
   const files = useHydration<unknown>(solspireProjectFiles(projectId), (p) => apiRequest<unknown>(p));
   const events = useHydration<unknown>(solspireProjectEvents(projectId), (p) => apiRequest<unknown>(p));
@@ -98,7 +110,7 @@ function ProjectDetail({ projectId, onNavigate }: { projectId: string; onNavigat
     <div className="flex flex-col gap-4">
       <Panel>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <p className="font-display text-lg text-white/90">{projectId}</p>
+          <p className="font-display text-lg text-white/90">{projectName ?? projectId}</p>
           <button
             type="button"
             onClick={() => onNavigate("projects")}
@@ -139,7 +151,21 @@ function ProjectDetail({ projectId, onNavigate }: { projectId: string; onNavigat
         </div>
       </Panel>
 
+      <ProjectLifecyclePanel
+        project={{
+          id: projectId,
+          name: projectName,
+          description: projectDescription,
+          status: projectStatus,
+        }}
+        onChanged={() => {
+          detail.reload();
+          reloadProjects();
+        }}
+      />
+
       <ProjectRuntimeCanvas projectId={projectId} />
+      <ProjectRepositoriesPanel projectId={projectId} />
       <RecordList title="Tasks" read={tasks} testid="projects-tasks" />
       <RecordList title="Files" read={files} testid="projects-files" />
       <RecordList title="Activity" read={events} testid="projects-events" />
@@ -223,6 +249,11 @@ export function ProjectsPage({
                   <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-white/35">
                     {p.status}
                   </p>
+                  <ReadAloud
+                    text={`${p.name}. ${p.description ?? ""}`}
+                    label="Listen"
+                    testId={`project-listen-${p.id}`}
+                  />
                 </li>
               ))}
             </ul>

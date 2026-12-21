@@ -14,6 +14,8 @@ import uuid
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from persistence import durable
+
 _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
     os.environ.get("SOLSPIRE_DATA_DIR", "data"), "solspire_projects.db"
 )
@@ -56,58 +58,47 @@ class WorkEvent:
         return asdict(self)
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS work_events (
-            work_event_id TEXT PRIMARY KEY,
-            event_type TEXT NOT NULL,
-            event_version INTEGER NOT NULL,
-            occurred_at REAL NOT NULL,
-            recorded_at REAL NOT NULL,
-            effective_from REAL,
-            effective_until REAL,
-            subject_ref TEXT NOT NULL,
-            workspace_ref TEXT NOT NULL,
-            work_ref TEXT,
-            execution_attempt_ref TEXT,
-            parent_event_ref TEXT,
-            sequence_ref TEXT,
-            scope_ref TEXT,
-            actor_ref TEXT,
-            artifact_refs TEXT NOT NULL DEFAULT '[]',
-            state_before_ref TEXT,
-            state_after_ref TEXT,
-            decision_ref TEXT,
-            witness_ref TEXT,
-            status TEXT NOT NULL,
-            supersedes_ref TEXT,
-            reversal_of_ref TEXT,
-            created_by_event TEXT,
-            schema_version TEXT NOT NULL
-        )
-        """
-    )
-    columns = {row["name"] for row in conn.execute("PRAGMA table_info(work_events)").fetchall()}
-    if "execution_attempt_ref" not in columns:
-        conn.execute("ALTER TABLE work_events ADD COLUMN execution_attempt_ref TEXT")
-    conn.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_work_events_execution_attempt ON work_events(execution_attempt_ref) WHERE execution_attempt_ref IS NOT NULL"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_work_events_subject ON work_events(subject_ref, recorded_at)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_work_events_workspace ON work_events(workspace_ref, recorded_at)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS work_events (
+                work_event_id TEXT PRIMARY KEY,
+                event_type TEXT NOT NULL,
+                event_version INTEGER NOT NULL,
+                occurred_at REAL NOT NULL,
+                recorded_at REAL NOT NULL,
+                effective_from REAL,
+                effective_until REAL,
+                subject_ref TEXT NOT NULL,
+                workspace_ref TEXT NOT NULL,
+                work_ref TEXT,
+                execution_attempt_ref TEXT,
+                parent_event_ref TEXT,
+                sequence_ref TEXT,
+                scope_ref TEXT,
+                actor_ref TEXT,
+                artifact_refs TEXT NOT NULL DEFAULT '[]',
+                state_before_ref TEXT,
+                state_after_ref TEXT,
+                decision_ref TEXT,
+                witness_ref TEXT,
+                status TEXT NOT NULL,
+                supersedes_ref TEXT,
+                reversal_of_ref TEXT,
+                created_by_event TEXT,
+                schema_version TEXT NOT NULL
+            )
+    """,
+    # Re-runnable: the substrate tolerates the duplicate-column error on SQLite
+    # and renders ADD COLUMN IF NOT EXISTS on PostgreSQL.
+    "ALTER TABLE work_events ADD COLUMN execution_attempt_ref TEXT",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_work_events_execution_attempt ON work_events(execution_attempt_ref) WHERE execution_attempt_ref IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_work_events_subject ON work_events(subject_ref, recorded_at)",
+    "CREATE INDEX IF NOT EXISTS idx_work_events_workspace ON work_events(workspace_ref, recorded_at)",
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key="work_events")
 
 
 class WorkEventManager:

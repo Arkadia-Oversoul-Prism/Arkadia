@@ -9,8 +9,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .autonomy.guard import AutonomyGuard
-from .git_ops import commit_and_push, push_current
+from .git_ops import commit_and_push
 from .logger import get_logger
+from .publication import PUBLICATION_CAPABILITY_ENV, publication_enabled
 from .pass_spec import (
     PassSpec,
     PassSpecError,
@@ -21,7 +22,41 @@ from .pass_spec import (
 )
 
 LOGGER = get_logger()
+# Session bookkeeping is Arkadia's, not the project's. It is written to the
+# canonical control-plane store, never into the checkout being changed.
+CHECKPOINT_ROOT_ENV = "ARKADIA_CHECKPOINT_ROOT"
 CHECKPOINT_DIR = os.path.join("data", "weaver", "checkpoints")
+_DEFAULT_CHECKPOINT_ROOT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "data", "weaver", "checkpoints",
+)
+
+
+def checkpoint_root() -> str:
+    """Where session checkpoints live. Never the project checkout."""
+    return os.environ.get(CHECKPOINT_ROOT_ENV) or _DEFAULT_CHECKPOINT_ROOT
+
+
+def _scope_segment(value: Any) -> str:
+    """A filesystem-safe, non-empty path segment for one scope component."""
+    text = str(value or "").strip()
+    if not text:
+        return "_"
+    safe = "".join(c if (c.isalnum() or c in "-._@") else "-" for c in text)
+    return safe.strip("-") or "_"
+
+
+def checkpoint_scope_dir(scope: dict[str, Any] | None) -> str:
+    """owner / project / repository / session, in that order."""
+    root = checkpoint_root()
+    if not scope:
+        return root
+    segments = [
+        f"{key}={_scope_segment(scope.get(key))}"
+        for key in ("owner", "project", "repository", "session")
+        if scope.get(key)
+    ]
+    return os.path.join(root, *segments) if segments else root
 
 
 @dataclass
@@ -127,8 +162,10 @@ def write_checkpoint(
     remaining_limitations: list[str] | None = None,
     next_action: str = "HARD STOP — await human authorization",
     repo_root: str = ".",
+    scope: dict[str, Any] | None = None,
 ) -> str:
-    os.makedirs(os.path.join(repo_root, CHECKPOINT_DIR), exist_ok=True)
+    directory = checkpoint_scope_dir(scope)
+    os.makedirs(directory, exist_ok=True)
     payload = {
         "pass_id": spec.pass_id,
         "pass_type": spec.pass_type,
@@ -165,8 +202,13 @@ def write_checkpoint(
     for key in list(payload.keys()):
         if any(s in key.lower() for s in ("token", "secret", "password", "api_key", "credential")):
             del payload[key]
+    payload["scope"] = {
+        key: (scope or {}).get(key)
+        for key in ("owner", "project", "repository", "session")
+    }
+    payload["project_repo_root"] = os.path.abspath(repo_root)
     name = f"{spec.pass_id.replace('/', '_')}_{payload['timestamp']}.json"
-    path = os.path.join(repo_root, CHECKPOINT_DIR, name)
+    path = os.path.join(directory, name)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
     return path
@@ -193,8 +235,13 @@ def finalize_session(
     status_hint: str | None = None,
     failure_reason: str = "",
     repo_root: str = ".",
+    scope: dict[str, Any] | None = None,
 ) -> SessionResult:
-    """Test → diff → checkpoint → commit → optional push → remote verification."""
+    """Test → diff → checkpoint → commit → optional push → remote verification.
+
+    The checkpoint is written to Arkadia's control plane, not to ``repo_root``,
+    so a project commit contains only authorized project artifacts.
+    """
     try:
         preflight(spec, repo_root)
     except PassSpecError as e:
@@ -221,6 +268,7 @@ def finalize_session(
             publication_status="blocked",
             failure_reason=str(e),
             repo_root=repo_root,
+            scope=scope,
         )
         return SessionResult(
             ok=False,
@@ -279,11 +327,9 @@ def finalize_session(
         publication_status=publication_status,
         failure_reason=failure_reason,
         repo_root=repo_root,
+        scope=scope,
     )
-    if ck_path and ck_path not in paths:
-        # relative path for git
-        rel_ck = os.path.relpath(ck_path, repo_root)
-        paths = list(dict.fromkeys(paths + [rel_ck]))
+    # Deliberately not added to `paths`: the checkpoint is not a project change.
 
     if spec.commit_required and paths:
         try:
@@ -301,11 +347,34 @@ def finalize_session(
             )
         msg = commit_message or f"weaver: {spec.pass_id} — {spec.objective[:80]}"
         do_push = bool(spec.push_allowed and spec.publication_required)
+        if do_push and not publication_enabled():
+            # Capability is checked where the push happens, not only in the caller
+            # that happens to remember: a direct transaction or CLI path must not
+            # be able to publish a deployment that is not configured to publish.
+            return SessionResult(
+                ok=False,
+                pass_id=spec.pass_id,
+                stage="publication",
+                status="PENDING_PUBLICATION",
+                message=(
+                    "publication is required but this deployment is not configured "
+                    f"to publish ({PUBLICATION_CAPABILITY_ENV} is not enabled)"
+                ),
+                changed_paths=paths,
+                tests_run=tests_run,
+                test_results=test_results,
+                checkpoint_path=ck_path,
+                publication_status="refused",
+            )
         ok = commit_and_push(
             msg,
             paths=paths,
             meta={"pass_id": spec.pass_id},
             push=do_push,
+            # The checkout this pass was finalized against, not the process's
+            # REPO_ROOT: a per-project runtime must never commit into another
+            # project's tree.
+            repo_root=repo_root,
         )
         if not ok:
             return SessionResult(

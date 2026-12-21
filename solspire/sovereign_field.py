@@ -6,6 +6,8 @@ path. The field is created idempotently whenever a sovereign session resolves it
 """
 from __future__ import annotations
 
+from persistence import durable
+
 import json
 import os
 import sqlite3
@@ -35,70 +37,61 @@ BUYER_STATUSES = (
 )
 
 
-def _db() -> sqlite3.Connection:
-    directory = os.path.dirname(_DB_PATH)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    conn = sqlite3.connect(_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS sovereign_fields (
-            field_id TEXT PRIMARY KEY,
-            subject_ref TEXT NOT NULL UNIQUE,
-            workspace_ref TEXT NOT NULL,
-            schema_version INTEGER NOT NULL,
-            field_kind TEXT NOT NULL,
-            surfaces_json TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
-        )
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS sovereign_buyer_recon (
-            candidate_id TEXT PRIMARY KEY,
-            field_id TEXT NOT NULL,
-            enterprise_id TEXT,
-            prospect TEXT NOT NULL,
-            location TEXT NOT NULL DEFAULT 'UNKNOWN',
-            buyer_type TEXT NOT NULL DEFAULT 'UNKNOWN',
-            contact_route TEXT NOT NULL DEFAULT 'UNKNOWN',
-            commodity TEXT NOT NULL DEFAULT 'UNKNOWN',
-            estimated_demand TEXT NOT NULL DEFAULT 'UNKNOWN',
-            procurement_frequency TEXT NOT NULL DEFAULT 'UNKNOWN',
-            decision_maker TEXT NOT NULL DEFAULT 'UNKNOWN',
-            current_price TEXT NOT NULL DEFAULT 'UNKNOWN',
-            quantity TEXT NOT NULL DEFAULT 'UNKNOWN',
-            specification TEXT NOT NULL DEFAULT 'UNKNOWN',
-            delivery_point TEXT NOT NULL DEFAULT 'UNKNOWN',
-            delivery_window TEXT NOT NULL DEFAULT 'UNKNOWN',
-            payment_terms TEXT NOT NULL DEFAULT 'UNKNOWN',
-            supplier TEXT NOT NULL DEFAULT 'UNKNOWN',
-            source_price TEXT NOT NULL DEFAULT 'UNKNOWN',
-            available_quantity TEXT NOT NULL DEFAULT 'UNKNOWN',
-            logistics_quote TEXT NOT NULL DEFAULT 'UNKNOWN',
-            landed_cost TEXT NOT NULL DEFAULT 'UNKNOWN',
-            buyer_price TEXT NOT NULL DEFAULT 'UNKNOWN',
-            expected_gross_margin TEXT NOT NULL DEFAULT 'UNKNOWN',
-            capital_required TEXT NOT NULL DEFAULT 'UNKNOWN',
-            evidence_status TEXT NOT NULL DEFAULT 'UNKNOWN',
-            status TEXT NOT NULL DEFAULT 'UNCONTACTED',
-            why_this_prospect TEXT NOT NULL DEFAULT 'UNKNOWN',
-            notes TEXT NOT NULL DEFAULT '',
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL,
-            FOREIGN KEY(field_id) REFERENCES sovereign_fields(field_id)
-        )
-        """
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_sovereign_buyer_field ON sovereign_buyer_recon(field_id, updated_at)"
-    )
-    conn.commit()
-    return conn
+_SCHEMA: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS sovereign_fields (
+                field_id TEXT PRIMARY KEY,
+                subject_ref TEXT NOT NULL UNIQUE,
+                workspace_ref TEXT NOT NULL,
+                schema_version INTEGER NOT NULL,
+                field_kind TEXT NOT NULL,
+                surfaces_json TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL
+            )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS sovereign_buyer_recon (
+                candidate_id TEXT PRIMARY KEY,
+                field_id TEXT NOT NULL,
+                enterprise_id TEXT,
+                prospect TEXT NOT NULL,
+                location TEXT NOT NULL DEFAULT 'UNKNOWN',
+                buyer_type TEXT NOT NULL DEFAULT 'UNKNOWN',
+                contact_route TEXT NOT NULL DEFAULT 'UNKNOWN',
+                commodity TEXT NOT NULL DEFAULT 'UNKNOWN',
+                estimated_demand TEXT NOT NULL DEFAULT 'UNKNOWN',
+                procurement_frequency TEXT NOT NULL DEFAULT 'UNKNOWN',
+                decision_maker TEXT NOT NULL DEFAULT 'UNKNOWN',
+                current_price TEXT NOT NULL DEFAULT 'UNKNOWN',
+                quantity TEXT NOT NULL DEFAULT 'UNKNOWN',
+                specification TEXT NOT NULL DEFAULT 'UNKNOWN',
+                delivery_point TEXT NOT NULL DEFAULT 'UNKNOWN',
+                delivery_window TEXT NOT NULL DEFAULT 'UNKNOWN',
+                payment_terms TEXT NOT NULL DEFAULT 'UNKNOWN',
+                supplier TEXT NOT NULL DEFAULT 'UNKNOWN',
+                source_price TEXT NOT NULL DEFAULT 'UNKNOWN',
+                available_quantity TEXT NOT NULL DEFAULT 'UNKNOWN',
+                logistics_quote TEXT NOT NULL DEFAULT 'UNKNOWN',
+                landed_cost TEXT NOT NULL DEFAULT 'UNKNOWN',
+                buyer_price TEXT NOT NULL DEFAULT 'UNKNOWN',
+                expected_gross_margin TEXT NOT NULL DEFAULT 'UNKNOWN',
+                capital_required TEXT NOT NULL DEFAULT 'UNKNOWN',
+                evidence_status TEXT NOT NULL DEFAULT 'UNKNOWN',
+                status TEXT NOT NULL DEFAULT 'UNCONTACTED',
+                why_this_prospect TEXT NOT NULL DEFAULT 'UNKNOWN',
+                notes TEXT NOT NULL DEFAULT '',
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                FOREIGN KEY(field_id) REFERENCES sovereign_fields(field_id)
+            )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_sovereign_buyer_field ON sovereign_buyer_recon(field_id, updated_at)",
+)
+
+
+def _db():
+    return durable.connect(_DB_PATH, _SCHEMA, key='sovereign_field')
 
 
 def ensure_field(subject_ref: str) -> dict[str, Any]:

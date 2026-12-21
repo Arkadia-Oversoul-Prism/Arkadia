@@ -30,7 +30,12 @@ class ConnectionAdapter:
         self._conn = conn
     def execute(self, sql, params=()):
         # Existing project-store statements use SQLite's qmark placeholders.
-        return CursorAdapter(self._conn.execute(sql.replace("?", "%s"), params))
+        # Use the shared quote-aware translator rather than a blind
+        # ``replace("?", "%s")``, which corrupts a literal ``?`` and turns a
+        # ``%`` inside a quoted string into a format specifier.
+        from persistence.durable import qmark_to_pyformat
+
+        return CursorAdapter(self._conn.execute(qmark_to_pyformat(sql), params))
 
 
 def _ensure_schema(conn):
@@ -81,6 +86,10 @@ def _ensure_schema(conn):
             )""",
             "ALTER TABLE projects ADD COLUMN IF NOT EXISTS owner_uid TEXT",
             "ALTER TABLE projects ADD COLUMN IF NOT EXISTS deleted_at DOUBLE PRECISION",
+            "ALTER TABLE project_repositories ADD COLUMN IF NOT EXISTS verified_state TEXT",
+            "ALTER TABLE project_repositories ADD COLUMN IF NOT EXISTS verified_at DOUBLE PRECISION",
+            "ALTER TABLE project_repositories ADD COLUMN IF NOT EXISTS verified_permissions TEXT",
+            "ALTER TABLE project_repositories ADD COLUMN IF NOT EXISTS default_branch TEXT",
             "CREATE INDEX IF NOT EXISTS idx_projects_owner_status_updated ON projects(owner_uid,status,updated_at DESC)",
             "CREATE INDEX IF NOT EXISTS idx_project_children_project ON project_tasks(project_id,created_at DESC)",
             "CREATE INDEX IF NOT EXISTS idx_project_events_project ON project_events(project_id,created_at DESC)",

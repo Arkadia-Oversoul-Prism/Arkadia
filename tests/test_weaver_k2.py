@@ -1,6 +1,8 @@
 """WEAVER-K2 — provider orchestration proofs."""
 from __future__ import annotations
 
+import pytest
+
 from weaver.provider import (
     ProviderOutcome,
     ProviderRequest,
@@ -153,11 +155,15 @@ def test_all_keys_exhausted(monkeypatch):
     assert r.outcome == ProviderOutcome.RATE_LIMITED
 
 
-def test_agent_provider_failure_no_commit(monkeypatch):
-    """Provider failure must not proceed to writes."""
+def test_agent_provider_failure_never_reaches_a_write(monkeypatch, tmp_path):
+    """D7: provider failure must not proceed to writes.
+
+    Generation is a proposal. A failed provider produces no bytes, so there is
+    nothing to bind and nothing that could be applied.
+    """
     import weaver.agent as agent
+    from weaver.applier import ApplyError
     from weaver.provider import ProviderResult, ProviderOutcome
-    from weaver.session_kernel import SessionResult
 
     spec = PassSpec(
         pass_id="K2-TEST",
@@ -171,11 +177,6 @@ def test_agent_provider_failure_no_commit(monkeypatch):
 
     monkeypatch.setattr(
         agent,
-        "preflight",
-        lambda *a, **k: "0" * 40,
-    )
-    monkeypatch.setattr(
-        agent,
         "invoke_provider",
         lambda req: ProviderResult(
             outcome=ProviderOutcome.PROVIDER_UNAVAILABLE,
@@ -185,11 +186,45 @@ def test_agent_provider_failure_no_commit(monkeypatch):
     )
     monkeypatch.setattr(agent, "read_repo", lambda *a, **k: {})
     monkeypatch.setattr(agent, "build_prompt", lambda *a, **k: "p")
+    monkeypatch.setattr("weaver.applier._head_sha", lambda root: "0" * 40)
+    # D12/F4: a directory scope now expands, so it must name a real file for the
+    # provider to be reached at all (it used to expand to nothing).
+    (tmp_path / "weaver").mkdir()
+    (tmp_path / "weaver" / "existing.py").write_text("x = 1\n", encoding="utf-8")
 
-    res = agent.run_authorized("task", spec)
+    with pytest.raises(ApplyError) as exc:
+        agent.propose_patch("task", spec, repo_root=str(tmp_path))
+
+    assert exc.value.code == "PROPOSAL_FAILED"
+    assert not (tmp_path / "weaver" / "note.txt").exists()
+
+
+def test_run_authorized_refuses_to_generate_its_own_patch(monkeypatch, tmp_path):
+    """D7: the mutation primitive applies an approved patch; it does not invent one."""
+    import weaver.agent as agent
+    from weaver.provider import ProviderResult, ProviderOutcome
+
+    spec = PassSpec(
+        pass_id="K2-UNBOUND",
+        objective="no patch supplied",
+        base_sha="0" * 40,
+        allowed_paths=["weaver/"],
+        commit_required=False,
+        push_allowed=False,
+        publication_required=False,
+    )
+
+    def _must_not_be_called(req):
+        raise AssertionError("run_authorized must not call a provider")
+
+    monkeypatch.setattr(agent, "preflight", lambda *a, **k: "0" * 40)
+    monkeypatch.setattr(agent, "invoke_provider", _must_not_be_called)
+
+    res = agent.run_authorized("task", spec, repo_root=str(tmp_path))
+
     assert res.ok is False
-    assert res.stage == "llm"
-    assert res.status == "FAILED"
+    assert res.stage == "apply"
+    assert "APPLY_UNBOUND" in res.message
 
 
 def test_task_routing_prefers_lower_queue_load(monkeypatch):
