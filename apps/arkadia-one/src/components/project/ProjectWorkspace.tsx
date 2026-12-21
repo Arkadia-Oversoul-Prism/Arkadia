@@ -17,7 +17,7 @@ import { ActivityEvidence } from "./ActivityEvidence";
 import { ArtifactsWorkspace } from "./ArtifactsWorkspace";
 import { ProjectOverview } from "./ProjectOverview";
 import { ProjectLifecyclePanel } from "../../../../../web/arkadia_console/src/components/projects/ProjectLifecyclePanel";
-import { ProjectRepositoriesPanel } from "../../../../web/arkadia_console/src/components/projects/ProjectRepositoriesPanel";
+import { ProjectRepositoriesPanel } from "../../../../../web/arkadia_console/src/components/projects/ProjectRepositoriesPanel";
 import { useProjectContext } from "../../canonical";
 
 export function ProjectWorkspace({
@@ -123,7 +123,7 @@ export function ProjectWorkspace({
         ) : null}
 
         {mounted("settings") ? (
-          <div className="project-panel" hidden={tab !== "settings"} data-testid="project-panel-settings">
+          <div className="project-panel project-panel-settings" hidden={tab !== "settings"} data-testid="project-panel-settings">
             {projectId && project ? (
               <ProjectLifecyclePanel
                 project={{ id: projectId, name: projectName ?? project.name, description: project.description, status: projectStatus ?? project.status }}
@@ -134,7 +134,7 @@ export function ProjectWorkspace({
         ) : null}
 
         {mounted("repositories") ? (
-          <div className="project-panel" hidden={tab !== "repositories"} data-testid="project-panel-repositories">
+          <div className="project-panel project-panel-repositories" hidden={tab !== "repositories"} data-testid="project-panel-repositories">
             {projectId ? <ProjectRepositoriesPanel projectId={projectId} /> : <p className="muted">Select a project to manage its repositories.</p>}
           </div>
         ) : null}
