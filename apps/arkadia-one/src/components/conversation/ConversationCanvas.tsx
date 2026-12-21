@@ -296,7 +296,7 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                 ? "Ask about this project, or request a document, diagram or decision record…"
                 : "Ask Arkana anything. Use ```chart, ```diagram, ```timeline, ```decision or ```brief for a typed artifact."
             }
-            rows={3}
+            rows={1}
             data-testid="composer-input"
             aria-describedby="composer-hint"
           />
