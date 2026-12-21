@@ -9,7 +9,15 @@ from __future__ import annotations
 
 import re
 
-from .applier import ApplyError, BoundPatch, apply_bound, bind_patch, validate_before_apply
+from .applier import (
+    ApplyError,
+    BoundPatch,
+    _changed_paths,
+    apply_bound,
+    bind_patch,
+    validate_before_apply,
+    verify_applied,
+)
 from .fs import read_repo
 from .llm import call_llm
 from .provider import invoke_provider, ProviderRequest, ProviderOutcome
@@ -85,17 +93,42 @@ def run_authorized(
             ),
         )
 
+    preexisting = _changed_paths(repo_root)
     try:
         bound = patch if isinstance(patch, BoundPatch) else bind_patch(patch)
         validate_before_apply(bound, spec=pass_spec, repo_root=repo_root)
         updated_files = apply_bound(bound, repo_root)
     except ApplyError as exc:
+        if exc.partial:
+            # A distinct state, not a generic block: part of the checkout has
+            # changed, nothing was rolled back, and this must not be finalized.
+            return SessionResult(
+                ok=False,
+                pass_id=pass_spec.pass_id,
+                stage="apply",
+                status="PARTIAL_APPLICATION",
+                message=(
+                    f"{exc.code}: {exc} | written={exc.written} | the checkout is "
+                    "partially modified and was NOT rolled back; recover by "
+                    "discarding or restoring these paths before retrying"
+                ),
+            )
         return SessionResult(
             ok=False,
             pass_id=pass_spec.pass_id,
             stage="apply",
             status="BLOCKED",
             message=f"{exc.code}: {exc}",
+        )
+
+    findings = verify_applied(bound, repo_root, preexisting=preexisting)
+    if findings:
+        return SessionResult(
+            ok=False,
+            pass_id=pass_spec.pass_id,
+            stage="verify",
+            status="VERIFY_FAILED",
+            message=f"APPLY_VERIFICATION_FAILED: {findings}",
         )
 
     commit_msg = f"weaver: {pass_spec.pass_id} — {task[:120]}"

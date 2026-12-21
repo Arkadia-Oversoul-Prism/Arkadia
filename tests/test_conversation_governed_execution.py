@@ -421,25 +421,3 @@ def test_a_patch_outside_the_authorized_scope_is_named_and_refused(project, stor
     assert "solspire/elsewhere.py" in str(exc.value)
 
 
-def test_executed_content_that_differs_from_the_authorized_patch_is_not_published(
-    project, store, monkeypatch
-):
-    """AUTHORIZED is not EXECUTED — and the divergence blocks publication."""
-    from solspire.conversation_execution import _executed_files_match_authorized
-
-    # The authorized patch says the file must end up as "after\n".
-    (project["work"] / "fixture.txt").write_text("something else\n", encoding="utf-8")
-    patch = {"files": [{"path": "fixture.txt", "after": "after\n"}]}
-
-    assert _executed_files_match_authorized(str(project["work"]), patch) == ["fixture.txt"]
-
-    # When the executed content is what was authorized, nothing has drifted.
-    (project["work"] / "fixture.txt").write_text("after\n", encoding="utf-8")
-    assert _executed_files_match_authorized(str(project["work"]), patch) == []
-
-
-def test_a_missing_executed_file_counts_as_drift(project):
-    from solspire.conversation_execution import _executed_files_match_authorized
-
-    patch = {"files": [{"path": "never-written.txt", "after": "x\n"}]}
-    assert _executed_files_match_authorized(str(project["work"]), patch) == ["never-written.txt"]

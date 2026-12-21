@@ -33,9 +33,19 @@ from typing import Any, Iterable
 
 
 class ApplyError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    """A refusal or failure, with enough detail to state what actually happened.
+
+    ``written`` is populated only for a partial application: the files already
+    changed before the failure. A partial application is a distinct, recoverable
+    state — the checkout is neither untouched nor rolled back, and the caller must
+    not present it as either.
+    """
+
+    def __init__(self, code: str, message: str, *, written: list[str] | None = None) -> None:
         super().__init__(message)
         self.code = code
+        self.written = list(written or [])
+        self.partial = bool(self.written)
 
 
 @dataclass(frozen=True)
@@ -243,7 +253,9 @@ def apply_bound(bound: BoundPatch, repo_root: str) -> list[str]:
         except OSError as exc:
             raise ApplyError(
                 "APPLY_WRITE_FAILED",
-                f"writing '{entry.path}' failed after {written}: {exc}",
+                f"writing '{entry.path}' failed after {written}: {exc}. The checkout is "
+                "partially modified and was NOT rolled back.",
+                written=written,
             ) from None
         written.append(entry.path)
 
@@ -256,6 +268,49 @@ def apply_bound(bound: BoundPatch, repo_root: str) -> list[str]:
     return written
 
 
+def verify_applied(
+    bound: BoundPatch, repo_root: str, *, preexisting: Iterable[str] = ()
+) -> list[str]:
+    """Authoritative post-application verification.
+
+    Covers the three ways an application can be wrong: a file the patch approved
+    is **missing**, one is **altered** (its bytes are not the approved bytes), or
+    the working tree contains a change nobody approved (**unexpected**). The
+    third is what a per-file content check alone cannot see.
+    """
+    approved = {f.path for f in bound.files}
+    findings: list[str] = []
+
+    for entry in bound.files:
+        current = _read(repo_root, entry.path)
+        if current is None:
+            findings.append(f"missing: {entry.path}")
+        elif current != entry.after:
+            findings.append(f"altered: {entry.path}")
+
+    for path in _changed_paths(repo_root):
+        if path not in approved and path not in set(preexisting):
+            findings.append(f"unexpected: {path}")
+    return findings
+
+
+def _changed_paths(repo_root: str) -> list[str]:
+    import subprocess
+
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=repo_root, text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    paths = []
+    for line in out.splitlines():
+        if len(line) > 3:
+            paths.append(line[3:].strip().strip('"'))
+    return paths
+
+
 __all__ = [
     "ApplyError",
     "BoundFile",
@@ -263,4 +318,5 @@ __all__ = [
     "apply_bound",
     "bind_patch",
     "validate_before_apply",
+    "verify_applied",
 ]

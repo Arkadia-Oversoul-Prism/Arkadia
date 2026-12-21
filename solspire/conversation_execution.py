@@ -64,34 +64,6 @@ def _assert_patch_within_authorized_scope(patch: dict[str, Any], spec: dict[str,
             )
 
 
-def _executed_files_match_authorized(repo_root: str, patch: dict[str, Any]) -> list[str]:
-    """Files whose on-disk content is not what the human authorized.
-
-    K3 produces the edit with a model, so the authorized patch is a contract the
-    execution must satisfy rather than the thing that was applied. This is the
-    check that keeps ``AUTHORIZED`` and ``EXECUTED`` from silently diverging
-    before anything leaves the machine.
-    """
-    import os
-
-    drifted: list[str] = []
-    for entry in patch.get("files") or []:
-        path = str(entry.get("path") or "")
-        expected = entry.get("after")
-        if not isinstance(expected, str):
-            continue
-        target = os.path.join(repo_root, path)
-        try:
-            with open(target, encoding="utf-8") as handle:
-                actual = handle.read()
-        except OSError:
-            drifted.append(path)
-            continue
-        if actual != expected:
-            drifted.append(path)
-    return drifted
-
-
 class ConversationExecutionError(Exception):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -291,18 +263,11 @@ def execute_approved(
         }
         return result
 
-    drifted = _executed_files_match_authorized(str(repo_root), produced.patch)
-    if drifted:
-        result["evidence"]["publication"] = {
-            "status": "REFUSED",
-            "code": "EXECUTED_DIFF_MISMATCH",
-            "reason": (
-                "AUTHORIZED is not EXECUTED: the executed content differs from the "
-                f"authorized patch for {drifted}; refusing to publish it"
-            ),
-        }
-        return result
-
+    # D7 owns verification: `weaver.applier.verify_applied` runs inside
+    # `run_authorized` before finalization, over every approved file, and reports
+    # missing / altered / unexpected output. Re-comparing content here would be a
+    # second, weaker definition of the same property. The publication checks below
+    # are independent of it and stay.
     if not bool((record.get("spec") or {}).get("publication_required")):
         result["evidence"]["publication"] = {
             "status": "NOT_REQUIRED",
