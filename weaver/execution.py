@@ -378,7 +378,7 @@ def execute_patch(
         test_results=test_results,
         result_sha=current_head(repo_root),
         remote_sha=current_origin_main(repo_root),
-        publication_required=bool(getattr(pass_spec, "publication_required", True)),
+        publication_required=bool(getattr(pass_spec, "publication_required", False)),
         pass_spec=pass_spec,
         repo_root=repo_root,
     )

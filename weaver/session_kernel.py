@@ -371,6 +371,10 @@ def finalize_session(
             paths=paths,
             meta={"pass_id": spec.pass_id},
             push=do_push,
+            # The checkout this pass was finalized against, not the process's
+            # REPO_ROOT: a per-project runtime must never commit into another
+            # project's tree.
+            repo_root=repo_root,
         )
         if not ok:
             return SessionResult(

@@ -26,15 +26,19 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
                     max_commit_size: int | None = None,
                     allowed_exts: list[str] | None = None,
                     sign_commit: bool | None = None,
-                    push: bool = False) -> bool:
+                    push: bool = False,
+                    repo_root: str | None = None) -> bool:
     """Commit and push with optional metadata and safety checks.
 
     - `meta` will be appended to the commit message in the form: " | key=value | key=value"
     - `max_commit_size` limits the total size of staged files (bytes); if exceeded the commit will be skipped.
     - `allowed_exts` is a list of file extensions (e.g. ['.py','.md']) which limits commits to those file types.
     - `sign_commit` will attempt to pass `-S` to `git commit` if True.
+    - `repo_root` names the checkout to commit in. An explicit value wins; the
+      ``REPO_ROOT`` environment variable is the fallback for callers that have no
+      checkout of their own to name.
     """
-    repo_root = os.environ.get("REPO_ROOT", ".")
+    repo_root = repo_root or os.environ.get("REPO_ROOT", ".")
     env_allowed = os.environ.get("COMMIT_FILE_EXT_WHITELIST")
     if allowed_exts is None and env_allowed:
         allowed_exts = [e.strip() for e in env_allowed.split(",") if e.strip()]

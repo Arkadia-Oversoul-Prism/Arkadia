@@ -338,9 +338,10 @@ F6's remote is a local **bare repository**, so "the push did not happen" is an
 observation of the destination, not of an exception: with the capability off the
 remote ref is unchanged; with it on the same call moves it to the local HEAD.
 
-### What the closure review found that is *not* closed
+### What the closure review found
 
-These are recorded, not repaired — each is a separate bounded change.
+Items 1 and 2 were corrected in this same change (see *Corrections applied after
+the review* below); items 3 and 4 remain recorded observations.
 
 1. **`finalize_session(repo_root=…)` does not reach `commit_and_push`.**
    `git_ops.commit_and_push` resolves the tree from the `REPO_ROOT` **environment
@@ -376,14 +377,45 @@ These are recorded, not repaired — each is a separate bounded change.
    the *single-use* property (terminal and spent) and the applied bytes, not K15
    readiness, which is a different pipeline.
 
+### Corrections applied after the review
+
+Two of the four observations above were corrected, each with a control that
+reddens against the pre-fix shape (mutate → run → restore byte-identically).
+
+1. **The commit now targets the declared checkout.** `commit_and_push` gained an
+   explicit `repo_root` parameter (an explicit value wins; `REPO_ROOT` remains
+   the fallback for callers with no checkout to name), and `finalize_session`
+   passes its own `repo_root`. Control:
+   `test_the_commit_targets_the_declared_checkout_not_the_process_root` builds a
+   **decoy repository at `REPO_ROOT` carrying the same relative path**, finalizes
+   against a different checkout, and asserts the declared tree advanced while the
+   decoy's HEAD did not move. Mutation (drop `repo_root=repo_root` from the
+   kernel call): 1 failed.
+2. **Publication is neither required nor allowed by default.**
+   `PassSpec.publication_required` now defaults to `False` alongside
+   `push_allowed=False`, and the two `getattr(..., True)` fallbacks in
+   `pass_spec.to_dict` / `execution.py` were aligned to `False`. Control:
+   `test_publication_is_neither_required_nor_allowed_by_default` asserts both
+   flags and that a default spec finalizes commit-only instead of committing and
+   then reporting a publication block. Mutation (default back to `True`): 1 failed.
+
+The empty-path classification and the `EXECUTION_FAILED`-vs-`K15_READY` note
+remain recorded observations; neither reopens F1 or F2.
+
+Affected-suite run after the corrections: **360 passed** across the 36 test files
+that touch `PassSpec` / `commit_and_push` / `finalize_session` / publication,
+plus `tests/architecture` 11 passed and CP10 `PASS`. `api/main.py` untouched
+(2597 lines, compiles).
+
 ### Verification
 
 ```
-tests/test_d12_authority_boundaries.py        46 passed   (23 D12 + 23 closure)
-  mutation matrix                             6/6 redden exactly their nodes
+tests/test_d12_authority_boundaries.py        48 passed   (23 D12 + 25 closure)
+  mutation matrix                             8/8 redden exactly their nodes
   restores                                    byte-identical (git diff --quiet)
 tests/test_authorization_capability.py        18 passed
 tests/test_forge_governance.py                14 passed
+affected suites (36 files)                   360 passed
 prefix (subdirs + every file through the aggregator)   1759 passed, 58 s
 ```
 

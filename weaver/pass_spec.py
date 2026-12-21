@@ -29,7 +29,9 @@ class PassSpec:
     non_goals: list[str] = field(default_factory=list)
     commit_required: bool = True
     push_allowed: bool = False  # fail closed: publishing is granted, never assumed
-    publication_required: bool = True
+    # Fail closed on both halves: a spec publishes only when an operation
+    # explicitly asks for it *and* the deployment is configured to publish.
+    publication_required: bool = False
     human_approval_required: bool = True
     checkpoint_required: bool = True
     provider: str = "gemini"
@@ -102,7 +104,7 @@ def spec_content_hash(spec: "PassSpec") -> str:
             "allowed_paths": list(spec.allowed_paths),
             "forbidden_paths": list(spec.forbidden_paths),
             "required_tests": list(spec.required_tests),
-            "publication_required": bool(getattr(spec, "publication_required", True)),
+            "publication_required": bool(getattr(spec, "publication_required", False)),
         },
         sort_keys=True,
     )

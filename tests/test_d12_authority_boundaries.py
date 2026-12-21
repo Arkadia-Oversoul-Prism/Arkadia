@@ -982,3 +982,77 @@ def test_publication_needs_the_capability_and_the_grant(tmp_path, monkeypatch):
     assert "push_allowed=false" in contradiction.message
     assert _remote_head(origin) == before
 
+
+
+# ── Closure corrections: explicit checkout, and publication asked for ────────
+
+def _git_repo(path, content="x\n"):
+    path.mkdir()
+    for cmd in (["git", "init", "-q", "-b", "main"],
+                ["git", "config", "user.email", "t@t"],
+                ["git", "config", "user.name", "t"]):
+        subprocess.run(cmd, cwd=path, check=True)
+    (path / "f.txt").write_text(content, encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=path, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=path, check=True)
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=path, text=True).strip()
+
+
+def test_the_commit_targets_the_declared_checkout_not_the_process_root(tmp_path, monkeypatch):
+    """A pass finalized against one checkout must commit *there*.
+
+    ``commit_and_push`` used to resolve the tree from ``REPO_ROOT`` alone, so a
+    per-project runtime would commit into the process's tree. The decoy here is
+    a real repository carrying the same relative path, which is the shape that
+    makes the wrong tree writable rather than merely missing.
+    """
+    from weaver.session_kernel import finalize_session
+
+    process_root = tmp_path / "process-root"
+    declared = tmp_path / "declared-checkout"
+    decoy_head = _git_repo(process_root, "process\n")
+    declared_head = _git_repo(declared, "declared\n")
+
+    (process_root / "f.txt").write_text("changed-in-process-root\n", encoding="utf-8")
+    (declared / "f.txt").write_text("changed-in-declared\n", encoding="utf-8")
+
+    monkeypatch.setenv("REPO_ROOT", str(process_root))
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "1")
+    spec = PassSpec("p", "o", declared_head, ["f.txt"], publication_required=False)
+
+    result = finalize_session(spec, ["f.txt"], repo_root=str(declared))
+    assert result.ok is True, result.message
+
+    declared_now = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=declared, text=True).strip()
+    process_now = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=process_root, text=True).strip()
+    assert declared_now != declared_head, "the declared checkout was not committed"
+    assert process_now == decoy_head, "the process root was committed instead"
+    assert (process_root / "f.txt").read_text() == "changed-in-process-root\n"
+
+
+def test_publication_is_neither_required_nor_allowed_by_default(tmp_path, monkeypatch):
+    """Both halves fail closed, so a default spec is commit-only.
+
+    ``publication_required`` used to default to True while ``push_allowed``
+    defaulted to False: a contradictory pair that committed and then reported a
+    publication block on an operation that never asked to publish.
+    """
+    from weaver.session_kernel import finalize_session
+
+    bare = PassSpec("p", "o", "0" * 40, ["x"])
+    assert bare.push_allowed is False
+    assert bare.publication_required is False
+
+    repo = tmp_path / "repo"
+    head = _git_repo(repo)
+    (repo / "f.txt").write_text("commit-only\n", encoding="utf-8")
+
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "1")
+    result = finalize_session(PassSpec("p2", "o", head, ["f.txt"]), ["f.txt"],
+                              repo_root=str(repo))
+    assert result.ok is True, result.message
+    assert result.publication_status != "published"
+    assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo,
+                                   text=True).strip() != head
