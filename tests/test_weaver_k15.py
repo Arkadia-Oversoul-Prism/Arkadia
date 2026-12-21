@@ -24,6 +24,11 @@ def _repo(tmp_path):
     (tmp_path / "weaver" / "x.py").write_text("def z():\n    return 0\n")
     subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
     subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+    # D2: a resolvable origin is what binds a checkout to an authorized repository.
+    subprocess.run(
+        ["git", "remote", "add", "origin", "https://github.com/owner/name.git"],
+        cwd=tmp_path, check=True,
+    )
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()
 
 

@@ -41,6 +41,17 @@ class PassSpec:
     #: The subject the referenced authorization belongs to. Required to resolve
     #: it: authorizations are subject-scoped, so a bare id is not enough.
     subject_ref: str | None = None
+    #: Identity continuity (D2). These name *what* will be executed, so the thing
+    #: a human authorized and the thing that runs are the same thing:
+    #: ``project_ref`` — the project identity (``projects.id``);
+    #: ``repository``   — ``owner/name`` of the repository;
+    #: ``session_ref``  — the session identity.
+    #: Constructing a spec never requires them (a spec stays inspectable); every
+    #: execution requires all three, and each must agree with the authorization
+    #: and the resolved checkout.
+    project_ref: str | None = None
+    repository: str | None = None
+    session_ref: str | None = None
 
     def validate_structure(self) -> None:
         if not self.pass_id or not str(self.pass_id).strip():

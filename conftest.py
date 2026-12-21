@@ -174,8 +174,9 @@ def human_authorization(tmp_path_factory, monkeypatch):
     D1: a PassSpec *references* a human-originated authorization; it never is
     one. ``grant(spec)`` records a real ``HumanAuthorityEvent`` -> ``Authorization``
     pair (the canonical chain) and stamps the reference onto the spec. Pass
-    ``origin=`` to record a non-human origin, or ``scope_override=`` to build an
-    authorization that does not match the spec.
+    ``origin=`` to record a non-human origin, ``scope_override=`` to build an
+    authorization that does not match the spec, or ``checkout_ref=`` to bind a
+    checkout that has no resolvable origin (a local fixture repo).
     """
     import weaver.enterprise_orchestration as mod
     from weaver.execution_authorization import build_engineering_scope
@@ -197,6 +198,8 @@ def human_authorization(tmp_path_factory, monkeypatch):
         origin: str = "human",
         expires_at: float | None = None,
         scope_override: dict | None = None,
+        checkout_ref: str | None = None,
+        stamp_identity: bool = True,
     ):
         proposal = store.proposal(
             subject=subject,
@@ -224,6 +227,7 @@ def human_authorization(tmp_path_factory, monkeypatch):
             repository=repository,
             session_ref=session_ref,
             operations=operations,
+            checkout_ref=checkout_ref,
         )
         authorization = store.authorize(
             subject=subject,
@@ -235,6 +239,13 @@ def human_authorization(tmp_path_factory, monkeypatch):
         )
         spec.authorization_ref = authorization.id
         spec.subject_ref = subject
+        if stamp_identity:
+            # D2: the spec must name what it will execute. Stamping here keeps the
+            # positive controls about execution rather than about plumbing;
+            # pass ``stamp_identity=False`` to build a deliberate discontinuity.
+            spec.project_ref = project_ref
+            spec.repository = repository
+            spec.session_ref = session_ref
         return authorization
 
     return store, grant

@@ -87,6 +87,11 @@ class WeaverSession:
     execution_result: dict[str, Any] | None = None
     terminal_status: str | None = None
     message: str = ""
+    #: Identity continuity (D2): which project and repository this session is
+    #: about. Carried into the execution context so the authorization boundary
+    #: can refuse a session executing work for another project.
+    project_ref: str | None = None
+    repository: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -97,7 +102,13 @@ def _session_id(objective: str, anchor: str) -> str:
     return f"sess-{h}"
 
 
-def create_session(objective: str, *, repo_root: str = ".") -> WeaverSession:
+def create_session(
+    objective: str,
+    *,
+    repo_root: str = ".",
+    project_ref: str | None = None,
+    repository: str | None = None,
+) -> WeaverSession:
     if not (objective or "").strip():
         raise ValueError("objective required")
     head = current_head(repo_root)
@@ -106,6 +117,8 @@ def create_session(objective: str, *, repo_root: str = ".") -> WeaverSession:
         objective=objective.strip(),
         repository_anchor=head,
         state=SessionState.CREATED.value,
+        project_ref=(str(project_ref).strip() if project_ref else None),
+        repository=(str(repository).strip() if repository else None),
     )
 
 
@@ -216,8 +229,14 @@ def execute(
     spec: PassSpec,
     *,
     repo_root: str = ".",
+    authorization_store: Any | None = None,
 ) -> WeaverSession:
-    """Execute only with explicit approval + valid PassSpec + binding."""
+    """Execute only with explicit approval + valid PassSpec + binding.
+
+    The session contributes its identity to the execution context; it does not
+    contribute permission. The authorization the spec references is resolved by
+    the boundary, and a spec naming another project or session is refused there.
+    """
     if session.state != SessionState.APPROVED.value:
         session.state = SessionState.BLOCKED.value
         session.message = "execute requires APPROVED state"
@@ -260,7 +279,21 @@ def execute(
     }
     session.state = SessionState.EXECUTING.value
     try:
-        result = execute_approved_proposal(prop, spec, task=session.objective, repo_root=repo_root)
+        from .execution_authorization import ExecutionContext
+
+        context = ExecutionContext(
+            project_ref=session.project_ref,
+            repository=session.repository,
+            session_ref=session.session_id,
+        )
+        result = execute_approved_proposal(
+            prop,
+            spec,
+            task=session.objective,
+            repo_root=repo_root,
+            authorization_store=authorization_store,
+            execution_context=context,
+        )
     except ProposalError as e:
         session.state = SessionState.FAILED.value
         session.terminal_status = SessionState.FAILED.value

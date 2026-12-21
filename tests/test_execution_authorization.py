@@ -76,7 +76,7 @@ def test_spec_references_an_independently_recorded_human_decision(human_authoriz
 def test_valid_authorization_passes_the_boundary(human_authorization, tmp_path):
     store, grant = human_authorization
     spec = _spec()
-    grant(spec)
+    grant(spec, checkout_ref=str(tmp_path))
 
     authorization = validate_execution_authorization(spec, store=store, repo_root=str(tmp_path))
 
@@ -86,7 +86,13 @@ def test_valid_authorization_passes_the_boundary(human_authorization, tmp_path):
 def test_project_repository_and_session_bindings_match(human_authorization, tmp_path):
     store, grant = human_authorization
     spec = _spec()
-    grant(spec, project_ref="proj-1", repository="owner/name", session_ref="sess-1")
+    grant(
+        spec,
+        project_ref="proj-1",
+        repository="owner/name",
+        session_ref="sess-1",
+        checkout_ref=str(tmp_path),
+    )
 
     validate_execution_authorization(
         spec,

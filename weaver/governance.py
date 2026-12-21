@@ -139,7 +139,15 @@ def build_pass_spec_for_patch(
     repo_root: str = ".",
     non_goals: list[str] | None = None,
 ) -> PassSpec:
-    """Construct the canonical PassSpec. Project metadata stays outside the spec."""
+    """Construct the canonical PassSpec.
+
+    This builder names no project because it has none to name: it is called with
+    a patch and a repository, not a project. Project, repository and session
+    identity are supplied by the caller that owns them (the SolSpire adapter,
+    which knows the project) and are validated against the authorization at the
+    execution boundary. They belong *in* the spec — that is what makes the thing
+    authorized the thing executed — but they are not this function's to invent.
+    """
     head = current_head(repo_root)
     paths = sorted({
         (f.get("path") or "").replace("\\", "/").lstrip("./")

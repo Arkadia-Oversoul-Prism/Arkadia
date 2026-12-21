@@ -60,8 +60,15 @@ def test_r1_solspire_builders_delegate_to_weaver(repo_root=REPO_ROOT):
         repo_root=repo_root,
     ).to_dict()
     assert canonical_spec
+    # D2: the adapter deliberately *adds* identity the canonical builder leaves
+    # unset (project_ref, repository, session_ref). Everything else must still be
+    # byte-identical, so this remains a delegation proof rather than a weaker one.
+    identity_fields = {"project_ref", "repository", "session_ref"}
     for key in canonical_spec:
+        if key in identity_fields:
+            continue
         assert sol_spec[key] == canonical_spec[key]
+    assert sol_spec["project_ref"] == "r1-project"
 
     sol_approval = build_patch_approval(patch, sol_spec, approved=True)
     canonical_approval = weaver_build_approval(patch, sol_spec, approved=True).to_dict()

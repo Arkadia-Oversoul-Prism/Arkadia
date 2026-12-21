@@ -37,6 +37,8 @@ def disposable_repo(tmp_path: Path):
     head = _git(str(root), "rev-parse", "HEAD")
     # Synthetic origin/main without network
     _git(str(root), "update-ref", "refs/remotes/origin/main", head)
+    # D2: a resolvable origin binds this checkout to the authorized repository.
+    _git(str(root), "remote", "add", "origin", "https://github.com/owner/name.git")
     return str(root), head
 
 
@@ -128,7 +130,11 @@ def test_mvp203_disposable_k3_success(disposable_repo, monkeypatch, human_author
     spec.validate_structure()
     # D1: the project supplies context; permission comes from a recorded human
     # authorization that this spec references. K15 refuses a spec without one.
-    grant(spec, operations=["patch", "commit"])
+    grant(
+        spec,
+        operations=["patch", "commit"],
+        project_ref=project.to_dict().get("id"),
+    )
     pass_spec = spec.to_dict()
     pass_spec["pass_spec_hash"] = pass_spec_hash(spec)
     pass_spec["bound_patch_id"] = patch["patch_id"]

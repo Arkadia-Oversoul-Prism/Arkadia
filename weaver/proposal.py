@@ -66,6 +66,11 @@ class Proposal:
     authorization_status: str = ProposalStatus.PROPOSED.value
     deferred: list[str] = field(default_factory=list)  # requires new authorization
     recommended_pass_spec: dict[str, Any] = field(default_factory=dict)
+    #: Identity continuity (D2): which project and repository this proposal is
+    #: about. A proposal that does not say cannot be executed against a PassSpec
+    #: that names something else.
+    project_ref: str | None = None
+    repository: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -114,6 +119,8 @@ def normalize_proposal(raw: dict[str, Any] | Proposal, *, anchor: str, objective
         authorization_status=str(data.get("authorization_status") or ProposalStatus.PROPOSED.value),
         deferred=list(data.get("deferred") or []),
         recommended_pass_spec=dict(data.get("recommended_pass_spec") or {}),
+        project_ref=(str(data["project_ref"]).strip() if data.get("project_ref") else None),
+        repository=(str(data["repository"]).strip() if data.get("repository") else None),
     )
     if prop.authorization_status not in {s.value for s in ProposalStatus}:
         raise ProposalError(f"invalid authorization_status: {prop.authorization_status}")
@@ -158,6 +165,8 @@ def build_deterministic_proposal(
     anchor: str,
     allowed_paths: list[str] | None = None,
     findings: list[str] | None = None,
+    project_ref: str | None = None,
+    repository: str | None = None,
 ) -> Proposal:
     """No-LLM path: proposal from objective + optional path hints."""
     paths = normalize_paths(list(allowed_paths or []))
@@ -172,6 +181,8 @@ def build_deterministic_proposal(
             "risks": ["Proposal treated as authorization"],
             "required_tests": ["tests/test_weaver_k5.py"],
             "authorization_status": ProposalStatus.PROPOSED.value,
+            "project_ref": project_ref,
+            "repository": repository,
         },
         anchor=anchor,
         objective=objective,
@@ -221,6 +232,33 @@ def proposal_to_plan(proposal: Proposal) -> Plan:
     )
 
 
+def _same_identity(key: str, left: str, right: str) -> bool:
+    """Repository slugs are case-insensitive on GitHub; the rest compare exactly."""
+    if key == "repository":
+        return left.lower() == right.lower()
+    return left == right
+
+
+def _require_identity_continuity(proposal: Proposal, spec: PassSpec) -> None:
+    """The proposal and the spec must name the same project and repository.
+
+    Only enforced when the proposal states an identity: an identity-free
+    proposal keeps its historical behaviour, while one that names a project
+    cannot be executed against a spec naming a different one.
+    """
+    for key in ("project_ref", "repository"):
+        declared = str(getattr(proposal, key, None) or "").strip()
+        if not declared:
+            continue
+        wanted = str(getattr(spec, key, None) or "").strip()
+        if not _same_identity(key, declared, wanted):
+            raise ProposalError(
+                f"identity discontinuity: proposal {key} is '{declared}' but the spec's "
+                f"is '{wanted or '<unset>'}'; a proposal authorizes work on its own "
+                "project and repository only"
+            )
+
+
 def execute_approved_proposal(
     proposal: Proposal,
     spec: PassSpec,
@@ -236,9 +274,14 @@ def execute_approved_proposal(
 
     K5 approval is not authorization: K3 still resolves the human-originated
     authorization the spec references, and refuses without one.
+
+    The proposal and the spec must also name the same project and repository.
+    A proposal is written about one thing; executing a spec that names another
+    would launder one project's approval into another project's work.
     """
     if proposal.authorization_status != ProposalStatus.APPROVED.value:
         raise ProposalError("unapproved or rejected proposal cannot execute")
+    _require_identity_continuity(proposal, spec)
     validate_proposal_against_spec(proposal, spec)
     plan = proposal_to_plan(proposal)
     # Plan pass_id should align with PassSpec for K3 validation

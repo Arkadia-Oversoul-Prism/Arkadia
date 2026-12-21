@@ -80,3 +80,52 @@ for the governed execution path (K15/K3). Attestation (G08–G11) and the
 conversation→authorization transport remain open and are not claimed.
 
 Evidence: `docs/control-plane/evidence/arkadia-one-phase6-d1-human-authorization/EVIDENCE.md`.
+
+---
+
+## Disposition — D2 (2026-12-20)
+
+The human sovereign directed **D2: identity continuity — the thing authorized must
+be the thing that executes** — before any authorization interface is built, so that a
+human approval experience is not built on an ambiguous project-to-checkout
+relationship.
+
+Everything above is retained unmodified as the historical record. This section states
+what changed afterwards.
+
+**What was repaired.** D1 bound the *authority* of an execution but not its
+*identity*: an authorization naming a project, repository and session could be executed
+against a spec naming none of them, and a checkout with no resolvable origin was
+skipped rather than refused. Now `PassSpec` carries `project_ref`, `repository` and
+`session_ref`; the boundary requires all three and compares them against the
+authorization's scope, the call-site context and the resolved checkout. A checkout with
+no origin is bound by the canonical path the authorization declares and refused when it
+declares none (`AUTHORIZATION_CHECKOUT_UNBOUND`). Continuity is also enforced at the
+project adapter (spec vs project), at K5 (proposal vs spec) and at the session
+(session vs context).
+
+**The identity was already in the repository.** `projects`, `project_conversations`
+(FK) and `project_repositories` (FK, `verified_state`) exist, and
+`solspire/repository_access.py` already separated a *declaration* from a *verified
+reading*. The defect was at the seam: `build_pass_spec_for_patch` wrote `project_id`
+after `to_dict()`, where `PassSpec.from_dict` discarded it. D2 is continuity work, not
+a new identity system — the same architectural direction as D1.
+
+**Falsification state, re-measured.**
+- **F02 does not apply.** No provenance layer was added. The spec gained identity
+  fields and lost nothing; permission still comes from the authorization record.
+- **F03 remains a guard and was honoured.** No existing mechanism was renamed into
+  resolution. The new refusal codes name what they refuse.
+- **F05 remains a guard.** No `ew_*` row was fabricated or rewritten, and no test was
+  weakened to manufacture a pass: the two positive controls that broke did so because
+  they granted authority for one project and executed against another.
+
+**Secondary gaps, unchanged by this work.** G08–G11 remain open. `origin="human"` is
+still asserted by the writer, not attested; nothing here is cryptographic proof of a
+human action. The console still cannot create an authorization (D3).
+
+**State.** `PARTIALLY RESOLVED` — unchanged in kind from D1, and for the same reason:
+the authority collapse is closed for the governed execution path, attestation (G08–G11)
+and the conversation→authorization transport remain open and are not claimed. D2 adds
+that the identity an authorization names is now the identity that executes, including
+for local-path checkouts, where the binding is continuity and not tamper-proofing.
