@@ -557,7 +557,42 @@ async def set_auto_fallback(body: SetFallbackRequest, user: dict = Depends(requi
 
 
 # ── Project runtime context -------------------------------------------------
+def _instrument_runtime_context(handler):
+    """Log correlated runtime-context duration and sanitized exception metadata."""
+    import functools
+    import logging
+    import re
+    import time
+    import uuid
+
+    logger = logging.getLogger(__name__)
+
+    @functools.wraps(handler)
+    async def measured(*args, **kwargs):
+        request_id = uuid.uuid4().hex
+        started = time.perf_counter()
+        try:
+            result = await handler(*args, **kwargs)
+            logger.info(
+                "runtime_context completed request_id=%s elapsed_ms=%d",
+                request_id, round((time.perf_counter() - started) * 1000),
+            )
+            return result
+        except Exception as exc:
+            detail = str(exc)
+            detail = re.sub(r"(?i)(postgres(?:ql)?://)[^@]+@", r"\1[redacted]@", detail)
+            logger.error(
+                "runtime_context failed request_id=%s elapsed_ms=%d exception=%s detail=%s",
+                request_id, round((time.perf_counter() - started) * 1000),
+                type(exc).__name__, detail[:500],
+            )
+            raise
+
+    return measured
+
+
 @router.get("/projects/{project_id}/runtime-context")
+@_instrument_runtime_context
 async def project_runtime_context(
     project_id: str,
     user: dict = Depends(require_project_owner),

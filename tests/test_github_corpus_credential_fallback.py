@@ -165,3 +165,27 @@ def test_main_delegates_its_corpus_reads_to_the_shared_client():
     src = Path("api/main.py").read_text(encoding="utf-8")
     assert "github_corpus.get_json" in src
     assert "github_corpus.get_text" in src
+
+
+
+def test_rate_limit_is_not_misclassified_as_a_rejected_credential():
+    seen: list = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        return httpx.Response(
+            403,
+            headers={"x-ratelimit-remaining": "0", "retry-after": "60"},
+            json={"message": "API rate limit exceeded"},
+        )
+
+    with pytest.raises(httpx.HTTPStatusError) as excinfo:
+        asyncio.run(
+            github_corpus.get_json(
+                TREE_URL, transport=httpx.MockTransport(handler)
+            )
+        )
+
+    assert excinfo.value.response.status_code == 403
+    assert seen == [f"Bearer {TOKEN}"], "rate limiting must not trigger anonymous retry"
+    assert github_corpus.credential_state() == "unknown"

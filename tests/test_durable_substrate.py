@@ -52,9 +52,9 @@ def test_pragma_is_skipped_entirely():
 @pytest.mark.parametrize(
     "sql",
     [
-        "-- SQLite-only connection setting\\nPRAGMA journal_mode=WAL",
+        "-- SQLite-only connection setting\nPRAGMA journal_mode=WAL",
         "/* SQLite-only connection setting */ PRAGMA foreign_keys=ON",
-        "-- schema header\\n/* generated */\\n  PRAGMA foreign_keys=ON",
+        "-- schema header\n/* generated */\n  PRAGMA foreign_keys=ON",
     ],
 )
 def test_pragma_with_leading_sql_comments_is_skipped(sql):
@@ -63,9 +63,9 @@ def test_pragma_with_leading_sql_comments_is_skipped(sql):
 
 
 def test_leading_comments_are_preserved_for_postgres_ddl():
-    sql = "-- schema header\\nCREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY)"
+    sql = "-- schema header\nCREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY)"
     translated = to_postgres_ddl(sql)
-    assert translated.startswith("-- schema header\\nCREATE TABLE")
+    assert translated.startswith("-- schema header\nCREATE TABLE")
     assert "BIGSERIAL PRIMARY KEY" in translated
 
 
