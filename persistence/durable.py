@@ -68,7 +68,7 @@ def _first_sql_token(statement: str) -> str:
     remaining = statement.lstrip()
     while remaining:
         if remaining.startswith("--"):
-            newline = remaining.find("\\n")
+            newline = remaining.find("\n")
             if newline < 0:
                 return ""
             remaining = remaining[newline + 1 :].lstrip()
