@@ -180,17 +180,17 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
               <div className="conversation-actions-menu">
                 <button type="button" onClick={() => {
                   const title = window.prompt("Rename conversation", conversation.title);
-                  if (title?.trim()) void workspace.renameCurrent(title).catch((e) => setManagementError(e instanceof Error ? e.message : "Rename failed"));
+                  if (title?.trim()) void workspace.renameCurrent?.(title).catch((e) => setManagementError(e instanceof Error ? e.message : "Rename failed"));
                 }}>Rename</button>
                 {conversation.source === "project" ? <>
                   <button type="button" onClick={() => {
                     if (window.confirm("Clear every message in this conversation? The conversation itself will remain.")) {
-                      void workspace.clearCurrent().catch((e) => setManagementError(e instanceof Error ? e.message : "Clear failed"));
+                      void workspace.clearCurrent?.().catch((e) => setManagementError(e instanceof Error ? e.message : "Clear failed"));
                     }
                   }}>Clear messages</button>
                   <button type="button" onClick={() => {
                     if (window.confirm("Archive this conversation? Its history will be retained and hidden from the active list.")) {
-                      void workspace.archiveCurrent().catch((e) => setManagementError(e instanceof Error ? e.message : "Archive failed"));
+                      void workspace.archiveCurrent?.().catch((e) => setManagementError(e instanceof Error ? e.message : "Archive failed"));
                     }
                   }}>Archive conversation</button>
                 </> : null}
@@ -284,12 +284,12 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                     <button type="button" onClick={() => {
                       const content = window.prompt("Edit your message", turn.content);
                       if (content !== null && content.trim() && content !== turn.content) {
-                        void workspace.editMessage(turn.id, content).catch((e) => setManagementError(e instanceof Error ? e.message : "Edit failed"));
+                        void workspace.editMessage?.(turn.id, content).catch((e) => setManagementError(e instanceof Error ? e.message : "Edit failed"));
                       }
                     }}>Edit</button>
                     <button type="button" onClick={() => {
                       if (window.confirm("Delete this message?")) {
-                        void workspace.deleteMessage(turn.id).catch((e) => setManagementError(e instanceof Error ? e.message : "Delete failed"));
+                        void workspace.deleteMessage?.(turn.id).catch((e) => setManagementError(e instanceof Error ? e.message : "Delete failed"));
                       }
                     }}>Delete</button>
                   </div>
