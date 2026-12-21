@@ -268,8 +268,18 @@ def apply_bound(bound: BoundPatch, repo_root: str) -> list[str]:
     return written
 
 
+# The session kernel writes a durable checkpoint inside the checkout. It is a
+# named system artifact, not an approved code change, so verification treats it
+# as expected — explicitly and narrowly, rather than by ignoring `data/`.
+SESSION_ARTIFACTS: tuple[str, ...] = ("data/weaver/checkpoints/",)
+
+
 def verify_applied(
-    bound: BoundPatch, repo_root: str, *, preexisting: Iterable[str] = ()
+    bound: BoundPatch,
+    repo_root: str,
+    *,
+    preexisting: Iterable[str] = (),
+    allow: Iterable[str] = SESSION_ARTIFACTS,
 ) -> list[str]:
     """Authoritative post-application verification.
 
@@ -288,9 +298,13 @@ def verify_applied(
         elif current != entry.after:
             findings.append(f"altered: {entry.path}")
 
+    allowed_prefixes = tuple(allow)
     for path in _changed_paths(repo_root):
-        if path not in approved and path not in set(preexisting):
-            findings.append(f"unexpected: {path}")
+        if path in approved or path in set(preexisting):
+            continue
+        if any(path == p or path.startswith(p) for p in allowed_prefixes):
+            continue
+        findings.append(f"unexpected: {path}")
     return findings
 
 
@@ -299,7 +313,7 @@ def _changed_paths(repo_root: str) -> list[str]:
 
     try:
         out = subprocess.check_output(
-            ["git", "status", "--porcelain"], cwd=repo_root, text=True,
+            ["git", "status", "--porcelain", "-uall"], cwd=repo_root, text=True,
             stderr=subprocess.DEVNULL,
         )
     except (OSError, subprocess.CalledProcessError):
@@ -318,5 +332,6 @@ __all__ = [
     "apply_bound",
     "bind_patch",
     "validate_before_apply",
+    "SESSION_ARTIFACTS",
     "verify_applied",
 ]
