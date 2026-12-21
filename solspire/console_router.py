@@ -580,7 +580,7 @@ def _instrument_runtime_context(handler):
             return result
         except Exception as exc:
             detail = str(exc)
-            detail = re.sub(r"(?i)(postgres(?:ql)?://)[^@\\s]+@", r"\\1[redacted]@", detail)
+            detail = re.sub(r"(?i)(postgres(?:ql)?://)[^@]+@", r"\1[redacted]@", detail)
             logger.error(
                 "runtime_context failed request_id=%s elapsed_ms=%d exception=%s detail=%s",
                 request_id, round((time.perf_counter() - started) * 1000),
