@@ -115,6 +115,7 @@ def run() -> dict:
         # environment variable and ignores the repo_root it is passed, so the
         # commit step must be pointed at the checkout explicitly.
         os.environ["REPO_ROOT"] = str(work)
+        os.environ["ARKADIA_CHECKPOINT_ROOT"] = str(tmp / "control-plane" / "checkpoints")
         step("commit target pinned", note="weaver/git_ops.commit_and_push reads REPO_ROOT, not repo_root")
 
         before = _state(work)
@@ -135,7 +136,7 @@ def run() -> dict:
                 subject="demo-subject", project_ref=project.id,
                 repository="demo-owner/demo-repo", session_ref="demo-session",
                 instruction="refresh the session token",
-            allowed_paths=["session.py", "data/weaver/checkpoints/"],
+            allowed_paths=["session.py"],
                 publication_required=False, store=store,
             )
             refused = None
@@ -152,7 +153,7 @@ def run() -> dict:
             subject="demo-subject", project_ref=project.id,
             repository="demo-owner/demo-repo", session_ref="demo-session",
             instruction="refresh the session token",
-            allowed_paths=["session.py", "data/weaver/checkpoints/"],
+            allowed_paths=["session.py"],
             publication_required=False, store=store,
         )
         after_request = _state(work)
@@ -231,6 +232,12 @@ def run() -> dict:
         report["changed_paths_after"] = changed
         committed = _git(work, "show", "--name-only", "--pretty=format:", "HEAD").split()
         report["assertions"]["approved_change_was_committed"] = "session.py" in committed
+        report["assertions"]["commit_contains_only_authorized_artifacts"] = all(
+            path == "session.py" for path in committed
+        )
+        report["assertions"]["checkpoint_outside_the_checkout"] = not any(
+            path.startswith("data/") for path in committed
+        )
         report["commit"] = {"head_after": after["head"], "files": committed}
         step("checkout state after", **after)
 
@@ -255,7 +262,7 @@ def run() -> dict:
             subject="demo-subject", project_ref=project.id,
             repository="demo-owner/demo-repo", session_ref="demo-session-2",
             instruction="refresh the session token again",
-            allowed_paths=["session.py", "data/weaver/checkpoints/"],
+            allowed_paths=["session.py"],
             publication_required=True, store=store,
         )
         authorization_service.approve(record2["request_id"], decider="demo-subject", store=store)

@@ -21,6 +21,7 @@ re-pinned to the retained properties. The provenance gap is recorded as an open
 delta rather than fixed here: closing it changes what the kernel commits for
 governance, which is not test hygiene.
 """
+import os
 from pathlib import Path
 
 from weaver import agent
@@ -120,8 +121,13 @@ def test_agent_run_authorized_reaches_terminal_publication_on_the_kernel_seam(
     assert result.status == "PASS"
     assert result.result_sha == SENTINEL_SHA
     assert "weaver/note.txt" in result.changed_paths
-    # The turn also materializes its durable checkpoint into the changed set.
-    assert any(p.startswith("data/weaver/checkpoints/") for p in result.changed_paths)
+    # D10: the turn materializes its checkpoint, but NOT as a project change.
+    assert not any(p.startswith("data/weaver/") for p in result.changed_paths)
+    assert result.checkpoint_path, "the turn must still record a durable checkpoint"
+    assert not str(result.checkpoint_path).startswith(str(tmp_path)), (
+        "the checkpoint belongs to Arkadia's control plane, not the checkout"
+    )
+    assert os.path.exists(result.checkpoint_path)
     assert (tmp_path / "weaver" / "note.txt").read_text().strip() == "re-pin"
     assert commits, "terminal commit did not run through the session kernel"
     # The iteration still reaches the commit message...

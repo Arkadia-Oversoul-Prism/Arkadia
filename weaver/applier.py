@@ -268,18 +268,12 @@ def apply_bound(bound: BoundPatch, repo_root: str) -> list[str]:
     return written
 
 
-# The session kernel writes a durable checkpoint inside the checkout. It is a
-# named system artifact, not an approved code change, so verification treats it
-# as expected — explicitly and narrowly, rather than by ignoring `data/`.
-SESSION_ARTIFACTS: tuple[str, ...] = ("data/weaver/checkpoints/",)
-
-
 def verify_applied(
     bound: BoundPatch,
     repo_root: str,
     *,
     preexisting: Iterable[str] = (),
-    allow: Iterable[str] = SESSION_ARTIFACTS,
+    allow: Iterable[str] = (),
 ) -> list[str]:
     """Authoritative post-application verification.
 
@@ -332,6 +326,5 @@ __all__ = [
     "apply_bound",
     "bind_patch",
     "validate_before_apply",
-    "SESSION_ARTIFACTS",
     "verify_applied",
 ]

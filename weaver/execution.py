@@ -171,6 +171,7 @@ def execute_patch(
     execution_context: Any | None = None,
     revocations: Any | None = None,
     registry: Any | None = None,
+    scope: dict[str, Any] | None = None,
 ) -> ExecutionResult:
     """
     Orchestrate approved patch through K3. Does not write/commit itself.
@@ -350,6 +351,7 @@ def execute_patch(
             revocations=revocations,
             registry=registry,
             patch=patch,
+            scope=scope,
         )
     except Exception as e:
         return _blocked(patch=patch, spec=pass_spec, message=f"K3 transaction error: {e}", preflight=preflight, status="FAILED")

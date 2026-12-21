@@ -156,6 +156,15 @@ def execute_project_patch(
             "mutation_path": "NONE — K15 not invoked",
         }
 
+    # Session bookkeeping is scoped to this project/repository/session so the
+    # checkpoint can be found later without touching the checkout.
+    scope = {
+        "owner": project.get("owner_uid") or project.get("owner"),
+        "project": project.get("id"),
+        "repository": project.get("repository") or patch.get("repository"),
+        "session": (pass_spec or {}).get("pass_id") if isinstance(pass_spec, dict) else None,
+    }
+
     result = execute_patch(
         patch,
         spec,
@@ -164,6 +173,7 @@ def execute_project_patch(
         run_k3=run_k3,
         authorization_store=authorization_store,
         execution_context=execution_context,
+        scope=scope,
     )
     rd = result.to_dict() if hasattr(result, "to_dict") else dict(result)
     final = rd.get("final_status") or "BLOCKED"

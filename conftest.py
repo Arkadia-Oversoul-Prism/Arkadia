@@ -249,3 +249,16 @@ def human_authorization(tmp_path_factory, monkeypatch):
         return authorization
 
     return store, grant
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _sandbox_session_checkpoints():
+    """D10: session checkpoints belong to Arkadia's control plane, not a checkout.
+
+    The suite must not write them into the repository's own `data/` either, so
+    the canonical root is redirected for the whole session.
+    """
+    os.environ.setdefault(
+        "ARKADIA_CHECKPOINT_ROOT", os.path.join(_SESSION_STATE, "weaver-checkpoints")
+    )
+    yield

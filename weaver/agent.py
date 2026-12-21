@@ -7,6 +7,8 @@ route left for an operator or a route to reach.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import re
 
 from .applier import (
@@ -56,6 +58,7 @@ def run_authorized(
     provider: str | None = None,
     repo_root: str = ".",
     patch: dict | BoundPatch | None = None,
+    scope: dict[str, Any] | None = None,
 ) -> SessionResult:
     try:
         preflight(pass_spec, repo_root)
@@ -141,6 +144,7 @@ def run_authorized(
         commit_message=commit_msg,
         status_hint="PASS" if updated_files else "NO_CHANGE",
         repo_root=repo_root,
+        scope=scope,
     )
 
 
