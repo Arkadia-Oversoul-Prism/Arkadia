@@ -63,18 +63,40 @@ def postgres_enabled() -> bool:
     return bool(os.environ.get("DATABASE_URL", "").strip())
 
 
+def _first_sql_token(statement: str) -> str:
+    """Return the first token after leading SQL comments and whitespace."""
+    remaining = statement.lstrip()
+    while remaining:
+        if remaining.startswith("--"):
+            newline = remaining.find("\\n")
+            if newline < 0:
+                return ""
+            remaining = remaining[newline + 1 :].lstrip()
+            continue
+        if remaining.startswith("/*"):
+            end = remaining.find("*/", 2)
+            if end < 0:
+                return ""
+            remaining = remaining[end + 2 :].lstrip()
+            continue
+        return remaining
+    return ""
+
+
 def to_postgres_ddl(statement: str) -> str | None:
     """Translate one SQLite DDL/DML statement to PostgreSQL, or ``None`` to skip.
 
     Only the constructs the repository actually uses are rewritten. Anything
     unrecognised is passed through unchanged rather than guessed at — a
     passthrough that PostgreSQL rejects fails loudly at connect time, which is
-    the correct outcome.
+    the correct outcome. Leading SQL comments are ignored when classifying
+    SQLite-only statements, but are preserved on statements that are emitted.
     """
     text = statement.strip()
     if not text:
         return None
-    if text.upper().startswith(_SKIP_PREFIXES):
+    first = _first_sql_token(text)
+    if first.upper().startswith(_SKIP_PREFIXES):
         return None
     for pattern, replacement in _TYPE_MAP:
         text = pattern.sub(replacement, text)
