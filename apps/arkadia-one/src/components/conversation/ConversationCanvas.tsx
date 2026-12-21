@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MarkdownViewer } from "../../canonical";
+import { ReadAloud } from "../../../../web/arkadia_console/src/components/ReadAloud";
 import { parseArtifacts } from "../../lib/artifacts";
 import type { WorkspaceState, WorkspaceTurn } from "../../lib/useWorkspace";
 import { ArtifactView } from "../artifacts/ArtifactRenderer";
@@ -75,7 +76,16 @@ function AssistantTurn({ turn, streaming }: { turn: WorkspaceTurn; streaming: bo
         {turn.status ? <span className="turn-status">{turn.status}</span> : null}
       </header>
       <div className="turn-body">
-        {parsed.prose ? <MarkdownViewer content={parsed.prose} presentationMode="denseConversation" /> : null}
+        {parsed.prose ? (
+          <>
+            <MarkdownViewer content={parsed.prose} presentationMode="denseConversation" />
+            {!streaming ? (
+              <div className="arkadia-read-aloud">
+                <ReadAloud text={parsed.prose} label="Listen" testId={`read-aloud-${turn.id}`} />
+              </div>
+            ) : null}
+          </>
+        ) : null}
         {streaming ? (
           <span className="stream-caret" aria-hidden data-testid="conversation-streaming" />
         ) : null}
