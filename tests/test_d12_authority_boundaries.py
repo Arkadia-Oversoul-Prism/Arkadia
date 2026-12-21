@@ -560,3 +560,425 @@ def test_a_seam_origin_that_does_not_declare_the_seam_is_refused(governed):
     ea.validate_execution_authorization(
         spec, store=governed["store"], repo_root=str(governed["work"]),
     )
+
+
+# ── D12.1 closure review: the six findings, exercised at their boundaries ────
+#
+# Closure checks, not new architecture. Each states the property the finding
+# demanded and exercises it where the boundary is enforced, so an edit that
+# reopens the hole reddens a named node.
+
+@pytest.mark.parametrize("form", [
+    "../x", "a/../../b", "/etc/passwd", "a\x00b", "C:\\Windows\\x",
+    "src\\..\\x", ".", "./",
+])
+def test_binding_refuses_every_escaping_form(form):
+    """F1 at the binding boundary: no escaping form becomes an artifact."""
+    with pytest.raises(ApplyError) as exc:
+        bind_patch({"patch_id": "p", "base_head_sha": "0" * 40,
+                    "files": [{"path": form, "after": "x"}]})
+    assert exc.value.code == "APPLY_PATH_INVALID"
+
+
+def test_an_empty_path_binds_nothing_and_never_masks_an_escape():
+    """An empty entry is classified as 'nothing to bind', not as an escape.
+
+    Both are refusals, but the classification is stated so it is not mistaken
+    for the containment check — and an escaping sibling is still refused, so an
+    empty entry cannot carry a traversal through with it.
+    """
+    with pytest.raises(ApplyError) as exc:
+        bind_patch({"patch_id": "p", "base_head_sha": "0" * 40,
+                    "files": [{"path": "", "after": "x"}]})
+    assert exc.value.code == "APPLY_UNBOUND"
+
+    with pytest.raises(ApplyError) as exc:
+        bind_patch({"patch_id": "p", "base_head_sha": "0" * 40,
+                    "files": [{"path": "ok.py", "after": "x"},
+                              {"path": "../x", "after": "y"}]})
+    assert exc.value.code == "APPLY_PATH_INVALID"
+
+
+def test_writing_through_a_symlinked_file_cannot_reach_the_target(tmp_path):
+    """F1 at the writing boundary: a symlinked *file* is as much an escape as a
+    symlinked directory, and ``realpath`` is what decides it."""
+    from weaver.applier import BoundFile, BoundPatch
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("ORIGINAL\n", encoding="utf-8")
+    os.symlink(outside, repo / "escaped.txt")
+
+    bound = BoundPatch(
+        patch_id="p", base_sha="0" * 40, digest="d",
+        files=[BoundFile(path="escaped.txt", before="", after="PWNED\n")],
+    )
+    with pytest.raises(ApplyError) as exc:
+        apply_bound(bound, str(repo))
+    assert exc.value.code == "APPLY_PATH_ESCAPE"
+    assert outside.read_text() == "ORIGINAL\n"
+
+
+def test_verification_reports_a_symlinked_file_instead_of_following_it(tmp_path):
+    """F1 at the verification boundary: a reader that follows the link would
+    call an escaping artifact 'applied'."""
+    from weaver.applier import BoundFile, BoundPatch
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("PWNED\n", encoding="utf-8")
+    os.symlink(outside, repo / "escaped.txt")
+
+    bound = BoundPatch(
+        patch_id="p", base_sha="0" * 40, digest="d",
+        files=[BoundFile(path="escaped.txt", before="", after="PWNED\n")],
+    )
+    findings = verify_applied(bound, str(repo))
+    assert any("outside checkout" in f for f in findings), findings
+
+
+def test_eight_concurrent_attempts_yield_exactly_one_execution(governed, monkeypatch):
+    """F2: the claim is atomic under real contention, not just under two threads.
+
+    Exactly one attempt may run; every other must be refused *before* it applies
+    bytes, and the request must end in a terminal executed state.
+    """
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import (
+        ConversationExecutionError, build_request, execute_approved,
+    )
+
+    # commit_and_push resolves the tree from REPO_ROOT, not from the kernel's
+    # repo_root argument (see the evidence note); point it at this checkout so
+    # the control measures the claim, not that wiring gap.
+    monkeypatch.setenv("REPO_ROOT", str(governed["work"]))
+    rec = build_request(subject="sub", project_ref=governed["project"].id,
+                        repository="owner/name", session_ref="s", instruction="x",
+                        allowed_paths=["session.py"], publication_required=False,
+                        store=governed["store"])
+    approved = bind_patch(_patch("TOKEN = 'eight'\n", governed["head"]))
+    service.approve(rec["request_id"], decider="sub", store=governed["store"],
+                    artifact=approved, review_source="test_seam")
+
+    results: list[str] = []
+    lock = threading.Lock()
+    start = threading.Barrier(8)
+
+    def attempt() -> None:
+        start.wait()
+        try:
+            execute_approved(
+                subject="sub", request_id=rec["request_id"],
+                producer=_produce("TOKEN = 'eight'\n", governed["head"]),
+                instruction="x",
+                reviewer=service.ReviewerIdentity.test_seam("sub"),
+                repo_root=str(governed["work"]), store=governed["store"],
+            )
+            outcome = "ran"
+        except ConversationExecutionError as exc:
+            outcome = exc.code
+        with lock:
+            results.append(outcome)
+
+    threads = [threading.Thread(target=attempt) for _ in range(8)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(timeout=120)
+
+    assert results.count("ran") == 1, results
+    assert results.count("AUTHORIZATION_ALREADY_CONSUMED") == 7, results
+    # Single-use is the D12 property: the request must be terminal and spent.
+    # Whether the governed run reaches K15_READY is a different pipeline, so it
+    # is not asserted here.
+    state = service.get_request(rec["request_id"], subject="sub",
+                                store=governed["store"])["state"]
+    assert state in {"EXECUTED", "EXECUTION_FAILED"}, state
+    assert (governed["work"] / "session.py").read_text() == "TOKEN = 'eight'\n"
+
+
+def test_a_spent_authorization_cannot_be_replayed_after_success(governed):
+    """F2: success is terminal for the authorization, not merely 'busy'."""
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import (
+        ConversationExecutionError, build_request, execute_approved,
+    )
+
+    rec = build_request(subject="sub", project_ref=governed["project"].id,
+                        repository="owner/name", session_ref="s", instruction="x",
+                        allowed_paths=["session.py"], publication_required=False,
+                        store=governed["store"])
+    approved = bind_patch(_patch("TOKEN = 'once'\n", governed["head"]))
+    service.approve(rec["request_id"], decider="sub", store=governed["store"],
+                    artifact=approved, review_source="test_seam")
+    execute_approved(
+        subject="sub", request_id=rec["request_id"],
+        producer=_produce("TOKEN = 'once'\n", governed["head"]), instruction="x",
+        reviewer=service.ReviewerIdentity.test_seam("sub"),
+        repo_root=str(governed["work"]), store=governed["store"],
+    )
+
+    with pytest.raises(ConversationExecutionError) as exc:
+        execute_approved(
+            subject="sub", request_id=rec["request_id"],
+            producer=_produce("TOKEN = 'once'\n", governed["head"]), instruction="x",
+            reviewer=service.ReviewerIdentity.test_seam("sub"),
+            repo_root=str(governed["work"]), store=governed["store"],
+        )
+    assert exc.value.code == "AUTHORIZATION_ALREADY_CONSUMED"
+
+
+def test_a_forged_review_token_is_refused():
+    """F3: a token is evidence only if this process minted it."""
+    from weaver.authorization_service import ReviewerIdentity
+
+    with pytest.raises(ValueError):
+        ReviewerIdentity(subject="sub", source=ReviewerIdentity.AUTHENTICATED,
+                         request_id="apr-1", token="deadbeef")
+
+
+def test_a_review_token_cannot_be_replayed_on_another_decision():
+    """F3: one decision's evidence does not authorize the next decision."""
+    from weaver.authorization_service import ReviewerIdentity
+
+    minted = ReviewerIdentity.from_authenticated_request("sub", "apr-1")
+    with pytest.raises(ValueError):
+        ReviewerIdentity(subject="sub", source=ReviewerIdentity.AUTHENTICATED,
+                         request_id="apr-2", token=minted.token)
+
+
+def test_a_review_token_cannot_be_relabelled_to_another_source(governed):
+    """F3: a route-minted token cannot be re-presented as Govern authority.
+
+    The positive control is in the same test: the genuine identity is accepted,
+    so the refusal is about the relabelling, not about tokens in general.
+    """
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import build_request
+
+    rec = build_request(subject="sub", project_ref=governed["project"].id,
+                        repository="owner/name", session_ref="s", instruction="x",
+                        allowed_paths=["session.py"], publication_required=False,
+                        store=governed["store"])
+    rid = rec["request_id"]
+    minted = service.ReviewerIdentity.from_authenticated_request("sub", rid)
+
+    with pytest.raises(ValueError):
+        service.ReviewerIdentity(subject="sub", source=service.ReviewerIdentity.GOVERN,
+                                 request_id=rid, token=minted.token)
+
+    decision = service.approve(
+        rid, decider="sub", store=governed["store"],
+        artifact=bind_patch(_patch("TOKEN = 'ok'\n", governed["head"])),
+        reviewer=minted,
+    )
+    assert decision.authorization_id
+
+
+def test_a_directory_scope_never_reaches_a_sibling_directory(tmp_path):
+    """F4: expansion is scoped, so a directory grant cannot leak its neighbour."""
+    from weaver.agent import _read_allowed
+
+    repo = tmp_path / "repo"
+    (repo / "src" / "auth").mkdir(parents=True)
+    (repo / "src" / "other").mkdir(parents=True)
+    (repo / "src" / "auth" / "a.py").write_text("AUTHORIZED\n", encoding="utf-8")
+    (repo / "src" / "other" / "secret.py").write_text("SECRET\n", encoding="utf-8")
+
+    files = _read_allowed(["src/auth"], str(repo))
+    assert sorted(files) == ["src/auth/a.py"]
+    assert "SECRET" not in "".join(files.values())
+
+
+def test_a_directory_scope_is_bounded_and_deterministic(tmp_path, monkeypatch):
+    """F4: the expansion has a ceiling and the same scope yields the same files."""
+    from weaver import agent
+
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    for n in range(1, 6):
+        (repo / "src" / f"f{n}.py").write_text(f"F{n}\n", encoding="utf-8")
+    monkeypatch.setattr(agent, "_READ_LIMIT", 2)
+
+    first = agent._read_allowed(["src"], str(repo))
+    second = agent._read_allowed(["src"], str(repo))
+    assert sorted(first) == ["src/f1.py", "src/f2.py"]
+    assert sorted(first) == sorted(second)
+
+
+def test_an_escaping_scope_is_refused_before_anything_is_persisted(governed):
+    """F5: the earliest boundary is the request, not the artifact or the writer.
+
+    A refused scope must leave no approval request and no proposal behind — a
+    persisted row is a reviewable object even when nothing can execute it.
+    """
+    import weaver.enterprise_orchestration as orch
+    from weaver import authorization_service as service
+
+    def count(table: str) -> int:
+        conn = orch._db()
+        try:
+            return int(conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()["n"])
+        finally:
+            conn.close()
+
+    before = (count("ew_approval_requests"), count("ew_proposals"))
+    with pytest.raises(service.ApprovalError) as exc:
+        service.request_approval(
+            subject="sub", project_ref=governed["project"].id,
+            repository="owner/name", session_ref="s", objective="o",
+            allowed_paths=["../etc"], store=governed["store"],
+        )
+    assert exc.value.code == "APPROVAL_REQUEST_INVALID"
+    assert (count("ew_approval_requests"), count("ew_proposals")) == before
+
+
+def test_a_valid_scope_is_persisted_exactly_once(governed):
+    """F5 positive control: the refusal above is about the scope, not about
+    ``request_approval`` refusing to store anything at all."""
+    import weaver.enterprise_orchestration as orch
+    from weaver import authorization_service as service
+
+    def count(table: str) -> int:
+        conn = orch._db()
+        try:
+            return int(conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()["n"])
+        finally:
+            conn.close()
+
+    before = count("ew_approval_requests")
+    preview = service.request_approval(
+        subject="sub", project_ref=governed["project"].id,
+        repository="owner/name", session_ref="s", objective="o",
+        allowed_paths=["session.py"], store=governed["store"],
+    )
+    assert count("ew_approval_requests") == before + 1
+    assert preview["spec"]["allowed_paths"] == ["session.py"]
+
+
+def test_the_only_push_call_site_is_gated_before_it_runs():
+    """F6: 'every push-capable route' is provable by enumeration.
+
+    There is one ``git push`` in the repository, and the capability is checked
+    in the same function above it — so no route reaches the push ungated.
+    """
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    sites: list[tuple[str, int]] = []
+    for path in sorted((root / "weaver").rglob("*.py")):
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if '"git", "push"' in line:
+                sites.append((str(path.relative_to(root)), n))
+
+    assert len(sites) == 1, sites
+    relative, push_line = sites[0]
+    assert relative == "weaver/git_ops.py"
+
+    lines = (root / relative).read_text(encoding="utf-8").splitlines()
+    gate_lines = [n for n, line in enumerate(lines, 1)
+                  if "require_publication_capability()" in line]
+    assert gate_lines, "the push site has no capability gate"
+    assert max(gate_lines) < push_line
+
+    enclosing = max(n for n, line in enumerate(lines, 1)
+                    if line.startswith("def ") and n < push_line)
+    assert lines[enclosing - 1].startswith("def commit_and_push(")
+
+
+def _repo_with_bare_origin(tmp_path):
+    """A checkout whose push is observable: a bare repository as origin."""
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", "-q", str(origin)], check=True)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for cmd in (["git", "init", "-q", "-b", "main"],
+                ["git", "config", "user.email", "t@t"],
+                ["git", "config", "user.name", "t"]):
+        subprocess.run(cmd, cwd=repo, check=True)
+    (repo / "f.txt").write_text("x\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=repo, check=True)
+    subprocess.run(["git", "remote", "add", "origin", str(origin)], cwd=repo, check=True)
+    subprocess.run(["git", "push", "-q", "-u", "origin", "main"], cwd=repo, check=True)
+    return repo, origin
+
+
+def _remote_head(origin) -> str:
+    return subprocess.check_output(
+        ["git", "--git-dir", str(origin), "rev-parse", "main"], text=True
+    ).strip()
+
+
+def test_a_refused_push_leaves_the_remote_untouched(tmp_path, monkeypatch):
+    """F6: the observable is the remote, not an exception.
+
+    A gate that raised *after* pushing would still have published. With the
+    capability off the remote must not move; with it on the same call must move it.
+    """
+    from weaver import git_ops
+    from weaver.publication import PublicationRefused
+
+    repo, origin = _repo_with_bare_origin(tmp_path)
+    before = _remote_head(origin)
+
+    (repo / "f.txt").write_text("refused\n", encoding="utf-8")
+    monkeypatch.setenv("REPO_ROOT", str(repo))
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "0")
+    with pytest.raises(PublicationRefused):
+        git_ops.commit_and_push("d12-closure", paths=["f.txt"], push=True)
+    assert _remote_head(origin) == before
+
+    (repo / "f.txt").write_text("published\n", encoding="utf-8")
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "1")
+    assert git_ops.commit_and_push("d12-closure", paths=["f.txt"], push=True) is True
+    assert _remote_head(origin) != before
+    assert _remote_head(origin) == subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+
+
+def test_publication_needs_the_capability_and_the_grant(tmp_path, monkeypatch):
+    """F6: the two halves are independently sufficient to block a push.
+
+    Capability without a grant, and a grant without the capability, must each
+    leave the remote untouched — neither substitutes for the other.
+    """
+    from weaver.session_kernel import finalize_session
+
+    repo, origin = _repo_with_bare_origin(tmp_path)
+    monkeypatch.setenv("REPO_ROOT", str(repo))
+    before = _remote_head(origin)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+
+    # Capability off, grant present: refused, remote untouched.
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "0")
+    (repo / "f.txt").write_text("granted-but-not-configured\n", encoding="utf-8")
+    granted = PassSpec("p", "o", head, ["f.txt"],
+                       push_allowed=True, publication_required=True)
+    refused = finalize_session(granted, ["f.txt"], repo_root=str(repo))
+    assert refused.publication_status == "refused"
+    assert _remote_head(origin) == before
+
+    # Capability on, no grant: committed, never pushed.
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "1")
+    (repo / "f.txt").write_text("configured-but-not-granted\n", encoding="utf-8")
+    head2 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    ungranted = PassSpec("p2", "o", head2, ["f.txt"], publication_required=False)
+    result = finalize_session(ungranted, ["f.txt"], repo_root=str(repo))
+    assert result.ok is True, result.message
+    assert result.publication_status != "published"
+    assert _remote_head(origin) == before
+
+    # A spec that asks for publication while forbidding the push is incoherent
+    # and fails closed, with the remote untouched.
+    (repo / "f.txt").write_text("incoherent-spec\n", encoding="utf-8")
+    head3 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    incoherent = PassSpec("p3", "o", head3, ["f.txt"],
+                          publication_required=True, push_allowed=False)
+    contradiction = finalize_session(incoherent, ["f.txt"], repo_root=str(repo))
+    assert contradiction.ok is False
+    assert "push_allowed=false" in contradiction.message
+    assert _remote_head(origin) == before
+

@@ -314,3 +314,74 @@ independent human review; both record `review_source: test_seam`.
    no path promotes it to `human`.
 3. `weaver/session_kernel.py`'s `SessionResult(failure_reason=…)` latent `TypeError`
    remains unrepaired (out of scope, recorded in §5).
+
+---
+
+## 7. D12.1 closure review — the six findings, exercised at their boundaries
+
+A focused review was commissioned against the original six findings rather than a
+new phase. Each row states the property, where it is enforced, the node that
+proves it, and the mutation that reddens that node. Mutations were applied to the
+working tree one at a time and restored **byte-identically** (`git diff --quiet`
+after each restore).
+
+| Finding | Property exercised | Enforced at | Closure node(s) | Mutation that reddens it |
+| --- | --- | --- | --- | --- |
+| **F1** | traversal, absolute, NUL, backslash, dot forms refused; a **symlinked file** and a **symlinked directory** cannot be written through; verification reports instead of reading | `pathguard.normalize` (bind), `resolve_within` (write), `verify_applied` (verify) | `test_binding_refuses_every_escaping_form` (8 forms), `test_writing_through_a_symlinked_file_cannot_reach_the_target`, `test_verification_reports_a_symlinked_file_instead_of_following_it` | `resolve_within` → plain join: 2 failed |
+| **F2** | under 8 concurrent attempts exactly one executes; the rest are refused before applying bytes; the request ends terminal and spent | atomic `claim_approval_request(expect=APPROVED)` | `test_eight_concurrent_attempts_yield_exactly_one_execution`, `test_a_spent_authorization_cannot_be_replayed_after_success` | claim's `AND state=?` predicate dropped: 1 failed |
+| **F3** | a token cannot be forged, replayed on another decision, or relabelled to another source | `ReviewerIdentity.__post_init__` HMAC over `(subject, request_id, source)` | `test_a_forged_review_token_is_refused`, `test_a_review_token_cannot_be_replayed_on_another_decision`, `test_a_review_token_cannot_be_relabelled_to_another_source` | `__post_init__` returns early: 3 failed |
+| **F4** | a directory scope yields eligible files, never a sibling's content, bounded and deterministic | `agent._read_allowed` | `test_a_directory_scope_never_reaches_a_sibling_directory`, `test_a_directory_scope_is_bounded_and_deterministic` | expansion ignores the declared scope: 2 failed |
+| **F5** | a malformed or escaping scope is refused at the **request**, leaving no approval row and no proposal | `request_approval` → `PassSpec.validate_structure()` before any write | `test_an_escaping_scope_is_refused_before_anything_is_persisted` (+ positive control `test_a_valid_scope_is_persisted_exactly_once`) | `spec.validate_structure()` removed: 1 failed |
+| **F6** | one push site, gated above it; a refused push leaves the **remote** untouched; capability and grant are each independently sufficient | `git_ops.commit_and_push` (capability) + `finalize_session` (`push_allowed and publication_required`) | `test_the_only_push_call_site_is_gated_before_it_runs`, `test_a_refused_push_leaves_the_remote_untouched`, `test_publication_needs_the_capability_and_the_grant` | gate call removed: 2 failed — and the push **reached the bare remote** |
+
+F6's remote is a local **bare repository**, so "the push did not happen" is an
+observation of the destination, not of an exception: with the capability off the
+remote ref is unchanged; with it on the same call moves it to the local HEAD.
+
+### What the closure review found that is *not* closed
+
+These are recorded, not repaired — each is a separate bounded change.
+
+1. **`finalize_session(repo_root=…)` does not reach `commit_and_push`.**
+   `git_ops.commit_and_push` resolves the tree from the `REPO_ROOT` **environment
+   variable** (`weaver/git_ops.py:37`), ignoring the kernel's `repo_root`
+   argument, which both call sites (`weaver/agent.py:143`,
+   `weaver/transaction.py:121`) pass. In today's single-checkout deployment the
+   two agree, so nothing observable is wrong. Under per-project checkouts — the
+   shape Arkadia One needs — the commit would target the process tree instead of
+   the project's. Measured while writing the F2 control: with `REPO_ROOT` left at
+   the default the winner's `git add -- session.py` ran in the wrong tree
+   (`fatal: pathspec 'session.py' did not match any files`) and the request ended
+   `EXECUTION_FAILED`. It fails closed (no cross-project write was observed), but
+   the failure is misreported as an execution failure rather than as a
+   configuration error. The closure controls therefore pin `REPO_ROOT` to the
+   checkout under test and say so in a comment.
+2. **`PassSpec`'s two publication flags have contradictory defaults**
+   (`publication_required=True`, `push_allowed=False`). `finalize_session`
+   refuses the pair *after* committing (`stage="publication"`,
+   `publication_required but push_allowed=false`), so a default-constructed spec
+   commits locally and then reports a block. Every production constructor sets
+   both explicitly (`request_approval` sets them from one flag), so the
+   contradiction is unreachable from the approval path — but a direct
+   `PassSpec(...)` caller gets a confusing publication block on an operation that
+   never asked to publish.
+3. **An empty path is classified `APPLY_UNBOUND`, not `APPLY_PATH_INVALID`**, and
+   it short-circuits the remaining entries (`["", "../x"]` → `APPLY_UNBOUND`).
+   Nothing binds either way, so containment holds; the classification is stated
+   in `test_an_empty_path_binds_nothing_and_never_masks_an_escape`, which also
+   proves an escaping sibling is still refused (`APPLY_PATH_INVALID`).
+4. **`execute_approved`'s terminal state reflects the governed run, not the
+   claim.** A run whose commit lands but whose governed outcome is not
+   `K15_READY` is recorded `EXECUTION_FAILED`. The F2 control therefore asserts
+   the *single-use* property (terminal and spent) and the applied bytes, not K15
+   readiness, which is a different pipeline.
+
+### Verification
+
+```
+tests/test_d12_authority_boundaries.py        46 passed   (23 D12 + 23 closure)
+  mutation matrix                             6/6 redden exactly their nodes
+  restores                                    byte-identical (git diff --quiet)
+tests/test_authorization_capability.py        18 passed
+```
+
