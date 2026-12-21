@@ -52,8 +52,23 @@ def publication_capability() -> bool:
     }
 
 
-def _assert_patch_within_authorized_scope(patch: dict[str, Any], spec: dict[str, Any]) -> None:
+def _patch_record(patch: Any) -> dict[str, Any]:
+    """A dict view of a proposal, whether plain, bound or structured.
+
+    D11 hands over an already-bound artifact: the frozen thing is what gets
+    reviewed, so its record is read rather than re-derived.
+    """
+    if isinstance(patch, dict):
+        return patch
+    for attr in ("as_record", "to_dict"):
+        if hasattr(patch, attr):
+            return getattr(patch, attr)()
+    return dict(patch)
+
+
+def _assert_patch_within_authorized_scope(patch: Any, spec: dict[str, Any]) -> None:
     """The authorized paths are the boundary; name the offender, do not defer."""
+    patch = _patch_record(patch)
     allowed = [str(p) for p in (spec.get("allowed_paths") or [])]
     for entry in patch.get("files") or []:
         path = str(entry.get("path") or "")
@@ -223,13 +238,14 @@ def execute_approved(
         repo_root = checkout_path(owner, name)
 
     produced = producer(spec=spec, repo_root=str(repo_root), instruction=instruction)
-    _assert_patch_within_authorized_scope(produced.patch, spec)
+    patch_record = _patch_record(produced.patch)
+    _assert_patch_within_authorized_scope(patch_record, spec)
 
     ps = dict(spec)
     ps["pass_spec_hash"] = pass_spec_hash(PassSpec.from_dict(record.get("spec") or {}))
-    ps["bound_patch_id"] = produced.patch.get("patch_id")
-    ps["bound_patch_hash"] = patch_content_hash(produced.patch)
-    approval = build_patch_approval(produced.patch, ps, readiness_acknowledged=True)
+    ps["bound_patch_id"] = patch_record.get("patch_id")
+    ps["bound_patch_hash"] = patch_content_hash(patch_record)
+    approval = build_patch_approval(patch_record, ps, readiness_acknowledged=True)
 
     outcome = project_execute_governed(
         {"id": project_ref},

@@ -7,6 +7,7 @@ route left for an operator or a route to reach.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import re
@@ -148,6 +149,24 @@ def run_authorized(
     )
 
 
+def _read_allowed(allowed_paths, repo_root) -> dict[str, str]:
+    """The authorized files only, keyed by repo-relative path.
+
+    The model must see exactly what it is permitted to change — not the whole
+    checkout — and `propose_patch` keys its lookup by the relative path.
+    """
+    root = Path(repo_root)
+    out: dict[str, str] = {}
+    for rel in allowed_paths or []:
+        candidate = root / rel
+        if candidate.is_file():
+            try:
+                out[rel] = candidate.read_text(encoding="utf-8")
+            except OSError:
+                continue
+    return out
+
+
 def propose_patch(
     task: str,
     pass_spec: PassSpec,
@@ -165,8 +184,8 @@ def propose_patch(
 
     base_sha = _applier._head_sha(repo_root)
 
-    files = read_repo(pass_spec.allowed_paths, repo_root)
-    prompt = build_prompt(task, pass_spec, files)
+    files = _read_allowed(pass_spec.allowed_paths, repo_root)
+    prompt = build_prompt(task, files)
     model = provider or pass_spec.provider or "gemini"
     pres = invoke_provider(ProviderRequest(prompt=prompt, provider=model))
     if pres.outcome != ProviderOutcome.SUCCESS:
