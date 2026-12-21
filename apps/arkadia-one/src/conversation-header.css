@@ -123,3 +123,33 @@
     transition: none;
   }
 }
+
+
+/* Compact, full-width conversation chrome. */
+.conversation-head { min-height: 48px; padding: 8px 52px; gap: 8px; }
+.conversation-head-glyph { display: none; }
+.conversation-head h2 { font-size: 14px; }
+.conversation-head-controls { gap: 6px; }
+.conversation-history-label .eyebrow { display: none; }
+.conversation-history-label select { max-width: 180px; padding: 5px 8px; font-size: 12px; }
+.conversation-activity { padding: 3px 7px; font-size: 10px; }
+.conversation-scroll { padding: 14px clamp(14px, 5vw, 72px) 10px; }
+.conversation-scroll > * { max-width: min(100%, 1040px); }
+.turn { border-color: transparent; background: transparent; padding: 10px 4px; }
+.turn-user { max-width: min(100%, 82%); border-color: var(--teal-line); background: var(--teal-soft); padding: 12px 14px; }
+.turn-assistant { width: 100%; }
+.composer { padding: 8px clamp(12px, 5vw, 72px) max(10px, env(safe-area-inset-bottom)); }
+.composer-label { display: none; }
+.composer textarea { min-height: 44px; max-height: 180px; height: 44px; padding: 10px 13px; resize: vertical; }
+.composer-actions { align-items: center; justify-content: space-between; }
+.composer-hint { font-size: 9px; }
+@media (max-width: 640px) {
+ .conversation-head { padding: 7px 12px; flex-wrap: wrap; }
+ .conversation-head-controls { max-width: 100%; }
+ .conversation-history-label select { max-width: 125px; }
+ .conversation-activity { display: none; }
+ .conversation-scroll { padding: 10px 12px; }
+ .composer { padding: 7px 10px max(8px, env(safe-area-inset-bottom)); }
+ .composer textarea { min-height: 42px; height: 42px; }
+ .composer-hint { display: none; }
+}
