@@ -105,6 +105,14 @@ _SCHEMA: tuple[str, ...] = (
             tool_selections TEXT NOT NULL, status TEXT NOT NULL,
             created_at REAL NOT NULL, correlation_id TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS ew_approval_requests (
+            id TEXT PRIMARY KEY, subject TEXT NOT NULL, proposal_id TEXT NOT NULL,
+            correlation_id TEXT NOT NULL, project_ref TEXT NOT NULL, repository TEXT NOT NULL,
+            session_ref TEXT NOT NULL, checkout_ref TEXT, spec TEXT NOT NULL, scope TEXT NOT NULL,
+            digest TEXT NOT NULL, state TEXT NOT NULL, created_at REAL NOT NULL,
+            expires_at REAL, decided_at REAL, decided_by TEXT, authorization_id TEXT,
+            FOREIGN KEY(proposal_id) REFERENCES ew_proposals(id)
+        );
         CREATE TABLE IF NOT EXISTS ew_authorizations (
             id TEXT PRIMARY KEY, subject TEXT NOT NULL, proposal_id TEXT NOT NULL,
             authority_event_id TEXT NOT NULL, acceptance_id TEXT, scope TEXT NOT NULL, constraints TEXT NOT NULL,
@@ -513,6 +521,66 @@ class EnterpriseOrchestrationStore:
                        delegation_id, delegation_epoch))
             c.execute("UPDATE ew_proposals SET status='AUTHORIZED' WHERE id=?", (proposal_id,))
         return row
+
+    def approval_request(self, *, subject: str, proposal_id: str, correlation_id: str,
+                        project_ref: str, repository: str, session_ref: str,
+                        checkout_ref: str | None, spec: Any, scope: Any, digest: str,
+                        expires_at: float | None = None) -> dict[str, Any]:
+        """Record what a human is being asked to authorize.
+
+        This row is the reviewable artifact: the exact spec and scope presented,
+        stored server-side so an approval can never mint from a client-submitted
+        replacement. It grants nothing.
+        """
+        rid = _id("apr")
+        now = _now()
+        with _db() as c:
+            c.execute(
+                """INSERT INTO ew_approval_requests
+                   (id, subject, proposal_id, correlation_id, project_ref, repository,
+                    session_ref, checkout_ref, spec, scope, digest, state, created_at,
+                    expires_at, decided_at, decided_by, authorization_id)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (rid, subject, proposal_id, correlation_id, project_ref, repository,
+                 session_ref, checkout_ref, _json(spec), _json(scope), digest, "PENDING",
+                 now, expires_at, None, None, None),
+            )
+        return self.approval_request_row(rid)
+
+    def approval_request_row(self, request_id: str | None) -> dict[str, Any] | None:
+        return self._row("ew_approval_requests", request_id)
+
+    def approval_requests(self, *, subject: str | None = None) -> list[dict[str, Any]]:
+        with _db() as c:
+            if subject:
+                rows = c.execute(
+                    "SELECT * FROM ew_approval_requests WHERE subject=? ORDER BY created_at DESC",
+                    (subject,),
+                ).fetchall()
+            else:
+                rows = c.execute(
+                    "SELECT * FROM ew_approval_requests ORDER BY created_at DESC"
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def claim_approval_request(self, request_id: str, *, decider: str, state: str) -> bool:
+        """Atomically move PENDING -> *state*. False means someone else got there first."""
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET state=?, decided_at=?, decided_by=? "
+                "WHERE id=? AND state='PENDING'",
+                (state, _now(), decider, request_id),
+            )
+            return cur.rowcount > 0
+
+    def finalize_approval_request(self, request_id: str, *, state: str,
+                                  authorization_id: str | None = None) -> bool:
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET state=?, authorization_id=? WHERE id=?",
+                (state, authorization_id, request_id),
+            )
+            return cur.rowcount > 0
 
     def authorization(self, *, subject: str, authorization_id: str) -> Authorization:
         row = self._row("ew_authorizations", authorization_id)

@@ -390,6 +390,10 @@ from api.approval_routes import (
     PENDING_APPROVALS as _PENDING_APPROVALS,
 )
 
+# ── Engineering authorization capability (Phase 6 D3) ───────────────────
+from api.authorization_routes import router as _authorization_router
+app.include_router(_authorization_router)
+
 # ── Plan execution router (Phase 2 extraction) ──────────────────────────
 from api.plan_routes import router as _plan_router
 app.include_router(_plan_router)

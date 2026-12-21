@@ -779,6 +779,22 @@
   "classification": "anonymous_no_auth_guard",
   "security": []
  },
+ "GET /api/weaver/approvals": {
+  "classification": "firebase_bearer",
+  "security": [
+   {
+    "FirebaseBearer": []
+   }
+  ]
+ },
+ "GET /api/weaver/approvals/{request_id}": {
+  "classification": "firebase_bearer",
+  "security": [
+   {
+    "FirebaseBearer": []
+   }
+  ]
+ },
  "GET /health": {
   "classification": "anonymous_no_auth_guard",
   "security": []
@@ -1851,6 +1867,30 @@
  "POST /api/tts/keys": {
   "classification": "anonymous_no_auth_guard",
   "security": []
+ },
+ "POST /api/weaver/approvals": {
+  "classification": "firebase_bearer",
+  "security": [
+   {
+    "FirebaseBearer": []
+   }
+  ]
+ },
+ "POST /api/weaver/approvals/{request_id}/approve": {
+  "classification": "firebase_bearer",
+  "security": [
+   {
+    "FirebaseBearer": []
+   }
+  ]
+ },
+ "POST /api/weaver/approvals/{request_id}/decline": {
+  "classification": "firebase_bearer",
+  "security": [
+   {
+    "FirebaseBearer": []
+   }
+  ]
  },
  "POST /api/webhook/github": {
   "classification": "anonymous_no_auth_guard",

@@ -198,6 +198,10 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
+    # Inventory 361 -> 366: the engineering authorization capability (D3) adds
+    # five `firebase_bearer` operations under /api/weaver/approvals — preview,
+    # list, detail, approve, decline. Purely additive: no existing operation
+    # changed classification (verified by diffing the pinned fixture).
     # Inventory 359 -> 361: project-scoped repository resolution adds a
     # re-verification action and a resolution read. Both are owner-scoped
     # through `require_project_owner` and take the caller's own GitHub
@@ -217,7 +221,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 361, f"Expected captured 361-operation inventory; got {len(operations)}"
+    assert len(operations) == 366, f"Expected captured 366-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

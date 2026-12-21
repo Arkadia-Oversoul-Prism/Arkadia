@@ -129,3 +129,47 @@ the authority collapse is closed for the governed execution path, attestation (G
 and the conversation→authorization transport remain open and are not claimed. D2 adds
 that the identity an authorization names is now the identity that executes, including
 for local-path checkouts, where the binding is continuity and not tamper-proofing.
+
+---
+
+## Disposition — D3 (2026-12-20)
+
+The human sovereign approved **D3: the authorization capability**, with two decisions
+recorded as approved: **D3-1 Govern only** (deciding requires `access_level >= 3` /
+Flamekeeper; ordinary project owners gain no engineering-write authority) and
+**D3-2 an additive `ew_approval_requests` table** in the canonical authority store.
+
+Everything above is retained unmodified as the historical record.
+
+**What was repaired.** D1 bound authority and D2 bound identity, but no human could
+produce either: nothing minted an engineering authorization for a user, and nothing
+recorded what a human was shown. The capability now previews a specification, persists
+the exact spec and scope, and mints the authority event and authorization **from the
+stored record** on an explicit decision. `subject`, `origin`, `actor`, `scope`,
+`spec_hash`, `base_sha` and the checkout are all server-derived; a request cannot set
+them. `origin="human"` is recorded because the server observed an authenticated
+principal decide — not because a request claimed it.
+
+**Falsification state, re-measured.**
+- **F02 does not apply.** No provenance layer was added; the authorization still comes
+  from an independent record, and the spec still only references it.
+- **F03 remains a guard and was honoured.** No existing mechanism was renamed into
+  resolution. The surface writes to the chain K15/K3 already enforce, and reuses the
+  existing `Govern` policy (`has_govern_authority`) rather than declaring a second one.
+- **F05 remains a guard.** No `ew_*` row was rewritten and no test was weakened. Two
+  implementation defects were found by the tests and repaired (`expires_at = 0.0`
+  read as "no expiry"; `sqlite3.Row` has no `.get()`).
+
+**Secondary gaps, unchanged by this work.** G08 (event-level human-origin provenance),
+G09 (deliberate-origin evidence), G10 (first-class provenance state) and G11
+(provenance-specific fail-closed boundary) **remain open**. A server-recorded
+`origin="human"` is not attestation: it proves this server observed an authenticated
+principal perform the decision, not that a human was present, and in dev-mode the
+authentication layer accepts unverified tokens. Nothing here should be read as
+independently verified human identity.
+
+**State.** `PARTIALLY RESOLVED` — unchanged in kind from D1 and D2, and for the same
+reason: the authority collapse is closed for the governed execution path and the
+decision is now attributable to an authenticated principal, while attestation
+(G08–G11) remains open and is not claimed. The conversation→authorization transport and
+execution wiring are not built (D5).

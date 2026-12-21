@@ -63,6 +63,12 @@ export const endpoints = {
   solspirePulses: "/solspire/pulses",
   solspireSyntheses: "/solspire/syntheses",
   approvals: "/api/approvals",
+  /**
+   * Engineering authorization capability (Phase 6 D3). The collection the
+   * preview/approve/decline handlers hang off; sub-paths are derived from it so
+   * the base cannot drift from the handlers' own prefix.
+   */
+  weaverApprovals: "/api/weaver/approvals",
 
   tts: "/api/tts",
   ttsStatus: "/api/tts/status",
@@ -83,6 +89,19 @@ export const endpoints = {
 } as const;
 
 export type EndpointName = keyof typeof endpoints;
+
+/** One engineering authorization request (Phase 6 D3). */
+export function weaverApproval(requestId: string): string {
+  return `${endpoints.weaverApprovals}/${encodeURIComponent(requestId)}`;
+}
+
+/** The decision sub-resource of one request — approve or decline. */
+export function weaverApprovalDecision(
+  requestId: string,
+  verb: "approve" | "decline",
+): string {
+  return `${weaverApproval(requestId)}/${verb}`;
+}
 
 export function labSession(sessionId: string): string {
   return `${endpoints.labSessions}/${encodeURIComponent(sessionId)}`;

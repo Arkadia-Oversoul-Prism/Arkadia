@@ -126,6 +126,13 @@ def _has_govern_authority(user: dict) -> bool:
         return False
 
 
+def has_govern_authority(user: dict) -> bool:
+    """Public name for the `Govern` check, so another surface can *reuse* the
+    policy instead of copying it. Two copies of an authority rule drift, and the
+    copy that drifts is the one that decides."""
+    return _has_govern_authority(user)
+
+
 def _require_govern_authority(user: dict) -> None:
     if not _has_govern_authority(user):
         raise HTTPException(

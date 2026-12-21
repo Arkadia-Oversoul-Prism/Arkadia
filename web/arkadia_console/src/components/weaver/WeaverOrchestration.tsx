@@ -37,6 +37,7 @@
 import { Panel } from "../ui";
 import { CanvasOrchestration } from "./CanvasOrchestration";
 import { ApprovalLedger } from "./ApprovalLedger";
+import { ExecutionAuthorization } from "./ExecutionAuthorization";
 import { LabWorkLoop } from "../lab/LabWorkLoop";
 import { LabSessionList } from "../lab/LabSessionList";
 import { LabAgentRegistry } from "../lab/LabAgentRegistry";
@@ -63,6 +64,8 @@ export function WeaverOrchestration() {
   return (
     <div data-testid="weaver-orchestration">
       <ApprovalLedger />
+
+      <ExecutionAuthorization />
 
       <CanvasOrchestration />
 
