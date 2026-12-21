@@ -164,3 +164,111 @@ Architecture suite: **11 passed**. `api/main.py`: **2597** lines.
 * `WEAVER_LIVE_EXECUTION` still exists as a process-wide capability switch. It now
   grants gate 1 only, which is the intended meaning: a deployment capability is not a
   permission.
+
+---
+
+# Decision 1 — D2 evidence re-pointed; the retirement gate does not open
+
+## The topology, measured a third time (and the previous two claims were both wrong)
+
+| Claim | Status |
+| --- | --- |
+| "Both entry paths converge on `execute_patch`" | **Wrong.** `run_transaction` never calls `execute_patch`. |
+| "Two independent execution implementations" (this branch, `e9a2248c`) | **Also wrong.** `execute_patch` imports and calls `run_transaction`. |
+| Measured | `execute_patch` (K15) and `execute_approved_proposal` (K5) both delegate to `run_transaction`, which validates the authorization and then calls `agent.run_authorized` → `finalize_session` → `commit_and_push`. **One mutation mechanism, two adapters.** |
+
+`weaver/execution.py` imports `run_transaction` and calls it under a comment reading
+"Sole mutation path"; `weaver/transaction.py` imports `run_authorized` from
+`weaver/agent.py` and calls it at line 104. The AST guard now pins this instead of
+prose, so the claim cannot drift again without a red test.
+
+## What D2 actually depended on
+
+The four refusal properties are enforced in **K15**
+(`weaver/execution_authorization.py::validate_execution_authorization`), which *both*
+adapters reach:
+
+| Property | Existing coverage | Where enforced |
+| --- | --- | --- |
+| project mismatch | `test_an_authorization_is_not_reusable_for_another_project` | K15 |
+| repository mismatch | `test_an_authorization_is_not_reusable_for_another_repository` | K15 |
+| session mismatch | `test_an_authorization_is_not_reusable_for_another_session` | K15 |
+| checkout (unbound / different / other repo) | three tests + a negative control that reopens the escape | K15 |
+
+Only three nodes were adapter-specific, and they are the **proposal-layer**
+checks (proposal ↔ spec project/repository continuity). Added this pass, so the
+refusals are also proven through the production entry:
+
+* `test_the_canonical_entry_refuses_a_spec_for_another_repository`
+* `test_the_canonical_entry_refuses_a_spec_for_another_session`
+
+Both build a genuinely **ready** patch (valid status, matching base shas, bound
+approval, `pass_spec_hash`), call `execute_project_patch(..., run_k3=True)`, and
+assert the K15 code **and** that `fixture.txt` is byte-identical afterwards. The
+readiness gate returns `K15_READY` without validating identity, so a readiness-only
+test would have proven nothing about identity — that was measured, not assumed.
+
+## Why the second path was not retired
+
+The instruction was to retire only when removal does not weaken the evidence. It
+does, in two ways:
+
+1. **It would delete the proposal-layer identity evidence.** `execute_approved_proposal`
+   is where a proposal's declared project/repository is compared with the spec's.
+   K15 compares spec ↔ authorization, not proposal ↔ spec. Removing the function
+   removes the only place that property is exercised.
+2. **D6 needs the proposal layer.** The approved D6 chain is
+   `conversation → subject → project → proposal → persisted preview → authorization
+   → PassSpec → K15/K3 → execution → evidence → branch + PR`. Retiring the proposal
+   adapter immediately before building the step that uses it would be work in the
+   wrong direction.
+
+It also is not a competing mutation route: it delegates to the same validated
+mechanism. Nothing is left exposed by keeping it.
+
+## The real finding: a raw mutation primitive with no authorization check
+
+`weaver/agent.py::run_authorized` writes (`finalize_session` → `commit_and_push`) and
+**contains no reference to `validate_execution_authorization`**. It requires a
+`PassSpec` and runs `preflight` (lineage + allowlist) and `guard_for`, which is
+*scope* control, not *authority* control.
+
+Measured reachability:
+
+* callers of `run_authorized` = `run_transaction` (validates first) and `agent.run`
+  (thin wrapper);
+* `agent.run` ← `weaver/recursive.py` ← `weaver/__init__.py`, `status.py`,
+  `autonomy.py`, `bootstrap.py`, `run_cycle_4.py` — the operator CLI surface;
+* **no** module under `api/`, `solspire/` or `lab/` imports `weaver.agent`,
+  `weaver.recursive` or `weaver.session`.
+
+So it is not reachable from the served application. It is pinned by three guards
+that fail if that changes:
+
+* `test_the_raw_primitive_is_only_reached_through_the_governed_wrapper`
+* `test_the_operator_only_adapters_are_not_served[weaver.agent|weaver.recursive|weaver.session]`
+* `test_the_import_detector_catches_every_spelling` (negative control over five
+  import spellings, including `from weaver.agent import x` and `from weaver import agent as a`)
+
+Making `run_authorized` itself require an authorization is a K0.1/K3 semantics
+change and is **proposed, not executed**.
+
+## Controls, including one that failed and was repaired
+
+| Control | Mutation | Result |
+| --- | --- | --- |
+| A | a new caller of the raw primitive | 1 failed — guard bit |
+| B (first attempt) | production imports `weaver.agent` | **9 passed — guard did NOT bite** |
+| B (after repair) | same mutation, AST import detector | 1 failed — guard bites |
+
+Control B's first form is the defect this repository has recorded before: the
+detector searched for the substring `import weaver.agent`, which
+`from weaver.agent import run_authorized` does not contain. The detector now parses
+import statements. A guard proven only by a control that already passes is not a
+guard.
+
+## Measurements
+
+* `tests/test_identity_continuity.py` — **22 passed** (was 20).
+* `tests/test_single_execution_path.py` — **10 passed** (was 9).
+* Full suite and broad-selection deltas re-measured at the end of this pass.

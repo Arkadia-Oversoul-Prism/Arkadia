@@ -362,3 +362,140 @@ def test_an_identity_free_proposal_still_reaches_the_authorization_boundary(tmp_
     assert result.status == "BLOCKED"
     assert "AUTHORIZATION_REQUIRED" in result.message
     assert "identity discontinuity" not in result.message
+
+
+# ── the same refusals, through the production entry point ────────────────────
+#
+# D2's identity evidence used to be reachable only through the K5 proposal
+# adapter. These prove the refusals on the path production actually uses
+# (project_execute_governed → execute_project_patch → execute_patch → K15), so
+# the evidence does not depend on that adapter being kept. The case is built to
+# be *ready*, so the refusal comes from identity and not from readiness.
+
+def _ready_case(root, *, spec_repository, spec_session, grant, **grant_kwargs):
+    """A ready patch whose authorization names a *different* repository/session.
+
+    The grant is recorded before the spec is serialised, so the PassSpec carries
+    the authorization reference the adapter resolves at K15.
+    """
+    from solspire.project_execution import (
+        build_patch_approval,
+        pass_spec_hash,
+        patch_content_hash,
+    )
+    from weaver.patch import _unified_diff
+
+    repo = _repo(root, origin="https://github.com/owner/name.git")
+    (repo / "fixture.txt").write_text("before\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-qm", "fixture"], cwd=repo, check=True)
+    head = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=repo, text=True
+    ).strip()
+    subprocess.run(
+        ["git", "update-ref", "refs/remotes/origin/main", head], cwd=repo, check=True
+    )
+
+    spec = _spec(
+        base_sha=head,
+        allowed_paths=["fixture.txt"],
+        project_ref="proj-A",
+        repository=spec_repository,
+        session_ref=spec_session,
+    )
+    spec.validate_structure()
+
+    # The authorization names the *other* identity; stamp_identity=False keeps
+    # the spec's own (mismatched) fields intact.
+    grant(spec, stamp_identity=False, **grant_kwargs)
+
+    patch = {
+        "patch_id": "p-identity",
+        "plan_id": "plan-identity",
+        "plan_content_hash": "planhash-identity",
+        "changeset_id": "cs-identity",
+        "status": "VALID",
+        "base_head_sha": head,
+        "base_origin_sha": head,
+        "files": [{
+            "path": "fixture.txt",
+            "operation": "MODIFY",
+            "symbols_or_regions": [],
+            "before": "before\n",
+            "after": "after\n",
+            "patch_text": _unified_diff("fixture.txt", "before\n", "after\n", "MODIFY"),
+        }],
+        "tests": {},
+        "impact": {},
+        "validation": {},
+        "review": {"objective": "identity continuity fixture"},
+        "authorization": {},
+        "execution": {},
+    }
+    ps = spec.to_dict()
+    ps["pass_spec_hash"] = pass_spec_hash(spec)
+    ps["bound_patch_id"] = "p-identity"
+    ps["bound_patch_hash"] = patch_content_hash(patch)
+    approval = build_patch_approval(patch, ps, readiness_acknowledged=True)
+    return repo, patch, ps, approval
+
+
+def test_the_canonical_entry_refuses_a_spec_for_another_repository(
+    human_authorization, tmp_path
+):
+    store, grant = human_authorization
+    repo, patch, ps, approval = _ready_case(
+        tmp_path / "canon-repo",
+        spec_repository="other/repo",
+        spec_session="sess-A",
+        grant=grant,
+        operations=["patch", "commit"],
+        project_ref="proj-A",
+        repository="owner/name",
+        session_ref="sess-A",
+    )
+
+    out = execute_project_patch(
+        {"id": "proj-A"},
+        patch,
+        ps,
+        approval,
+        repo_root=str(repo),
+        run_k3=True,
+        authorization_store=store,
+    )
+
+    assert out["state"] == "BLOCKED"
+    assert "REPOSITORY_MISMATCH" in out["execution"]["message"]
+    # Stronger than a path label: the checkout is byte-identical.
+    assert (repo / "fixture.txt").read_text(encoding="utf-8") == "before\n"
+
+
+def test_the_canonical_entry_refuses_a_spec_for_another_session(
+    human_authorization, tmp_path
+):
+    store, grant = human_authorization
+    repo, patch, ps, approval = _ready_case(
+        tmp_path / "canon-session",
+        spec_repository="owner/name",
+        spec_session="sess-B",
+        grant=grant,
+        operations=["patch", "commit"],
+        project_ref="proj-A",
+        repository="owner/name",
+        session_ref="sess-A",
+    )
+
+    out = execute_project_patch(
+        {"id": "proj-A"},
+        patch,
+        ps,
+        approval,
+        repo_root=str(repo),
+        run_k3=True,
+        authorization_store=store,
+    )
+
+    assert out["state"] == "BLOCKED"
+    assert "SESSION_MISMATCH" in out["execution"]["message"]
+    assert (repo / "fixture.txt").read_text(encoding="utf-8") == "before\n"
