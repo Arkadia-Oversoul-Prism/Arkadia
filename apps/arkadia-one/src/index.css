@@ -1100,3 +1100,89 @@ details.technical > *:not(summary) {
     max-width: 1240px;
   }
 }
+
+
+/* Reused canonical project panels inside the Arkadia One visual system. */
+.project-panel-settings [data-testid="project-lifecycle"],
+.project-panel-repositories [data-testid="project-repositories"] {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+.project-panel-settings label,
+.project-panel-repositories label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted-dim);
+  font: 10px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.project-panel-settings input,
+.project-panel-settings textarea,
+.project-panel-repositories input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-0);
+  color: var(--text);
+  padding: 9px 10px;
+  font: 13px var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.project-panel-settings button,
+.project-panel-repositories button {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 7px 10px;
+  font: 10px var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.project-panel-settings button:disabled,
+.project-panel-repositories button:disabled { opacity: .45; }
+.project-panel-settings [role="alert"] { color: var(--amber); }
+.project-panel-repositories ul { display: grid; gap: 8px; padding: 0; margin: 12px 0; list-style: none; }
+.project-panel-repositories li { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.project-panel-repositories p { color: var(--muted); font-size: 12px; }
+.project-panel-settings [data-testid="project-lifecycle"] > p,
+.project-panel-repositories [data-testid="project-repositories"] p:first-child {
+  color: var(--gold);
+  font: 10px var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.conversation-head-controls {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+.conversation-history-label {
+  display: grid;
+  gap: 4px;
+  min-width: 120px;
+}
+.conversation-history-label select {
+  max-width: 190px;
+  min-height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 5px 8px;
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .conversation-head { flex-wrap: wrap; }
+  .conversation-head-controls { width: 100%; }
+  .conversation-history-label { flex: 1; }
+  .conversation-history-label select { width: 100%; max-width: none; }
+}

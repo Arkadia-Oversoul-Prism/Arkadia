@@ -16,6 +16,9 @@ import { EngineeringLens, KnowledgeLens } from "../capabilities/CapabilityLenses
 import { ActivityEvidence } from "./ActivityEvidence";
 import { ArtifactsWorkspace } from "./ArtifactsWorkspace";
 import { ProjectOverview } from "./ProjectOverview";
+import { ProjectLifecyclePanel } from "../../../../../web/arkadia_console/src/components/projects/ProjectLifecyclePanel";
+import { ProjectRepositoriesPanel } from "../../../../../web/arkadia_console/src/components/projects/ProjectRepositoriesPanel";
+import { useProjectContext } from "../../canonical";
 
 export function ProjectWorkspace({
   projectId,
@@ -44,6 +47,7 @@ export function ProjectWorkspace({
   workspace: WorkspaceState;
   isAuthenticated: boolean;
 }) {
+  const { projects: projectCollection } = useProjectContext();
   const [visited, setVisited] = useState<Set<ProjectTab>>(() => new Set([tab]));
   useEffect(() => {
     setVisited((current) => (current.has(tab) ? current : new Set(current).add(tab)));
@@ -115,6 +119,23 @@ export function ProjectWorkspace({
               conversationTitle={workspace.conversation?.title ?? "Current conversation"}
               projectName={projectName}
             />
+          </div>
+        ) : null}
+
+        {mounted("settings") ? (
+          <div className="project-panel project-panel-settings" hidden={tab !== "settings"} data-testid="project-panel-settings">
+            {projectId && project ? (
+              <ProjectLifecyclePanel
+                project={{ id: projectId, name: projectName ?? project.name, description: project.description, status: projectStatus ?? project.status }}
+                onChanged={() => { void projectCollection.reload(); }}
+              />
+            ) : <p className="muted">Select a project to manage its settings.</p>}
+          </div>
+        ) : null}
+
+        {mounted("repositories") ? (
+          <div className="project-panel project-panel-repositories" hidden={tab !== "repositories"} data-testid="project-panel-repositories">
+            {projectId ? <ProjectRepositoriesPanel projectId={projectId} /> : <p className="muted">Select a project to manage its repositories.</p>}
           </div>
         ) : null}
 
