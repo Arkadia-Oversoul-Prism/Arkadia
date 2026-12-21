@@ -61,11 +61,11 @@ export interface WorkspaceState {
   retry: () => Promise<void>;
   cancel: () => void;
   refresh: () => Promise<void>;
-  renameCurrent: (title: string) => Promise<void>;
-  archiveCurrent: () => Promise<void>;
-  clearCurrent: () => Promise<void>;
-  editMessage: (messageId: string, content: string) => Promise<void>;
-  deleteMessage: (messageId: string) => Promise<void>;
+  renameCurrent?: (title: string) => Promise<void>;
+  archiveCurrent?: () => Promise<void>;
+  clearCurrent?: () => Promise<void>;
+  editMessage?: (messageId: string, content: string) => Promise<void>;
+  deleteMessage?: (messageId: string) => Promise<void>;
 }
 
 let turnSequence = 0;
