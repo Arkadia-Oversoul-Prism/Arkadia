@@ -1,0 +1,59 @@
+/* Arkadia One adapter styles for the canonical shared ReadAloud player.
+   The player logic and TTS transport remain owned by web/arkadia_console. */
+.arkadia-read-aloud {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-subtle);
+}
+.arkadia-read-aloud [data-testid^="read-aloud-"] {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.arkadia-read-aloud button,
+.arkadia-read-aloud select {
+  min-height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 11px;
+}
+.arkadia-read-aloud button:hover:not(:disabled) {
+  border-color: var(--teal-line);
+  color: var(--teal);
+}
+.arkadia-read-aloud button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.arkadia-read-aloud [role="progressbar"] {
+  background: var(--teal);
+}
+.arkadia-read-aloud [data-testid$="-engine"],
+.arkadia-read-aloud [data-testid$="-progress"] p {
+  color: var(--muted-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.arkadia-read-aloud [data-testid$="-voices"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+.arkadia-read-aloud [data-testid$="-locked-reason"] {
+  color: var(--amber);
+  font-size: 11px;
+}
+.arkadia-read-aloud [data-testid^="read-aloud-"] section {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  padding: 10px;
+}
