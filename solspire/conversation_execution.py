@@ -34,22 +34,12 @@ from typing import Any, Callable, Protocol
 
 from solspire.github_publication import PublicationError, create_pull_request
 
-
-PUBLICATION_CAPABILITY_ENV = "ARKADIA_GITHUB_PUBLICATION_ENABLED"
-
-
-def publication_capability() -> bool:
-    """Whether this deployment is configured to open pull requests at all.
-
-    A deployment capability, not an authority: it says the process may publish,
-    never that this particular work may. An authorization cannot substitute for
-    it, and it cannot substitute for an authorization.
-    """
-    import os
-
-    return str(os.environ.get(PUBLICATION_CAPABILITY_ENV, "")).strip().lower() in {
-        "1", "true", "yes", "on",
-    }
+#: The canonical capability rule lives in `weaver.publication` so that every path
+#: which pushes consults one definition (D12/F6).
+from weaver.publication import (
+    PUBLICATION_CAPABILITY_ENV,
+    publication_enabled as publication_capability,
+)
 
 
 def _patch_record(patch: Any) -> dict[str, Any]:
@@ -173,7 +163,8 @@ def execute_approved(
     request_id: str,
     producer: Producer,
     instruction: str,
-    reviewed_by: str,
+    reviewer: Any | None = None,
+    reviewed_by: str | None = None,
     repo_root: str | None = None,
     store: Any | None = None,
     publisher: Callable[..., dict[str, Any]] | None = None,
@@ -189,13 +180,24 @@ def execute_approved(
     from solspire.weaver_bridge import project_execute_governed
     from weaver.pass_spec import PassSpec
 
-    if not str(reviewed_by or "").strip():
+    # D12/F3: an identity is required, and a bare string is not one. The caller
+    # must say which surface established it, so a seam can never be recorded as
+    # human review.
+    if reviewer is None:
         raise ConversationExecutionError(
-            "PATCH_REVIEW_REQUIRED",
-            "a produced patch must be reviewed by a principal before it can run; "
-            "readiness acknowledgement is a human act",
+            "REVIEWER_IDENTITY_REQUIRED",
+            "execution needs a reviewer identity established by an authenticated "
+            "surface (ReviewerIdentity); a bare name is not evidence that anyone "
+            "reviewed the patch",
+        )
+    if getattr(reviewer, "source", None) not in {"authenticated_route", "govern_route", "test_seam"}:
+        raise ConversationExecutionError(
+            "REVIEWER_IDENTITY_INVALID", "the reviewer identity carries no known source"
         )
 
+    from weaver.enterprise_orchestration import EnterpriseOrchestrationStore
+
+    store = store or EnterpriseOrchestrationStore()
     try:
         record = service.get_request(request_id, subject=subject, store=store)
     except service.ApprovalError as exc:
@@ -203,6 +205,12 @@ def execute_approved(
 
     # Conversation consent is not authorization: only an APPROVED request with a
     # minted authorization may proceed.
+    if str(record.get("state") or "") in {"EXECUTING", "EXECUTED", "EXECUTION_FAILED"}:
+        raise ConversationExecutionError(
+            "AUTHORIZATION_ALREADY_CONSUMED",
+            f"approval request '{request_id}' is {record.get('state')}; one "
+            "authorization is one execution",
+        )
     if str(record.get("state") or "") != "APPROVED":
         raise ConversationExecutionError(
             "AUTHORIZATION_REQUIRED",
@@ -237,9 +245,43 @@ def execute_approved(
 
         repo_root = checkout_path(owner, name)
 
+    # D12/F2: an approval must name the artifact it covers. A decision that binds
+    # no artifact authorizes no execution.
+    approved_artifact = record.get("artifact")
+    if not approved_artifact:
+        raise ConversationExecutionError(
+            "ARTIFACT_REQUIRED",
+            "this approval binds no artifact; bind the exact proposal and approve "
+            "that artifact before execution — a scope is not a work item",
+        )
+
     produced = producer(spec=spec, repo_root=str(repo_root), instruction=instruction)
     patch_record = _patch_record(produced.patch)
     _assert_patch_within_authorized_scope(patch_record, spec)
+
+    from weaver.applier import bind_patch as _bind
+
+    produced_bound = _bind(patch_record)
+    approved_digest = str(approved_artifact.get("digest") or "")
+    if produced_bound.digest != approved_digest:
+        raise ConversationExecutionError(
+            "ARTIFACT_MISMATCH",
+            f"the produced artifact {produced_bound.digest[:16]} is not the approved "
+            f"artifact {approved_digest[:16]}; execution runs exactly what was reviewed",
+        )
+
+    # D12/F2: consume the authorization exactly once. The claim is atomic, so a
+    # concurrent second attempt cannot also leave APPROVED.
+    if not store.claim_approval_request(
+        request_id, decider=reviewer.subject, state=service.EXECUTING,
+        expect=service.APPROVED,
+    ):
+        current = service.get_request(request_id, subject=subject, store=store)
+        raise ConversationExecutionError(
+            "AUTHORIZATION_ALREADY_CONSUMED",
+            f"approval request '{request_id}' is {current.get('state')}; one "
+            "authorization is one execution",
+        )
 
     ps = dict(spec)
     ps["pass_spec_hash"] = pass_spec_hash(PassSpec.from_dict(record.get("spec") or {}))
@@ -247,22 +289,32 @@ def execute_approved(
     ps["bound_patch_hash"] = patch_content_hash(patch_record)
     approval = build_patch_approval(patch_record, ps, readiness_acknowledged=True)
 
-    outcome = project_execute_governed(
-        {"id": project_ref},
-        produced.patch,
-        ps,
-        approval,
-        repo_root=str(repo_root),
-        run_k3=True,
-    )
+    try:
+        outcome = project_execute_governed(
+            {"id": project_ref},
+            produced.patch,
+            ps,
+            approval,
+            repo_root=str(repo_root),
+            run_k3=True,
+        )
+    except Exception:
+        store.mark_approval_executed(request_id, state=service.EXECUTION_FAILED)
+        raise
 
     blocked = str(outcome.get("state") or "") != "K15_READY"
+    # Terminal either way: the authorization has been spent.
+    store.mark_approval_executed(
+        request_id, state=service.EXECUTION_FAILED if blocked else service.EXECUTED
+    )
     result: dict[str, Any] = {
         "request_id": request_id,
         "project_ref": project_ref,
         "repository": repository,
         "authorization_ref": spec["authorization_ref"],
-        "reviewed_by": reviewed_by,
+        "reviewed_by": reviewer.subject,
+        "review_source": reviewer.source,
+        "artifact_digest": approved_digest,
         "state": outcome.get("state"),
         "pr_url": None,
         "evidence": {

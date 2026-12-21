@@ -134,6 +134,20 @@ def _producer(spec, repo_root, instruction):
     )
 
 
+def _reviewer(subject="sub-1"):
+    """D12: a labelled seam identity, never a bare name."""
+    from weaver.authorization_service import ReviewerIdentity
+
+    return ReviewerIdentity.test_seam(subject)
+
+
+def _bind(project, producer=_producer):
+    """The exact artifact a human approves (D12: bind before deciding)."""
+    from weaver.applier import bind_patch
+
+    return bind_patch(producer({"base_sha": project["head"]}, str(project["work"]), "").patch)
+
+
 # ── the preview mints nothing ───────────────────────────────────────────────
 
 def test_the_preview_is_persisted_and_mints_no_authorization(project, store):
@@ -177,7 +191,7 @@ def test_a_pending_request_cannot_execute(project, store):
             request_id=record["request_id"],
             producer=_producer,
             instruction="fix the session refresh bug",
-            reviewed_by="sub-1",
+            reviewer=_reviewer(),
             repo_root=str(project["work"]),
             store=store,
         )
@@ -188,7 +202,8 @@ def test_a_pending_request_cannot_execute(project, store):
     assert (project["work"] / "fixture.txt").read_text(encoding="utf-8") == "before\n"
 
 
-def test_a_produced_patch_must_be_reviewed_before_it_runs(project, store):
+def test_a_patch_cannot_run_without_a_reviewer_identity(project, store):
+    """D12/F3: a bare name is not evidence; the identity must name its source."""
     record = _request(project, store)
 
     with pytest.raises(ConversationExecutionError) as exc:
@@ -197,11 +212,11 @@ def test_a_produced_patch_must_be_reviewed_before_it_runs(project, store):
             request_id=record["request_id"],
             producer=_producer,
             instruction="fix the session refresh bug",
-            reviewed_by="",
+            reviewed_by="sub-1",
             store=store,
         )
 
-    assert exc.value.code == "PATCH_REVIEW_REQUIRED"
+    assert exc.value.code == "REVIEWER_IDENTITY_REQUIRED"
 
 
 def test_another_subject_cannot_execute_someone_elses_request(project, store):
@@ -213,7 +228,7 @@ def test_another_subject_cannot_execute_someone_elses_request(project, store):
             request_id=record["request_id"],
             producer=_producer,
             instruction="x",
-            reviewed_by="sub-2",
+            reviewer=_reviewer("sub-2"),
             store=store,
         )
 
@@ -234,14 +249,17 @@ def test_execution_needs_no_provider_because_the_model_is_not_in_the_write_path(
     from weaver import authorization_service as service
 
     record = _request(project, store)
-    service.approve(record["request_id"], decider="sub-1", store=store)
+    service.approve(
+        record["request_id"], decider="sub-1", store=store,
+        artifact=_bind(project), review_source="test_seam",
+    )
 
     out = execute_approved(
         subject="sub-1",
         request_id=record["request_id"],
         producer=_producer,
         instruction="fix the session refresh bug",
-        reviewed_by="sub-1",
+        reviewer=_reviewer(),
         repo_root=str(project["work"]),
         store=store,
         publisher=lambda **kw: {"url": "https://example.invalid/must-not-happen"},
@@ -286,7 +304,10 @@ def test_a_producer_cannot_widen_the_authorized_scope(project, store):
     from weaver import authorization_service as service
 
     record = _request(project, store)
-    service.approve(record["request_id"], decider="sub-1", store=store)
+    service.approve(
+        record["request_id"], decider="sub-1", store=store,
+        artifact=_bind(project), review_source="test_seam",
+    )
 
     def widening_producer(spec, repo_root, instruction):
         produced = _producer(spec, repo_root, instruction)
@@ -299,7 +320,7 @@ def test_a_producer_cannot_widen_the_authorized_scope(project, store):
             request_id=record["request_id"],
             producer=widening_producer,
             instruction="fix the session refresh bug",
-            reviewed_by="sub-1",
+            reviewer=_reviewer(),
             repo_root=str(project["work"]),
             store=store,
             publisher=lambda **kw: {"url": "https://example.invalid/should-not-happen"},
@@ -375,7 +396,10 @@ def test_publishing_requires_a_deployment_capability_not_just_authorization(
 
     monkeypatch.delenv(PUBLICATION_CAPABILITY_ENV, raising=False)
     record = _request(project, store)
-    service.approve(record["request_id"], decider="sub-1", store=store)
+    service.approve(
+        record["request_id"], decider="sub-1", store=store,
+        artifact=_bind(project), review_source="test_seam",
+    )
 
     with pytest.raises(ConversationExecutionError) as exc:
         execute_approved(
@@ -383,7 +407,7 @@ def test_publishing_requires_a_deployment_capability_not_just_authorization(
             request_id=record["request_id"],
             producer=_producer,
             instruction="fix the session refresh bug",
-            reviewed_by="sub-1",
+            reviewer=_reviewer(),
             repo_root=str(project["work"]),
             store=store,
         )
@@ -399,7 +423,10 @@ def test_a_patch_outside_the_authorized_scope_is_named_and_refused(project, stor
     from weaver import authorization_service as service
 
     record = _request(project, store)
-    service.approve(record["request_id"], decider="sub-1", store=store)
+    service.approve(
+        record["request_id"], decider="sub-1", store=store,
+        artifact=_bind(project), review_source="test_seam",
+    )
 
     def out_of_scope(spec, repo_root, instruction):
         produced = _producer(spec, repo_root, instruction)
@@ -412,7 +439,7 @@ def test_a_patch_outside_the_authorized_scope_is_named_and_refused(project, stor
             request_id=record["request_id"],
             producer=out_of_scope,
             instruction="fix the session refresh bug",
-            reviewed_by="sub-1",
+            reviewer=_reviewer(),
             repo_root=str(project["work"]),
             store=store,
         )

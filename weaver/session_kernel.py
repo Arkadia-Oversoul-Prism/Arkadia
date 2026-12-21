@@ -11,6 +11,7 @@ from typing import Any
 from .autonomy.guard import AutonomyGuard
 from .git_ops import commit_and_push
 from .logger import get_logger
+from .publication import PUBLICATION_CAPABILITY_ENV, publication_enabled
 from .pass_spec import (
     PassSpec,
     PassSpecError,
@@ -346,6 +347,25 @@ def finalize_session(
             )
         msg = commit_message or f"weaver: {spec.pass_id} — {spec.objective[:80]}"
         do_push = bool(spec.push_allowed and spec.publication_required)
+        if do_push and not publication_enabled():
+            # Capability is checked where the push happens, not only in the caller
+            # that happens to remember: a direct transaction or CLI path must not
+            # be able to publish a deployment that is not configured to publish.
+            return SessionResult(
+                ok=False,
+                pass_id=spec.pass_id,
+                stage="publication",
+                status="PENDING_PUBLICATION",
+                message=(
+                    "publication is required but this deployment is not configured "
+                    f"to publish ({PUBLICATION_CAPABILITY_ENV} is not enabled)"
+                ),
+                changed_paths=paths,
+                tests_run=tests_run,
+                test_results=test_results,
+                checkpoint_path=ck_path,
+                publication_status="refused",
+            )
         ok = commit_and_push(
             msg,
             paths=paths,

@@ -184,6 +184,16 @@ _SCHEMA += (
     "ALTER TABLE ew_authorizations ADD COLUMN delegation_epoch INTEGER",
 )
 
+#: D12: the exact artifact a human approved. Persisted on the request so that
+#: execution can prove it is running the thing that was reviewed, and so that an
+#: approval that binds no artifact is visibly distinct from one that does.
+_SCHEMA += (
+    "ALTER TABLE ew_approval_requests ADD COLUMN artifact TEXT",
+    "ALTER TABLE ew_approval_requests ADD COLUMN reviewed_by TEXT",
+    "ALTER TABLE ew_approval_requests ADD COLUMN review_source TEXT",
+    "ALTER TABLE ew_approval_requests ADD COLUMN executed_at REAL",
+)
+
 
 
 @dataclass(frozen=True)
@@ -563,13 +573,40 @@ class EnterpriseOrchestrationStore:
                 ).fetchall()
         return [dict(r) for r in rows]
 
-    def claim_approval_request(self, request_id: str, *, decider: str, state: str) -> bool:
-        """Atomically move PENDING -> *state*. False means someone else got there first."""
+    def claim_approval_request(
+        self, request_id: str, *, decider: str, state: str, expect: str = "PENDING"
+    ) -> bool:
+        """Atomically move *expect* -> *state*. False means someone else got there first.
+
+        The state predicate is what makes this a claim rather than an assignment:
+        two concurrent callers cannot both move the same row out of the same state.
+        """
         with _db() as c:
             cur = c.execute(
                 "UPDATE ew_approval_requests SET state=?, decided_at=?, decided_by=? "
-                "WHERE id=? AND state='PENDING'",
-                (state, _now(), decider, request_id),
+                "WHERE id=? AND state=?",
+                (state, _now(), decider, request_id, expect),
+            )
+            return cur.rowcount > 0
+
+    def bind_approval_artifact(
+        self, request_id: str, *, artifact: str, reviewed_by: str | None = None,
+        review_source: str | None = None,
+    ) -> bool:
+        """Record the exact artifact (and reviewer identity) on the request."""
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET artifact=?, reviewed_by=?, review_source=? "
+                "WHERE id=?",
+                (artifact, reviewed_by, review_source, request_id),
+            )
+            return cur.rowcount > 0
+
+    def mark_approval_executed(self, request_id: str, *, state: str) -> bool:
+        with _db() as c:
+            cur = c.execute(
+                "UPDATE ew_approval_requests SET state=?, executed_at=? WHERE id=?",
+                (state, _now(), request_id),
             )
             return cur.rowcount > 0
 

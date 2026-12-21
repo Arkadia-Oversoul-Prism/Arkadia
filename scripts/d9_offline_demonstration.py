@@ -162,11 +162,7 @@ def run() -> dict:
              request_id=record["request_id"], state=record["state"],
              checkout_unchanged=after_request == before)
 
-        # ── 4. authorization through the real Govern route ──────────────────
-        approval = authorization_service.approve(
-            record["request_id"], decider="demo-subject", store=store
-        )
-        step("authorization granted", state=approval.get("state") if isinstance(approval, dict) else str(approval))
+        # ── 4. (authorization moves below: D12 requires the artifact first) ──
 
         # ── 5. proposal: model if credentialed, else labelled fixture ──────
         model_available = _model_credential_present()
@@ -213,11 +209,25 @@ def run() -> dict:
             publisher_calls.append(kwargs)
             return {"url": "https://example.invalid/must-not-happen"}
 
-        # ── 6. application through the production chain ─────────────────────
+        # ── 6. freeze the artifact, then authorize exactly that artifact ────
+        from weaver.applier import bind_patch as _bind_before_approval
+
+        frozen = _bind_before_approval(
+            producer({"base_sha": head}, str(work), "").patch
+        )
+        approval = authorization_service.approve(
+            record["request_id"], decider="demo-subject", store=store,
+            artifact=frozen, review_source="test_seam",
+        )
+        step("authorization granted", state=getattr(approval, "state", str(approval)),
+             artifact_digest=frozen.digest)
+
+        # ── 7. application through the production chain ─────────────────────
         result = execute_approved(
             subject="demo-subject", request_id=record["request_id"],
             producer=producer, instruction="refresh the session token",
-            reviewed_by="demo-subject", repo_root=str(work),
+            reviewer=authorization_service.ReviewerIdentity.test_seam("demo-subject"),
+            repo_root=str(work),
             store=store, publisher=publisher,
         )
         step("execution", state=result.get("state"), message=result.get("evidence", {}).get("execution", {}).get("message"), publication=result.get("evidence", {}).get("publication"))
@@ -265,14 +275,21 @@ def run() -> dict:
             allowed_paths=["session.py"],
             publication_required=True, store=store,
         )
-        authorization_service.approve(record2["request_id"], decider="demo-subject", store=store)
+        frozen2 = _bind_before_approval(
+            producer({"base_sha": _state(work)["head"]}, str(work), "").patch
+        )
+        authorization_service.approve(
+            record2["request_id"], decider="demo-subject", store=store,
+            artifact=frozen2, review_source="test_seam",
+        )
 
         state_before_refusal = _state(work)
         try:
             execute_approved(
                 subject="demo-subject", request_id=record2["request_id"],
                 producer=producer, instruction="refresh the session token again",
-                reviewed_by="demo-subject", repo_root=str(work),
+                reviewer=authorization_service.ReviewerIdentity.test_seam("demo-subject"),
+            repo_root=str(work),
                 store=store, publisher=publisher,
             )
             refusal = None

@@ -31,6 +31,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from .pathguard import PathEscape, is_within, normalize as normalize_path, resolve_within
+
 
 class ApplyError(Exception):
     """A refusal or failure, with enough detail to state what actually happened.
@@ -130,6 +132,12 @@ def bind_patch(patch: dict[str, Any], **bound_at: Any) -> BoundPatch:
         path = str((entry or {}).get("path") or "").strip()
         if not path:
             raise ApplyError("APPLY_UNBOUND", "every file entry needs a path")
+        # Containment is decided here, not at write time: a path that cannot be
+        # contained must not become an artifact a human can approve.
+        try:
+            path = normalize_path(path)
+        except PathEscape as exc:
+            raise ApplyError("APPLY_PATH_INVALID", f"'{path}' cannot be bound: {exc}") from None
         if path in seen:
             raise ApplyError(
                 "APPLY_UNBOUND",
@@ -183,7 +191,11 @@ def _head_sha(repo_root: str) -> str:
 
 def _read(repo_root: str, path: str) -> str | None:
     try:
-        with open(os.path.join(repo_root, path), encoding="utf-8") as handle:
+        target = resolve_within(repo_root, path)
+    except PathEscape as exc:
+        raise ApplyError("APPLY_PATH_ESCAPE", f"refusing to read '{path}': {exc}") from None
+    try:
+        with open(target, encoding="utf-8") as handle:
             return handle.read()
     except FileNotFoundError:
         return None
@@ -245,7 +257,16 @@ def apply_bound(bound: BoundPatch, repo_root: str) -> list[str]:
     """
     written: list[str] = []
     for entry in bound.files:
-        target = os.path.join(repo_root, entry.path)
+        # Containment is enforced again here, at the writer, because this is the
+        # operation that actually touches the filesystem.
+        try:
+            target = resolve_within(repo_root, entry.path)
+        except PathEscape as exc:
+            raise ApplyError(
+                "APPLY_PATH_ESCAPE",
+                f"refusing to write '{entry.path}' after {written}: {exc}",
+                written=written,
+            ) from None
         try:
             os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
             with open(target, "w", encoding="utf-8") as handle:
@@ -286,6 +307,11 @@ def verify_applied(
     findings: list[str] = []
 
     for entry in bound.files:
+        # An artifact that escapes the checkout is not verifiable — say so rather
+        # than reading the file the escape points at and calling that a match.
+        if not is_within(repo_root, entry.path):
+            findings.append(f"outside checkout: {entry.path}")
+            continue
         current = _read(repo_root, entry.path)
         if current is None:
             findings.append(f"missing: {entry.path}")

@@ -46,6 +46,10 @@ DECIDING = "DECIDING"
 APPROVED = "APPROVED"
 DECLINED = "DECLINED"
 EXPIRED = "EXPIRED"
+#: D12: execution consumes an authorization exactly once.
+EXECUTING = "EXECUTING"
+EXECUTED = "EXECUTED"
+EXECUTION_FAILED = "EXECUTION_FAILED"
 
 DEFAULT_TTL_SECONDS = 24 * 3600
 MAX_TTL_SECONDS = 7 * 24 * 3600
@@ -55,6 +59,38 @@ MAX_TTL_SECONDS = 7 * 24 * 3600
 #: the server at an arbitrary directory.
 CHECKOUT_ROOT_ENV = "WEAVER_CHECKOUT_ROOT"
 DEFAULT_CHECKOUT_ROOT = os.path.join("data", "checkouts")
+
+
+#: D12/F3: reviewer identity, and where it came from.
+#:
+#: A bare string is not evidence that a human reviewed anything. Callers must say
+#: which surface established the identity, and the record keeps that distinction:
+#: a seam used by a demonstration is recorded as a seam, never as human review.
+@dataclass(frozen=True)
+class ReviewerIdentity:
+    subject: str
+    source: str
+
+    AUTHENTICATED = "authenticated_route"
+    GOVERN = "govern_route"
+    TEST_SEAM = "test_seam"
+    _SOURCES = (AUTHENTICATED, GOVERN, TEST_SEAM)
+
+    def __post_init__(self) -> None:
+        if not str(self.subject or "").strip():
+            raise ValueError("a reviewer identity needs a subject")
+        if self.source not in self._SOURCES:
+            raise ValueError(f"unknown reviewer source {self.source!r}")
+
+    @classmethod
+    def from_authenticated(cls, subject: str, *, govern: bool = False) -> "ReviewerIdentity":
+        """Construct only from an authenticated handler with a verified principal."""
+        return cls(subject=str(subject), source=cls.GOVERN if govern else cls.AUTHENTICATED)
+
+    @classmethod
+    def test_seam(cls, subject: str) -> "ReviewerIdentity":
+        """A demonstration or test seam. Never evidence of independent human review."""
+        return cls(subject=str(subject), source=cls.TEST_SEAM)
 
 
 class ApprovalError(Exception):
@@ -215,6 +251,10 @@ def request_approval(
             required_tests=[_text(t) for t in required_tests if _text(t)],
             non_goals=[_text(n) for n in non_goals if _text(n)],
             publication_required=bool(publication_required),
+            # Requesting publication *is* requesting a push, and the flag is part
+            # of the spec a human reviews. A bare PassSpec still defaults to no
+            # push (D12/F6); only an explicit request grants it here.
+            push_allowed=bool(publication_required),
             project_ref=project_ref,
             repository=repository,
             session_ref=session_ref,
@@ -283,6 +323,10 @@ def _present(row: Any) -> dict[str, Any]:
         "decided_at": row.get("decided_at"),
         "decided_by": row.get("decided_by"),
         "authorization_id": row.get("authorization_id"),
+        "artifact": json.loads(row["artifact"]) if row.get("artifact") else None,
+        "reviewed_by": row.get("reviewed_by"),
+        "review_source": row.get("review_source"),
+        "executed_at": row.get("executed_at"),
     }
 
 
@@ -318,6 +362,8 @@ def approve(
     *,
     decider: str,
     store: EnterpriseOrchestrationStore | None = None,
+    artifact: Any | None = None,
+    review_source: str | None = None,
 ) -> Decision:
     """Mint the authority event and authorization from the *stored* request.
 
@@ -375,6 +421,27 @@ def approve(
         raise
 
     store.finalize_approval_request(request_id, state=APPROVED, authorization_id=authorization.id)
+
+    # D12: record the exact artifact this decision covers. An approval that binds
+    # no artifact authorizes no execution — the execution gate refuses it — so a
+    # decision is never mistaken for permission to run arbitrary content.
+    if artifact is not None:
+        from .applier import BoundPatch, bind_patch
+
+        record = artifact if isinstance(artifact, BoundPatch) else bind_patch(artifact)
+        spec_base = str((json.loads(row["spec"]) or {}).get("base_sha") or "").strip()
+        if spec_base and record.base_sha != spec_base:
+            raise ApprovalError(
+                "ARTIFACT_BASE_MISMATCH",
+                f"the artifact applies to {record.base_sha}, the authorized scope to "
+                f"{spec_base}; they are not the same tree",
+            )
+        store.bind_approval_artifact(
+            request_id,
+            artifact=json.dumps(record.as_record(), sort_keys=True),
+            reviewed_by=decider,
+            review_source=review_source,
+        )
     return Decision(
         request_id=request_id,
         state=APPROVED,
@@ -414,6 +481,10 @@ def decline(
 __all__ = [
     "ApprovalError",
     "Decision",
+    "ReviewerIdentity",
+    "EXECUTING",
+    "EXECUTED",
+    "EXECUTION_FAILED",
     "PENDING",
     "APPROVED",
     "DECLINED",

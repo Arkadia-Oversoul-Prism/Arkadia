@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 from api.approval_routes import has_govern_authority
 from api.auth import require_auth
@@ -122,11 +122,27 @@ async def api_get_approval(request_id: str, user: dict = Depends(require_auth)):
 
 
 @router.post("/api/weaver/approvals/{request_id}/approve")
-async def api_approve(request_id: str, user: dict = Depends(require_auth)):
-    """Mint the authorization from the stored request. Does not execute."""
+async def api_approve(
+    request_id: str,
+    payload: dict[str, Any] | None = Body(default=None),
+    user: dict = Depends(require_auth),
+):
+    """Mint the authorization from the stored request. Does not execute.
+
+    ``artifact`` is the exact proposal the human is deciding on (D12). Approving
+    without one is recorded, but authorizes no execution — the execution gate
+    refuses an approval that binds nothing. The reviewer identity is the verified
+    principal, never a client-supplied name.
+    """
     _require_govern(user)
+    artifact = (payload or {}).get("artifact")
     try:
-        decision = service.approve(request_id, decider=user["uid"])
+        decision = service.approve(
+            request_id,
+            decider=user["uid"],
+            artifact=artifact,
+            review_source=service.ReviewerIdentity.GOVERN,
+        )
     except service.ApprovalError as err:
         raise _refuse(err) from None
     logger.info(

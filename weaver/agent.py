@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import os
 import re
 
 from .applier import (
@@ -149,21 +150,78 @@ def run_authorized(
     )
 
 
-def _read_allowed(allowed_paths, repo_root) -> dict[str, str]:
-    """The authorized files only, keyed by repo-relative path.
+#: Directories that are build output or dependencies, never authorized content.
+_GENERATED_PARTS = frozenset({
+    ".git", "node_modules", "__pycache__", "dist", "build", ".venv", "venv",
+    ".next", ".mypy_cache", ".pytest_cache", "target", ".turbo", "coverage",
+})
+#: A bounded read: the model gets a reviewable slice, not an unbounded dump.
+_READ_LIMIT = int(os.environ.get("WEAVER_PROPOSAL_MAX_FILES", "40"))
+_READ_BYTES = int(os.environ.get("WEAVER_PROPOSAL_MAX_BYTES", "200000"))
 
-    The model must see exactly what it is permitted to change — not the whole
-    checkout — and `propose_patch` keys its lookup by the relative path.
+
+def _read_allowed(allowed_paths, repo_root) -> dict[str, str]:
+    """The authorized files, keyed by repo-relative path.
+
+    A scope may name files or directories. A directory is expanded
+    deterministically (sorted), excluding build output and dependency trees, and
+    excluding anything that resolves outside the checkout — the same containment
+    rule the writer enforces. The model must see exactly what it may change.
     """
+    from .pathguard import PathEscape, is_within, normalize as _normalize
+
     root = Path(repo_root)
     out: dict[str, str] = {}
-    for rel in allowed_paths or []:
-        candidate = root / rel
-        if candidate.is_file():
-            try:
-                out[rel] = candidate.read_text(encoding="utf-8")
-            except OSError:
+    budget = _READ_BYTES
+
+    def _take(rel: str, candidate: Path) -> bool:
+        nonlocal budget
+        try:
+            size = candidate.stat().st_size
+        except OSError:
+            return False
+        if size > budget:
+            return False
+        try:
+            text = candidate.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return False
+        out[rel] = text
+        budget -= size
+        return True
+
+    for entry in allowed_paths or []:
+        try:
+            rel = _normalize(entry)
+        except PathEscape as exc:
+            raise ApplyError("PROPOSAL_SCOPE_INVALID", f"allowed path {entry!r}: {exc}") from None
+        target = root / rel
+        if target.is_file():
+            if is_within(str(root), rel):
+                _take(rel, target)
+            continue
+        if not target.is_dir():
+            continue
+        for candidate in sorted(target.rglob("*")):
+            if len(out) >= _READ_LIMIT:
+                break
+            if not candidate.is_file():
                 continue
+            if any(part in _GENERATED_PARTS for part in candidate.relative_to(root).parts):
+                continue
+            if candidate.is_symlink():
+                continue
+            candidate_rel = candidate.relative_to(root).as_posix()
+            if not is_within(str(root), candidate_rel):
+                continue
+            _take(candidate_rel, candidate)
+
+    if not out:
+        raise ApplyError(
+            "PROPOSAL_NO_ELIGIBLE_FILES",
+            f"the authorized scope {list(allowed_paths or [])} contains no eligible "
+            "files; a proposal needs something it is permitted to change",
+        )
     return out
 
 

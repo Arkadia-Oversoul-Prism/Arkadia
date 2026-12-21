@@ -8,6 +8,8 @@ import hashlib
 import json
 import subprocess
 from dataclasses import asdict, dataclass, field
+
+from .pathguard import PathEscape, normalize as normalize_path
 from typing import Any
 
 
@@ -26,7 +28,7 @@ class PassSpec:
     required_builds: list[str] = field(default_factory=list)
     non_goals: list[str] = field(default_factory=list)
     commit_required: bool = True
-    push_allowed: bool = True  # K0.1: terminal turns publish by default
+    push_allowed: bool = False  # fail closed: publishing is granted, never assumed
     publication_required: bool = True
     human_approval_required: bool = True
     checkpoint_required: bool = True
@@ -62,6 +64,11 @@ class PassSpec:
             raise PassSpecError("base_sha is required")
         if not self.allowed_paths:
             raise PassSpecError("allowed_paths must be non-empty")
+        for entry in self.allowed_paths:
+            try:
+                normalize_path(entry)
+            except PathEscape as exc:
+                raise PassSpecError(f"allowed path {entry!r} is invalid: {exc}") from None
         if "self_authorize" in (self.pass_id or "").lower():
             raise PassSpecError("self-authorization is forbidden")
 
@@ -139,14 +146,18 @@ def verify_lineage(spec: PassSpec, repo_root: str = ".") -> str:
 
 
 def path_in_allowlist(path: str, allowed_paths: list[str]) -> bool:
-    norm = path.replace("\\", "/").lstrip("./")
+    try:
+        norm = normalize_path(path)
+    except PathEscape:
+        return False
     for allowed in allowed_paths:
-        a = allowed.replace("\\", "/").lstrip("./")
-        if not a:
+        # The scope is normalised the same way as the path: "weaver/" and "weaver"
+        # are the same authority, and a trailing slash must not stop matching.
+        try:
+            a = normalize_path(allowed)
+        except PathEscape:
             continue
-        if norm == a or norm.startswith(a.rstrip("/") + "/") or norm.startswith(a + "/"):
-            return True
-        if a.endswith("/") and norm.startswith(a):
+        if norm == a or norm.startswith(a + "/"):
             return True
     return False
 

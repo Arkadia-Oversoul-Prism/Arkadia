@@ -166,7 +166,8 @@ def run() -> dict:
 
         # ── 4. human authorization of that artifact ────────────────────────
         approval = authorization_service.approve(
-            record["request_id"], decider="d11-subject", store=store
+            record["request_id"], decider="d11-subject", store=store,
+            artifact=bound, review_source="test_seam",
         )
         report["assertions"]["authorized"] = bool(approval)
         step("authorized", request_id=record["request_id"])
@@ -213,7 +214,8 @@ def run() -> dict:
         result = execute_approved(
             subject="d11-subject", request_id=record["request_id"],
             producer=producer, instruction=INSTRUCTION,
-            reviewed_by="d11-subject", repo_root=str(work), store=store,
+            reviewer=authorization_service.ReviewerIdentity.test_seam("d11-subject"),
+            repo_root=str(work), store=store,
         )
         after = _state(work)
         step("execution", state=result.get("state"),

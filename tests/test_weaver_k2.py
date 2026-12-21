@@ -187,6 +187,10 @@ def test_agent_provider_failure_never_reaches_a_write(monkeypatch, tmp_path):
     monkeypatch.setattr(agent, "read_repo", lambda *a, **k: {})
     monkeypatch.setattr(agent, "build_prompt", lambda *a, **k: "p")
     monkeypatch.setattr("weaver.applier._head_sha", lambda root: "0" * 40)
+    # D12/F4: a directory scope now expands, so it must name a real file for the
+    # provider to be reached at all (it used to expand to nothing).
+    (tmp_path / "weaver").mkdir()
+    (tmp_path / "weaver" / "existing.py").write_text("x = 1\n", encoding="utf-8")
 
     with pytest.raises(ApplyError) as exc:
         agent.propose_patch("task", spec, repo_root=str(tmp_path))
