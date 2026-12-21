@@ -1,0 +1,136 @@
+/* Production UX pass: calm hierarchy, readable density, and compact mobile surfaces. */
+.project-workspace,
+.project-overview,
+.lens,
+.project-panel-repositories {
+  color: var(--text, #e9e9eb);
+  letter-spacing: 0;
+}
+.project-overview,
+.lens {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.project-overview-head { align-items: center; gap: 12px; margin-bottom: 18px; }
+.project-overview-head h2,
+.lens-head h2 { letter-spacing: -0.035em; font-weight: 650; }
+.project-identity {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--surface-1), var(--surface-0));
+}
+.project-identity > div { min-width: 0; }
+.project-identity dt,
+.lens-label,
+.project-tab-guide > .lens-label {
+  margin: 0 0 7px;
+  color: var(--muted-dim);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.project-identity dd {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.project-identity code { color: var(--muted); font-size: 11px; }
+.project-tab-guide { margin-top: 22px; }
+.project-guide-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.project-guide-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label arrow" "summary arrow";
+  align-items: center;
+  gap: 5px 12px;
+  width: 100%;
+  min-height: 66px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-1);
+  text-align: left;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.project-guide-row:hover {
+  border-color: var(--gold-line);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+.project-guide-label { grid-area: label; font-size: 13px; font-weight: 650; }
+.project-guide-summary { grid-area: summary; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.project-guide-arrow { grid-area: arrow; color: var(--muted-dim); font-size: 18px; }
+.project-runtime { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.project-runtime > .lens-label { margin-bottom: 10px; }
+.lens { display: grid; gap: 14px; padding: 22px clamp(14px, 3vw, 30px) 30px; }
+.lens-head { margin: 0; }
+.lens-head h2 { margin: 3px 0 0; font-size: clamp(21px, 3vw, 28px); }
+.lens > .muted { max-width: 68ch; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.lens-block {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-1);
+}
+.lens-block > .lens-label { margin-bottom: 10px; }
+.lens-search { display: grid; gap: 8px; margin: 0; }
+.lens-search > label { color: var(--muted-dim); font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.lens-search-row { display: flex; gap: 8px; }
+.lens-search-row input { min-width: 0; min-height: 44px; flex: 1; }
+.lens-search-row button { min-height: 44px; padding-inline: 18px; }
+.blocked,
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(216, 174, 95, .2);
+  border-radius: 9px;
+  background: rgba(216, 174, 95, .055);
+  color: var(--gold-strong);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.error { border-color: rgba(224, 122, 132, .25); background: rgba(224, 122, 132, .06); color: var(--red); }
+.metric-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.metric-row > span {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-0);
+  color: var(--muted);
+  font-size: 11px;
+}
+.integration-list { gap: 0; }
+.integration-entry { grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; padding: 12px 0; }
+.integration-name { font-size: 12px; }
+.integration-detail { font-size: 11px; line-height: 1.5; }
+.project-panel-repositories > * { max-width: 100%; }
+.project-panel-repositories input { min-height: 42px; font-size: 12px; }
+.project-panel-repositories button { min-height: 40px; }
+.project-nav { scrollbar-width: thin; }
+.project-tab { letter-spacing: 0; font-size: 12px; font-weight: 600; }
+@media (max-width: 640px) {
+  .project-identity { grid-template-columns: minmax(0, 1fr); padding: 13px 14px; gap: 12px; }
+  .project-guide-list { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .project-guide-row { min-height: 58px; padding: 10px 12px; }
+  .lens { gap: 12px; padding: 18px 14px 24px; }
+  .lens-head h2 { font-size: 22px; }
+  .lens-search-row { align-items: stretch; }
+  .lens-search-row button { padding-inline: 12px; }
+  .lens-block { padding: 13px 14px; }
+}
