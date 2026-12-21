@@ -136,12 +136,18 @@ async def api_approve(
     """
     _require_govern(user)
     artifact = (payload or {}).get("artifact")
+    # The identity is minted here, from the verified principal, and is bound to
+    # this request. Nothing in the body can name the reviewer: a client-supplied
+    # "reviewed_by" or "reviewer" is not read at all.
+    reviewer = service.ReviewerIdentity.from_authenticated_request(
+        user["uid"], request_id, govern=True
+    )
     try:
         decision = service.approve(
             request_id,
             decider=user["uid"],
             artifact=artifact,
-            review_source=service.ReviewerIdentity.GOVERN,
+            reviewer=reviewer,
         )
     except service.ApprovalError as err:
         raise _refuse(err) from None

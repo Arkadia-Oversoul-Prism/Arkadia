@@ -156,8 +156,35 @@ def _produce(after, head):
         patch=_patch(after, head), head_branch="b", base_branch="main", title="t")
 
 
-def test_an_approval_that_binds_no_artifact_authorizes_no_execution(governed):
-    """Pre-repair: a scope-only approval executed arbitrary produced content."""
+def test_an_approval_that_binds_no_artifact_is_refused_outright(governed):
+    """D12: an approval authorizes an artifact, not a scope.
+
+    The first cut recorded an unbound approval and refused it at execution. The
+    decision is refused here instead, so a scope-only approval never becomes a
+    record that looks like permission.
+    """
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import build_request
+
+    rec = build_request(subject="sub", project_ref=governed["project"].id,
+                        repository="owner/name", session_ref="s", instruction="x",
+                        allowed_paths=["session.py"], publication_required=False,
+                        store=governed["store"])
+
+    with pytest.raises(service.ApprovalError) as exc:
+        service.approve(rec["request_id"], decider="sub", store=governed["store"])
+
+    assert exc.value.code == "APPROVAL_ARTIFACT_REQUIRED"
+    # Nothing was minted and the request is still decidable.
+    assert service.get_request(rec["request_id"], subject="sub",
+                               store=governed["store"])["state"] == "PENDING"
+    assert service.get_request(rec["request_id"], subject="sub",
+                               store=governed["store"])["authorization_id"] in (None, "")
+    assert (governed["work"] / "session.py").read_text() == "TOKEN = 'stale'\n"
+
+
+def test_a_legacy_unbound_approval_still_cannot_execute(governed):
+    """Defence in depth for a row approved before D12 existed."""
     from weaver import authorization_service as service
     from solspire.conversation_execution import (
         ConversationExecutionError, build_request, execute_approved,
@@ -167,7 +194,13 @@ def test_an_approval_that_binds_no_artifact_authorizes_no_execution(governed):
                         repository="owner/name", session_ref="s", instruction="x",
                         allowed_paths=["session.py"], publication_required=False,
                         store=governed["store"])
-    service.approve(rec["request_id"], decider="sub", store=governed["store"])
+    approved = bind_patch(_patch("TOKEN = 'x'\n", governed["head"]))
+    service.approve(rec["request_id"], decider="sub", store=governed["store"],
+                    artifact=approved, review_source="test_seam")
+    # Simulate a legacy row: approved, but no artifact recorded.
+    governed["store"].bind_approval_artifact(
+        rec["request_id"], artifact=None, reviewed_by="sub", review_source="test_seam"
+    )
 
     with pytest.raises(ConversationExecutionError) as exc:
         execute_approved(
@@ -177,7 +210,6 @@ def test_an_approval_that_binds_no_artifact_authorizes_no_execution(governed):
             repo_root=str(governed["work"]), store=governed["store"],
         )
     assert exc.value.code == "ARTIFACT_REQUIRED"
-    assert (governed["work"] / "session.py").read_text() == "TOKEN = 'stale'\n"
 
 
 def test_an_artifact_that_differs_from_the_approved_one_is_refused(governed):
@@ -363,7 +395,8 @@ def test_the_push_operation_itself_refuses_without_capability(tmp_path, monkeypa
     """Pre-repair: only one caller checked the capability; the push did not."""
     from weaver.session_kernel import finalize_session
 
-    monkeypatch.delenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", raising=False)
+    # Explicitly off (the module's autouse fixture enables it for the others).
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "0")
     repo = tmp_path / "repo"
     repo.mkdir()
     for cmd in (["git", "init", "-q"], ["git", "config", "user.email", "t@t"],
@@ -379,3 +412,151 @@ def test_the_push_operation_itself_refuses_without_capability(tmp_path, monkeypa
     result = finalize_session(spec, ["f.txt"], repo_root=str(repo))
     assert result.publication_status == "refused"
     assert "not configured to publish" in result.message
+
+
+# ── D12.1: identity provenance and the push primitive ───────────────────────
+
+def test_a_reviewer_identity_cannot_be_assembled_from_strings():
+    """A source *label* is not evidence; the identity must be minted for a decision."""
+    from weaver.authorization_service import ReviewerIdentity
+
+    for source in (ReviewerIdentity.GOVERN, ReviewerIdentity.AUTHENTICATED):
+        with pytest.raises(ValueError):
+            ReviewerIdentity(subject="someone", source=source)
+        with pytest.raises(ValueError):
+            ReviewerIdentity(subject="someone", source=source, request_id="apr-1",
+                             token="0" * 64)
+
+    minted = ReviewerIdentity.from_authenticated_request("someone", "apr-1", govern=True)
+    assert minted.is_human_review is True
+    # The token is bound to the decision and to the principal.
+    with pytest.raises(ValueError):
+        ReviewerIdentity(subject="someone", source=ReviewerIdentity.GOVERN,
+                         request_id="apr-2", token=minted.token)
+    with pytest.raises(ValueError):
+        ReviewerIdentity(subject="another", source=ReviewerIdentity.GOVERN,
+                         request_id="apr-1", token=minted.token)
+
+
+def test_the_authority_event_origin_is_derived_from_the_identity(governed):
+    """`origin="human"` must follow from an identity, never from a caller's claim."""
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import build_request
+
+    def origin_for(**kwargs):
+        rec = build_request(subject="sub", project_ref=governed["project"].id,
+                            repository="owner/name", session_ref="s", instruction="x",
+                            allowed_paths=["session.py"], publication_required=False,
+                            store=governed["store"])
+        artifact = bind_patch(_patch("TOKEN = 'x'\n", governed["head"]))
+        service.approve(rec["request_id"], decider="sub",
+                        store=governed["store"], artifact=artifact, **kwargs)
+        row = governed["store"].approval_request_row(rec["request_id"])
+        import weaver.enterprise_orchestration as orch
+
+        with orch._db() as c:
+            origin = c.execute(
+                "SELECT origin FROM ew_authority_events ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()[0]
+        return dict(row)["review_source"], origin
+
+    assert origin_for(review_source="test_seam") == ("test_seam", "seam")
+    assert origin_for() == ("caller_asserted", "caller_asserted")
+
+
+def test_a_mismatched_reviewer_identity_is_refused(governed):
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import build_request
+
+    rec = build_request(subject="sub", project_ref=governed["project"].id,
+                        repository="owner/name", session_ref="s", instruction="x",
+                        allowed_paths=["session.py"], publication_required=False,
+                        store=governed["store"])
+    identity = service.ReviewerIdentity.from_authenticated_request(
+        "somebody-else", rec["request_id"], govern=True)
+    with pytest.raises(service.ApprovalError) as exc:
+        service.approve(rec["request_id"], decider="sub", store=governed["store"],
+                        artifact=bind_patch(_patch("TOKEN = 'x'\n", governed["head"])),
+                        reviewer=identity)
+    assert exc.value.code == "REVIEWER_SUBJECT_MISMATCH"
+
+
+def test_the_push_primitive_itself_refuses_without_capability(tmp_path, monkeypatch):
+    """A direct caller of `git push` cannot bypass the capability."""
+    from weaver import git_ops
+    from weaver.publication import PublicationRefused
+
+    # Explicitly off (the module's autouse fixture enables it for the others).
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "0")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for cmd in (["git", "init", "-q"], ["git", "config", "user.email", "t@t"],
+                ["git", "config", "user.name", "t"]):
+        subprocess.run(cmd, cwd=repo, check=True)
+    (repo / "f.txt").write_text("x\n")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=repo, check=True)
+    (repo / "f.txt").write_text("changed\n")  # something staged to commit
+    monkeypatch.setenv("REPO_ROOT", str(repo))
+
+    with pytest.raises(PublicationRefused):
+        git_ops.commit_and_push("d12", paths=["f.txt"], push=True)
+
+    # Polarity: with the capability on the gate lets it through and the push is
+    # attempted for real — there is no remote, so it fails *after* the gate rather
+    # than raising PublicationRefused.
+    (repo / "f.txt").write_text("changed-again\n")
+    monkeypatch.setenv("ARKADIA_GITHUB_PUBLICATION_ENABLED", "1")
+    assert git_ops.commit_and_push("d12b", paths=["f.txt"], push=True) is False
+
+
+def test_a_seam_origin_that_does_not_declare_the_seam_is_refused(governed):
+    """The seam allowance is narrow: origin 'seam' alone is not enough.
+
+    Only an event whose authentication context says `labelled_seam` — which only a
+    test identity writes — may execute. Flipping that one field back must refuse,
+    and restoring it must pass, so the allowance is proven from both sides.
+    """
+    import weaver.enterprise_orchestration as orch
+    from weaver import authorization_service as service
+    from weaver import execution_authorization as ea
+    from weaver.pass_spec import PassSpec
+    from solspire.conversation_execution import build_request
+
+    rec = build_request(subject="sub", project_ref=governed["project"].id,
+                        repository="owner/name", session_ref="s", instruction="x",
+                        allowed_paths=["session.py"], publication_required=False,
+                        store=governed["store"])
+    service.approve(rec["request_id"], decider="sub", store=governed["store"],
+                    artifact=bind_patch(_patch("TOKEN = 'x'\n", governed["head"])),
+                    review_source="test_seam")
+    row = governed["store"].approval_request_row(rec["request_id"])
+    import json as _json
+
+    spec = PassSpec.from_dict(_json.loads(dict(row)["spec"]))
+    spec.authorization_ref = dict(row)["authorization_id"]
+    spec.subject_ref = spec.subject_ref or "sub"
+
+    def context(value: str) -> None:
+        conn = orch._db()
+        try:
+            conn.execute(
+                "UPDATE ew_authority_events SET authentication_context=? WHERE origin='seam'",
+                (value,),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    context("authenticated_subject")
+    with pytest.raises(ea.ExecutionAuthorizationError) as exc:
+        ea.validate_execution_authorization(
+            spec, store=governed["store"], repo_root=str(governed["work"]),
+        )
+    assert exc.value.code == "AUTHORIZATION_NOT_HUMAN_ORIGIN"
+
+    # Polarity: with the seam declared, the same authorization resolves.
+    context("labelled_seam")
+    ea.validate_execution_authorization(
+        spec, store=governed["store"], repo_root=str(governed["work"]),
+    )

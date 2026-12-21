@@ -76,8 +76,31 @@ def lab(tmp_path, tmp_path_factory, monkeypatch):
         kwargs.update(overrides)
         return service.request_approval(**kwargs)
 
+    def artifact(preview):
+        """The exact artifact an approval authorizes (D12.1: it is mandatory)."""
+        from weaver.applier import bind_patch
+
+        return bind_patch({
+            "patch_id": f"p-{preview['request_id']}",
+            "base_head_sha": preview["spec"]["base_sha"],
+            "files": [{"path": "src/auth/session.py", "operation": "MODIFY",
+                       "before": "", "after": "TOKEN = 'fresh'\n"}],
+        })
+
+    def approve(preview, *, decider="flamekeeper-1", govern=False):
+        """Approve the bound artifact with a reviewer identity minted for it."""
+        rid = preview["request_id"]
+        return service.approve(
+            rid, decider=decider, store=store, artifact=artifact(preview),
+            reviewer=service.ReviewerIdentity.from_authenticated_request(
+                decider, rid, govern=govern
+            ),
+        )
+
     return SimpleNamespace(
         store=store,
+        artifact=artifact,
+        approve=approve,
         subject=subject,
         project_ref=project.id,
         repository=f"{owner}/{repo}",
@@ -137,9 +160,7 @@ def test_preview_stores_the_exact_spec_it_returns(lab):
 def test_approval_mints_a_human_origin_authority_event(lab):
     preview = lab.request()
 
-    decision = service.approve(
-        preview["request_id"], decider="flamekeeper-1", store=lab.store
-    )
+    decision = lab.approve(preview)
 
     event = lab.store._row("ew_authority_events", lab.store._row(
         "ew_authorizations", decision.authorization_id
@@ -152,9 +173,7 @@ def test_approval_mints_a_human_origin_authority_event(lab):
 def test_approval_mints_an_authorization_with_the_stored_scope(lab):
     preview = lab.request()
 
-    decision = service.approve(
-        preview["request_id"], decider="flamekeeper-1", store=lab.store
-    )
+    decision = lab.approve(preview)
 
     authorization = lab.store.authorization(
         subject=lab.subject, authorization_id=decision.authorization_id
@@ -165,9 +184,7 @@ def test_approval_mints_an_authorization_with_the_stored_scope(lab):
 def test_the_minted_authorization_is_accepted_by_the_execution_boundary(lab):
     """The completion condition: console-created authority satisfies D1 + D2."""
     preview = lab.request()
-    decision = service.approve(
-        preview["request_id"], decider="flamekeeper-1", store=lab.store
-    )
+    decision = lab.approve(preview)
 
     spec = PassSpec.from_dict(preview["spec"])
     spec.authorization_ref = decision.authorization_id
@@ -255,10 +272,10 @@ def test_another_subjects_request_is_not_visible(lab):
 
 def test_double_approval_is_refused(lab):
     preview = lab.request()
-    service.approve(preview["request_id"], decider="flamekeeper-1", store=lab.store)
+    lab.approve(preview)
 
     with pytest.raises(service.ApprovalError) as exc:
-        service.approve(preview["request_id"], decider="flamekeeper-1", store=lab.store)
+        lab.approve(preview)
 
     assert exc.value.code == "APPROVAL_ALREADY_DECIDED"
     assert _count(lab.store, "ew_authorizations") == 1
@@ -273,7 +290,7 @@ def test_an_expired_request_is_refused(lab):
         )
 
     with pytest.raises(service.ApprovalError) as exc:
-        service.approve(preview["request_id"], decider="flamekeeper-1", store=lab.store)
+        lab.approve(preview)
 
     assert exc.value.code == "APPROVAL_EXPIRED"
     assert _count(lab.store, "ew_authorizations") == 0
@@ -313,7 +330,8 @@ def test_a_govern_principal_can_decide_and_gets_an_authorization(lab):
     preview = lab.request()
 
     response = _client(_govern()).post(
-        f"/api/weaver/approvals/{preview['request_id']}/approve"
+        f"/api/weaver/approvals/{preview['request_id']}/approve",
+        json={"artifact": lab.artifact(preview).as_record()},
     )
 
     assert response.status_code == 200

@@ -244,3 +244,73 @@ relaxed.
    scope; recorded.
 4. **No push, no publication, no deployment** was performed or attempted in this
    pass.
+
+---
+
+## 6. D12.1 — the three rows the acceptance contract had not yet met
+
+The D12 commit met F1–F6, but measured against the review's acceptance table three
+rows were still short. They are closed here, each with a control that fails on the
+D12 tree.
+
+| Acceptance row | Was | Now |
+| --- | --- | --- |
+| Authorization — exact artifact bound **before approval** | `approve(artifact=…)` optional; an unbound approval was recorded and only refused at execution | `APPROVAL_ARTIFACT_REQUIRED` at approval; nothing is minted, the request stays `PENDING` |
+| Identity — reviewer derived from authenticated context | `ReviewerIdentity(subject, source)` constructible from two strings | identity carries an HMAC token bound to `(subject, request_id)`; a label alone is refused, and the token cannot be reused across decisions |
+| Publication — capability enforced **at the push** | enforced in `session_kernel` | enforced in `weaver/git_ops.commit_and_push`, immediately before `git push`, so a direct transaction or CLI path is covered |
+
+### Origin is derived, not asserted
+
+`approve()` wrote `origin="human"` for every decision. It now derives the authority
+event's origin from the reviewer identity: `human` only for a minted
+`authenticated_route`/`govern_route` identity, `seam` for `test_seam`, and
+`caller_asserted` for a bare `decider` string. `weaver/execution_authorization.py`
+permits a non-human origin to execute **only** when the event itself declares
+`authentication_context="labelled_seam"`, which only a seam identity writes.
+
+### Ordering fixed inside `approve()`
+
+The artifact check previously ran *after* the authorization was minted and the
+request finalized `APPROVED` — a refusal there would have stranded an approved
+request holding a live authorization. The artifact is now validated before anything
+is claimed.
+
+### Controls
+
+`tests/test_d12_authority_boundaries.py`: **23** nodes, all passing. Six are new for
+D12.1 and all six fail against `b0b2e959` (source stashed, tests unchanged):
+
+```
+6 failed, 17 passed   # on the D12 tree
+23 passed             # on this tree
+```
+
+Two polarity checks make the allowances narrow rather than permissive: a seam origin
+whose context is flipped back to `authenticated_subject` is refused *and* passes again
+when restored; and with the capability enabled the push primitive is reached (returning
+`False` for want of a remote) rather than raising `PublicationRefused`.
+
+### Console
+
+`ExecutionAuthorization.tsx` now displays the artifact under decision (digest and
+files), sends it with the decision, and does not offer "Authorize" when nothing is
+bound (`data-testid="weaver-authorization-no-artifact"`). Console build: `✓ built in
+2.50s`.
+
+### Demonstrations
+
+D9 passes: `AUTHORIZATION_NOT_HUMAN_ORIGIN` had correctly blocked its seam approval,
+and the labelled-seam allowance restores the seam execution *as a seam*. D11 passes
+(1 skipped without a model credential, as before). Neither demonstration claims
+independent human review; both record `review_source: test_seam`.
+
+### Known limitations after D12.1
+
+1. `ReviewerIdentity.from_authenticated_request` is callable in-process. The
+   enforceable boundary is that a *client* cannot influence the reviewer: the route
+   reads `user["uid"]` only, and no body field is consulted. A body carrying
+   `reviewer`/`reviewed_by` is ignored (guarded by the route test).
+2. A seam execution is still an execution. It is recorded as a seam everywhere, and
+   no path promotes it to `human`.
+3. `weaver/session_kernel.py`'s `SessionResult(failure_reason=…)` latent `TypeError`
+   remains unrepaired (out of scope, recorded in §5).

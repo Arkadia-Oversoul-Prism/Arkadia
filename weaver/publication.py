@@ -16,6 +16,21 @@ import os
 PUBLICATION_CAPABILITY_ENV = "ARKADIA_GITHUB_PUBLICATION_ENABLED"
 
 
+class PublicationRefused(RuntimeError):
+    """The push was refused because this deployment may not publish."""
+
+    code = "PUBLICATION_CAPABILITY_REQUIRED"
+
+
+def require_publication_capability() -> None:
+    """Refuse at the operation itself, so no caller can forget to ask."""
+    if not publication_enabled():
+        raise PublicationRefused(
+            "this deployment is not configured to publish "
+            f"({PUBLICATION_CAPABILITY_ENV} is not enabled)"
+        )
+
+
 def publication_enabled() -> bool:
     return str(os.environ.get(PUBLICATION_CAPABILITY_ENV, "")).strip().lower() in {
         "1", "true", "yes", "on",

@@ -126,6 +126,11 @@ def commit_and_push(msg: str = "Arkadia Code Weaver update",
     if not push:
         LOGGER.info("Push skipped (push=False); commit-only")
         return True
+    # The capability is enforced here, at the push, not at a caller: a direct
+    # transaction or CLI path reaches this line without passing any other gate.
+    from .publication import require_publication_capability
+
+    require_publication_capability()
     try:
         run(["git", "push"], cwd=repo_root)
         LOGGER.info("Pushed changes to origin")

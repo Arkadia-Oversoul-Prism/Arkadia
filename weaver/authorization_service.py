@@ -28,8 +28,10 @@ in dev-mode ``require_auth`` accepts unverified tokens.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
+import secrets
 import time
 import uuid
 from dataclasses import dataclass
@@ -66,10 +68,35 @@ DEFAULT_CHECKOUT_ROOT = os.path.join("data", "checkouts")
 #: A bare string is not evidence that a human reviewed anything. Callers must say
 #: which surface established the identity, and the record keeps that distinction:
 #: a seam used by a demonstration is recorded as a seam, never as human review.
+#: Process-local. Never exported, never logged, never persisted: it exists only to
+#: make "I am an authenticated reviewer" unforgeable from a string.
+_REVIEW_KEY = secrets.token_bytes(32)
+
+
+def _review_token(subject: str, request_id: str, source: str) -> str:
+    message = f"{subject}\x00{request_id}\x00{source}".encode()
+    return hmac.new(_REVIEW_KEY, message, hashlib.sha256).hexdigest()
+
+
 @dataclass(frozen=True)
 class ReviewerIdentity:
+    """Who decided, on which surface, for which decision.
+
+    A source *label* is not evidence: ``ReviewerIdentity(subject="x",
+    source="govern_route")`` would let any library caller manufacture a human
+    authorization from two strings. An identity that claims an authenticated
+    origin must therefore carry a token minted by this process and bound to the
+    request it decides, so it cannot be assembled by hand and cannot be carried
+    over from a different decision.
+
+    ``test_seam`` is deliberately exempt from the token — and is always recorded
+    as a seam, never as human review.
+    """
+
     subject: str
     source: str
+    request_id: str = ""
+    token: str = ""
 
     AUTHENTICATED = "authenticated_route"
     GOVERN = "govern_route"
@@ -81,16 +108,40 @@ class ReviewerIdentity:
             raise ValueError("a reviewer identity needs a subject")
         if self.source not in self._SOURCES:
             raise ValueError(f"unknown reviewer source {self.source!r}")
+        if self.source == self.TEST_SEAM:
+            return
+        if not self.request_id:
+            raise ValueError(
+                "an authenticated reviewer identity is bound to one decision; "
+                "mint it with from_authenticated_request()"
+            )
+        expected = _review_token(self.subject, self.request_id, self.source)
+        if not hmac.compare_digest(str(self.token or ""), expected):
+            raise ValueError(
+                "reviewer identity is not verifiable for this decision; a source "
+                "label alone is not evidence of human review"
+            )
 
     @classmethod
-    def from_authenticated(cls, subject: str, *, govern: bool = False) -> "ReviewerIdentity":
-        """Construct only from an authenticated handler with a verified principal."""
-        return cls(subject=str(subject), source=cls.GOVERN if govern else cls.AUTHENTICATED)
+    def from_authenticated_request(
+        cls, subject: str, request_id: str, *, govern: bool = False
+    ) -> "ReviewerIdentity":
+        """Mint for exactly one decision. Only a handler with a verified principal
+        should call this."""
+        subject = str(subject)
+        request_id = str(request_id)
+        source = cls.GOVERN if govern else cls.AUTHENTICATED
+        return cls(subject=subject, source=source, request_id=request_id,
+                   token=_review_token(subject, request_id, source))
 
     @classmethod
     def test_seam(cls, subject: str) -> "ReviewerIdentity":
         """A demonstration or test seam. Never evidence of independent human review."""
         return cls(subject=str(subject), source=cls.TEST_SEAM)
+
+    @property
+    def is_human_review(self) -> bool:
+        return self.source in (self.AUTHENTICATED, self.GOVERN)
 
 
 class ApprovalError(Exception):
@@ -357,20 +408,55 @@ def list_requests(
     return [_present(row) for row in rows]
 
 
+def _coerce_artifact(artifact: Any) -> tuple[dict[str, Any], str]:
+    """Reduce an approvable artifact to ``(record, digest)``.
+
+    Patch-shaped artifacts are bound and hashed file by file. A publication that
+    is not a patch (a forge image, say) may present its own record, but it must
+    still carry a digest: "the exact thing" is the invariant, not the shape.
+    """
+    from .applier import BoundPatch, bind_patch
+
+    if isinstance(artifact, BoundPatch):
+        return artifact.as_record(), artifact.digest
+    if isinstance(artifact, dict):
+        patch_shaped = bool(artifact.get("base_head_sha") or artifact.get("base_sha"))
+        if patch_shaped and artifact.get("files"):
+            bound = bind_patch(artifact)
+            return bound.as_record(), bound.digest
+        # An artifact that names its own digest is already exact; re-deriving it
+        # would replace the thing the human decided on with something else.
+        if str(artifact.get("digest") or "").strip():
+            return dict(artifact), str(artifact["digest"])
+        if artifact.get("files"):
+            bound = bind_patch(artifact)
+            return bound.as_record(), bound.digest
+    raise ApprovalError(
+        "APPROVAL_ARTIFACT_INVALID",
+        "an approval must bind an artifact with a digest (a bound patch, or a "
+        "record carrying 'digest'); a scope alone is not an artifact",
+    )
+
+
 def approve(
     request_id: str,
     *,
     decider: str,
     store: EnterpriseOrchestrationStore | None = None,
     artifact: Any | None = None,
+    reviewer: ReviewerIdentity | None = None,
     review_source: str | None = None,
 ) -> Decision:
     """Mint the authority event and authorization from the *stored* request.
 
-    ``decider`` is the authenticated principal entitled to decide; ``subject``
-    (who the authorization belongs to) comes from the stored row, never from the
-    caller. The authority event records both: subject = the requester, actor =
-    the decider.
+    A decision is a decision about an **artifact**. An approval that binds none is
+    refused here, because a scope is not a reviewable thing and an authorization
+    must not outlive the bytes it was granted for.
+
+    The authority event's ``origin`` is *derived* from the reviewer identity, never
+    asserted by the caller: ``human`` only when an identity minted by an
+    authenticated handler says so. A bare string is recorded as
+    ``caller_asserted``, which is honest evidence of nothing.
     """
     store = store or EnterpriseOrchestrationStore()
     stored = store.approval_request_row(request_id)
@@ -388,6 +474,45 @@ def approve(
         store.claim_approval_request(request_id, decider=decider, state=EXPIRED)
         raise ApprovalError("APPROVAL_EXPIRED", f"approval request '{request_id}' has expired")
 
+    if reviewer is not None:
+        if str(reviewer.subject) != str(decider):
+            raise ApprovalError(
+                "REVIEWER_SUBJECT_MISMATCH",
+                f"the identity is {reviewer.subject!r} but the decision names "
+                f"{decider!r}; they must be the same principal",
+            )
+        source = reviewer.source
+        human = reviewer.is_human_review
+    else:
+        source = str(review_source or "caller_asserted")
+        human = False
+    if human:
+        origin, authentication_context = "human", "authenticated_subject"
+    elif source == ReviewerIdentity.TEST_SEAM:
+        origin, authentication_context = "seam", "labelled_seam"
+    else:
+        origin, authentication_context = "caller_asserted", "caller_asserted"
+
+    # The artifact is validated *before* anything is claimed, so a refusal here
+    # leaves the request decidable instead of minting an authorization it cannot
+    # honour.
+    if artifact is None:
+        raise ApprovalError(
+            "APPROVAL_ARTIFACT_REQUIRED",
+            f"approval request '{request_id}' has no bound artifact to approve; "
+            "bind the exact artifact first, because an approval authorizes that "
+            "artifact, not a reusable scope",
+        )
+    record, digest = _coerce_artifact(artifact)
+    spec_base = str((json.loads(row["spec"]) or {}).get("base_sha") or "").strip()
+    record_base = str(record.get("base_sha") or record.get("base_head_sha") or "").strip()
+    if spec_base and record_base and record_base != spec_base:
+        raise ApprovalError(
+            "ARTIFACT_BASE_MISMATCH",
+            f"the artifact applies to {record_base}, the authorized scope to "
+            f"{spec_base}; they are not the same tree",
+        )
+
     # Claim before minting: two concurrent approvals must not both mint.
     if not store.claim_approval_request(request_id, decider=decider, state=DECIDING):
         raise ApprovalError(
@@ -403,8 +528,8 @@ def approve(
             action="AUTHORIZE",
             previous_state=PENDING,
             new_state="AUTHORIZED",
-            origin="human",
-            authentication_context="authenticated_subject",
+            origin=origin,
+            authentication_context=authentication_context,
             correlation_id=row["correlation_id"],
         )
         authorization = store.authorize(
@@ -421,27 +546,12 @@ def approve(
         raise
 
     store.finalize_approval_request(request_id, state=APPROVED, authorization_id=authorization.id)
-
-    # D12: record the exact artifact this decision covers. An approval that binds
-    # no artifact authorizes no execution — the execution gate refuses it — so a
-    # decision is never mistaken for permission to run arbitrary content.
-    if artifact is not None:
-        from .applier import BoundPatch, bind_patch
-
-        record = artifact if isinstance(artifact, BoundPatch) else bind_patch(artifact)
-        spec_base = str((json.loads(row["spec"]) or {}).get("base_sha") or "").strip()
-        if spec_base and record.base_sha != spec_base:
-            raise ApprovalError(
-                "ARTIFACT_BASE_MISMATCH",
-                f"the artifact applies to {record.base_sha}, the authorized scope to "
-                f"{spec_base}; they are not the same tree",
-            )
-        store.bind_approval_artifact(
-            request_id,
-            artifact=json.dumps(record.as_record(), sort_keys=True),
-            reviewed_by=decider,
-            review_source=review_source,
-        )
+    store.bind_approval_artifact(
+        request_id,
+        artifact=json.dumps(record, sort_keys=True),
+        reviewed_by=decider,
+        review_source=source,
+    )
     return Decision(
         request_id=request_id,
         state=APPROVED,

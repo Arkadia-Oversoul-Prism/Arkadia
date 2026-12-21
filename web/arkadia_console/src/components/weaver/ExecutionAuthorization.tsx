@@ -67,6 +67,12 @@ export interface AuthorizationRequest {
   decided_at: number | null;
   decided_by: string | null;
   authorization_id: string | null;
+  /** D12: the exact artifact a decision covers. Null until one is bound. */
+  artifact: {
+    digest: string;
+    base_sha: string;
+    files: { path: string; operation?: string; content_hash?: string }[];
+  } | null;
 }
 
 interface ApprovalList {
@@ -161,6 +167,26 @@ function RequestDetail({
         <PathList label="non-goals" paths={request.spec.non_goals} />
       </div>
 
+      <div className="mt-3 rounded border border-line/60 p-2">
+        <span className="font-mono text-[10px] uppercase tracking-widest text-white/35">
+          artifact under decision
+        </span>
+        {request.artifact ? (
+          <div className="mt-1 space-y-1">
+            <Field label="artifact digest" value={request.artifact.digest} />
+            <Field
+              label="files"
+              value={request.artifact.files.map((f) => f.path).join(", ") || "none"}
+            />
+          </div>
+        ) : (
+          <p className="mt-1 text-xs text-white/50" data-testid="weaver-authorization-no-artifact">
+            No artifact is bound. A scope alone is not reviewable, so there is nothing to
+            authorize yet — produce and bind the exact change first.
+          </p>
+        )}
+      </div>
+
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="operations" value={request.operations.join(", ") || "none"} />
         <Field label="checkout" value={request.checkout_ref ?? "unbound"} />
@@ -172,8 +198,9 @@ function RequestDetail({
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={!mayDecide || busy}
+            disabled={!mayDecide || busy || !request.artifact}
             onClick={() => onDecide("approve")}
+            title={request.artifact ? undefined : "No artifact is bound to this request"}
             className="rounded border border-gold/60 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-gold disabled:opacity-40"
             data-testid="weaver-authorization-approve"
           >
@@ -231,9 +258,16 @@ export function ExecutionAuthorization() {
     setBusy(true);
     setFailure(null);
     try {
+      // D12: an approval authorizes an artifact, not a scope. The server refuses
+      // an approval that binds none, so the artifact is what is sent.
       const result = await apiRequest<DecisionResponse>(
         weaverApprovalDecision(current.request_id, verb),
-        { method: "POST" },
+        {
+          method: "POST",
+          body: JSON.stringify(
+            verb === "approve" ? { artifact: current.artifact } : {},
+          ),
+        },
       );
       setOutcome(result);
       // Re-read rather than patch local state: the server is the record.

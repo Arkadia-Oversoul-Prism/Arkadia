@@ -320,10 +320,15 @@ def validate_execution_authorization(
         )
     origin = _text(getattr(event, "origin", "")).lower()
     if origin not in HUMAN_ORIGINS:
-        _fail(
-            "AUTHORIZATION_NOT_HUMAN_ORIGIN",
-            f"authority event origin '{origin or '<empty>'}' is not a human origin",
-        )
+        # A seam execution is permitted only when the *event itself* declares the
+        # seam, which only a labelled test identity can write. An executor cannot
+        # assert it here, and no path turns a seam into a human origin.
+        authentication = _text(getattr(event, "authentication_context", "")).lower()
+        if not (origin == "seam" and authentication == "labelled_seam"):
+            _fail(
+                "AUTHORIZATION_NOT_HUMAN_ORIGIN",
+                f"authority event origin '{origin or '<empty>'}' is not a human origin",
+            )
 
     # Expiry, durable revocation, executive delegation re-read.
     try:

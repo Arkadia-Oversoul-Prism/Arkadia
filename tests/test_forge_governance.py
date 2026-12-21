@@ -58,7 +58,18 @@ def approved(store, tmp_path, monkeypatch):
         binding_ref="branch:main",
         store=store,
     )
-    decided = approve(record["request_id"], decider="flame", store=store)
+    # D12: a publication approval binds the exact artifact being published.
+    import hashlib
+
+    image = b"\x89PNG\r\n\x1a\n-forge-fixture"
+    digest = hashlib.sha256(image).hexdigest()
+    artifact = {
+        "digest": digest,
+        "files": [{"path": path, "content_hash": digest}],
+    }
+    decided = approve(
+        record["request_id"], decider="flame", store=store, artifact=artifact
+    )
     assert decided.authorization_id
     return {"project_id": project_id, "path": path, "record": record, "decided": decided}
 
