@@ -27,6 +27,18 @@ from solspire.github_publication import PublicationError, create_pull_request
 
 # ── fixtures ────────────────────────────────────────────────────────────────
 
+@pytest.fixture(autouse=True)
+def _publication_capability(monkeypatch):
+    """Most tests need the capability enabled so it is not the confound.
+
+    The capability test deletes it explicitly; every other test is about a
+    different gate and would otherwise stop at this one.
+    """
+    from solspire.conversation_execution import PUBLICATION_CAPABILITY_ENV
+
+    monkeypatch.setenv(PUBLICATION_CAPABILITY_ENV, "1")
+
+
 @pytest.fixture
 def store(tmp_path_factory, monkeypatch):
     import weaver.enterprise_orchestration as mod
@@ -268,7 +280,7 @@ def test_the_reviewed_patch_is_not_what_executes():
 
 
 def test_a_producer_cannot_widen_the_authorized_scope(project, store):
-    """The producer supplies a patch, never a spec — and K15 enforces it."""
+    """The producer supplies a patch, never a spec — and the scope is enforced."""
     from weaver import authorization_service as service
 
     record = _request(project, store)
@@ -279,19 +291,20 @@ def test_a_producer_cannot_widen_the_authorized_scope(project, store):
         produced.patch["files"][0]["path"] = "outside.txt"
         return produced
 
-    out = execute_approved(
-        subject="sub-1",
-        request_id=record["request_id"],
-        producer=widening_producer,
-        instruction="fix the session refresh bug",
-        reviewed_by="sub-1",
-        repo_root=str(project["work"]),
-        store=store,
-        publisher=lambda **kw: {"url": "https://example.invalid/should-not-happen"},
-    )
+    with pytest.raises(ConversationExecutionError) as exc:
+        execute_approved(
+            subject="sub-1",
+            request_id=record["request_id"],
+            producer=widening_producer,
+            instruction="fix the session refresh bug",
+            reviewed_by="sub-1",
+            repo_root=str(project["work"]),
+            store=store,
+            publisher=lambda **kw: {"url": "https://example.invalid/should-not-happen"},
+        )
 
-    assert out["pr_url"] is None
-    assert out["evidence"]["publication"]["status"] == "NOT_ATTEMPTED"
+    assert exc.value.code == "PATCH_OUTSIDE_AUTHORIZED_SCOPE"
+    assert (project["work"] / "fixture.txt").read_text(encoding="utf-8") == "before\n"
 
 
 # ── publication refuses rather than degrades ────────────────────────────────
@@ -343,3 +356,88 @@ def test_a_success_without_a_url_is_not_a_publication():
             transport=lambda request, timeout: (201, {"number": 1}),
         )
     assert exc.value.code == "PUBLICATION_NO_URL"
+
+
+# ── two independent gates: capability and authorization ─────────────────────
+
+def test_publishing_requires_a_deployment_capability_not_just_authorization(
+    project, store, monkeypatch
+):
+    """An authorization cannot substitute for the capability (and vice versa).
+
+    The capability is checked before the work runs: a deployment that cannot
+    deliver a pull request must not mutate a checkout it cannot publish.
+    """
+    from weaver import authorization_service as service
+    from solspire.conversation_execution import PUBLICATION_CAPABILITY_ENV
+
+    monkeypatch.delenv(PUBLICATION_CAPABILITY_ENV, raising=False)
+    record = _request(project, store)
+    service.approve(record["request_id"], decider="sub-1", store=store)
+
+    with pytest.raises(ConversationExecutionError) as exc:
+        execute_approved(
+            subject="sub-1",
+            request_id=record["request_id"],
+            producer=_producer,
+            instruction="fix the session refresh bug",
+            reviewed_by="sub-1",
+            repo_root=str(project["work"]),
+            store=store,
+        )
+
+    assert exc.value.code == "CAPABILITY_REQUIRED"
+    assert "no authorization can substitute" in str(exc.value)
+    # Nothing was started.
+    assert (project["work"] / "fixture.txt").read_text(encoding="utf-8") == "before\n"
+
+
+def test_a_patch_outside_the_authorized_scope_is_named_and_refused(project, store):
+    """The authorized paths are the boundary, and the offender is identified."""
+    from weaver import authorization_service as service
+
+    record = _request(project, store)
+    service.approve(record["request_id"], decider="sub-1", store=store)
+
+    def out_of_scope(spec, repo_root, instruction):
+        produced = _producer(spec, repo_root, instruction)
+        produced.patch["files"][0]["path"] = "solspire/elsewhere.py"
+        return produced
+
+    with pytest.raises(ConversationExecutionError) as exc:
+        execute_approved(
+            subject="sub-1",
+            request_id=record["request_id"],
+            producer=out_of_scope,
+            instruction="fix the session refresh bug",
+            reviewed_by="sub-1",
+            repo_root=str(project["work"]),
+            store=store,
+        )
+
+    assert exc.value.code == "PATCH_OUTSIDE_AUTHORIZED_SCOPE"
+    assert "solspire/elsewhere.py" in str(exc.value)
+
+
+def test_executed_content_that_differs_from_the_authorized_patch_is_not_published(
+    project, store, monkeypatch
+):
+    """AUTHORIZED is not EXECUTED — and the divergence blocks publication."""
+    from solspire.conversation_execution import _executed_files_match_authorized
+
+    # The authorized patch says the file must end up as "after\n".
+    (project["work"] / "fixture.txt").write_text("something else\n", encoding="utf-8")
+    patch = {"files": [{"path": "fixture.txt", "after": "after\n"}]}
+
+    assert _executed_files_match_authorized(str(project["work"]), patch) == ["fixture.txt"]
+
+    # When the executed content is what was authorized, nothing has drifted.
+    (project["work"] / "fixture.txt").write_text("after\n", encoding="utf-8")
+    assert _executed_files_match_authorized(str(project["work"]), patch) == []
+
+
+def test_a_missing_executed_file_counts_as_drift(project):
+    from solspire.conversation_execution import _executed_files_match_authorized
+
+    patch = {"files": [{"path": "never-written.txt", "after": "x\n"}]}
+    assert _executed_files_match_authorized(str(project["work"]), patch) == ["never-written.txt"]
