@@ -57,3 +57,15 @@
   background: var(--surface-1);
   padding: 10px;
 }
+
+/* Keep the shared player controls on one predictable baseline in the compact canvas. */
+.arkadia-read-aloud > [data-testid^="read-aloud-"] { display: block; }
+.arkadia-read-aloud > [data-testid^="read-aloud-"] > div:first-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arkadia-read-aloud label { min-height: 30px; }
+.arkadia-read-aloud select { min-height: 26px; vertical-align: middle; }
+.arkadia-read-aloud [data-testid$="-voices"] { align-items: center; }
