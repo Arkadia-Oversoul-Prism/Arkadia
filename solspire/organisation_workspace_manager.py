@@ -216,6 +216,11 @@ class OrganisationWorkspaceManager:
 
     @staticmethod
     def _actor_role(conn: Any, workspace_id: str, actor: str) -> str:
+        """Resolve active membership or conceal the workspace with a 404.
+
+        An existing active member who lacks the required role is handled
+        separately by _require_admin and receives a 403.
+        """
         row = conn.execute(
             """SELECT role FROM workspace_memberships
                WHERE workspace_id=? AND subject_ref=? AND status='ACTIVE'""",
