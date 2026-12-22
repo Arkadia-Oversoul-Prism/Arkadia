@@ -57,6 +57,19 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
     """Read-only list; never provisions a workspace as a side effect."""
     try:
         items = _manager().list_for_subject(user["uid"])
+        from solspire.workspace_manager import get_workspace_manager
+        personal = get_workspace_manager().get_for_subject(user["uid"])
+        if personal:
+            items.insert(0, {
+                "id": personal.id,
+                "workspace_type": "PERSONAL",
+                "display_name": personal.display_name,
+                "lifecycle": personal.lifecycle.upper(),
+                "created_at": personal.created_at,
+                "updated_at": personal.updated_at,
+                "version": 1,
+                "membership": {"role": "OWNER", "status": "ACTIVE"},
+            })
         return {"items": items, "contract_version": "1"}
     except WorkspaceError as exc:
         _raise(exc)
