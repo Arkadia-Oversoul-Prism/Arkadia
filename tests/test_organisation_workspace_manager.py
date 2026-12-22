@@ -152,8 +152,19 @@ def test_suspended_workspace_can_only_be_restored_by_its_owner(manager):
     manager.suspend_workspace(workspace.id, "subject-owner")
     with pytest.raises(WorkspaceNotFound):
         manager.get_for_subject(workspace.id, "subject-owner")
-    with pytest.raises(WorkspaceForbidden):
+    # A caller with no membership cannot discover the workspace (404).
+    with pytest.raises(WorkspaceNotFound):
         manager.restore_workspace(workspace.id, "subject-other")
+    # An active member can see the resource but lacks OWNER authority (403).
+    guest_invite = manager.invite(
+        workspace.id, "subject-owner", "guest@example.com", "GUEST"
+    )
+    manager.accept_invitation(
+        guest_invite["id"], guest_invite["acceptance_token"], "subject-guest",
+        "guest@example.com", True,
+    )
+    with pytest.raises(WorkspaceForbidden):
+        manager.restore_workspace(workspace.id, "subject-guest")
     manager.restore_workspace(workspace.id, "subject-owner")
     assert manager.get_for_subject(workspace.id, "subject-owner")["lifecycle"] == "ACTIVE"
 
@@ -170,3 +181,105 @@ def test_workspace_settings_use_compare_and_swap_version(manager):
             workspace.id, "subject-owner", "Stale Write", expected_version=1
         )
     assert manager.get_for_subject(workspace.id, "subject-owner")["display_name"] == "Updated Name"
+
+
+
+def test_pending_invitation_can_be_revoked_and_cannot_be_accepted(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invite = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+    manager.revoke_invitation(workspace.id, invite["id"], "subject-owner")
+    with pytest.raises(WorkspaceConflict):
+        manager.accept_invitation(
+            invite["id"], invite["acceptance_token"], "subject-member",
+            "member@example.com", True,
+        )
+    assert manager.list_for_subject("subject-member") == []
+
+
+def test_admin_cannot_revoke_owner_only_admin_invitation(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invite = manager.invite(
+        workspace.id, "subject-owner", "admin@example.com", "ADMIN"
+    )
+    admin = manager.accept_invitation(
+        invite["id"], invite["acceptance_token"], "subject-admin",
+        "admin@example.com", True,
+    )
+    pending_admin = manager.invite(
+        workspace.id, "subject-owner", "next-admin@example.com", "ADMIN"
+    )
+    with pytest.raises(WorkspaceForbidden):
+        manager.revoke_invitation(workspace.id, pending_admin["id"], "subject-admin")
+
+
+def test_concurrent_invitation_acceptance_is_single_winner(manager):
+    from concurrent.futures import ThreadPoolExecutor
+
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invite = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+
+    def accept():
+        try:
+            manager.accept_invitation(
+                invite["id"], invite["acceptance_token"], "subject-member",
+                "member@example.com", True,
+            )
+            return "accepted"
+        except WorkspaceConflict:
+            return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda _: accept(), range(2)))
+    assert sorted(outcomes) == ["accepted", "conflict"]
+    assert len(manager.list_for_subject("subject-member")) == 1
+
+
+def test_concurrent_ownership_transfer_acceptance_is_single_winner(manager):
+    from concurrent.futures import ThreadPoolExecutor
+
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invite = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+    member = manager.accept_invitation(
+        invite["id"], invite["acceptance_token"], "subject-member",
+        "member@example.com", True,
+    )
+    transfer = manager.transfer_ownership(workspace.id, "subject-owner", member.id)
+
+    def accept():
+        try:
+            manager.accept_ownership_transfer(transfer["id"], "subject-member")
+            return "accepted"
+        except WorkspaceConflict:
+            return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda _: accept(), range(2)))
+    assert sorted(outcomes) == ["accepted", "conflict"]
+    assert manager.list_for_subject("subject-member")[0]["membership"]["role"] == "OWNER"
+    assert manager.list_for_subject("subject-owner")[0]["membership"]["role"] == "ADMIN"
+
+
+def test_workspace_mutation_rolls_back_audit_and_version_on_failure(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    first = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+    version_before = manager.get_for_subject(workspace.id, "subject-owner")["version"]
+    with pytest.raises(WorkspaceConflict):
+        manager.invite(
+            workspace.id, "subject-owner", "member@example.com", "GUEST"
+        )
+    version_after = manager.get_for_subject(workspace.id, "subject-owner")["version"]
+    assert version_after == version_before
+    with manager._db() as conn:
+        events = conn.execute(
+            "SELECT event_type FROM workspace_audit_events WHERE workspace_id=?",
+            (workspace.id,),
+        ).fetchall()
+    assert sum(row["event_type"] == "INVITATION_CREATED" for row in events) == 1
