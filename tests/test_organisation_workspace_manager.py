@@ -104,7 +104,11 @@ def test_ownership_transfer_keeps_one_active_owner(manager):
         invite["id"], invite["acceptance_token"], "subject-member",
         "member@example.com", True,
     )
-    manager.transfer_ownership(workspace.id, "subject-owner", member.id)
+    transfer = manager.transfer_ownership(workspace.id, "subject-owner", member.id)
+    assert manager.list_for_subject("subject-owner")[0]["membership"]["role"] == "OWNER"
+    with pytest.raises(WorkspaceForbidden):
+        manager.accept_ownership_transfer(transfer["id"], "subject-attacker")
+    manager.accept_ownership_transfer(transfer["id"], "subject-member")
     owner_rows = manager.list_for_subject("subject-member")
     previous_owner_rows = manager.list_for_subject("subject-owner")
     assert owner_rows[0]["membership"]["role"] == "OWNER"
