@@ -216,6 +216,18 @@ def accept_workspace_ownership_transfer(
     except WorkspaceError as exc:
         _raise(exc)
 
+@router.post("/organisation-workspaces/{workspace_id}/restore")
+def restore_organisation_workspace(
+    workspace_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().restore_workspace(workspace_id, user["uid"], _request_id(request))
+        return {"ok": True, "status": "ACTIVE", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
 @router.post("/organisation-workspaces/{workspace_id}/suspend")
 def suspend_organisation_workspace(
     workspace_id: str,
