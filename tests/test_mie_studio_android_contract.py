@@ -443,3 +443,35 @@ def test_the_workstation_has_a_mixer_and_a_click_and_both_are_registered():
     studio = _app_source("StudioActivity.kt")
     for action in ("Editing.splitAt(", "Editing.duplicateClip(", "Editing.joinAdjacent(", "history.undo("):
         assert action in studio, f"the studio must wire {action}"
+
+
+def test_the_gate_is_parseable_and_does_not_use_out_of_scope_contexts():
+    """A workflow GitHub cannot parse produces no job at all.
+
+    Measured on 2026-12-22: this gate declared `ANDROID_HOME: ${{ runner.temp }}/android-sdk`
+    in a **job-level** `env:`, where the `runner` context does not exist. Every run of the
+    workflow since it was merged failed at startup with no jobs and no step logs, so the
+    "single canonical Android gate" executed nothing on any revision — including `main` —
+    while every source-level assertion above still passed. `gh workflow run` reported it
+    as `failed to parse workflow: Unrecognized named-value: 'runner'`.
+
+    The contexts unavailable at job level (`runner`, `steps`, `job`, `strategy`, `matrix`,
+    `needs` before dependency resolution is safe) must not appear there.
+    """
+    workflow = _workflows()["mie-studio-android.yml"]
+    forbidden = re.compile(r"\$\{\{\s*(runner|steps|job|strategy|matrix)\.")
+    offenders = []
+    for job_id, job in (workflow.get("jobs") or {}).items():
+        for key, value in ((job.get("env") or {}) if isinstance(job.get("env"), dict) else {}).items():
+            if isinstance(value, str) and forbidden.search(value):
+                offenders.append(f"jobs.{job_id}.env.{key}={value!r}")
+    assert offenders == [], (
+        "job-level env cannot use these contexts; move the value into a step and export it "
+        f"through $GITHUB_ENV: {offenders}"
+    )
+    # The SDK root must still reach the Gradle steps, or the build silently uses a
+    # runner-provided SDK that the gate never provisioned.
+    joined = "\n".join(_scripts(workflow))
+    assert "ANDROID_HOME=" in joined and "$GITHUB_ENV" in joined, (
+        "the gate must export ANDROID_HOME from the provisioning step"
+    )
