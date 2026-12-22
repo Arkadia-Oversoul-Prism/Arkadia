@@ -67,6 +67,17 @@ _SCHEMA: tuple[str, ...] = (
     )""",
     """CREATE INDEX IF NOT EXISTS idx_workspace_invitations_workspace
         ON workspace_invitations(workspace_id, status, expires_at)""",
+    """CREATE TABLE IF NOT EXISTS workspace_ownership_transfers (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        from_membership_id TEXT NOT NULL,
+        to_membership_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        created_at REAL NOT NULL,
+        expires_at REAL NOT NULL,
+        accepted_at REAL,
+        version INTEGER NOT NULL DEFAULT 1
+    )""",
     """CREATE TABLE IF NOT EXISTS workspace_audit_events (
         id TEXT PRIMARY KEY,
         workspace_id TEXT NOT NULL,
@@ -389,26 +400,74 @@ class OrganisationWorkspaceManager:
                         {"subject_ref": target["subject_ref"], "role": target["role"]}, request_id)
 
     def transfer_ownership(self, workspace_id: str, actor: str, target_membership_id: str,
-                           request_id: str | None = None) -> None:
+                           request_id: str | None = None) -> dict[str, Any]:
+        """Create a transfer request; the receiving member must accept it."""
         with self._db() as conn:
-            actor_role = self._actor_role(conn, workspace_id, actor)
-            if actor_role != "OWNER":
-                raise WorkspaceForbidden("Only the current OWNER may transfer ownership")
-            target = conn.execute(
-                """SELECT * FROM workspace_memberships
-                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
-                (target_membership_id, workspace_id),
-            ).fetchone()
-            if not target or target["role"] == "OWNER":
-                raise WorkspaceInvalid("Target must be another active workspace member")
-            self._bump_workspace(conn, workspace_id)
+            if self._actor_role(conn, workspace_id, actor) != "OWNER":
+                raise WorkspaceForbidden("Only the current OWNER may initiate ownership transfer")
             current = conn.execute(
                 """SELECT id FROM workspace_memberships
                    WHERE workspace_id=? AND subject_ref=? AND role='OWNER' AND status='ACTIVE'""",
                 (workspace_id, actor),
             ).fetchone()
-            if not current:
-                raise WorkspaceConflict("Current ownership changed; reload and retry")
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
+                (target_membership_id, workspace_id),
+            ).fetchone()
+            if not current or not target or target["role"] == "OWNER":
+                raise WorkspaceInvalid("Target must be another active workspace member")
+            self._bump_workspace(conn, workspace_id)
+            now = _now()
+            transfer_id = str(uuid.uuid4())
+            conn.execute(
+                """UPDATE workspace_ownership_transfers SET status='CANCELLED',version=version+1
+                   WHERE workspace_id=? AND status='PENDING'""",
+                (workspace_id,),
+            )
+            conn.execute(
+                """INSERT INTO workspace_ownership_transfers
+                   (id,workspace_id,from_membership_id,to_membership_id,status,created_at,expires_at,version)
+                   VALUES (?,?,?,?,'PENDING',?,?,1)""",
+                (transfer_id, workspace_id, current["id"], target_membership_id, now, now + 604800),
+            )
+            self._audit(conn, workspace_id, actor, "OWNERSHIP_TRANSFER_REQUESTED", transfer_id,
+                        {"target_subject_ref": target["subject_ref"], "expires_at": now + 604800},
+                        request_id)
+        return {"id": transfer_id, "workspace_id": workspace_id,
+                "target_membership_id": target_membership_id, "status": "PENDING",
+                "expires_at": now + 604800}
+
+    def accept_ownership_transfer(self, transfer_id: str, accepting_subject: str,
+                                  request_id: str | None = None) -> None:
+        with self._db() as conn:
+            transfer = conn.execute(
+                "SELECT * FROM workspace_ownership_transfers WHERE id=?",
+                (transfer_id,),
+            ).fetchone()
+            if not transfer:
+                raise WorkspaceNotFound("Ownership transfer request not found")
+            if transfer["status"] != "PENDING" or transfer["expires_at"] <= _now():
+                raise WorkspaceConflict("Ownership transfer request is no longer valid")
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
+                (transfer["to_membership_id"], transfer["workspace_id"]),
+            ).fetchone()
+            if not target or target["subject_ref"] != accepting_subject:
+                raise WorkspaceForbidden("Only the designated recipient may accept ownership")
+            self._bump_workspace(conn, transfer["workspace_id"])
+            current = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE' AND role='OWNER'""",
+                (transfer["from_membership_id"], transfer["workspace_id"]),
+            ).fetchone()
+            fresh = conn.execute(
+                "SELECT * FROM workspace_ownership_transfers WHERE id=?",
+                (transfer_id,),
+            ).fetchone()
+            if not current or fresh["status"] != "PENDING":
+                raise WorkspaceConflict("Workspace ownership changed; request a new transfer")
             now = _now()
             conn.execute(
                 "UPDATE workspace_memberships SET role='ADMIN',updated_at=?,version=version+1 WHERE id=?",
@@ -416,11 +475,18 @@ class OrganisationWorkspaceManager:
             )
             conn.execute(
                 "UPDATE workspace_memberships SET role='OWNER',updated_at=?,version=version+1 WHERE id=? AND status='ACTIVE'",
-                (now, target_membership_id),
+                (now, target["id"]),
             )
-            self._audit(conn, workspace_id, actor, "OWNERSHIP_TRANSFERRED", target_membership_id,
-                        {"previous_owner_membership_id": current["id"],
-                         "new_owner_subject_ref": target["subject_ref"]}, request_id)
+            conn.execute(
+                """UPDATE workspace_ownership_transfers
+                   SET status='ACCEPTED',accepted_at=?,version=version+1
+                   WHERE id=? AND status='PENDING'""",
+                (now, transfer_id),
+            )
+            self._audit(conn, transfer["workspace_id"], accepting_subject,
+                        "OWNERSHIP_TRANSFER_ACCEPTED", transfer_id,
+                        {"previous_owner_subject_ref": current["subject_ref"],
+                         "new_owner_subject_ref": accepting_subject}, request_id)
 
     def update_display_name(self, workspace_id: str, actor: str, display_name: str,
                             request_id: str | None = None) -> OrganisationWorkspace:
