@@ -69,8 +69,6 @@ _SCHEMA: tuple[str, ...] = (
         ON workspace_invitations(workspace_id, status, expires_at)""",
     """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_pending_invitation_email
         ON workspace_invitations(workspace_id, email_normalized) WHERE status='PENDING'""",
-    """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_pending_transfer
-        ON workspace_ownership_transfers(workspace_id) WHERE status='PENDING'""",
     """CREATE TABLE IF NOT EXISTS workspace_ownership_transfers (
         id TEXT PRIMARY KEY,
         workspace_id TEXT NOT NULL,
@@ -82,6 +80,8 @@ _SCHEMA: tuple[str, ...] = (
         accepted_at REAL,
         version INTEGER NOT NULL DEFAULT 1
     )""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_pending_transfer
+        ON workspace_ownership_transfers(workspace_id) WHERE status='PENDING'""",
     """CREATE TABLE IF NOT EXISTS workspace_audit_events (
         id TEXT PRIMARY KEY,
         workspace_id TEXT NOT NULL,
@@ -187,6 +187,21 @@ class OrganisationWorkspaceManager:
             (str(uuid.uuid4()), workspace_id, actor, event, target,
              json.dumps(details or {}, sort_keys=True), request_id, _now()),
         )
+
+    @staticmethod
+    def _lock_workspace(conn: Any, workspace_id: str) -> None:
+        """Acquire the parent-row write lock without changing its version.
+
+        PostgreSQL holds a row lock until transaction completion; SQLite obtains
+        its writer lock. Authority checks must happen after this call so a
+        concurrent ownership transfer cannot leave a stale role decision.
+        """
+        cur = conn.execute(
+            "UPDATE organisation_workspaces SET updated_at=updated_at WHERE id=?",
+            (workspace_id,),
+        )
+        if cur.rowcount != 1:
+            raise WorkspaceNotFound("Organisation workspace not found")
 
     @staticmethod
     def _bump_workspace(conn: Any, workspace_id: str) -> None:
@@ -301,11 +316,11 @@ class OrganisationWorkspaceManager:
         now = _now()
         invitation_id = str(uuid.uuid4())
         with self._db() as conn:
+            self._bump_workspace(conn, workspace_id)
             actor_role = self._actor_role(conn, workspace_id, actor)
             self._require_admin(actor_role)
             if actor_role == "ADMIN" and role_to_grant == "ADMIN":
                 raise WorkspaceForbidden("Only the OWNER may invite another ADMIN")
-            self._bump_workspace(conn, workspace_id)
             conn.execute(
                 """UPDATE workspace_invitations SET status='EXPIRED',version=version+1
                    WHERE workspace_id=? AND status='PENDING' AND expires_at<=?""",
@@ -426,6 +441,7 @@ class OrganisationWorkspaceManager:
         if new_status not in {"SUSPENDED", "REVOKED"}:
             raise WorkspaceInvalid("Membership transition must be SUSPENDED or REVOKED")
         with self._db() as conn:
+            self._bump_workspace(conn, workspace_id)
             actor_role = self._actor_role(conn, workspace_id, actor)
             self._require_admin(actor_role)
             target = conn.execute(
@@ -439,12 +455,13 @@ class OrganisationWorkspaceManager:
                 raise WorkspaceForbidden("Owner removal requires an explicit ownership transfer")
             if actor_role == "ADMIN" and target["role"] == "ADMIN":
                 raise WorkspaceForbidden("Only the OWNER may suspend or revoke an ADMIN")
-            self._bump_workspace(conn, workspace_id)
-            conn.execute(
+            changed = conn.execute(
                 """UPDATE workspace_memberships SET status=?,updated_at=?,version=version+1
-                   WHERE id=? AND status='ACTIVE'""",
-                (new_status, _now(), membership_id),
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
+                (new_status, _now(), membership_id, workspace_id),
             )
+            if changed.rowcount != 1:
+                raise WorkspaceConflict("Membership changed concurrently; reload and retry")
             self._audit(conn, workspace_id, actor, f"MEMBERSHIP_{new_status}", membership_id,
                         {"subject_ref": target["subject_ref"], "role": target["role"]}, request_id)
 
@@ -470,14 +487,14 @@ class OrganisationWorkspaceManager:
             now = _now()
             transfer_id = str(uuid.uuid4())
             conn.execute(
-                """UPDATE workspace_ownership_transfers SET status='CANCELLED',version=version+1
-                   WHERE workspace_id=? AND status='PENDING'""",
-                (workspace_id,),
-            )
-            conn.execute(
                 """UPDATE workspace_ownership_transfers SET status='EXPIRED',version=version+1
                    WHERE workspace_id=? AND status='PENDING' AND expires_at<=?""",
                 (workspace_id, now),
+            )
+            conn.execute(
+                """UPDATE workspace_ownership_transfers SET status='CANCELLED',version=version+1
+                   WHERE workspace_id=? AND status='PENDING'""",
+                (workspace_id,),
             )
             conn.execute(
                 """INSERT INTO workspace_ownership_transfers
@@ -558,6 +575,7 @@ class OrganisationWorkspaceManager:
         if expected_version < 1:
             raise WorkspaceInvalid("If-Match workspace version must be a positive integer")
         with self._db() as conn:
+            self._lock_workspace(conn, workspace_id)
             actor_role = self._actor_role(conn, workspace_id, actor)
             self._require_admin(actor_role)
             cur = conn.execute(
@@ -580,6 +598,7 @@ class OrganisationWorkspaceManager:
         non-owner member is 403 (known resource, insufficient authority).
         """
         with self._db() as conn:
+            self._lock_workspace(conn, workspace_id)
             if self._actor_role(conn, workspace_id, actor) != "OWNER":
                 raise WorkspaceForbidden("Only the OWNER may restore the workspace")
             cur = conn.execute(
@@ -594,6 +613,7 @@ class OrganisationWorkspaceManager:
 
     def suspend_workspace(self, workspace_id: str, actor: str, request_id: str | None = None) -> None:
         with self._db() as conn:
+            self._lock_workspace(conn, workspace_id)
             if self._actor_role(conn, workspace_id, actor) != "OWNER":
                 raise WorkspaceForbidden("Only the OWNER may suspend the workspace")
             cur = conn.execute(
