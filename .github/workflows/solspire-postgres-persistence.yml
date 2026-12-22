@@ -6,6 +6,7 @@ on:
     paths:
       - "solspire/**"
       - "tests/test_solspire_postgres_persistence_contract.py"
+      - "tests/test_organisation_workspace_manager.py"
       - "requirements.txt"
       - ".github/workflows/solspire-postgres-persistence.yml"
   push:
@@ -14,6 +15,7 @@ on:
     paths:
       - "solspire/**"
       - "tests/test_solspire_postgres_persistence_contract.py"
+      - "tests/test_organisation_workspace_manager.py"
       - "requirements.txt"
       - ".github/workflows/solspire-postgres-persistence.yml"
 
