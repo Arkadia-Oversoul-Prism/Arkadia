@@ -422,6 +422,24 @@ class OrganisationWorkspaceManager:
                         {"previous_owner_membership_id": current["id"],
                          "new_owner_subject_ref": target["subject_ref"]}, request_id)
 
+    def update_display_name(self, workspace_id: str, actor: str, display_name: str,
+                            request_id: str | None = None) -> OrganisationWorkspace:
+        name = (display_name or "").strip()
+        if not name or len(name) > 160:
+            raise WorkspaceInvalid("Workspace name must contain 1–160 characters")
+        with self._db() as conn:
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(actor_role)
+            self._bump_workspace(conn, workspace_id)
+            conn.execute(
+                "UPDATE organisation_workspaces SET display_name=?,updated_at=? WHERE id=?",
+                (name, _now(), workspace_id),
+            )
+            self._audit(conn, workspace_id, actor, "WORKSPACE_UPDATED", workspace_id,
+                        {"display_name": name}, request_id)
+            row = conn.execute("SELECT * FROM organisation_workspaces WHERE id=?", (workspace_id,)).fetchone()
+        return _workspace(row)
+
     def suspend_workspace(self, workspace_id: str, actor: str, request_id: str | None = None) -> None:
         with self._db() as conn:
             if self._actor_role(conn, workspace_id, actor) != "OWNER":
