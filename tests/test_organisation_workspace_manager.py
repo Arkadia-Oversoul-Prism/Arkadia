@@ -149,13 +149,8 @@ def test_guest_cannot_read_membership_directory(manager):
 
 def test_suspended_workspace_can_only_be_restored_by_its_owner(manager):
     workspace = manager.create("subject-owner", "Example Organisation")
-    manager.suspend_workspace(workspace.id, "subject-owner")
-    with pytest.raises(WorkspaceNotFound):
-        manager.get_for_subject(workspace.id, "subject-owner")
-    # A caller with no membership cannot discover the workspace (404).
-    with pytest.raises(WorkspaceNotFound):
-        manager.restore_workspace(workspace.id, "subject-other")
-    # An active member can see the resource but lacks OWNER authority (403).
+    # Establish a second active member before suspension; invitations are blocked
+    # once the workspace is suspended.
     guest_invite = manager.invite(
         workspace.id, "subject-owner", "guest@example.com", "GUEST"
     )
@@ -163,6 +158,13 @@ def test_suspended_workspace_can_only_be_restored_by_its_owner(manager):
         guest_invite["id"], guest_invite["acceptance_token"], "subject-guest",
         "guest@example.com", True,
     )
+    manager.suspend_workspace(workspace.id, "subject-owner")
+    with pytest.raises(WorkspaceNotFound):
+        manager.get_for_subject(workspace.id, "subject-owner")
+    # A caller with no membership cannot discover the workspace (404).
+    with pytest.raises(WorkspaceNotFound):
+        manager.restore_workspace(workspace.id, "subject-other")
+    # An active member can see the resource but lacks OWNER authority (403).
     with pytest.raises(WorkspaceForbidden):
         manager.restore_workspace(workspace.id, "subject-guest")
     manager.restore_workspace(workspace.id, "subject-owner")
