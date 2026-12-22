@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from fastapi import HTTPException
 
@@ -19,5 +21,22 @@ def test_active_member_without_required_role_maps_to_403():
     assert exc.value.status_code == 403
 
 
-def test_platform_schema_initialization_is_owned_by_platform_router():
-    assert router.lifespan_context.__name__ == "_platform_lifespan"
+def test_platform_schema_initialization_is_owned_by_platform_router(monkeypatch):
+    import solspire.platform_workspace_router as platform_router
+
+    calls = []
+
+    class FakeManager:
+        def ensure_schema(self):
+            calls.append("schema-ready")
+
+    monkeypatch.setattr(
+        platform_router, "get_organisation_workspace_manager", lambda: FakeManager()
+    )
+
+    async def exercise_lifespan():
+        async with router.lifespan_context(None):
+            assert calls == ["schema-ready"]
+
+    asyncio.run(exercise_lifespan())
+    assert calls == ["schema-ready"]
