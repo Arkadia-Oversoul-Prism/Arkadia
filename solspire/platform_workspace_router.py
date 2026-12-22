@@ -198,9 +198,21 @@ def transfer_workspace_ownership(
     user: dict = Depends(require_auth),
 ) -> dict:
     try:
-        _manager().transfer_ownership(
+        transfer = _manager().transfer_ownership(
             workspace_id, user["uid"], body.target_membership_id, _request_id(request)
         )
+        return {"transfer": transfer, "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/ownership-transfers/{transfer_id}/accept")
+def accept_workspace_ownership_transfer(
+    transfer_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().accept_ownership_transfer(transfer_id, user["uid"], _request_id(request))
         return {"ok": True, "status": "TRANSFERRED", "contract_version": "1"}
     except WorkspaceError as exc:
         _raise(exc)
