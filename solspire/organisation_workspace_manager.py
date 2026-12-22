@@ -491,20 +491,25 @@ class OrganisationWorkspaceManager:
                          "new_owner_subject_ref": accepting_subject}, request_id)
 
     def update_display_name(self, workspace_id: str, actor: str, display_name: str,
-                            request_id: str | None = None) -> OrganisationWorkspace:
+                            expected_version: int, request_id: str | None = None) -> OrganisationWorkspace:
         name = (display_name or "").strip()
         if not name or len(name) > 160:
             raise WorkspaceInvalid("Workspace name must contain 1–160 characters")
+        if expected_version < 1:
+            raise WorkspaceInvalid("If-Match workspace version must be a positive integer")
         with self._db() as conn:
             actor_role = self._actor_role(conn, workspace_id, actor)
             self._require_admin(actor_role)
-            self._bump_workspace(conn, workspace_id)
-            conn.execute(
-                "UPDATE organisation_workspaces SET display_name=?,updated_at=? WHERE id=?",
-                (name, _now(), workspace_id),
+            cur = conn.execute(
+                """UPDATE organisation_workspaces
+                   SET display_name=?,version=version+1,updated_at=?
+                   WHERE id=? AND lifecycle='ACTIVE' AND version=?""",
+                (name, _now(), workspace_id, expected_version),
             )
+            if cur.rowcount != 1:
+                raise WorkspaceConflict("Workspace version is stale; reload before updating")
             self._audit(conn, workspace_id, actor, "WORKSPACE_UPDATED", workspace_id,
-                        {"display_name": name}, request_id)
+                        {"display_name": name, "previous_version": expected_version}, request_id)
             row = conn.execute("SELECT * FROM organisation_workspaces WHERE id=?", (workspace_id,)).fetchone()
         return _workspace(row)
 
