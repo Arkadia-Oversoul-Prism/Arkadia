@@ -67,6 +67,10 @@ _SCHEMA: tuple[str, ...] = (
     )""",
     """CREATE INDEX IF NOT EXISTS idx_workspace_invitations_workspace
         ON workspace_invitations(workspace_id, status, expires_at)""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_pending_invitation_email
+        ON workspace_invitations(workspace_id, email_normalized) WHERE status='PENDING'""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_pending_transfer
+        ON workspace_ownership_transfers(workspace_id) WHERE status='PENDING'""",
     """CREATE TABLE IF NOT EXISTS workspace_ownership_transfers (
         id TEXT PRIMARY KEY,
         workspace_id TEXT NOT NULL,
@@ -302,6 +306,11 @@ class OrganisationWorkspaceManager:
             if actor_role == "ADMIN" and role_to_grant == "ADMIN":
                 raise WorkspaceForbidden("Only the OWNER may invite another ADMIN")
             self._bump_workspace(conn, workspace_id)
+            conn.execute(
+                """UPDATE workspace_invitations SET status='EXPIRED',version=version+1
+                   WHERE workspace_id=? AND status='PENDING' AND expires_at<=?""",
+                (workspace_id, now),
+            )
             pending = conn.execute(
                 """SELECT id FROM workspace_invitations
                    WHERE workspace_id=? AND email_normalized=? AND status='PENDING' AND expires_at>?""",
@@ -309,13 +318,18 @@ class OrganisationWorkspaceManager:
             ).fetchone()
             if pending:
                 raise WorkspaceConflict("A pending invitation already exists for this email")
-            conn.execute(
-                """INSERT INTO workspace_invitations
-                   (id,workspace_id,email_normalized,role,token_hash,status,invited_by,created_at,expires_at,version)
-                   VALUES (?,?,?,?,?,'PENDING',?,?,?,1)""",
-                (invitation_id, workspace_id, email_value, role_to_grant, _hash_token(token),
-                 actor, now, now + expires_in_seconds),
-            )
+            try:
+                conn.execute(
+                    """INSERT INTO workspace_invitations
+                       (id,workspace_id,email_normalized,role,token_hash,status,invited_by,created_at,expires_at,version)
+                       VALUES (?,?,?,?,?,'PENDING',?,?,?,1)""",
+                    (invitation_id, workspace_id, email_value, role_to_grant, _hash_token(token),
+                     actor, now, now + expires_in_seconds),
+                )
+            except Exception as exc:
+                if exc.__class__.__name__ not in {"IntegrityError", "UniqueViolation"}:
+                    raise
+                raise WorkspaceConflict("A pending invitation already exists for this email") from exc
             self._audit(conn, workspace_id, actor, "INVITATION_CREATED", invitation_id,
                         {"email": email_value, "role": role_to_grant, "expires_at": now + expires_in_seconds},
                         request_id)
@@ -378,6 +392,34 @@ class OrganisationWorkspaceManager:
                         {"membership_id": membership.id, "role": membership.role}, request_id)
         return membership
 
+    def revoke_invitation(self, workspace_id: str, invitation_id: str, actor: str,
+                          request_id: str | None = None) -> None:
+        """Revoke a pending invitation; workspace lock serializes this with acceptance."""
+        with self._db() as conn:
+            self._bump_workspace(conn, workspace_id)
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(actor_role)
+            invitation = conn.execute(
+                """SELECT * FROM workspace_invitations
+                   WHERE id=? AND workspace_id=? AND status='PENDING'""",
+                (invitation_id, workspace_id),
+            ).fetchone()
+            if not invitation:
+                raise WorkspaceNotFound("Pending invitation not found")
+            if actor_role == "ADMIN" and invitation["role"] == "ADMIN":
+                raise WorkspaceForbidden("Only the OWNER may revoke an ADMIN invitation")
+            now = _now()
+            cur = conn.execute(
+                """UPDATE workspace_invitations SET status='REVOKED',version=version+1
+                   WHERE id=? AND workspace_id=? AND status='PENDING'""",
+                (invitation_id, workspace_id),
+            )
+            if cur.rowcount != 1:
+                raise WorkspaceConflict("Invitation was already accepted, revoked or expired")
+            self._audit(conn, workspace_id, actor, "INVITATION_REVOKED", invitation_id,
+                        {"email": invitation["email_normalized"], "role": invitation["role"]},
+                        request_id)
+
     def change_membership_status(self, workspace_id: str, membership_id: str, actor: str,
                                  new_status: str, request_id: str | None = None) -> None:
         new_status = (new_status or "").upper()
@@ -408,8 +450,9 @@ class OrganisationWorkspaceManager:
 
     def transfer_ownership(self, workspace_id: str, actor: str, target_membership_id: str,
                            request_id: str | None = None) -> dict[str, Any]:
-        """Create a transfer request; the receiving member must accept it."""
+        """Create a transfer request; recipient acceptance is serialized by workspace row."""
         with self._db() as conn:
+            self._bump_workspace(conn, workspace_id)
             if self._actor_role(conn, workspace_id, actor) != "OWNER":
                 raise WorkspaceForbidden("Only the current OWNER may initiate ownership transfer")
             current = conn.execute(
@@ -422,15 +465,19 @@ class OrganisationWorkspaceManager:
                    WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
                 (target_membership_id, workspace_id),
             ).fetchone()
-            if not current or not target or target["role"] == "OWNER":
+            if not current or not target or target["role"] == "OWNER" or target["subject_ref"] == actor:
                 raise WorkspaceInvalid("Target must be another active workspace member")
-            self._bump_workspace(conn, workspace_id)
             now = _now()
             transfer_id = str(uuid.uuid4())
             conn.execute(
                 """UPDATE workspace_ownership_transfers SET status='CANCELLED',version=version+1
                    WHERE workspace_id=? AND status='PENDING'""",
                 (workspace_id,),
+            )
+            conn.execute(
+                """UPDATE workspace_ownership_transfers SET status='EXPIRED',version=version+1
+                   WHERE workspace_id=? AND status='PENDING' AND expires_at<=?""",
+                (workspace_id, now),
             )
             conn.execute(
                 """INSERT INTO workspace_ownership_transfers
@@ -454,43 +501,51 @@ class OrganisationWorkspaceManager:
             ).fetchone()
             if not transfer:
                 raise WorkspaceNotFound("Ownership transfer request not found")
-            if transfer["status"] != "PENDING" or transfer["expires_at"] <= _now():
-                raise WorkspaceConflict("Ownership transfer request is no longer valid")
-            target = conn.execute(
-                """SELECT * FROM workspace_memberships
-                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
-                (transfer["to_membership_id"], transfer["workspace_id"]),
-            ).fetchone()
-            if not target or target["subject_ref"] != accepting_subject:
-                raise WorkspaceForbidden("Only the designated recipient may accept ownership")
+            # Every mutation first updates the parent workspace row. This obtains a
+            # row-level lock in PostgreSQL and serializes writers in SQLite.
             self._bump_workspace(conn, transfer["workspace_id"])
-            current = conn.execute(
-                """SELECT * FROM workspace_memberships
-                   WHERE id=? AND workspace_id=? AND status='ACTIVE' AND role='OWNER'""",
-                (transfer["from_membership_id"], transfer["workspace_id"]),
-            ).fetchone()
             fresh = conn.execute(
                 "SELECT * FROM workspace_ownership_transfers WHERE id=?",
                 (transfer_id,),
             ).fetchone()
-            if not current or fresh["status"] != "PENDING":
+            if not fresh or fresh["status"] != "PENDING" or fresh["expires_at"] <= _now():
+                raise WorkspaceConflict("Ownership transfer request is no longer valid")
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
+                (fresh["to_membership_id"], fresh["workspace_id"]),
+            ).fetchone()
+            if not target or target["subject_ref"] != accepting_subject:
+                raise WorkspaceForbidden("Only the designated recipient may accept ownership")
+            current = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE' AND role='OWNER'""",
+                (fresh["from_membership_id"], fresh["workspace_id"]),
+            ).fetchone()
+            if not current or target["role"] == "OWNER":
                 raise WorkspaceConflict("Workspace ownership changed; request a new transfer")
             now = _now()
-            conn.execute(
-                "UPDATE workspace_memberships SET role='ADMIN',updated_at=?,version=version+1 WHERE id=?",
+            demote = conn.execute(
+                """UPDATE workspace_memberships SET role='ADMIN',updated_at=?,version=version+1
+                   WHERE id=? AND status='ACTIVE' AND role='OWNER'""",
                 (now, current["id"]),
             )
-            conn.execute(
-                "UPDATE workspace_memberships SET role='OWNER',updated_at=?,version=version+1 WHERE id=? AND status='ACTIVE'",
+            promote = conn.execute(
+                """UPDATE workspace_memberships SET role='OWNER',updated_at=?,version=version+1
+                   WHERE id=? AND status='ACTIVE' AND role<>'OWNER'""",
                 (now, target["id"]),
             )
-            conn.execute(
+            if demote.rowcount != 1 or promote.rowcount != 1:
+                raise WorkspaceConflict("Ownership changed concurrently; request a new transfer")
+            completed = conn.execute(
                 """UPDATE workspace_ownership_transfers
                    SET status='ACCEPTED',accepted_at=?,version=version+1
-                   WHERE id=? AND status='PENDING'""",
-                (now, transfer_id),
+                   WHERE id=? AND status='PENDING' AND expires_at>?""",
+                (now, transfer_id, now),
             )
-            self._audit(conn, transfer["workspace_id"], accepting_subject,
+            if completed.rowcount != 1:
+                raise WorkspaceConflict("Ownership transfer was already completed or expired")
+            self._audit(conn, fresh["workspace_id"], accepting_subject,
                         "OWNERSHIP_TRANSFER_ACCEPTED", transfer_id,
                         {"previous_owner_subject_ref": current["subject_ref"],
                          "new_owner_subject_ref": accepting_subject}, request_id)
@@ -519,7 +574,11 @@ class OrganisationWorkspaceManager:
         return _workspace(row)
 
     def restore_workspace(self, workspace_id: str, actor: str, request_id: str | None = None) -> None:
-        """Restore a suspended workspace through its still-active OWNER membership."""
+        """Restore a suspended workspace through its still-active OWNER membership.
+
+        Missing membership is intentionally 404 (concealed resource); an active
+        non-owner member is 403 (known resource, insufficient authority).
+        """
         with self._db() as conn:
             if self._actor_role(conn, workspace_id, actor) != "OWNER":
                 raise WorkspaceForbidden("Only the OWNER may restore the workspace")
