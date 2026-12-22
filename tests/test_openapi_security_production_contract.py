@@ -232,8 +232,8 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    # Inventory 367 -> 380: the first Arkadia Platform organisation-workspace
-    # API slice adds thirteen operations. Every route is account-authenticated
+    # Inventory 367 -> 381: the first Arkadia Platform organisation-workspace
+    # API slice adds fourteen operations, including invitation revocation. Every route is account-authenticated
     # through require_auth; name each route so the inventory cannot absorb an
     # unreviewed endpoint or silently weaken the Firebase bearer boundary.
     platform_workspace_ops = {
@@ -243,6 +243,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("patch", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/members"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/invitations"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/invitations/{invitation_id}/revoke"),
         ("post", "/api/platform/v1/invitations/{invitation_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke"),
