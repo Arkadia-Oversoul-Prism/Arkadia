@@ -17,6 +17,11 @@ from solspire.organisation_workspace_manager import (
 
 router = APIRouter(prefix="/api/platform/v1", tags=["Arkadia Platform"])
 
+@router.on_event("startup")
+def _initialise_platform_workspace_store() -> None:
+    """Materialise the platform-owned schema before the app serves requests."""
+    get_organisation_workspace_manager().ensure_schema()
+
 def _manager():
     return get_organisation_workspace_manager()
 
@@ -141,6 +146,21 @@ def create_workspace_invitation(
         # The platform has no configured delivery provider in this slice.
         return {"invitation": invitation, "delivery": "MANUAL_SECURE_HANDOFF_REQUIRED",
                 "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/invitations/{invitation_id}/revoke")
+def revoke_workspace_invitation(
+    workspace_id: str,
+    invitation_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().revoke_invitation(
+            workspace_id, invitation_id, user["uid"], _request_id(request)
+        )
+        return {"ok": True, "status": "REVOKED", "contract_version": "1"}
     except WorkspaceError as exc:
         _raise(exc)
 
