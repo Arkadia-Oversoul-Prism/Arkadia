@@ -20,5 +20,4 @@ def test_active_member_without_required_role_maps_to_403():
 
 
 def test_platform_schema_initialization_is_owned_by_platform_router():
-    assert len(router.on_startup) == 1
-    assert router.on_startup[0].__name__ == "_initialise_platform_workspace_store"
+    assert router.lifespan_context.__name__ == "_platform_lifespan"
