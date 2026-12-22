@@ -232,7 +232,36 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 367, f"Expected captured 367-operation inventory; got {len(operations)}"
+    # Inventory 367 -> 380: the first Arkadia Platform organisation-workspace
+    # API slice adds thirteen operations. Every route is account-authenticated
+    # through require_auth; name each route so the inventory cannot absorb an
+    # unreviewed endpoint or silently weaken the Firebase bearer boundary.
+    platform_workspace_ops = {
+        ("get", "/api/platform/v1/me/workspaces"),
+        ("post", "/api/platform/v1/organisation-workspaces"),
+        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
+        ("patch", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
+        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/members"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/invitations"),
+        ("post", "/api/platform/v1/invitations/{invitation_id}/accept"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/ownership-transfer"),
+        ("post", "/api/platform/v1/ownership-transfers/{transfer_id}/accept"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/restore"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/suspend"),
+    }
+    for method, path in platform_workspace_ops:
+        op = schema["paths"].get(path, {}).get(method, {})
+        assert op, f"the platform workspace operation {method.upper()} {path} is no longer served"
+        assert op.get("x-arkadia-auth-boundary", {}).get("classification") == "firebase_bearer", (
+            f"{method.upper()} {path} must retain the Firebase bearer boundary"
+        )
+        assert op.get("security") == [{"FirebaseBearer": []}], (
+            f"{method.upper()} {path} must require the Firebase bearer"
+        )
+
+    assert len(operations) == 380, f"Expected captured 380-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]
