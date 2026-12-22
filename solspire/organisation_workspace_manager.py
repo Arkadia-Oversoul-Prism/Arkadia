@@ -1,0 +1,447 @@
+"""Durable organisation workspace and membership authority.
+
+This store shares the existing SolSpire durable database selected by
+DATABASE_URL / SOLSPIRE_PROJECTS_DB. It does not replace personal workspaces
+or product-owned memberships and domain records.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+import time
+import uuid
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from persistence import durable
+
+_DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
+    os.environ.get("SOLSPIRE_DATA_DIR", "data"), "solspire_projects.db"
+)
+_ROLES = {"OWNER", "ADMIN", "MEMBER", "GUEST"}
+_STATUSES = {"ACTIVE", "SUSPENDED", "REVOKED", "LEFT"}
+
+_SCHEMA: tuple[str, ...] = (
+    """CREATE TABLE IF NOT EXISTS organisation_workspaces (
+        id TEXT PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        lifecycle TEXT NOT NULL DEFAULT 'ACTIVE',
+        created_by TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        updated_at REAL NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1
+    )""",
+    """CREATE TABLE IF NOT EXISTS workspace_memberships (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        subject_ref TEXT NOT NULL,
+        role TEXT NOT NULL CHECK(role IN ('OWNER','ADMIN','MEMBER','GUEST')),
+        status TEXT NOT NULL CHECK(status IN ('ACTIVE','SUSPENDED','REVOKED','LEFT')),
+        created_by TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        updated_at REAL NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1
+    )""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_active_membership
+        ON workspace_memberships(workspace_id, subject_ref) WHERE status='ACTIVE'""",
+    """CREATE INDEX IF NOT EXISTS idx_workspace_memberships_subject
+        ON workspace_memberships(subject_ref, status)""",
+    """CREATE INDEX IF NOT EXISTS idx_workspace_memberships_workspace
+        ON workspace_memberships(workspace_id, status, role)""",
+    """CREATE TABLE IF NOT EXISTS workspace_invitations (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        email_normalized TEXT NOT NULL,
+        role TEXT NOT NULL CHECK(role IN ('ADMIN','MEMBER','GUEST')),
+        token_hash TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        invited_by TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        expires_at REAL NOT NULL,
+        accepted_by TEXT,
+        accepted_at REAL,
+        version INTEGER NOT NULL DEFAULT 1
+    )""",
+    """CREATE INDEX IF NOT EXISTS idx_workspace_invitations_workspace
+        ON workspace_invitations(workspace_id, status, expires_at)""",
+    """CREATE TABLE IF NOT EXISTS workspace_audit_events (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        actor_subject_ref TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        target_ref TEXT,
+        details_json TEXT NOT NULL DEFAULT '{}',
+        request_id TEXT,
+        created_at REAL NOT NULL
+    )""",
+    """CREATE INDEX IF NOT EXISTS idx_workspace_audit_workspace
+        ON workspace_audit_events(workspace_id, created_at)""",
+)
+
+class WorkspaceError(Exception):
+    code = "WORKSPACE_ERROR"
+
+class WorkspaceNotFound(WorkspaceError):
+    code = "WORKSPACE_NOT_FOUND"
+
+class WorkspaceForbidden(WorkspaceError):
+    code = "WORKSPACE_FORBIDDEN"
+
+class WorkspaceConflict(WorkspaceError):
+    code = "WORKSPACE_CONFLICT"
+
+class WorkspaceInvalid(WorkspaceError):
+    code = "WORKSPACE_INVALID"
+
+@dataclass(frozen=True)
+class OrganisationWorkspace:
+    id: str
+    display_name: str
+    lifecycle: str
+    created_by: str
+    created_at: float
+    updated_at: float
+    version: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+@dataclass(frozen=True)
+class WorkspaceMembership:
+    id: str
+    workspace_id: str
+    subject_ref: str
+    role: str
+    status: str
+    created_by: str
+    created_at: float
+    updated_at: float
+    version: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+def _now() -> float:
+    return time.time()
+
+def _normalise_email(email: str) -> str:
+    value = (email or "").strip().casefold()
+    if not value or len(value) > 320 or "@" not in value or value.startswith("@") or value.endswith("@"):
+        raise WorkspaceInvalid("A valid invitation email is required")
+    return value
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+def _workspace(row: Any) -> OrganisationWorkspace:
+    return OrganisationWorkspace(
+        id=row["id"], display_name=row["display_name"], lifecycle=row["lifecycle"],
+        created_by=row["created_by"], created_at=row["created_at"],
+        updated_at=row["updated_at"], version=row["version"],
+    )
+
+def _membership(row: Any) -> WorkspaceMembership:
+    return WorkspaceMembership(
+        id=row["id"], workspace_id=row["workspace_id"], subject_ref=row["subject_ref"],
+        role=row["role"], status=row["status"], created_by=row["created_by"],
+        created_at=row["created_at"], updated_at=row["updated_at"], version=row["version"],
+    )
+
+class OrganisationWorkspaceManager:
+    """All organisation authority is derived from rows in this canonical store."""
+
+    def _db(self):
+        return durable.connect(_DB_PATH, _SCHEMA, key="organisation_workspaces_v1")
+
+    @staticmethod
+    def _audit(conn: Any, workspace_id: str, actor: str, event: str,
+               target: str | None = None, details: dict[str, Any] | None = None,
+               request_id: str | None = None) -> None:
+        conn.execute(
+            """INSERT INTO workspace_audit_events
+               (id,workspace_id,actor_subject_ref,event_type,target_ref,details_json,request_id,created_at)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), workspace_id, actor, event, target,
+             json.dumps(details or {}, sort_keys=True), request_id, _now()),
+        )
+
+    @staticmethod
+    def _bump_workspace(conn: Any, workspace_id: str) -> None:
+        cur = conn.execute(
+            """UPDATE organisation_workspaces
+               SET version=version+1, updated_at=?
+               WHERE id=? AND lifecycle='ACTIVE'""",
+            (_now(), workspace_id),
+        )
+        if cur.rowcount != 1:
+            raise WorkspaceNotFound("Organisation workspace not found or unavailable")
+
+    @staticmethod
+    def _actor_role(conn: Any, workspace_id: str, actor: str) -> str:
+        row = conn.execute(
+            """SELECT role FROM workspace_memberships
+               WHERE workspace_id=? AND subject_ref=? AND status='ACTIVE'""",
+            (workspace_id, actor),
+        ).fetchone()
+        if not row:
+            raise WorkspaceNotFound("Organisation workspace not found")
+        return row["role"]
+
+    @staticmethod
+    def _require_admin(role: str) -> None:
+        if role not in {"OWNER", "ADMIN"}:
+            raise WorkspaceForbidden("Workspace administrator permission required")
+
+    def create(self, creator_subject: str, display_name: str, request_id: str | None = None) -> OrganisationWorkspace:
+        creator = (creator_subject or "").strip()
+        name = (display_name or "").strip()
+        if not creator:
+            raise WorkspaceInvalid("Authenticated subject is required")
+        if not name or len(name) > 160:
+            raise WorkspaceInvalid("Workspace name must contain 1–160 characters")
+        now = _now()
+        workspace_id = str(uuid.uuid4())
+        membership_id = str(uuid.uuid4())
+        with self._db() as conn:
+            conn.execute(
+                """INSERT INTO organisation_workspaces
+                   (id,display_name,lifecycle,created_by,created_at,updated_at,version)
+                   VALUES (?,?, 'ACTIVE',?,?,?,1)""",
+                (workspace_id, name, creator, now, now),
+            )
+            conn.execute(
+                """INSERT INTO workspace_memberships
+                   (id,workspace_id,subject_ref,role,status,created_by,created_at,updated_at,version)
+                   VALUES (?,?,?,'OWNER','ACTIVE',?,?,?,1)""",
+                (membership_id, workspace_id, creator, creator, now, now),
+            )
+            self._audit(conn, workspace_id, creator, "WORKSPACE_CREATED", workspace_id,
+                        {"display_name": name, "initial_role": "OWNER"}, request_id)
+            row = conn.execute("SELECT * FROM organisation_workspaces WHERE id=?", (workspace_id,)).fetchone()
+        return _workspace(row)
+
+    def list_for_subject(self, subject: str) -> list[dict[str, Any]]:
+        with self._db() as conn:
+            rows = conn.execute(
+                """SELECT w.*, m.role AS membership_role, m.id AS membership_id
+                   FROM organisation_workspaces w
+                   JOIN workspace_memberships m ON m.workspace_id=w.id
+                   WHERE m.subject_ref=? AND m.status='ACTIVE' AND w.lifecycle='ACTIVE'
+                   ORDER BY w.created_at ASC""",
+                ((subject or "").strip(),),
+            ).fetchall()
+        return [
+            {**_workspace(row).to_dict(),
+             "membership": {"id": row["membership_id"], "role": row["membership_role"], "status": "ACTIVE"}}
+            for row in rows
+        ]
+
+    def get_for_subject(self, workspace_id: str, subject: str) -> dict[str, Any]:
+        with self._db() as conn:
+            row = conn.execute(
+                """SELECT w.*, m.id AS membership_id, m.role AS membership_role,
+                          m.status AS membership_status
+                   FROM organisation_workspaces w
+                   JOIN workspace_memberships m ON m.workspace_id=w.id
+                   WHERE w.id=? AND m.subject_ref=? AND m.status='ACTIVE' AND w.lifecycle='ACTIVE'""",
+                (workspace_id, (subject or "").strip()),
+            ).fetchone()
+        if not row:
+            raise WorkspaceNotFound("Organisation workspace not found")
+        return {**_workspace(row).to_dict(),
+                "membership": {"id": row["membership_id"], "role": row["membership_role"],
+                               "status": row["membership_status"]}}
+
+    def list_members(self, workspace_id: str, actor: str) -> list[dict[str, Any]]:
+        with self._db() as conn:
+            role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(role)
+            rows = conn.execute(
+                """SELECT id,workspace_id,subject_ref,role,status,created_by,
+                          created_at,updated_at,version
+                   FROM workspace_memberships WHERE workspace_id=? AND status='ACTIVE'
+                   ORDER BY CASE role WHEN 'OWNER' THEN 0 WHEN 'ADMIN' THEN 1 WHEN 'MEMBER' THEN 2 ELSE 3 END,
+                            created_at ASC""",
+                (workspace_id,),
+            ).fetchall()
+        return [_membership(row).to_dict() for row in rows]
+
+    def invite(self, workspace_id: str, actor: str, email: str, role_to_grant: str,
+               request_id: str | None = None, expires_in_seconds: int = 604800) -> dict[str, Any]:
+        role_to_grant = (role_to_grant or "").upper()
+        if role_to_grant not in {"ADMIN", "MEMBER", "GUEST"}:
+            raise WorkspaceInvalid("Invitations may grant ADMIN, MEMBER or GUEST only")
+        if expires_in_seconds < 300 or expires_in_seconds > 1209600:
+            raise WorkspaceInvalid("Invitation expiry must be between 5 minutes and 14 days")
+        email_value = _normalise_email(email)
+        token = secrets.token_urlsafe(32)
+        now = _now()
+        invitation_id = str(uuid.uuid4())
+        with self._db() as conn:
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(actor_role)
+            if actor_role == "ADMIN" and role_to_grant == "ADMIN":
+                raise WorkspaceForbidden("Only the OWNER may invite another ADMIN")
+            self._bump_workspace(conn, workspace_id)
+            pending = conn.execute(
+                """SELECT id FROM workspace_invitations
+                   WHERE workspace_id=? AND email_normalized=? AND status='PENDING' AND expires_at>?""",
+                (workspace_id, email_value, now),
+            ).fetchone()
+            if pending:
+                raise WorkspaceConflict("A pending invitation already exists for this email")
+            conn.execute(
+                """INSERT INTO workspace_invitations
+                   (id,workspace_id,email_normalized,role,token_hash,status,invited_by,created_at,expires_at,version)
+                   VALUES (?,?,?,?,?,'PENDING',?,?,?,1)""",
+                (invitation_id, workspace_id, email_value, role_to_grant, _hash_token(token),
+                 actor, now, now + expires_in_seconds),
+            )
+            self._audit(conn, workspace_id, actor, "INVITATION_CREATED", invitation_id,
+                        {"email": email_value, "role": role_to_grant, "expires_at": now + expires_in_seconds},
+                        request_id)
+        # The secret is returned once to the authorized inviter for secure out-of-band delivery.
+        # It is never persisted in plaintext or returned by list/read endpoints.
+        return {"id": invitation_id, "workspace_id": workspace_id, "email": email_value,
+                "role": role_to_grant, "status": "PENDING", "expires_at": now + expires_in_seconds,
+                "acceptance_token": token}
+
+    def accept_invitation(self, invitation_id: str, token: str, subject: str,
+                          verified_email: str | None, email_verified: bool,
+                          request_id: str | None = None) -> WorkspaceMembership:
+        if not subject or not token:
+            raise WorkspaceInvalid("Invitation token and authenticated subject are required")
+        with self._db() as conn:
+            invite = conn.execute(
+                "SELECT * FROM workspace_invitations WHERE id=?",
+                (invitation_id,),
+            ).fetchone()
+            if not invite:
+                raise WorkspaceNotFound("Invitation not found")
+            if invite["status"] != "PENDING" or invite["expires_at"] <= _now():
+                raise WorkspaceConflict("Invitation is no longer valid")
+            if not secrets.compare_digest(invite["token_hash"], _hash_token(token)):
+                raise WorkspaceForbidden("Invitation token is invalid")
+            if not email_verified or not verified_email:
+                raise WorkspaceForbidden("A provider-verified email is required to accept this invitation")
+            if _normalise_email(verified_email) != invite["email_normalized"]:
+                raise WorkspaceForbidden("Verified account email does not match the invitation")
+            self._bump_workspace(conn, invite["workspace_id"])
+            fresh = conn.execute("SELECT * FROM workspace_invitations WHERE id=?", (invitation_id,)).fetchone()
+            if fresh["status"] != "PENDING" or fresh["expires_at"] <= _now():
+                raise WorkspaceConflict("Invitation was already used or expired")
+            now = _now()
+            membership = WorkspaceMembership(
+                id=str(uuid.uuid4()), workspace_id=invite["workspace_id"], subject_ref=subject,
+                role=invite["role"], status="ACTIVE", created_by=invite["invited_by"],
+                created_at=now, updated_at=now, version=1,
+            )
+            try:
+                conn.execute(
+                    """INSERT INTO workspace_memberships
+                       (id,workspace_id,subject_ref,role,status,created_by,created_at,updated_at,version)
+                       VALUES (?,?,?,?,?,?,?,?,1)""",
+                    (membership.id, membership.workspace_id, membership.subject_ref, membership.role,
+                     membership.status, membership.created_by, now, now),
+                )
+            except Exception as exc:
+                raise WorkspaceConflict("This subject already has an active workspace membership") from exc
+            cur = conn.execute(
+                """UPDATE workspace_invitations SET status='ACCEPTED',accepted_by=?,accepted_at=?,version=version+1
+                   WHERE id=? AND status='PENDING'""",
+                (subject, now, invitation_id),
+            )
+            if cur.rowcount != 1:
+                raise WorkspaceConflict("Invitation was already accepted")
+            self._audit(conn, invite["workspace_id"], subject, "INVITATION_ACCEPTED", invitation_id,
+                        {"membership_id": membership.id, "role": membership.role}, request_id)
+        return membership
+
+    def change_membership_status(self, workspace_id: str, membership_id: str, actor: str,
+                                 new_status: str, request_id: str | None = None) -> None:
+        new_status = (new_status or "").upper()
+        if new_status not in {"SUSPENDED", "REVOKED"}:
+            raise WorkspaceInvalid("Membership transition must be SUSPENDED or REVOKED")
+        with self._db() as conn:
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(actor_role)
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
+                (membership_id, workspace_id),
+            ).fetchone()
+            if not target:
+                raise WorkspaceNotFound("Active membership not found")
+            if target["role"] == "OWNER":
+                raise WorkspaceForbidden("Owner removal requires an explicit ownership transfer")
+            if actor_role == "ADMIN" and target["role"] == "ADMIN":
+                raise WorkspaceForbidden("Only the OWNER may suspend or revoke an ADMIN")
+            self._bump_workspace(conn, workspace_id)
+            conn.execute(
+                """UPDATE workspace_memberships SET status=?,updated_at=?,version=version+1
+                   WHERE id=? AND status='ACTIVE'""",
+                (new_status, _now(), membership_id),
+            )
+            self._audit(conn, workspace_id, actor, f"MEMBERSHIP_{new_status}", membership_id,
+                        {"subject_ref": target["subject_ref"], "role": target["role"]}, request_id)
+
+    def transfer_ownership(self, workspace_id: str, actor: str, target_membership_id: str,
+                           request_id: str | None = None) -> None:
+        with self._db() as conn:
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            if actor_role != "OWNER":
+                raise WorkspaceForbidden("Only the current OWNER may transfer ownership")
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships
+                   WHERE id=? AND workspace_id=? AND status='ACTIVE'""",
+                (target_membership_id, workspace_id),
+            ).fetchone()
+            if not target or target["role"] == "OWNER":
+                raise WorkspaceInvalid("Target must be another active workspace member")
+            self._bump_workspace(conn, workspace_id)
+            current = conn.execute(
+                """SELECT id FROM workspace_memberships
+                   WHERE workspace_id=? AND subject_ref=? AND role='OWNER' AND status='ACTIVE'""",
+                (workspace_id, actor),
+            ).fetchone()
+            if not current:
+                raise WorkspaceConflict("Current ownership changed; reload and retry")
+            now = _now()
+            conn.execute(
+                "UPDATE workspace_memberships SET role='ADMIN',updated_at=?,version=version+1 WHERE id=?",
+                (now, current["id"]),
+            )
+            conn.execute(
+                "UPDATE workspace_memberships SET role='OWNER',updated_at=?,version=version+1 WHERE id=? AND status='ACTIVE'",
+                (now, target_membership_id),
+            )
+            self._audit(conn, workspace_id, actor, "OWNERSHIP_TRANSFERRED", target_membership_id,
+                        {"previous_owner_membership_id": current["id"],
+                         "new_owner_subject_ref": target["subject_ref"]}, request_id)
+
+    def suspend_workspace(self, workspace_id: str, actor: str, request_id: str | None = None) -> None:
+        with self._db() as conn:
+            if self._actor_role(conn, workspace_id, actor) != "OWNER":
+                raise WorkspaceForbidden("Only the OWNER may suspend the workspace")
+            cur = conn.execute(
+                """UPDATE organisation_workspaces SET lifecycle='SUSPENDED',version=version+1,updated_at=?
+                   WHERE id=? AND lifecycle='ACTIVE'""",
+                (_now(), workspace_id),
+            )
+            if cur.rowcount != 1:
+                raise WorkspaceConflict("Workspace is already unavailable")
+            self._audit(conn, workspace_id, actor, "WORKSPACE_SUSPENDED", workspace_id, {}, request_id)
+
+_MANAGER = OrganisationWorkspaceManager()
+
+def get_organisation_workspace_manager() -> OrganisationWorkspaceManager:
+    return _MANAGER
+
+__all__ = [
+    "OrganisationWorkspaceManager", "OrganisationWorkspace", "WorkspaceMembership",
+    "WorkspaceError", "WorkspaceNotFound", "WorkspaceForbidden", "WorkspaceConflict",
+    "WorkspaceInvalid", "get_organisation_workspace_manager",
+]
