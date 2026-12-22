@@ -508,6 +508,21 @@ class OrganisationWorkspaceManager:
             row = conn.execute("SELECT * FROM organisation_workspaces WHERE id=?", (workspace_id,)).fetchone()
         return _workspace(row)
 
+    def restore_workspace(self, workspace_id: str, actor: str, request_id: str | None = None) -> None:
+        """Restore a suspended workspace through its still-active OWNER membership."""
+        with self._db() as conn:
+            if self._actor_role(conn, workspace_id, actor) != "OWNER":
+                raise WorkspaceForbidden("Only the OWNER may restore the workspace")
+            cur = conn.execute(
+                """UPDATE organisation_workspaces
+                   SET lifecycle='ACTIVE',version=version+1,updated_at=?
+                   WHERE id=? AND lifecycle='SUSPENDED'""",
+                (_now(), workspace_id),
+            )
+            if cur.rowcount != 1:
+                raise WorkspaceConflict("Workspace is not suspended or cannot be restored")
+            self._audit(conn, workspace_id, actor, "WORKSPACE_RESTORED", workspace_id, {}, request_id)
+
     def suspend_workspace(self, workspace_id: str, actor: str, request_id: str | None = None) -> None:
         with self._db() as conn:
             if self._actor_role(conn, workspace_id, actor) != "OWNER":
