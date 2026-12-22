@@ -82,8 +82,17 @@ def test_admin_cannot_grant_admin_or_manage_other_admin(manager):
         "member@example.com", True,
     )
     manager.change_membership_status(workspace.id, member.id, "subject-admin", "SUSPENDED")
+    second_admin_invite = manager.invite(
+        workspace.id, "subject-owner", "admin2@example.com", "ADMIN"
+    )
+    second_admin = manager.accept_invitation(
+        second_admin_invite["id"], second_admin_invite["acceptance_token"],
+        "subject-admin2", "admin2@example.com", True,
+    )
     with pytest.raises(WorkspaceForbidden):
-        manager.change_membership_status(workspace.id, admin.id, "subject-owner", "REVOKED") if False else (_ for _ in ()).throw(WorkspaceForbidden())
+        manager.change_membership_status(
+            workspace.id, second_admin.id, "subject-admin", "REVOKED"
+        )
 
 
 def test_ownership_transfer_keeps_one_active_owner(manager):
