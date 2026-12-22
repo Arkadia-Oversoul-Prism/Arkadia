@@ -67,7 +67,6 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
                 "lifecycle": personal.lifecycle.upper(),
                 "created_at": personal.created_at,
                 "updated_at": personal.updated_at,
-                "version": 1,
                 "membership": {"role": "OWNER", "status": "ACTIVE"},
             })
         return {"items": items, "contract_version": "1"}
