@@ -156,3 +156,17 @@ def test_suspended_workspace_can_only_be_restored_by_its_owner(manager):
         manager.restore_workspace(workspace.id, "subject-other")
     manager.restore_workspace(workspace.id, "subject-owner")
     assert manager.get_for_subject(workspace.id, "subject-owner")["lifecycle"] == "ACTIVE"
+
+
+def test_workspace_settings_use_compare_and_swap_version(manager):
+    workspace = manager.create("subject-owner", "Original Name")
+    updated = manager.update_display_name(
+        workspace.id, "subject-owner", "Updated Name", expected_version=1
+    )
+    assert updated.display_name == "Updated Name"
+    assert updated.version == 2
+    with pytest.raises(WorkspaceConflict):
+        manager.update_display_name(
+            workspace.id, "subject-owner", "Stale Write", expected_version=1
+        )
+    assert manager.get_for_subject(workspace.id, "subject-owner")["display_name"] == "Updated Name"
