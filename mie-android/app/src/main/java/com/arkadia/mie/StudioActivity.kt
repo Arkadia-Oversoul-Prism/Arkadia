@@ -14,6 +14,9 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Toast
 import com.arkadia.mie.core.AudioBudget
+import com.arkadia.mie.core.EditHistory
+import com.arkadia.mie.core.Editing
+import com.arkadia.mie.core.MixReport
 import com.arkadia.mie.core.AudioFormatException
 import com.arkadia.mie.core.Cancellation
 import com.arkadia.mie.core.Db
@@ -27,6 +30,7 @@ import com.arkadia.mie.core.OperationGate
 import com.arkadia.mie.core.OperationJournal
 import com.arkadia.mie.core.Project
 import com.arkadia.mie.core.ProjectStore
+import com.arkadia.mie.core.Timing
 import com.arkadia.mie.core.Track
 import com.arkadia.mie.core.TrackRenderSpec
 import com.arkadia.mie.core.WavCodec
@@ -71,6 +75,23 @@ class StudioActivity : Activity() {
     private var mix: com.arkadia.mie.core.AudioBuffer? = null
     private var prepared = false
     private var pendingTrack: Track? = null
+    private var selectedClipId: String? = null
+    private var mixReport: MixReport? = null
+
+    /** Undo/redo over immutable project snapshots (metadata only, never audio). */
+    private val history = EditHistory()
+    private var loopEnabled = false
+    private var loopStartMs = 0.0
+    private var loopEndMs = 0.0
+    private var metronomeEnabled = false
+    private var countInBars = 1
+    private var viewDurationMs = 60_000.0
+    private val metronome = MetronomePlayer()
+    private lateinit var loopButton: Button
+    private lateinit var metronomeButton: Button
+    private lateinit var undoButton: Button
+    private lateinit var redoButton: Button
+    private lateinit var clipLabel: android.widget.TextView
 
     /** Non-null while an import is in flight. */
     private var importCancellation: Cancellation? = null
@@ -136,6 +157,17 @@ class StudioActivity : Activity() {
         val finishButton = ui.primaryButton("Finishing desk ›") { openFinishing() }
         header.addView(finishButton, LinearLayout.LayoutParams(0, ui.dp(44), 1f))
         page.addView(header)
+
+        val secondHeader = ui.row()
+        undoButton = ui.secondaryButton("Undo") { undo() }
+        redoButton = ui.secondaryButton("Redo") { redo() }
+        secondHeader.addView(undoButton, LinearLayout.LayoutParams(0, ui.dp(40), 1f))
+        secondHeader.addView(redoButton, LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) })
+        secondHeader.addView(
+            ui.secondaryButton("Mixer") { openMixer() },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        page.addView(secondHeader)
         page.addView(ui.space(12))
 
         page.addView(ui.label(project?.name ?: "Project", 22, Palette.TEXT, true))
@@ -144,8 +176,15 @@ class StudioActivity : Activity() {
 
         waveform = WaveformView(this)
         waveform.onSeek = { positionMs -> seekTo(positionMs) }
-        waveform.onSelectTrack = { index -> selectTrackByIndex(index) }
-        page.addView(waveform, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(190)))
+        waveform.onSelectLane = { index, clipId -> selectLane(index, clipId) }
+        page.addView(waveform, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(210)))
+        clipLabel = ui.label("No clip selected", 11, Palette.MUTED)
+        page.addView(clipLabel)
+        val zoomRow = ui.row()
+        zoomRow.addView(ui.secondaryButton("− Zoom") { zoom(2.0) }, LinearLayout.LayoutParams(0, ui.dp(38), 1f))
+        zoomRow.addView(ui.secondaryButton("Fit") { fitTimeline() }, LinearLayout.LayoutParams(0, ui.dp(38), 1f).apply { leftMargin = ui.dp(6) })
+        zoomRow.addView(ui.secondaryButton("＋ Zoom") { zoom(0.5) }, LinearLayout.LayoutParams(0, ui.dp(38), 1f).apply { leftMargin = ui.dp(6) })
+        page.addView(zoomRow)
         page.addView(ui.space(8))
 
         val transport = ui.card()
@@ -155,6 +194,16 @@ class StudioActivity : Activity() {
         val stop = ui.secondaryButton("■ Stop") { stopPlayback() }
         transportRow.addView(stop, LinearLayout.LayoutParams(0, ui.dp(46), 0.8f).apply { leftMargin = ui.dp(8) })
         transport.addView(transportRow)
+        val transportRow2 = ui.row()
+        loopButton = ui.toggleButton("Loop", false) { toggleLoop() }
+        transportRow2.addView(loopButton, LinearLayout.LayoutParams(0, ui.dp(40), 1f))
+        metronomeButton = ui.toggleButton("Click", false) { toggleMetronome() }
+        transportRow2.addView(metronomeButton, LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) })
+        transportRow2.addView(
+            ui.secondaryButton("Start") { seekTo(0.0) },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        transport.addView(transportRow2)
         transportLabel = ui.label("0:00.0 / 0:00.0", 12, Palette.MUTED)
         transport.addView(transportLabel)
         page.addView(transport)
@@ -169,6 +218,23 @@ class StudioActivity : Activity() {
         recordButton = ui.secondaryButton("● Record") { toggleRecording() }
         captureRow.addView(recordButton, LinearLayout.LayoutParams(0, ui.dp(46), 1f).apply { leftMargin = ui.dp(8) })
         capture.addView(captureRow)
+        val countInRow = ui.row()
+        val countInButton = ui.secondaryButton("Count-in: ${countInBars} bar(s)") {}
+        countInButton.setOnClickListener {
+            countInBars = (countInBars + 1) % 3
+            countInButton.text = "Count-in: $countInBars bar(s)"
+            statusLabel.text = if (countInBars == 0) {
+                "No count-in · recording starts immediately"
+            } else {
+                "Count-in $countInBars bar(s) before recording"
+            }
+        }
+        countInRow.addView(countInButton, LinearLayout.LayoutParams(0, ui.dp(38), 1f))
+        countInRow.addView(
+            ui.secondaryButton("Metronome ${if (metronomeEnabled) "on" else "off"}") { toggleMetronome() },
+            LinearLayout.LayoutParams(0, ui.dp(38), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        capture.addView(countInRow)
         capture.addView(ui.space(4))
         capture.addView(ui.body("Imports are copied byte-for-byte into this project. Nothing is uploaded."))
         page.addView(capture)
@@ -177,6 +243,22 @@ class StudioActivity : Activity() {
         importPanel = OperationPanel(ui) { importCancellation?.cancel() }
         page.addView(importPanel.card)
         page.addView(ui.space(12))
+
+        val sections = ui.card()
+        sections.addView(ui.sectionTitle("Song sections"))
+        val markerRow = ui.row()
+        markerRow.addView(
+            ui.secondaryButton("+ Mark at playhead") { addMarkerAtPlayhead() },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f)
+        )
+        markerRow.addView(
+            ui.secondaryButton("Clear") { clearMarkers() },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        sections.addView(markerRow)
+        sections.addView(ui.body("Markers are drawn on the timeline and saved with the project."))
+        page.addView(sections)
+        page.addView(ui.space(10))
 
         page.addView(ui.sectionTitle("Tracks"))
         page.addView(ui.space(6))
@@ -230,8 +312,9 @@ class StudioActivity : Activity() {
             card.addView(top)
             val meta = asset?.let {
                 "${Format.duration(it.durationMs)} · ${it.sampleRate / 1000.0} kHz · ${it.channels} ch · " +
-                    "gain ${Db.format(track.gainDb)}" +
-                    if (track.trimStartMs > 0 || track.trimEndMs != null) " · trimmed" else ""
+                    "gain ${Db.format(track.gainDb)} · pan ${formatPan(track.pan)} · " +
+                    "${track.clips.size} clip(s)" +
+                    if (track.effects.isNotEmpty()) " · ${track.effects.count { e -> e.enabled }} fx" else ""
             } ?: "source asset missing"
             card.addView(ui.label(meta, 11, Palette.MUTED))
             card.addView(ui.space(6))
@@ -261,49 +344,278 @@ class StudioActivity : Activity() {
         }
     }
 
+    /**
+     * The clip editor. Everything here edits a *clip* (a window of the asset placed on the
+     * timeline), so the asset is never written and every change is undoable.
+     */
     private fun renderEditor(loaded: Project) {
         editor.removeAllViews()
         val track = loaded.track(selectedTrackId ?: return) ?: return
         val asset = loaded.asset(track.assetId) ?: return
+        if (selectedClipId == null || track.clip(selectedClipId!!) == null) {
+            selectedClipId = track.clips.minByOrNull { it.startMs }?.id
+        }
+        val clip = selectedClipId?.let { track.clip(it) }
+
         val card = ui.card()
         card.addView(ui.sectionTitle("Selected track"))
         card.addView(ui.label(track.name, 16, Palette.TEXT, true))
-        card.addView(ui.label("Source: ${asset.displayName} · ${asset.bytes / 1024} KB · sha256 ${asset.sha256.take(12)}…", 10, Palette.FAINT))
+        card.addView(
+            ui.label(
+                "Source: ${asset.displayName} · ${asset.bytes / 1024} KB · sha256 ${asset.sha256.take(12)}…",
+                10,
+                Palette.FAINT
+            )
+        )
         card.addView(ui.space(8))
-        card.addView(ui.sliderRow("Track gain", -24.0, 12.0, track.gainDb, "dB") { value ->
-            pendingTrack = track.copy(gainDb = value)
-        })
-        card.addView(ui.sliderRow("Position on timeline", 0.0, 60_000.0, track.offsetMs, "ms", 0) { value ->
-            pendingTrack = (pendingTrack ?: track).copy(offsetMs = value)
-        })
-        card.addView(ui.sliderRow("Trim start", 0.0, asset.durationMs, track.trimStartMs, "ms", 0) { value ->
-            pendingTrack = (pendingTrack ?: track).copy(trimStartMs = value)
-        })
-        card.addView(ui.sliderRow("Trim end", 0.0, asset.durationMs, track.trimEndMs ?: asset.durationMs, "ms", 0) { value ->
-            pendingTrack = (pendingTrack ?: track).copy(trimEndMs = value)
-        })
-        card.addView(ui.space(4))
-        val row = ui.row()
-        row.addView(ui.primaryButton("Apply edits") {
-            val updated = pendingTrack
-            if (updated == null) {
-                statusLabel.text = "Nothing to apply"
-            } else {
-                val start = updated.trimStartMs
-                val end = updated.trimEndMs
-                val fixed = if (end != null && end <= start + 50.0) updated.copy(trimEndMs = null) else updated
-                pendingTrack = null
-                saveTrack(fixed)
-            }
-        }, LinearLayout.LayoutParams(0, ui.dp(44), 1f))
-        row.addView(ui.secondaryButton("Reset trim") {
-            pendingTrack = null
-            saveTrack(track.copy(trimStartMs = 0.0, trimEndMs = null))
-        }, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { leftMargin = ui.dp(8) })
-        card.addView(row)
+
+        if (clip == null) {
+            card.addView(ui.body("This track has no clips. Add audio or record a take."))
+            editor.addView(card)
+            return
+        }
+        card.addView(ui.label("Clip: ${clip.name}", 13, Palette.TEXT, true))
+        card.addView(
+            ui.label(
+                "timeline ${Format.duration(clip.startMs)} → ${Format.duration(clip.endMs)} · " +
+                    "source ${Format.duration(clip.sourceStartMs)} → ${Format.duration(clip.sourceEndMs)}",
+                11,
+                Palette.MUTED
+            )
+        )
         card.addView(ui.space(6))
-        card.addView(ui.secondaryButton("Analyse & finish this track ›") { openFinishing() })
+
+        val actions = ui.row()
+        actions.addView(
+            ui.toggleButton(if (track.muted) "Mute ✓" else "Mute", track.muted) {
+                applyEdit { Editing.track(it, track.id).copy(muted = !track.muted).let { t -> it.withTrack(t) } }
+            },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f)
+        )
+        actions.addView(
+            ui.toggleButton(if (track.soloed) "Solo ✓" else "Solo", track.soloed) {
+                applyEdit { Editing.track(it, track.id).copy(soloed = !track.soloed).let { t -> it.withTrack(t) } }
+            },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        actions.addView(
+            ui.secondaryButton("Colour") { applyEdit { Editing.setTrackColour(it, track.id, track.color + 1) } },
+            LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        card.addView(actions)
+        card.addView(ui.space(6))
+
+        card.addView(ui.sliderRow("Track gain", -24.0, 12.0, track.gainDb, "dB") { value ->
+            applyEdit { Editing.track(it, track.id).copy(gainDb = value).let { t -> it.withTrack(t) } }
+        })
+        card.addView(ui.sliderRow("Pan", -1.0, 1.0, track.pan, "") { value ->
+            applyEdit { Editing.track(it, track.id).copy(pan = value).let { t -> it.withTrack(t) } }
+        })
+        card.addView(ui.sliderRow("Clip gain", -24.0, 24.0, clip.gainDb, "dB") { value ->
+            applyEdit { Editing.setClipGain(it, track.id, clip.id, value) }
+        })
+        card.addView(
+            ui.sliderRow("Clip position", 0.0, maxOf(60_000.0, loaded.durationMs() + 30_000.0), clip.startMs, "ms", 0) { value ->
+                applyEdit { Editing.moveClip(it, track.id, clip.id, value) }
+            }
+        )
+        card.addView(ui.sliderRow("Trim start", 0.0, asset.durationMs, clip.sourceStartMs, "ms", 0) { value ->
+            val delta = value - clip.sourceStartMs
+            applyEdit { Editing.trimStart(it, track.id, clip.id, clip.startMs + delta) }
+        })
+        card.addView(ui.sliderRow("Trim end", 0.0, asset.durationMs, clip.sourceEndMs, "ms", 0) { value ->
+            applyEdit { Editing.trimEnd(it, track.id, clip.id, clip.startMs + (value - clip.sourceStartMs)) }
+        })
+        card.addView(ui.sliderRow("Fade in", 0.0, clip.durationMs / 2.0, clip.fadeInMs, "ms", 0) { value ->
+            applyEdit { Editing.setFades(it, track.id, clip.id, value, clip.fadeOutMs) }
+        })
+        card.addView(ui.sliderRow("Fade out", 0.0, clip.durationMs / 2.0, clip.fadeOutMs, "ms", 0) { value ->
+            applyEdit { Editing.setFades(it, track.id, clip.id, clip.fadeInMs, value) }
+        })
+
+        val editRow = ui.row()
+        editRow.addView(
+            ui.primaryButton("Split at playhead") { applyEdit { Editing.splitAt(it, track.id, waveform.positionMs) } },
+            LinearLayout.LayoutParams(0, ui.dp(44), 1f)
+        )
+        editRow.addView(
+            ui.secondaryButton("Duplicate") { applyEdit { Editing.duplicateClip(it, track.id, clip.id, gapMs = clip.durationMs) } },
+            LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        card.addView(editRow)
+
+        val editRow2 = ui.row()
+        editRow2.addView(
+            ui.secondaryButton("Join clips") { applyEdit { Editing.joinAdjacent(it, track.id) } },
+            LinearLayout.LayoutParams(0, ui.dp(44), 1f)
+        )
+        editRow2.addView(
+            ui.secondaryButton("Delete clip") { confirmDeleteClip(track.id, clip.id) },
+            LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { leftMargin = ui.dp(6) }
+        )
+        card.addView(editRow2)
+        card.addView(ui.space(6))
+        card.addView(ui.secondaryButton("Analyse & finish this track") { openFinishing() })
+        card.addView(ui.secondaryButton("Mixer and effects for this track") { openMixer() })
         editor.addView(card)
+    }
+
+    private fun formatPan(pan: Double): String = when {
+        kotlin.math.abs(pan) < 0.02 -> "C"
+        pan < 0 -> "L${(kotlin.math.abs(pan) * 100).toInt()}"
+        else -> "R${(pan * 100).toInt()}"
+    }
+
+    private fun confirmDeleteClip(trackId: String, clipId: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Delete this clip?")
+            .setMessage(
+                "The source recording is not touched. Only the clip on the timeline is removed, " +
+                    "and you can undo."
+            )
+            .setPositiveButton("Delete") { _, _ -> applyEdit { Editing.deleteClip(it, trackId, clipId) } }
+            .setNegativeButton("Keep", null)
+            .show()
+    }
+
+    /** Applies an edit through the undo stack, then saves and re-mixes. */
+    private fun applyEdit(transform: (Project) -> Project) {
+        val current = project ?: return
+        val next = try {
+            transform(current)
+        } catch (e: Throwable) {
+            statusLabel.text = "Edit refused: ${e.message ?: e::class.java.simpleName}"
+            return
+        }
+        if (next == current) {
+            statusLabel.text = "Nothing changed"
+            return
+        }
+        history.record(current)
+        persist(next)
+        statusLabel.text = "Edited · saved · undo available"
+    }
+
+    private fun persist(next: Project) {
+        val saved = runCatching { store.updateProject(next) }.getOrElse { error ->
+            statusLabel.text = "Could not save: ${error.message}"
+            return
+        }
+        project = saved
+        refresh(saved)
+    }
+
+    private fun undo() {
+        val current = project ?: return
+        val previous = history.undo(current) ?: run {
+            statusLabel.text = "Nothing to undo"
+            return
+        }
+        persist(previous)
+        statusLabel.text = "Undone"
+    }
+
+    private fun redo() {
+        val current = project ?: return
+        val next = history.redo(current) ?: run {
+            statusLabel.text = "Nothing to redo"
+            return
+        }
+        persist(next)
+        statusLabel.text = "Redone"
+    }
+
+    private fun refresh(loaded: Project) {
+        renderTracks(loaded)
+        renderEditor(loaded)
+        prepareMix(loaded)
+        if (::undoButton.isInitialized) {
+            undoButton.isEnabled = history.canUndo
+            redoButton.isEnabled = history.canRedo
+        }
+        waveform.markers = loaded.markers.map { it.name to it.atMs }
+        waveform.bpm = loaded.tempoBpm
+        waveform.beatsPerBar = loaded.timeSignatureNumerator
+    }
+
+    private fun selectLane(index: Int, clipId: String?) {
+        val loaded = project ?: return
+        val track = loaded.tracks.getOrNull(index) ?: return
+        selectedTrackId = track.id
+        selectedClipId = clipId ?: track.clips.minByOrNull { it.startMs }?.id
+        renderTracks(loaded)
+        renderEditor(loaded)
+        clipLabel.text = selectedClipId
+            ?.let { id -> track.clip(id)?.let { "Clip ${it.name} · ${Format.duration(it.durationMs)}" } }
+            ?: "No clip selected"
+    }
+
+    private fun zoom(factor: Double) {
+        viewDurationMs = (viewDurationMs * factor).coerceIn(2_000.0, maxOf(2_000.0, waveform.totalDurationMs))
+        waveform.viewDurationMs = viewDurationMs
+    }
+
+    private fun fitTimeline() {
+        val total = maxOf(waveform.totalDurationMs, 2_000.0)
+        viewDurationMs = total
+        waveform.viewDurationMs = total
+        waveform.viewStartMs = 0.0
+    }
+
+    private fun toggleLoop() {
+        loopEnabled = !loopEnabled
+        if (loopEnabled) {
+            loopStartMs = waveform.positionMs
+            loopEndMs = if (loopEndMs > loopStartMs + 500.0) {
+                loopEndMs
+            } else {
+                (loopStartMs + 30_000.0).coerceAtMost(maxOf(loopStartMs + 4_000.0, waveform.totalDurationMs))
+            }
+        }
+        loopButton.text = if (loopEnabled) "Loop ✓" else "Loop"
+        waveform.loopStartMs = if (loopEnabled) loopStartMs else null
+        waveform.loopEndMs = if (loopEnabled) loopEndMs else null
+        statusLabel.text = if (loopEnabled) {
+            "Loop ${Format.duration(loopStartMs)} → ${Format.duration(loopEndMs)}"
+        } else {
+            "Loop off"
+        }
+    }
+
+    private fun toggleMetronome() {
+        metronomeEnabled = !metronomeEnabled
+        metronomeButton.text = if (metronomeEnabled) "Click ✓" else "Click"
+        if (metronomeEnabled) {
+            val loaded = project ?: return
+            metronome.prepare(loaded.sampleRate, loaded.tempoBpm, loaded.timeSignatureNumerator)
+            metronome.start(loaded.sampleRate, waveform.positionMs)
+            statusLabel.text = "Click on · ${loaded.tempoBpm.toInt()} BPM"
+        } else {
+            metronome.stop()
+            statusLabel.text = "Click off"
+        }
+    }
+
+    private fun addMarkerAtPlayhead() {
+        applyEdit { Editing.addMarker(it, "Section ${it.markers.size + 1}", waveform.positionMs) }
+    }
+
+    private fun clearMarkers() {
+        applyEdit { it.copy(markers = emptyList()) }
+    }
+
+    private fun openMixer() {
+        val trackId = selectedTrackId
+        if (trackId == null) {
+            statusLabel.text = "Add a track first"
+            return
+        }
+        stopPlayback()
+        startActivity(
+            Intent(this, MixerActivity::class.java)
+                .putExtra(MixerActivity.EXTRA_PROJECT_ID, projectId)
+                .putExtra(MixerActivity.EXTRA_TRACK_ID, trackId)
+        )
     }
 
     private fun selectTrack(trackId: String) {
@@ -315,36 +627,28 @@ class StudioActivity : Activity() {
         }
     }
 
-    private fun selectTrackByIndex(index: Int) {
-        val loaded = project ?: return
-        loaded.tracks.getOrNull(index)?.let { selectTrack(it.id) }
-    }
-
     private fun saveTrack(track: Track) {
-        val updated = runCatching { store.updateTrack(projectId, track) }.getOrElse { error ->
-            statusLabel.text = "Could not save track: ${error.message}"
-            return
-        }
-        project = updated
-        renderTracks(updated)
-        renderEditor(updated)
-        prepareMix(updated)
-        statusLabel.text = "Track updated · saved"
+        applyEdit { it.withTrack(track) }
     }
 
     /**
      * Renders the audible mix for playback. Rendering happens off the UI thread and stale
      * results are dropped, so rapid edits cannot play a mix that no longer matches the project.
      *
-     * The mix is built from the PCM working copy of each track, and the decoded track buffers
-     * are released as soon as the mix exists. Building a mix needs one buffer per track plus the
-     * mix itself, so a project that cannot fit in memory is reported instead of attempted.
+     * The mix is built from the PCM working copy of each track, applying every clip's trim, fades
+     * and gain, then the track's insert chain, fader and pan, then the master fader. The buffers
+     * are released as soon as the mix exists, and a project that cannot fit in memory is reported
+     * instead of attempted.
      */
     private fun prepareMix(loaded: Project) {
         val requestId = ++mixRequest
         val tracks = loaded.tracks
+        waveform.markers = loaded.markers.map { it.name to it.atMs }
+        waveform.bpm = loaded.tempoBpm
+        waveform.beatsPerBar = loaded.timeSignatureNumerator
         if (tracks.isEmpty()) {
             mix = null
+            mixReport = null
             waveform.lanes = emptyList()
             waveform.totalDurationMs = 0.0
             updateTransport(0, 0)
@@ -359,11 +663,9 @@ class StudioActivity : Activity() {
                 runCatching { WavCodec.readInfo(file) }.getOrNull()?.let { track to it }
             }
             val trackBytes = infos.sumOf { (_, info) -> AudioBudget.audioBytes(info.frames, info.channels) }
-            val timelineMs = infos.maxOfOrNull { (track, info) ->
-                track.offsetMs + maxOf(0.0, (track.trimEndMs ?: info.durationMs()) - track.trimStartMs)
-            } ?: 0.0
+            val timelineMs = loaded.durationMs()
             val mixFrames = (timelineMs * loaded.sampleRate / 1000.0).toInt()
-            val mixChannels = infos.maxOfOrNull { (_, info) -> info.channels } ?: 2
+            val mixChannels = if (infos.any { (_, info) -> info.channels > 1 }) 2 else 1
             val mixBytes = AudioBudget.audioBytes(mixFrames, mixChannels)
             if (!AudioBudget.fits(trackBytes + mixBytes, budget)) {
                 main.post {
@@ -371,11 +673,12 @@ class StudioActivity : Activity() {
                     waveform.lanes = emptyList()
                     statusLabel.text = "This project is too long to mix in memory here " +
                         "(needs about ${AudioBudget.describe(trackBytes + mixBytes)}, safe limit " +
-                        "${AudioBudget.describe(budget)}). Trim tracks or split the project."
+                        "${AudioBudget.describe(budget)}). Trim clips or split the project."
                 }
                 return@execute
             }
             val specs = ArrayList<TrackRenderSpec>()
+            val assets = HashMap<String, com.arkadia.mie.core.Asset>()
             var failed: String? = null
             for ((file, track) in workFiles) {
                 val buffer = try {
@@ -385,50 +688,64 @@ class StudioActivity : Activity() {
                     null
                 }
                 if (buffer == null) continue
-                specs += TrackRenderSpec(
-                    id = track.id,
-                    name = track.name,
-                    buffer = buffer,
-                    offsetMs = track.offsetMs,
-                    trimStartMs = track.trimStartMs,
-                    trimEndMs = track.trimEndMs,
-                    gainDb = track.gainDb,
-                    muted = track.muted,
-                    soloed = track.soloed
-                )
+                loaded.asset(track.assetId)?.let { assets[track.id] = it }
+                specs += TrackRenderSpec.of(track, buffer)
             }
             if (specs.isEmpty()) {
-                main.post { statusLabel.text = failed?.let { "No track could be decoded · $it" } ?: "No track could be decoded" }
+                main.post {
+                    statusLabel.text = failed?.let { "No track could be decoded · $it" } ?: "No track could be decoded"
+                }
                 return@execute
             }
-            val rendered = try {
-                Mixdown.render(specs, loaded.sampleRate)
+            val report = try {
+                Mixdown.renderWithReport(specs, loaded.sampleRate, loaded.master)
             } catch (e: Throwable) {
                 main.post { statusLabel.text = "Could not mix: ${e.message ?: e::class.java.simpleName}" }
                 return@execute
             }
-            val selectedId = selectedTrackId
+            val selectedTrack = selectedTrackId
+            val selectedClip = selectedClipId
             val lanes = specs.map { spec ->
+                val track = tracks.first { it.id == spec.id }
+                val asset = assets[spec.id]
                 WaveformView.Lane(
+                    id = spec.id,
                     name = spec.name,
                     envelope = Waveform.envelope(spec.buffer, PREVIEW_BUCKETS),
-                    offsetMs = spec.offsetMs,
-                    durationMs = spec.trimmedDurationMs,
-                    muted = spec.muted,
-                    soloed = spec.soloed,
-                    selected = spec.id == selectedId
+                    clips = track.clips.map { clip ->
+                        WaveformView.ClipShape(
+                            id = clip.id,
+                            startMs = clip.startMs,
+                            durationMs = clip.durationMs,
+                            sourceStartMs = clip.sourceStartMs,
+                            fadeInMs = clip.fadeInMs,
+                            fadeOutMs = clip.fadeOutMs,
+                            selected = clip.id == selectedClip
+                        )
+                    },
+                    assetDurationMs = asset?.durationMs ?: spec.buffer.durationMs(),
+                    muted = track.muted,
+                    soloed = track.soloed,
+                    selected = track.id == selectedTrack
                 )
             }
+            val rendered = report.rendered
             main.post {
                 if (requestId != mixRequest) return@post
                 mix = rendered
+                mixReport = report
                 playback.load(rendered, "Mix")
                 waveform.lanes = lanes
                 waveform.totalDurationMs = rendered.durationMs()
-                updateTransport(0, rendered.durationMs().toInt())
+                updateTransport(playback.positionMs(), rendered.durationMs().toInt())
+                val clipSummary = if (report.clippedSamples > 0) {
+                    " · ${report.clippedSamples} sample(s) clipped in the mix"
+                } else {
+                    ""
+                }
                 if (!prepared) {
                     prepared = true
-                    statusLabel.text = "Mix ready · ${tracks.size} track(s)"
+                    statusLabel.text = "Mix ready · ${tracks.size} track(s)$clipSummary"
                 }
                 failed?.let { statusLabel.text = "Mix ready · one track could not be decoded ($it)" }
             }
@@ -449,12 +766,19 @@ class StudioActivity : Activity() {
             }
             playback.play()
             playButton.text = "❙❙ Pause"
+            if (metronomeEnabled) {
+                val loaded = project
+                val sampleRate = loaded?.sampleRate ?: 44_100
+                metronome.prepare(sampleRate, loaded?.tempoBpm ?: 120.0, loaded?.timeSignatureNumerator ?: 4)
+                metronome.start(sampleRate, playback.positionMs().toDouble())
+            }
             statusLabel.text = "Playing mix"
         }
     }
 
     private fun stopPlayback() {
         playback.stop()
+        metronome.stop()
         playButton.text = "▶ Play"
         updateTransport(0, playback.totalMs())
     }
@@ -467,8 +791,24 @@ class StudioActivity : Activity() {
     }
 
     private fun updateTransport(position: Int, total: Int) {
-        transportLabel.text = "${Format.duration(position.toDouble())} / ${Format.duration(total.toDouble())}"
-        if (total > 0) waveform.positionMs = position.toDouble()
+        val loaded = project
+        val barBeat = if (loaded != null) " · bar ${Timing.positionLabel(position.toDouble(), loaded.tempoBpm, loaded.timeSignatureNumerator)}" else ""
+        transportLabel.text = "${Format.duration(position.toDouble())} / ${Format.duration(total.toDouble())}$barBeat"
+        if (total > 0) {
+            waveform.positionMs = position.toDouble()
+            // Keep the playhead visible while the mix scrolls past the window.
+            if (position > waveform.viewStartMs + waveform.viewDurationMs || position < waveform.viewStartMs) {
+                waveform.viewStartMs = (position - waveform.viewDurationMs / 4.0).coerceAtLeast(0.0)
+            }
+        }
+        if (loopEnabled && playback.isPlaying && position >= loopEndMs) {
+            playback.seekTo(loopStartMs.toInt())
+            if (metronomeEnabled) {
+                val sampleRate = loaded?.sampleRate ?: 44_100
+                metronome.prepare(sampleRate, loaded?.tempoBpm ?: 120.0, loaded?.timeSignatureNumerator ?: 4)
+                metronome.start(sampleRate, loopStartMs)
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------
@@ -683,6 +1023,24 @@ class StudioActivity : Activity() {
 
     private fun startRecording() {
         val tempDir = File(filesDir, "mie-studio/tmp")
+        val loaded = project
+        if (metronomeEnabled && loaded != null) {
+            // Count-in first, then capture: the click is monitoring only and never recorded.
+            val countInMs = com.arkadia.mie.core.Metronome.countInDurationMs(
+                loaded.tempoBpm,
+                countInBars,
+                loaded.timeSignatureNumerator
+            )
+            metronome.prepare(loaded.sampleRate, loaded.tempoBpm, loaded.timeSignatureNumerator)
+            metronome.start(loaded.sampleRate, 0.0)
+            statusLabel.text = "Count-in · ${countInBars} bar(s) at ${loaded.tempoBpm.toInt()} BPM"
+            main.postDelayed({ beginCapture(tempDir) }, countInMs.toLong())
+            return
+        }
+        beginCapture(tempDir)
+    }
+
+    private fun beginCapture(tempDir: File) {
         val error = recorder.start(tempDir)
         if (error != null) {
             statusLabel.text = error
@@ -741,6 +1099,7 @@ class StudioActivity : Activity() {
     override fun onPause() {
         super.onPause()
         playback.stop()
+        metronome.stop()
         if (::playButton.isInitialized) playButton.text = "▶ Play"
         if (recorder.isRecording) stopRecording()
     }
@@ -751,6 +1110,7 @@ class StudioActivity : Activity() {
         // Stops the panel's one-second elapsed ticker; a live Handler callback would keep the
         // destroyed activity reachable.
         if (::importPanel.isInitialized) importPanel.hide()
+        metronome.stop()
         playback.release()
         worker.shutdownNow()
     }

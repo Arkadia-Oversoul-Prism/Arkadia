@@ -13,7 +13,7 @@ class MixdownAndWaveformTest {
         val mixed = Mixdown.render(
             listOf(
                 TrackRenderSpec("a", "A", a),
-                TrackRenderSpec("b", "B", b, offsetMs = 500.0 * 1000.0 / 44_100.0)
+                TrackRenderSpec.single("b", "B", b, offsetMs = 500.0 * 1000.0 / 44_100.0)
             ),
             44_100
         )
@@ -51,7 +51,7 @@ class MixdownAndWaveformTest {
     fun trimSelectsAWindowAndGainScalesIt() {
         val source = TestSignals.sine(440.0, 0.5, frames = 4_000)
         val trimmed = Mixdown.render(
-            listOf(TrackRenderSpec("a", "A", source, trimStartMs = 0.0, trimEndMs = 1_000.0 * 1000.0 / 44_100.0)),
+            listOf(TrackRenderSpec.single("a", "A", source, trimStartMs = 0.0, trimEndMs = 1_000.0 * 1000.0 / 44_100.0)),
             44_100
         )
         assertEquals(1_000, trimmed.frames)

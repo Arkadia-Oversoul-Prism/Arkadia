@@ -14,6 +14,8 @@
         </activity>
         <activity android:name=".StudioActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MixerActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".FinishingActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

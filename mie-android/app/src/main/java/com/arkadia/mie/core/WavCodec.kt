@@ -50,6 +50,33 @@ internal object WavCodec {
 
     internal class Layout(val info: Info, val dataOffset: Long)
 
+    /** Canonical header size this codec writes: RIFF + fmt + data, no padding. */
+    const val HEADER_BYTES = 44
+
+    /** What a written file declares about itself, including its declared data length. */
+    data class Shape(
+        val sampleRate: Int,
+        val channels: Int,
+        val frames: Int,
+        val dataBytes: Long
+    ) {
+        fun durationMs(): Double = if (sampleRate == 0) 0.0 else frames * 1000.0 / sampleRate
+    }
+
+    /**
+     * Header-only inspection of a finished file. Throws [AudioFormatException] when the header is
+     * unreadable or when it declares more data than the file actually contains, which is exactly
+     * the "truncated export" case a publish step must refuse.
+     */
+    fun inspectHeader(file: File): Shape {
+        if (!file.isFile) throw AudioFormatException("Missing audio file: ${file.name}")
+        FileInputStream(file).use { input ->
+            val layout = parseLayout(input, file.length())
+            val info = layout.info
+            return Shape(info.sampleRate, info.channels, info.frames, file.length() - layout.dataOffset)
+        }
+    }
+
     fun read(file: File): AudioBuffer {
         if (!file.isFile) throw AudioFormatException("Missing audio file: ${file.name}")
         if (file.length() < 12) throw AudioFormatException("File is too short to be a WAV: ${file.name}")
@@ -339,7 +366,7 @@ internal object WavCodec {
         }
 
         companion object {
-            const val HEADER_BYTES = 44
+            const val HEADER_BYTES = WavCodec.HEADER_BYTES
         }
     }
 

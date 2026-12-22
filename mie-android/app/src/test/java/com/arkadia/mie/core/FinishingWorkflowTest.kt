@@ -163,22 +163,18 @@ class FinishingWorkflowTest {
         assertEquals(2, withVocal.tracks.size)
 
         project = store.updateTrack(withVocal.id, backingTrack.copy(gainDb = -4.0, muted = false))
-        project = store.updateTrack(project.id, vocalTrack.copy(offsetMs = 250.0, soloed = true))
+        project = store.updateTrack(
+            project.id,
+            vocalTrack.copy(
+                clips = vocalTrack.clips.map { it.copy(startMs = 250.0) },
+                soloed = true
+            )
+        )
 
         val reloaded = ProjectStore(projectsRoot).loadProject(project.id)!!
         val mixed = Mixdown.render(
             reloaded.tracks.map { track ->
-                TrackRenderSpec(
-                    id = track.id,
-                    name = track.name,
-                    buffer = store.readAsset(project.id, track.assetId),
-                    offsetMs = track.offsetMs,
-                    trimStartMs = track.trimStartMs,
-                    trimEndMs = track.trimEndMs,
-                    gainDb = track.gainDb,
-                    muted = track.muted,
-                    soloed = track.soloed
-                )
+                TrackRenderSpec.of(track, store.readAsset(project.id, track.assetId))
             },
             reloaded.sampleRate
         )

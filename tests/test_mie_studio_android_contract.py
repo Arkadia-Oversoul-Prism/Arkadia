@@ -55,6 +55,11 @@ _ENGINE_MODULES = [
     "Project.kt",
     "ProjectStore.kt",
     "Operations.kt",
+    "Effects.kt",
+    "Editing.kt",
+    "Export.kt",
+    "AnalysisDeep.kt",
+    "Metronome.kt",
 ]
 
 
@@ -365,3 +370,76 @@ def test_the_workstation_asks_for_the_heap_an_audio_app_needs():
     assert 'android:largeHeap="true"' in _manifest_text(), (
         "audio editing holds real buffers; the manifest must request the larger heap"
     )
+
+
+# ---------------------------------------------------------------------------
+# 5. A master is only "exported" when it is readable at a destination
+# ---------------------------------------------------------------------------
+
+
+def test_export_publishes_through_a_pending_row_and_reads_it_back():
+    """The export must verify what landed, not what it handed to a stream.
+
+    Measured on the 0.3.0 build: an export wrote into app-private storage, so a finished
+    master was unreachable from any player. The 0.4.0 path publishes to MediaStore or a
+    user-chosen document, and a publish is only recorded when the bytes read back hash to
+    the staged master.
+    """
+    publish = _app_source("PublicExport.kt")
+    assert "MediaStore.Audio.Media.IS_PENDING" in publish, (
+        "a MediaStore write must be pending until the bytes are verified, so an "
+        "incomplete export is never visible to a media player"
+    )
+    assert "ExportVerifier.verify(" in publish, "the published file must be verified"
+    assert "sha256(copy) != sha256(staged)" in publish, (
+        "the bytes read back from the destination must match the staged master"
+    )
+    assert "resolver.delete(uri" in publish and "DocumentsContract.deleteDocument" in publish, (
+        "a failed publish must remove the partial row/document instead of leaving it behind"
+    )
+    assert "WRITE_EXTERNAL_STORAGE" not in _manifest_text(), (
+        "public export must use scoped storage, not a broad storage permission"
+    )
+
+
+def test_a_published_export_record_requires_a_uri_and_a_verified_file():
+    """Negative control: the store must refuse to *record* an unverified publish.
+
+    Without this, a caller could mark an export published with no destination and the
+    version history would claim a master that does not exist.
+    """
+    source = (CORE / "ProjectStore.kt").read_text(encoding="utf-8")
+    assert "fun prepareExport(" in source and "fun recordExport(" in source, (
+        "export must be split into staging and recording, so the platform owns publication"
+    )
+    assert "A published export needs the URI it was published to" in source
+    assert "A published export needs a file that verified" in source
+    assert "ExportVerifier.verify(" in source, "the staged master must be verified before recording"
+    # The record must carry where it went, so history can be audited after the fact.
+    for field in ("destination", "uri", "displayPath", "verified", "state"):
+        assert f"val {field}:" in (CORE / "Export.kt").read_text(encoding="utf-8") or field in source
+
+
+def test_the_project_schema_is_versioned_and_migrates():
+    project = (CORE / "Project.kt").read_text(encoding="utf-8")
+    assert "arkadia.mie.project/2" in project, "the current schema must be named explicitly"
+    assert "SCHEMA_V1" in project and "Clip.legacy(" in project, (
+        "a version-1 project must be migrated into clips rather than refused"
+    )
+    assert "internal data class Clip(" in project, "edits are expressed on clips"
+    assert "internal data class Marker(" in project, "song markers are part of the project"
+
+
+def test_the_workstation_has_a_mixer_and_a_click_and_both_are_registered():
+    assert 'android:name=".MixerActivity"' in _manifest_text(), "the mixer screen must be declared"
+    mixer = _app_source("MixerActivity.kt")
+    assert "EffectChain" in mixer or "EffectSetting" in mixer, "the mixer must edit real inserts"
+    assert "Mixdown.renderWithReport(" in mixer, (
+        "mixer meters must come from a render, not from an animation"
+    )
+    click = _app_source("MetronomePlayer.kt")
+    assert "AudioTrack" in click, "the click must actually play"
+    assert "Metronome" in click
+    studio = _app_source("StudioActivity.kt")
+    for action in ("Editing.splitAt(", "Editing.duplicateClip(", "Editing.joinAdjacent(", "history.undo("):
+        assert action in studio, f"the studio must wire {action}"

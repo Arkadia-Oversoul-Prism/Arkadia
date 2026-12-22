@@ -100,7 +100,15 @@ class ProjectStoreTest {
     @Test
     fun trackEditsPersistAcrossRestart() {
         val (project, track) = newProjectWithTrack()
-        store.updateTrack(project.id, track.copy(trimStartMs = 100.0, gainDb = -3.0, muted = true, name = "Verse"))
+        store.updateTrack(
+            project.id,
+            track.copy(
+                clips = track.clips.map { it.copy(sourceStartMs = 100.0) },
+                gainDb = -3.0,
+                muted = true,
+                name = "Verse"
+            )
+        )
         val reopened = ProjectStore(File(dir, "projects")).loadProject(project.id)!!
         val reloaded = reopened.track(track.id)!!
         assertEquals(100.0, reloaded.trimStartMs, 0.0)

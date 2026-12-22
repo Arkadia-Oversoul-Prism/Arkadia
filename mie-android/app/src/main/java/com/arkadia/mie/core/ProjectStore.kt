@@ -140,6 +140,7 @@ internal class ProjectStore(private val root: File) {
             name = asset.displayName,
             assetId = assetId,
             kind = TrackKind.IMPORTED,
+            clips = listOf(wholeAssetClip(asset.displayName, durationMs)),
             addedAt = now
         )
         val updated = project.copy(
@@ -182,6 +183,7 @@ internal class ProjectStore(private val root: File) {
             name = asset.displayName,
             assetId = assetId,
             kind = TrackKind.RECORDED,
+            clips = listOf(wholeAssetClip(asset.displayName, info.durationMs())),
             addedAt = now
         )
         val updated = project.copy(assets = project.assets + asset, tracks = project.tracks + track, updatedAt = now)
@@ -463,7 +465,20 @@ internal class ProjectStore(private val root: File) {
      * renamed into place, so an interrupted or failed export never leaves a file that looks
      * like a finished master. Exporting an unaccepted version is refused.
      */
-    fun exportVersion(projectId: String, versionId: String, now: Long = System.currentTimeMillis()): Pair<Project, File> {
+    /**
+     * Writes and verifies a master without publishing it anywhere. The platform layer decides
+     * where the bytes land (MediaStore, the Storage Access Framework, or app storage), and calls
+     * [recordExport] only once the file is really readable at that destination.
+     *
+     * [taken] are names already used in the intended destination, so the returned name cannot
+     * overwrite another master.
+     */
+    fun prepareExport(
+        projectId: String,
+        versionId: String,
+        desiredName: String? = null,
+        taken: Collection<String> = emptyList()
+    ): Pair<Project, PendingExport> {
         val project = requireProject(projectId)
         val version = project.version(versionId) ?: throw StoreException("Unknown version $versionId")
         if (version.state != VersionState.ACCEPTED) {
@@ -471,40 +486,171 @@ internal class ProjectStore(private val root: File) {
         }
         val candidate = File(candidatesDir(projectId), version.candidateFile)
         if (!candidate.isFile) throw StoreException("Candidate audio is missing: ${version.candidateFile}")
-        val buffer = WavCodec.read(candidate)
-        val exportName = "${project.slug()}-${version.id}.wav"
-        val exports = exportsDir(projectId).apply { mkdirs() }
-        val partial = File(exports, "$exportName.part")
-        val final = File(exports, exportName)
-        try {
+        val desired = desiredName ?: ExportNaming.sanitise("${project.slug()}-${version.id}")
+        val fileName = ExportNaming.unique(desired, taken)
+        val staging = pendingExportDir(projectId).apply { mkdirs() }
+        val partial = File(staging, "$fileName.part")
+        val final = File(staging, fileName)
+        return try {
+            val buffer = WavCodec.read(candidate)
             val clamped = WavCodec.writePcm16(partial, buffer)
             val problem = WavCodec.verify(partial, buffer)
             if (problem != null) throw StoreException("Export verification failed: $problem")
-            if (final.exists() && !final.delete()) throw StoreException("Could not replace the previous export")
+            if (final.exists() && !final.delete()) throw StoreException("Could not replace the staged export")
             if (!partial.renameTo(final)) throw StoreException("Could not move the export into place")
-            val record = ExportRecord(
-                fileName = exportName,
-                bytes = final.length(),
+            val verification = ExportVerifier.verify(final)
+            if (!verification.ok) throw StoreException("Export verification failed: ${verification.reason}")
+            val pending = PendingExport(
+                file = final,
+                fileName = fileName,
                 sha256 = sha256(final),
-                exportedAt = now,
-                clampedSamples = clamped
+                clampedSamples = clamped,
+                verification = verification
             )
-            val updated = project.copy(
-                versions = project.versions.map { if (it.id == versionId) it.copy(export = record) else it },
-                updatedAt = now
-            )
-            write(updated)
-            return updated to final
-        } catch (e: Exception) {
+            project to pending
+        } catch (e: Throwable) {
             partial.delete()
+            final.delete()
             throw if (e is StoreException) e else StoreException("Export failed: ${e.message}", e)
         }
+    }
+
+    /**
+     * Records a publish attempt. A published record requires [uri] and a verification that passed;
+     * a failed attempt is stored with its reason so the history can show it as failed instead of
+     * silently disappearing (or worse, looking like a finished export).
+     */
+    fun recordExport(
+        projectId: String,
+        versionId: String,
+        pending: PendingExport,
+        destination: ExportDestination,
+        uri: String?,
+        displayPath: String,
+        state: ExportState = ExportState.PUBLISHED,
+        detail: String? = null,
+        now: Long = System.currentTimeMillis()
+    ): Project {
+        val project = requireProject(projectId)
+        val version = project.version(versionId) ?: throw StoreException("Unknown version $versionId")
+        if (state == ExportState.PUBLISHED && uri.isNullOrBlank()) {
+            throw StoreException("A published export needs the URI it was published to")
+        }
+        if (state == ExportState.PUBLISHED && !pending.verification.ok) {
+            throw StoreException("A published export needs a file that verified")
+        }
+        val record = ExportRecord(
+            fileName = pending.fileName,
+            bytes = pending.file.length(),
+            sha256 = pending.sha256,
+            exportedAt = now,
+            clampedSamples = pending.clampedSamples,
+            destination = destination.name,
+            uri = uri,
+            displayPath = displayPath,
+            durationMs = pending.verification.durationMs,
+            sampleRate = pending.verification.sampleRate,
+            channels = pending.verification.channels,
+            verified = pending.verification.ok,
+            state = state.name,
+            detail = detail
+        )
+        val updated = project.copy(
+            versions = project.versions.map { if (it.id == versionId) it.copy(export = record) else it },
+            exportHistory = ExportHistory.append(project.exportHistory, record),
+            updatedAt = now
+        )
+        write(updated)
+        return updated
+    }
+
+    /** Convenience for the app-private path used before public export existed, and by tests. */
+    fun exportVersion(projectId: String, versionId: String, now: Long = System.currentTimeMillis()): Pair<Project, File> {
+        val (project, pending) = prepareExport(projectId, versionId)
+        val target = File(exportsDir(projectId).apply { mkdirs() }, pending.fileName)
+        if (target.exists() && !target.delete()) throw StoreException("Could not replace the previous export")
+        if (!pending.file.renameTo(target)) throw StoreException("Could not move the export into place")
+        val moved = PendingExport(target, pending.fileName, pending.sha256, pending.clampedSamples, pending.verification)
+        val updated = recordExport(
+            projectId = projectId,
+            versionId = versionId,
+            pending = moved,
+            destination = ExportDestination.MUSIC,
+            uri = target.toURI().toString(),
+            displayPath = "app storage: exports/${target.name}",
+            state = ExportState.PUBLISHED,
+            now = now
+        )
+        return updated to target
     }
 
     fun exportFile(projectId: String, versionId: String): File? {
         val version = requireProject(projectId).version(versionId) ?: return null
         val record = version.export ?: return null
         return File(exportsDir(projectId), record.fileName)
+    }
+
+    private fun wholeAssetClip(name: String, durationMs: Double): Clip = Clip(
+        id = Ids.newId("clip"),
+        name = name,
+        startMs = 0.0,
+        sourceStartMs = 0.0,
+        sourceEndMs = durationMs
+    )
+
+    /**
+     * Copies a project, its assets and its candidates into a new project. The original keeps its
+     * own files, so duplicating cannot damage the source project even if the copy is deleted.
+     */
+    fun duplicateProject(id: String, newName: String, now: Long = System.currentTimeMillis()): Project {
+        val source = requireProject(id)
+        val created = createProject(newName, now)
+        val assetRenames = HashMap<String, String>()
+        val assets = source.assets.map { asset ->
+            val newId = Ids.newId("ast")
+            val newFileName = "$newId.wav"
+            copyIfPresent(File(assetsDir(id), asset.fileName), File(assetsDir(created.id), newFileName))
+            val newWorkName = if (asset.workFileName == asset.fileName) newFileName else "$newId-work.wav"
+            if (asset.workFileName != asset.fileName) {
+                copyIfPresent(File(assetsDir(id), asset.workFileName), File(assetsDir(created.id), newWorkName))
+            }
+            assetRenames[asset.id] = newId
+            asset.copy(id = newId, fileName = newFileName, workFileName = newWorkName)
+        }
+        val tracks = source.tracks.map { track ->
+            track.copy(
+                id = Ids.newId("trk"),
+                assetId = assetRenames[track.assetId] ?: track.assetId,
+                clips = track.clips.map { it.copy(id = Ids.newId("clip")) }
+            )
+        }
+        val updated = created.copy(
+            assets = assets,
+            tracks = tracks,
+            sampleRate = source.sampleRate,
+            master = source.master,
+            tempoBpm = source.tempoBpm,
+            timeSignatureNumerator = source.timeSignatureNumerator,
+            timeSignatureDenominator = source.timeSignatureDenominator,
+            markers = source.markers.map { it.copy(id = Ids.newId("marker")) },
+            updatedAt = now
+        )
+        write(updated)
+        return updated
+    }
+
+    /** Writes project-level settings (master, tempo, markers, name) in one atomic commit. */
+    fun updateProject(project: Project, now: Long = System.currentTimeMillis()): Project {
+        requireProject(project.id)
+        val updated = project.copy(updatedAt = now)
+        write(updated)
+        return updated
+    }
+
+    private fun copyIfPresent(source: File, target: File) {
+        if (!source.isFile) return
+        target.parentFile?.mkdirs()
+        source.copyTo(target, overwrite = false)
     }
 
     /** Re-hashes every asset and reports anything that no longer matches its record. */
@@ -536,6 +682,7 @@ internal class ProjectStore(private val root: File) {
     private fun candidatesDir(id: String) = File(projectDir(id), "candidates")
     private fun workDir(id: String) = File(projectDir(id), "work")
     private fun exportsDir(id: String) = File(projectDir(id), "exports")
+    private fun pendingExportDir(id: String) = File(projectDir(id), "pending-export")
 
     private fun load(dir: File): Project {
         val file = File(dir, PROJECT_FILE)
@@ -568,7 +715,7 @@ internal class ProjectStore(private val root: File) {
         const val PROJECT_FILE = "project.json"
 
         /** Bumped when the measurement code changes, so cached analyses are not silently stale. */
-        const val ANALYZER_VERSION = "mie-analyzer-1"
+        const val ANALYZER_VERSION = "mie-analyzer-2"
 
 
         fun sha256(file: File): String {
@@ -594,3 +741,12 @@ internal class ProjectStore(private val root: File) {
 /** Filesystem-safe project name used in export file names. */
 internal fun Project.slug(): String =
     name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "project" }.take(40)
+
+/** A verified master waiting for the platform to publish it. */
+internal class PendingExport(
+    val file: File,
+    val fileName: String,
+    val sha256: String,
+    val clampedSamples: Int,
+    val verification: ExportVerification
+)

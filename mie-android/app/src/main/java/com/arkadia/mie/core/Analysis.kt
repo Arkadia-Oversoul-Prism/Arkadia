@@ -37,7 +37,26 @@ internal data class Analysis(
     val highBandPercent: Double,
     val stereoCorrelation: Double?,
     val channelPeakDb: List<Double>,
-    val silent: Boolean
+    val silent: Boolean,
+    // --- deeper measurements (schema-tolerant: absent fields read as "not measured") ---
+    val momentaryLufs: Double = Db.FLOOR,
+    val shortTermLufs: Double = Db.FLOOR,
+    val loudnessRangeLu: Double = 0.0,
+    val subBandPercent: Double = 0.0,
+    val lowMidBandPercent: Double = 0.0,
+    val highMidBandPercent: Double = 0.0,
+    val tempoBpm: Double = 0.0,
+    val tempoConfidence: Double = 0.0,
+    val musicalKey: String = "unknown",
+    val keyConfidence: Double = 0.0,
+    val phaseMinCorrelation: Double? = null,
+    val phaseMeanCorrelation: Double? = null,
+    val monoLossDb: Double = 0.0,
+    val phaseWarnings: List<String> = emptyList(),
+    val silencePercent: Double = 0.0,
+    val longestSilenceMs: Double = 0.0,
+    val dynamicRangeDb: Double = 0.0,
+    val onsetCount: Int = 0
 ) {
     val clippingDetected: Boolean get() = clippingSamples > 0
 
@@ -76,7 +95,25 @@ internal data class Analysis(
         "highBandPercent" to highBandPercent,
         "stereoCorrelation" to stereoCorrelation,
         "channelPeakDb" to channelPeakDb,
-        "silent" to silent
+        "silent" to silent,
+        "momentaryLufs" to momentaryLufs,
+        "shortTermLufs" to shortTermLufs,
+        "loudnessRangeLu" to loudnessRangeLu,
+        "subBandPercent" to subBandPercent,
+        "lowMidBandPercent" to lowMidBandPercent,
+        "highMidBandPercent" to highMidBandPercent,
+        "tempoBpm" to tempoBpm,
+        "tempoConfidence" to tempoConfidence,
+        "musicalKey" to musicalKey,
+        "keyConfidence" to keyConfidence,
+        "phaseMinCorrelation" to phaseMinCorrelation,
+        "phaseMeanCorrelation" to phaseMeanCorrelation,
+        "monoLossDb" to monoLossDb,
+        "phaseWarnings" to phaseWarnings,
+        "silencePercent" to silencePercent,
+        "longestSilenceMs" to longestSilenceMs,
+        "dynamicRangeDb" to dynamicRangeDb,
+        "onsetCount" to onsetCount
     )
 
     companion object {
@@ -112,7 +149,25 @@ internal data class Analysis(
             stereoCorrelation = Json.doubleOrNull(map, "stereoCorrelation"),
             channelPeakDb = Json.asArray(map["channelPeakDb"] ?: emptyList<Any?>())
                 .map { (it as? Number)?.toDouble() ?: Db.FLOOR },
-            silent = Json.boolean(map, "silent", false)
+            silent = Json.boolean(map, "silent", false),
+            momentaryLufs = Json.double(map, "momentaryLufs", Db.FLOOR),
+            shortTermLufs = Json.double(map, "shortTermLufs", Db.FLOOR),
+            loudnessRangeLu = Json.double(map, "loudnessRangeLu", 0.0),
+            subBandPercent = Json.double(map, "subBandPercent", 0.0),
+            lowMidBandPercent = Json.double(map, "lowMidBandPercent", 0.0),
+            highMidBandPercent = Json.double(map, "highMidBandPercent", 0.0),
+            tempoBpm = Json.double(map, "tempoBpm", 0.0),
+            tempoConfidence = Json.double(map, "tempoConfidence", 0.0),
+            musicalKey = Json.string(map, "musicalKey", "unknown"),
+            keyConfidence = Json.double(map, "keyConfidence", 0.0),
+            phaseMinCorrelation = Json.doubleOrNull(map, "phaseMinCorrelation"),
+            phaseMeanCorrelation = Json.doubleOrNull(map, "phaseMeanCorrelation"),
+            monoLossDb = Json.double(map, "monoLossDb", 0.0),
+            phaseWarnings = Json.asArray(map["phaseWarnings"] ?: emptyList<Any?>()).map { it.toString() },
+            silencePercent = Json.double(map, "silencePercent", 0.0),
+            longestSilenceMs = Json.double(map, "longestSilenceMs", 0.0),
+            dynamicRangeDb = Json.double(map, "dynamicRangeDb", 0.0),
+            onsetCount = Json.int(map, "onsetCount", 0)
         )
     }
 }
@@ -159,6 +214,18 @@ internal object Analyzer {
         val rms = sqrt(sumSquares / totalSamples)
         val dcOffset = dcSum / totalSamples
         val mono = AudioBuffer.mono(buffer)
+        cancellation?.check()
+        val weighted = AnalysisDeep.kWeight(buffer)
+        val timeline = AnalysisDeep.loudnessTimeline(weighted, cancellation)
+        cancellation?.check()
+        val tempo = AnalysisDeep.tempo(buffer, cancellation)
+        cancellation?.check()
+        val key = AnalysisDeep.key(buffer, cancellation)
+        cancellation?.check()
+        val bands = AnalysisDeep.bandShares(buffer)
+        val phase = AnalysisDeep.phase(buffer)
+        val silence = AnalysisDeep.silence(buffer)
+        val noiseFloor = noiseFloorDb(buffer)
 
         return Analysis(
             sampleRate = sampleRate,
@@ -174,14 +241,32 @@ internal object Analyzer {
             clippingPercent = clipping * 100.0 / totalSamples,
             dcOffset = dcOffset,
             integratedLoudnessLufs = integratedLoudness(buffer),
-            noiseFloorDb = noiseFloorDb(buffer),
+            noiseFloorDb = noiseFloor,
             spectralCentroidHz = spectralCentroid(buffer, mono),
             lowBandPercent = bandPercent(buffer, mono, 20.0, 250.0),
             midBandPercent = bandPercent(buffer, mono, 250.0, 4000.0),
             highBandPercent = bandPercent(buffer, mono, 4000.0, 20_000.0),
             stereoCorrelation = if (channels >= 2) correlation(buffer.channelData[0], buffer.channelData[1]) else null,
             channelPeakDb = channelPeaks.map { Db.toDb(it) },
-            silent = peak < 1e-6
+            silent = peak < 1e-6,
+            momentaryLufs = timeline.maxMomentary,
+            shortTermLufs = timeline.shortTerm.lastOrNull() ?: Db.FLOOR,
+            loudnessRangeLu = timeline.loudnessRangeLu,
+            subBandPercent = bands[0] * 100.0 + bands[1] * 100.0,
+            lowMidBandPercent = bands[2] * 100.0,
+            highMidBandPercent = bands[4] * 100.0,
+            tempoBpm = tempo.bpm,
+            tempoConfidence = tempo.confidence,
+            musicalKey = key.name,
+            keyConfidence = key.confidence,
+            phaseMinCorrelation = phase?.minCorrelation,
+            phaseMeanCorrelation = phase?.meanCorrelation,
+            monoLossDb = phase?.monoLossDb ?: 0.0,
+            phaseWarnings = phase?.warnings ?: emptyList(),
+            silencePercent = silence.percent,
+            longestSilenceMs = silence.longestMs,
+            dynamicRangeDb = if (noiseFloor <= Db.FLOOR) 0.0 else Db.toDb(peak) - noiseFloor,
+            onsetCount = tempo.onsetCount
         )
     }
 

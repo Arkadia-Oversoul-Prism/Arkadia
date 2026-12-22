@@ -8,22 +8,33 @@ approves a version and exports a verified WAV.
 Standalone app, separate from Sonata and from the historical Musical Intention Engine
 instrument prototype.
 
-## What works today (0.3.0)
+## What works today (0.4.0)
 
 **Workstation**
 
-- Project browser: create, rename, reopen, delete. Projects and their tracks survive an
-  application restart.
+- Project browser: create, rename, reopen, duplicate, delete. Projects and their tracks survive
+  an application restart. A project now carries a tempo, a time signature, song markers, a
+  master bus and an export history, and is stored in schema `arkadia.mie.project/2`
+  (version-1 projects are migrated on read, with their offset/trim window turned into a clip).
 - Import audio through Android's document picker. WAV (PCM 8/16/24/32-bit and float) is read
   by the app's own codec; other containers are decoded by the platform codec (AAC/M4A, MP3,
   OGG/Opus, FLAC on devices that ship those decoders). Unsupported or truncated files are
   rejected with a message, never replaced by silence.
 - Record the microphone to a PCM16 WAV take. A take is only registered as an asset after its
   header has been finalised, so an interrupted recording cannot overwrite anything.
-- Timeline: real min/max waveform envelopes per track, tap a lane to select it, tap to seek.
-- Transport: play, pause, stop, seek. The audible mix is rendered from the project state, so
-  mute, solo, gain, offset and trim are heard.
-- Non-destructive editing per track: gain, position on the timeline, trim start and trim end.
+- Timeline: real min/max waveform envelopes per track, **zoomable and draggable**, with clips
+  drawn as separate blocks, fade ramps, loop region, markers and a playhead that follows the mix.
+  Tap a lane to select the track and the clip under your finger; tap the ruler to seek.
+- Transport: play, pause, stop, seek, loop, a synthesised click (1.5 kHz beat, 2 kHz downbeat,
+  +6 dB) and a bar.beat readout that follows the project tempo.
+- Recording: microphone capture with an optional **count-in** (bars at the project tempo) and
+  the click audible while you play; the click is monitoring only and is never recorded.
+- Clip editing: move, trim start/end, clip gain, fade in/out, **split at playhead**, duplicate,
+  join adjacent clips (refused when joining would change the audio), delete. All non-destructive:
+  the asset is never written, and every edit is undoable (**Undo/Redo**, 60 steps).
+- Mixer screen: per-track fader, constant-power pan, mute/solo, and a **modular insert chain**
+  you can add to, reorder, bypass and remove — plus a master fader. The meters are measured by
+  rendering the project, not animated.
 
 **Finishing engine** (`com.arkadia.mie.core`)
 
@@ -31,6 +42,16 @@ instrument prototype.
   percentage, DC offset, spectral centroid, low/mid/high band energy split, noise floor,
   stereo correlation. Integrated loudness (BS.1770 K-weighting) and true peak are reported
   separately and labelled **estimated**, because they are not a certified meter.
+- Deeper measurement, each labelled by kind: momentary/short-term loudness and a loudness range
+  (10th-95th percentile of short-term values), six-band spectral balance (sub 20-60 Hz, low
+  60-250, low-mid 250-500, mid 500-2k, high-mid 2k-6k, high 6k-20k), silence share and longest
+  gap, dynamic range, onset count, and inter-channel phase with explicit warnings when material
+  cancels in mono or the image is too narrow.
+- Tempo and key are **estimates** with a reported confidence: tempo from an onset-flux
+  autocorrelation with a harmonic check (so a half-tempo peak does not win), key from a chroma
+  vector correlated with the Krumhansl-Kessler profiles. The screen says "estimated" and shows
+  the confidence.
+- A plain-language "what this means" readout names the measurement behind every claim.
 - Processing chain, in fixed and reported order: DC offset removal -> input gain -> high-pass ->
   low shelf -> presence peak -> high shelf -> compressor -> output gain -> fade in -> fade out ->
   look-ahead limiter.
@@ -38,8 +59,18 @@ instrument prototype.
 - Advice: a deterministic rule engine reads the measurements and explains what it found and
   what it suggests. Four starting profiles (balanced, vocal, rap, acoustic) are implemented
   and tested, and each suggestion reports the measurement that produced it.
+- Insert effects (all real DSP, all with declared parameter ranges): high-pass, low-pass,
+  parametric EQ, low/high shelf, compressor, noise gate, split-band de-esser, saturation,
+  delay, Schroeder reverb, stereo width and gain. The chain is deterministic and bypass is real
+  (a bypassed effect is skipped, not run and muted).
 - A/B audition of original versus candidate, explicit approve/reject, version history with
   lineage, and WAV export of an approved version with a re-read verification pass.
+- **Public export** to `Music/MIE Studio`, `Download/MIE Studio`, or a folder you pick with the
+  system picker. Each export is staged and verified, written with `IS_PENDING = 1`, **read back
+  and hashed**, and only then made visible; a failure deletes the pending row and is recorded as
+  a failed attempt rather than leaving a file that looks finished. No storage permission is
+  requested (scoped storage, `minSdk 29`). Open and Share actions are offered for a published
+  master.
 
 **Operation transparency** (0.3.0)
 
@@ -70,7 +101,11 @@ instrument prototype.
 - A candidate must be approved before it can be exported. Rejection keeps the original, the
   candidate and every earlier version.
 - Every version records its source asset, the settings used, the stage order, both analyses,
-  the approval state and (after export) the exported file's size and SHA-256.
+  the approval state and (after export) the destination, URI, size, SHA-256, duration and
+  verification result. Exports are appended to a project-level history (capped at 50) that
+  keeps failed attempts with their reason.
+- Export file names are sanitised and made unique against the destination (case-insensitively),
+  so an export cannot overwrite another master.
 - There is no network permission, account, upload, cloud processing or analytics dependency.
 
 ## Build, test, install
@@ -79,7 +114,7 @@ JDK 17 and Android SDK platform 34 are required; the Gradle wrapper is committed
 
 ```bash
 cd mie-android
-./gradlew testDebugUnitTest   # 117 JVM unit tests over the engine, store, operations and workflow
+./gradlew testDebugUnitTest   # 159 JVM unit tests over the engine, store, effects, editing, export and workflow
 ./gradlew lintDebug           # Android lint (0 errors)
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -91,39 +126,54 @@ APK, artifact upload). It replaced two overlapping workflows that built the same
 ## Primary workflow
 
 1. New project.
-2. Import audio or record a take.
-3. Tap the lane to select it, then edit gain / position / trim.
-4. Play the mix, tap the timeline to seek.
-5. "Finishing desk": read the analysis, apply suggestions or a profile, adjust the chain.
-6. Render candidate, audition **Original** and **Candidate**, then approve or reject.
-7. Export the approved WAV, then reopen the project: the version, its settings and its export
-   record are still there.
+2. Import audio or record a take (optionally with a count-in and the click).
+3. Tap a lane to select the track and clip; move, trim, fade, split, duplicate or join it.
+4. Play the mix, loop a section, zoom in on a phrase.
+5. Open the **Mixer** for faders, pan, mute/solo and inserts.
+6. "Finishing desk": read the analysis, apply suggestions or a profile, adjust the chain.
+7. Render candidate, audition **Original** and **Candidate**, then approve or reject.
+8. Export the approved WAV to Music, Downloads or a folder you choose; open or share it.
+9. Reopen the project: the version, its settings, its export record and the export history are
+   still there.
 
-Exports live in the app-private directory
-`/data/data/com.arkadia.mie.debug/files/mie-studio/projects/<projectId>/exports/`. There is no
-public-storage write, so no storage permission is requested. To pull an export off a device:
+Where a master ends up:
 
-```bash
-adb shell run-as com.arkadia.mie.debug ls files/mie-studio/projects
-adb exec-out run-as com.arkadia.mie.debug cat files/mie-studio/projects/<projectId>/exports/<file>.wav > take.wav
-```
+- `Music/MIE Studio/` and `Download/MIE Studio/` through MediaStore — visible to any player and
+  to `adb pull /sdcard/Music/MIE\ Studio/`.
+- Any folder you pick with the system picker (Storage Access Framework).
+- Before publishing, the staged file lives in
+  `files/mie-studio/projects/<projectId>/pending-export/`; the pre-0.4 app-private export path
+  `files/mie-studio/projects/<projectId>/exports/` still exists for the legacy code path and
+  can be pulled with `adb exec-out run-as com.arkadia.mie.debug cat …`.
+
+Version lineage is on the finishing desk: each version shows its source asset, the settings it
+used, both analyses and its export record, and the export history lists every attempt with its
+destination and verification result.
 
 ## Project layout
 
 ```
 mie-android/app/src/main/java/com/arkadia/mie/
   MainActivity.kt        project browser
-  StudioActivity.kt      timeline, transport, import, recording, track editing
-  FinishingActivity.kt   analysis, chain controls, A/B, approve/reject, export
+  StudioActivity.kt      timeline, transport, loop, click, count-in, clip editing, undo/redo
+  MixerActivity.kt       channel strips, inserts, master, measured meters
+  FinishingActivity.kt   analysis, chain controls, A/B, approve/reject, public export
+  PublicExport.kt        MediaStore / Storage Access Framework publication with read-back
+  MetronomePlayer.kt     synthesised click playback
   AudioDecoder.kt        file -> PCM16 WAV working copy (streamed, never buffered whole)
   PlaybackEngine.kt      AudioTrack streaming from a buffer or straight from a WAV file
   Recorder.kt            microphone -> WAV take
   WavFile.kt             streaming WAV writer used by the recorder
-  ui/WaveformView.kt     timeline lanes, envelopes, playhead, seek/select
+  ui/WaveformView.kt     zoomable timeline: lanes, clips, fades, loop, markers, playhead
   ui/UiKit.kt            shared styling and control builders
   ui/OperationPanel.kt   stage, elapsed time, progress bar and cancel for a running operation
   core/                  the engine: no Android framework imports, unit-tested on the JVM
     Operations.kt        operation stages, cancellation, journal and the memory budget
+    Effects.kt           insert effects and the effect chain
+    Editing.kt           clip editing, timing, markers and undo history
+    Export.kt            destinations, naming, verification, publish state, history
+    AnalysisDeep.kt      loudness timeline, tempo, key, phase, silence, narrative
+    Metronome.kt         synthesised click and count-in
 ```
 
 `core/` is deliberately pure Kotlin so the engine can be verified without a device; the app
@@ -136,6 +186,12 @@ layer holds the Android integration only.
 - Loudness and true peak are estimates (BS.1770 K-weighting with a 4x oversampled true-peak
   estimate), not a certified EBU/ITU meter, and no LUFS target is enforced.
 - No time-stretching, pitch shifting, automation lanes, MIDI, or a plugin host.
+- Clip drag is not a free-hand gesture on the timeline: position and trim are set with sliders
+  and the split/duplicate/join actions, which is deliberate for a phone screen.
+- The reverb is a Schroeder comb/allpass network and the delay is a single tap with feedback:
+  musical, deterministic and small, not a convolution engine.
+- Tempo and key are estimates from signal periodicity and chroma; they report a confidence and
+  are wrong on material with no clear pulse or with heavy inharmonic content.
 - No VST3/desktop adapter: the engine is plain Kotlin and portable, but no desktop build ships.
 - No cloud sync, accounts, sharing or publishing.
 - Verified by unit tests and an APK build; **not** verified on a physical device or emulator in

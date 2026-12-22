@@ -2,6 +2,8 @@ package com.arkadia.mie
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,7 +16,13 @@ import com.arkadia.mie.core.AnalysisStage
 import com.arkadia.mie.core.AudioBudget
 import com.arkadia.mie.core.Cancellation
 import com.arkadia.mie.core.CompressorSettings
+import com.arkadia.mie.core.AnalysisDeep
 import com.arkadia.mie.core.Db
+import com.arkadia.mie.core.ExportDestination
+import com.arkadia.mie.core.ExportHistory
+import com.arkadia.mie.core.ExportNaming
+import com.arkadia.mie.core.ExportState
+import com.arkadia.mie.core.PendingExport
 import com.arkadia.mie.core.EqBand
 import com.arkadia.mie.core.Finding
 import com.arkadia.mie.core.FinishingPlan
@@ -53,6 +61,7 @@ class FinishingActivity : Activity() {
     companion object {
         const val EXTRA_PROJECT_ID = "projectId"
         const val EXTRA_TRACK_ID = "trackId"
+        private const val REQUEST_EXPORT_DOCUMENT = 811
     }
 
     private val ui by lazy { UiKit(this) }
@@ -86,6 +95,14 @@ class FinishingActivity : Activity() {
 
     private var playingSide: String? = null
 
+    private var exportDestination = ExportDestination.MUSIC
+    private var pendingExport: PendingExport? = null
+    private var pendingVersionId: String? = null
+    private var lastPublished: PublicExport.Published? = null
+    private lateinit var destinationCard: LinearLayout
+    private lateinit var exportResultCard: LinearLayout
+    private lateinit var exportHistoryCard: LinearLayout
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = ProjectStore(File(filesDir, "mie-studio/projects"))
@@ -112,6 +129,8 @@ class FinishingActivity : Activity() {
         recoverInterruptedWork()
         renderVersions()
         renderCandidate()
+        renderDestinationChooser()
+        renderExportHistory()
         loadAnalysis()
     }
 
@@ -189,6 +208,18 @@ class FinishingActivity : Activity() {
         page.addView(versionsCard)
         page.addView(ui.space(12))
 
+        destinationCard = ui.card()
+        page.addView(destinationCard)
+        page.addView(ui.space(10))
+
+        exportResultCard = ui.card()
+        page.addView(exportResultCard)
+        page.addView(ui.space(10))
+
+        exportHistoryCard = ui.card()
+        page.addView(exportHistoryCard)
+        page.addView(ui.space(12))
+
         compareLabel = ui.label("", 12, Palette.ACCENT)
         page.addView(compareLabel)
         page.addView(ui.space(6))
@@ -196,6 +227,31 @@ class FinishingActivity : Activity() {
         page.addView(statusLabel)
         page.addView(ui.space(8))
         page.addView(ui.label("Analysis is measured locally. Loudness and true peak are labelled estimates; nothing is uploaded.", 11, Palette.FAINT))
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_EXPORT_DOCUMENT) return
+        val pending = pendingExport
+        val versionId = pendingVersionId
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null || pending == null || versionId == null) {
+            statusLabel.text = "Export cancelled · nothing was written"
+            renderPanel.hide()
+            pendingExport = null
+            pendingVersionId = null
+            return
+        }
+        val version = project?.version(versionId)
+        if (version == null) {
+            statusLabel.text = "The version disappeared before it could be exported"
+            pendingExport = null
+            pendingVersionId = null
+            return
+        }
+        renderBusy = false
+        runExport(version, ExportDestination.CHOOSE, uri)
     }
 
     private fun showUnavailable(message: String) {
@@ -359,6 +415,43 @@ class FinishingActivity : Activity() {
             12,
             Palette.WARNING
         ))
+        analysisCard.addView(ui.label(
+            "Loudness range ${Format.decimals(analysis.loudnessRangeLu, 1)} LU · momentary max " +
+                "${Format.decimals(analysis.momentaryLufs, 1)} LUFS · dynamic range " +
+                "${Format.decimals(analysis.dynamicRangeDb, 1)} dB",
+            12,
+            Palette.WARNING
+        ))
+        analysisCard.addView(ui.label(
+            "Tempo ≈ ${Format.decimals(analysis.tempoBpm, 1)} BPM " +
+                "(${Format.decimals(analysis.tempoConfidence * 100.0, 0)} % confidence) · key ≈ ${analysis.musicalKey} " +
+                "(${Format.decimals(analysis.keyConfidence * 100.0, 0)} %)",
+            12,
+            Palette.WARNING
+        ))
+        analysisCard.addView(ui.space(6))
+        analysisCard.addView(ui.label("BALANCE AND PHASE", 10, Palette.MUTED, true))
+        analysisCard.addView(ui.label(
+            "sub/low ${Format.percent(analysis.subBandPercent)} · low-mid ${Format.percent(analysis.lowMidBandPercent)} · " +
+                "high-mid ${Format.percent(analysis.highMidBandPercent)}",
+            12,
+            Palette.TEXT
+        ))
+        analysisCard.addView(ui.label(
+            "Silence ${Format.percent(analysis.silencePercent)} (longest ${Format.decimals(analysis.longestSilenceMs / 1000.0, 1)} s) · " +
+                "onsets ${analysis.onsetCount}" +
+                (analysis.phaseMeanCorrelation?.let { " · phase ${Format.decimals(it, 2)}" } ?: ""),
+            12,
+            Palette.TEXT
+        ))
+        for (warning in analysis.phaseWarnings) {
+            analysisCard.addView(ui.label("! $warning", 11, Palette.PROBLEM))
+        }
+        analysisCard.addView(ui.space(6))
+        analysisCard.addView(ui.label("WHAT THIS MEANS", 10, Palette.MUTED, true))
+        for (line in AnalysisDeep.narrative(analysis)) {
+            analysisCard.addView(ui.label("· $line", 11, Palette.TEXT))
+        }
         if (analysis.silent) {
             analysisCard.addView(ui.label("This take is silent — processing cannot make it audible.", 11, Palette.PROBLEM))
         }
@@ -721,43 +814,234 @@ class FinishingActivity : Activity() {
         }
     }
 
+    /**
+     * Export, in three steps the artist can follow:
+     * 1. stage the master from the accepted version and verify it on disk;
+     * 2. publish it to the chosen destination (MediaStore, or a document they picked), verifying
+     *    the bytes that actually landed there;
+     * 3. record the result — a published record with its URI, or a failed record with its reason.
+     *
+     * A failure never leaves a half-written file visible and never overwrites a previous master.
+     */
     private fun export(version: Version) {
         if (renderBusy) {
             statusLabel.text = "A render is running · export when it finishes"
             return
         }
+        if (exportDestination == ExportDestination.CHOOSE) {
+            prepareForDocumentPicker(version)
+            return
+        }
+        runExport(version, exportDestination, null)
+    }
+
+    private fun prepareForDocumentPicker(version: Version) {
         renderBusy = true
-        // Export has no cancellation check, so it must not offer a Cancel button.
         renderPanel.show("Export ${version.id}", cancellable = false)
-        renderPanel.update(OperationProgress(OperationKind.RENDER, RenderStage.VERIFYING.name, "Writing and verifying the export", null))
-        val cancellation = Cancellation()
-        renderCancellation = cancellation
-        renderControls()
+        renderPanel.update(
+            OperationProgress(OperationKind.RENDER, RenderStage.VERIFYING.name, "Preparing the master", null)
+        )
         worker.execute {
             try {
-                val (updated, file) = store.exportVersion(projectId, version.id)
+                val (_, pending) = store.prepareExport(projectId, version.id, desiredName = exportFileName())
                 main.post {
                     renderBusy = false
-                    renderCancellation = null
-                    project = updated
-                    candidate = updated.version(version.id)
-                    renderPanel.finish("Exported · ${file.name} · ${file.length() / 1024} KB", true)
-                    statusLabel.text = "Exported · ${file.absolutePath}"
-                    renderControls()
-                    renderCandidate()
-                    renderVersions()
+                    pendingExport = pending
+                    pendingVersionId = version.id
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "audio/wav"
+                        putExtra(Intent.EXTRA_TITLE, pending.fileName)
+                    }
+                    startActivityForResult(intent, REQUEST_EXPORT_DOCUMENT)
                 }
             } catch (e: Throwable) {
                 val message = "Export failed · ${e.message ?: e::class.java.simpleName}"
                 main.post {
                     renderBusy = false
-                    renderCancellation = null
                     renderPanel.finish(message, false)
                     statusLabel.text = message
-                    renderControls()
+                    recordFailedExport(version.id, message)
                 }
             }
         }
+    }
+
+    private fun runExport(version: Version, destination: ExportDestination, documentUri: Uri?) {
+        renderBusy = true
+        renderPanel.show("Export ${version.id}", cancellable = false)
+        renderPanel.update(
+            OperationProgress(OperationKind.RENDER, RenderStage.VERIFYING.name, "Writing and verifying the master", null)
+        )
+        worker.execute {
+            try {
+                val taken = project?.let { ExportHistory.namesIn(it.exportHistory, destination) } ?: emptyList()
+                val (_, pending) = store.prepareExport(
+                    projectId = projectId,
+                    versionId = version.id,
+                    desiredName = exportFileName(),
+                    taken = taken
+                )
+                main.post {
+                    renderPanel.update(
+                        OperationProgress(
+                            OperationKind.RENDER,
+                            RenderStage.VERIFYING.name,
+                            "Publishing to ${destination.label}",
+                            null
+                        )
+                    )
+                }
+                val published = when {
+                    documentUri != null -> PublicExport.publishToDocument(this, pending.file, documentUri)
+                    else -> PublicExport.publishToMediaStore(this, pending.file, pending.fileName, destination)
+                }
+                val updated = store.recordExport(
+                    projectId = projectId,
+                    versionId = version.id,
+                    pending = pending,
+                    destination = destination,
+                    uri = published.uri.toString(),
+                    displayPath = published.displayPath,
+                    state = ExportState.PUBLISHED
+                )
+                main.post {
+                    renderBusy = false
+                    pendingExport = null
+                    pendingVersionId = null
+                    project = updated
+                    candidate = updated.version(version.id)
+                    lastPublished = published
+                    renderPanel.finish(
+                        "Exported to ${published.displayPath} · ${pending.file.length() / 1024} KB · verified",
+                        true
+                    )
+                    statusLabel.text = "Exported to ${published.displayPath} · sha256 ${pending.sha256.take(12)}…"
+                    renderControls()
+                    renderCandidate()
+                    renderVersions()
+                    renderExportResult()
+                }
+            } catch (e: Throwable) {
+                val message = "Export failed · ${e.message ?: e::class.java.simpleName}"
+                main.post {
+                    renderBusy = false
+                    renderPanel.finish(message, false)
+                    statusLabel.text = message
+                    recordFailedExport(version.id, message)
+                }
+            }
+        }
+    }
+
+    /**
+     * A failed attempt is recorded, not swallowed: the history then shows that an export was
+     * attempted and why it did not finish, which is the difference between "no export" and "a
+     * broken one that looks fine".
+     */
+    private fun recordFailedExport(versionId: String, message: String) {
+        worker.execute {
+            runCatching {
+                val (_, pending) = store.prepareExport(projectId, versionId)
+                store.recordExport(
+                    projectId = projectId,
+                    versionId = versionId,
+                    pending = pending,
+                    destination = exportDestination,
+                    uri = null,
+                    displayPath = exportDestination.label,
+                    state = ExportState.FAILED,
+                    detail = message
+                )
+            }.onSuccess { updated ->
+                main.post {
+                    project = updated
+                    renderVersions()
+                }
+            }
+        }
+    }
+
+    private fun exportFileName(): String {
+        val loaded = project
+        val version = candidate ?: loaded?.versions?.lastOrNull()
+        val stem = ExportNaming.stemFor(loaded?.name ?: "MIE Studio", version?.id ?: "master")
+        return ExportNaming.sanitise(stem)
+    }
+
+    private fun renderExportResult() {
+        exportResultCard.removeAllViews()
+        val published = lastPublished ?: return
+        exportResultCard.addView(ui.sectionTitle("Last export"))
+        exportResultCard.addView(ui.label(published.displayPath, 12, Palette.OK, true))
+        exportResultCard.addView(ui.label(
+            "${published.verification.frames} frames · ${published.verification.sampleRate} Hz · " +
+                "${published.verification.channels} ch · verified after writing",
+            10,
+            Palette.MUTED
+        ))
+        val row = ui.row()
+        row.addView(ui.primaryButton("Open") {
+            runCatching { startActivity(PublicExport.openIntent(published.uri)) }
+                .onFailure { statusLabel.text = "No app can open this file · ${it.message}" }
+        }, LinearLayout.LayoutParams(0, ui.dp(44), 1f))
+        row.addView(ui.secondaryButton("Share") {
+            runCatching { startActivity(Intent.createChooser(PublicExport.shareIntent(published.uri, "MIE Studio master"), "Share master")) }
+                .onFailure { statusLabel.text = "Sharing failed · ${it.message}" }
+        }, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { leftMargin = ui.dp(6) })
+        exportResultCard.addView(row)
+    }
+
+    private fun renderExportHistory() {
+        exportHistoryCard.removeAllViews()
+        exportHistoryCard.addView(ui.sectionTitle("Export history"))
+        val history = project?.exportHistory.orEmpty().sortedByDescending { it.exportedAt }
+        if (history.isEmpty()) {
+            exportHistoryCard.addView(ui.body("No exports yet. Approve a version, then export it."))
+            return
+        }
+        history.take(12).forEach { record ->
+            val colour = if (record.isPublished) Palette.OK else Palette.PROBLEM
+            exportHistoryCard.addView(ui.label(
+                "${if (record.isPublished) "✓" else "✕"} ${record.fileName} · ${record.destinationLabel}",
+                11,
+                colour,
+                true
+            ))
+            exportHistoryCard.addView(ui.label(
+                "${record.bytes / 1024} KB · ${record.format} · sha256 ${record.sha256.take(12)}…" +
+                    (record.detail?.let { " · $it" } ?: ""),
+                10,
+                Palette.MUTED
+            ))
+            if (record.isPublished && record.uri != null) {
+                exportHistoryCard.addView(ui.secondaryButton("Open ${record.fileName}") {
+                    runCatching { startActivity(PublicExport.openIntent(Uri.parse(record.uri))) }
+                        .onFailure { statusLabel.text = "No app can open this file · ${it.message}" }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(38)))
+            }
+        }
+    }
+
+    private fun renderDestinationChooser() {
+        destinationCard.removeAllViews()
+        destinationCard.addView(ui.sectionTitle("Export destination"))
+        for (destination in ExportDestination.entries) {
+            destinationCard.addView(
+                ui.toggleButton(
+                    if (exportDestination == destination) "${destination.label} ✓" else destination.label,
+                    exportDestination == destination
+                ) {
+                    exportDestination = destination
+                    renderDestinationChooser()
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(40))
+            )
+        }
+        destinationCard.addView(ui.body(
+            "Exports are written as 16-bit PCM WAV and verified by reading them back. " +
+                "The app needs no storage permission for Music or Downloads."
+        ))
     }
 
     private fun renderVersions() {
@@ -784,9 +1068,10 @@ class FinishingActivity : Activity() {
             ))
             version.export?.let { record ->
                 versionsCard.addView(ui.label(
-                    "exported ${record.fileName} · ${record.bytes / 1024} KB · sha256 ${record.sha256.take(12)}…",
+                    "${if (record.isPublished) "exported" else "export failed"} · ${record.fileName} · " +
+                        "${record.destinationLabel} · ${record.bytes / 1024} KB · sha256 ${record.sha256.take(12)}…",
                     10,
-                    Palette.ACCENT
+                    if (record.isPublished) Palette.ACCENT else Palette.PROBLEM
                 ))
             }
             if (version.state != VersionState.REJECTED) {
