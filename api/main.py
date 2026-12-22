@@ -203,6 +203,19 @@ async def lifespan(app: FastAPI):
     except Exception as _m01e:
         logger.warning(f"[M01] restore hook unavailable: {_m01e}")
 
+    # ── Arkadia organisational workspace schema ─────────────────────────
+    # Additive tables are materialised before requests are served. A failed
+    # production connection/schema setup is fatal rather than deferred to the
+    # first user request.
+    try:
+        from solspire.organisation_workspace_manager import get_organisation_workspace_manager
+        get_organisation_workspace_manager().ensure_schema()
+        logger.info("[PLATFORM] Organisational workspace schema ready")
+    except Exception as _platform_db_error:
+        logger.error(f"[PLATFORM] Organisational workspace schema unavailable: {_platform_db_error}")
+        if _is_production:
+            raise
+
     # ── Node registry init ───────────────────────────────────────────────
     try:
         from api.auth import _load_nodes as _ln
