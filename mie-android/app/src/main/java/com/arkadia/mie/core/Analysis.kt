@@ -124,7 +124,14 @@ internal object Analyzer {
 
     private const val FFT_SIZE = 4096
 
-    fun analyze(buffer: AudioBuffer): Analysis {
+    fun analyze(buffer: AudioBuffer): Analysis = analyze(buffer, null)
+
+    /**
+     * [cancellation] is checked between channels and before the loudness pass, which is where a
+     * multi-minute take spends its time, so cancelling analysis returns promptly.
+     */
+    fun analyze(buffer: AudioBuffer, cancellation: Cancellation?): Analysis {
+        cancellation?.check()
         val sampleRate = buffer.sampleRate
         val channels = buffer.channels
         val frames = buffer.frames
@@ -136,6 +143,7 @@ internal object Analyzer {
         var clipping = 0L
         val channelPeaks = DoubleArray(channels)
         for (c in 0 until channels) {
+            cancellation?.check()
             val data = buffer.channelData[c]
             for (i in 0 until frames) {
                 val v = data[i].toDouble()

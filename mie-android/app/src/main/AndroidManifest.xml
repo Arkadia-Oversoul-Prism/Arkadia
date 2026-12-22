@@ -3,6 +3,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application android:allowBackup="false" android:icon="@drawable/ic_mie"
         android:roundIcon="@drawable/ic_mie"
+        android:largeHeap="true"
         android:label="MIE Studio"
         android:theme="@style/AppTheme" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">

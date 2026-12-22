@@ -98,6 +98,20 @@ internal class UiKit(private val context: Context) {
         layoutParams = LinearLayout.LayoutParams(1, dp(heightDp))
     }
 
+    /**
+     * Horizontal progress. Indeterminate when the work is not measurable — the caller must not
+     * pass a made-up fraction, and a spinner is the honest rendering of "working, length unknown".
+     */
+    fun progressBar(indeterminate: Boolean): android.widget.ProgressBar =
+        android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            isIndeterminate = indeterminate
+            if (!indeterminate) progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Palette.ACCENT)
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Palette.ACCENT)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6))
+        }
+
     fun row(): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL

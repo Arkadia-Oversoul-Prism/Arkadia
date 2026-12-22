@@ -48,7 +48,7 @@ internal object WavCodec {
         null
     }
 
-    private class Layout(val info: Info, val dataOffset: Long)
+    internal class Layout(val info: Info, val dataOffset: Long)
 
     fun read(file: File): AudioBuffer {
         if (!file.isFile) throw AudioFormatException("Missing audio file: ${file.name}")
@@ -278,4 +278,142 @@ internal object WavCodec {
 
     private fun le32(b: ByteArray, i: Int) =
         le16(b, i) or (le16(b, i + 2) shl 16)
+
+    /**
+     * Streaming PCM16 writer whose size is only known at the end.
+     *
+     * A decoder produces frames it cannot count in advance, and holding them until the total is
+     * known is exactly what runs a phone out of memory. This writes a placeholder header, appends
+     * frames as they arrive, then rewrites the two size fields. The result is a canonical
+     * 44-byte-header PCM16 WAV, identical to [writePcm16] for the same samples.
+     */
+    class Pcm16Writer(file: File, private val sampleRate: Int, private val channels: Int) : java.io.Closeable {
+        private val raf = java.io.RandomAccessFile(file.apply { parentFile?.mkdirs() }, "rw")
+        private var frames = 0L
+        private var closed = false
+
+        init {
+            require(channels in 1..2) { "PCM16 supports 1 or 2 channels, found $channels" }
+            raf.setLength(0)
+            raf.write(ByteArray(HEADER_BYTES))
+        }
+
+        fun write(interleaved: FloatArray, frameCount: Int): Int {
+            require(frameCount >= 0)
+            val block = ByteArray(frameCount * channels * 2)
+            var offset = 0
+            var clamped = 0
+            for (i in 0 until frameCount * channels) {
+                val raw = interleaved[i]
+                val value = when {
+                    !raw.isFinite() -> { clamped++; 0f }
+                    raw > 1f -> { clamped++; 1f }
+                    raw < -1f -> { clamped++; -1f }
+                    else -> raw
+                }
+                val s = Math.round(value * 32767f).toInt().coerceIn(-32768, 32767)
+                block[offset++] = (s and 0xFF).toByte()
+                block[offset++] = ((s shr 8) and 0xFF).toByte()
+            }
+            raf.write(block, 0, block.size)
+            frames += frameCount
+            return clamped
+        }
+
+        fun framesWritten(): Long = frames
+
+        override fun close() {
+            if (closed) return
+            closed = true
+            try {
+                val dataBytes = frames * channels * 2
+                require(dataBytes <= Int.MAX_VALUE - 44) { "audio is too long for a WAV container" }
+                raf.seek(0)
+                val header = java.io.ByteArrayOutputStream(HEADER_BYTES)
+                writeHeader(header, sampleRate, channels, dataBytes.toInt())
+                raf.write(header.toByteArray())
+                raf.setLength(HEADER_BYTES.toLong() + dataBytes)
+            } finally {
+                runCatching { raf.close() }
+            }
+        }
+
+        companion object {
+            const val HEADER_BYTES = 44
+        }
+    }
+
+    /** Opens a seekable streaming reader, so playback never has to hold a whole take in memory. */
+    fun openStream(file: File): WavStream = WavStream.open(file, ::parseLayout, ::decodeSample)
+
+    /**
+     * Reads PCM frames from disk on demand. A player pulls one small chunk at a time, so a
+     * 40-minute take costs a few kilobytes of heap instead of hundreds of megabytes.
+     */
+    class WavStream private constructor(
+        private val input: FileInputStream,
+        private val info: Info,
+        private val dataOffset: Long,
+        private val decode: (ByteArray, Int, Info) -> Float
+    ) : java.io.Closeable {
+
+        val sampleRate: Int get() = info.sampleRate
+        val channels: Int get() = info.channels
+        val frames: Int get() = info.frames
+        val durationMs: Double get() = info.durationMs()
+
+        private val bytesPerSample = info.bitsPerSample / 8
+        private val blockAlign = bytesPerSample * info.channels
+
+        fun seekToFrame(frame: Int) {
+            val clamped = frame.coerceIn(0, info.frames)
+            input.channel.position(dataOffset + clamped.toLong() * blockAlign)
+        }
+
+        /** Fills [into] with up to `framesWanted` frames; returns the number of frames read. */
+        fun read(into: Array<FloatArray>, framesWanted: Int): Int {
+            if (framesWanted <= 0) return 0
+            val want = framesWanted * blockAlign
+            val chunk = ByteArray(want)
+            var read = 0
+            while (read < want) {
+                val n = input.read(chunk, read, want - read)
+                if (n < 0) break
+                read += n
+            }
+            val framesRead = read / blockAlign
+            if (framesRead <= 0) return 0
+            var offset = 0
+            for (f in 0 until framesRead) {
+                for (c in 0 until info.channels) {
+                    if (c < into.size && f < into[c].size) into[c][f] = decode(chunk, offset, info)
+                    offset += bytesPerSample
+                }
+            }
+            return framesRead
+        }
+
+        override fun close() {
+            runCatching { input.close() }
+        }
+
+        companion object {
+            fun open(
+                file: File,
+                parse: (FileInputStream, Long) -> Layout,
+                decode: (ByteArray, Int, Info) -> Float
+            ): WavStream {
+                if (!file.isFile) throw AudioFormatException("Missing audio file: ${file.name}")
+                val input = FileInputStream(file)
+                try {
+                    val layout = parse(input, file.length())
+                    input.channel.position(layout.dataOffset)
+                    return WavStream(input, layout.info, layout.dataOffset, decode)
+                } catch (e: Throwable) {
+                    runCatching { input.close() }
+                    throw e
+                }
+            }
+        }
+    }
 }

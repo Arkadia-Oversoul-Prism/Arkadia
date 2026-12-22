@@ -16,6 +16,14 @@ Three properties are asserted, each of which a future change could silently undo
    `com.arkadia.mie.core` and are covered by JVM unit tests. The engine is the part a
    reviewer can verify without a device, so it must keep existing as a testable unit
    rather than dissolving into activity code.
+
+4. **A long operation reports, can be cancelled, and never silently closes the screen.**
+   Measured on a device: rendering a take dropped the artist back to the project list.
+   The cause was an OutOfMemoryError, which is an `Error` — invisible to `catch
+   (Exception)` — raised because the render held several full-length copies of the audio.
+   The guards below pin the properties that replaced it: every long operation has a stage
+   machine, failures are caught as `Throwable`, the finishing desk does not navigate away
+   on failure, and audio is streamed from disk instead of being held in memory.
 """
 
 from __future__ import annotations
@@ -32,6 +40,8 @@ CORE = ANDROID / "app" / "src" / "main" / "java" / "com" / "arkadia" / "mie" / "
 CORE_TESTS = ANDROID / "app" / "src" / "test" / "java" / "com" / "arkadia" / "mie" / "core"
 WORKFLOWS = ROOT / ".github" / "workflows"
 
+OPERATIONS = CORE / "Operations.kt"
+
 _ENGINE_MODULES = [
     "AudioBuffer.kt",
     "WavCodec.kt",
@@ -44,6 +54,7 @@ _ENGINE_MODULES = [
     "Mixdown.kt",
     "Project.kt",
     "ProjectStore.kt",
+    "Operations.kt",
 ]
 
 
@@ -244,4 +255,113 @@ def test_the_engine_never_writes_to_an_imported_original():
     # A recorded take must never overwrite an existing asset.
     assert "copyTo(target, overwrite = false)" in source, (
         "registering a recording must not overwrite an existing asset"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4. Long operations are reported, cancellable and never navigate away
+# ---------------------------------------------------------------------------
+
+APP_SOURCES = ANDROID / "app" / "src" / "main" / "java" / "com" / "arkadia" / "mie"
+
+
+def _app_source(name: str) -> str:
+    return (APP_SOURCES / name).read_text(encoding="utf-8")
+
+
+def test_every_long_operation_has_a_stage_machine():
+    source = OPERATIONS.read_text(encoding="utf-8")
+    for stage in ("ImportStage", "AnalysisStage", "RenderStage", "OperationProgress"):
+        assert stage in source, f"{stage} is missing from the operation model"
+    # Import must expose the stages the UI reports, in order, ending in COMPLETE.
+    for stage in (
+        "PICKING",
+        "READING",
+        "DECODING",
+        "COPYING",
+        "SAVING",
+        "WAVEFORM_PREPARATION",
+        "COMPLETE",
+    ):
+        assert stage in source, f"import stage {stage} is not modelled"
+    # A fraction must be optional: a percentage may only be shown when it is measurable.
+    assert "val fraction: Double?" in source, (
+        "progress must allow an indeterminate state instead of inventing a percentage"
+    )
+
+
+def test_operations_are_cancellable_and_the_cancel_is_cooperative():
+    source = OPERATIONS.read_text(encoding="utf-8")
+    assert "class Cancellation" in source and "fun check()" in source
+    assert "class OperationCancelled" in source
+    assert "class OperationGate" in source, "duplicate imports must be prevented by a guard"
+
+
+def test_audio_is_streamed_rather_than_held_in_memory():
+    """A second full-length copy of a take is what killed the render on a device."""
+    codec = (CORE / "WavCodec.kt").read_text(encoding="utf-8")
+    assert "class WavStream" in codec, "playback needs a streaming reader"
+    assert "class Pcm16Writer" in codec, "decoding must stream to disk, not accumulate chunks"
+
+    decoder = _app_source("AudioDecoder.kt")
+    assert "Pcm16Writer(" in decoder, "the platform decoder must write straight to the work file"
+    assert "ArrayList<FloatArray>" not in decoder, (
+        "accumulating decoded chunks in memory is the allocation pattern that ran the "
+        "device out of memory"
+    )
+
+    playback = _app_source("PlaybackEngine.kt")
+    assert "fun loadFile(" in playback, "A/B auditioning must stream from disk"
+    assert "openStream(" in playback
+
+    finishing = _app_source("FinishingActivity.kt")
+    assert "candidateBuffer" not in finishing and "sourceBuffer" not in finishing, (
+        "the finishing desk must not hold decoded audio while the screen is open"
+    )
+
+
+def test_a_failed_render_is_reported_and_never_closes_the_screen():
+    finishing = _app_source("FinishingActivity.kt")
+    # `catch (Exception)` cannot see an OutOfMemoryError; the render path must catch Throwable.
+    assert finishing.count("catch (e: Throwable)") >= 3, (
+        "the finishing desk must catch Throwable so an Error becomes a message, not a crash"
+    )
+    assert "is OutOfMemoryError" in finishing, (
+        "an out-of-memory failure needs its own actionable message"
+    )
+    # The only finish() calls allowed are the two explicit "missing extra" exits and the
+    # back button. Anything in the render path that closes the screen is the defect.
+    render_section = finishing[finishing.index("private fun renderCandidateNow"):]
+    assert "finish()" not in render_section, (
+        "a render must never navigate away: the failure is reported in place"
+    )
+    assert "renderPanel.finish(" in finishing, "render state must be surfaced to the artist"
+
+
+def test_render_refuses_work_the_device_cannot_hold():
+    store = (CORE / "ProjectStore.kt").read_text(encoding="utf-8")
+    assert "AudioBudget.fits(" in store, (
+        "the render must check the memory budget before allocating"
+    )
+    assert "budgetBytes" in store
+    operations = OPERATIONS.read_text(encoding="utf-8")
+    assert "fun refusal(" in operations, "the refusal must explain what does fit"
+    assert "Trim the take" in operations
+
+
+def test_interrupted_work_is_recovered_and_reported_honestly():
+    store = (CORE / "ProjectStore.kt").read_text(encoding="utf-8")
+    assert "fun recoverInterruptedWork(" in store
+    assert "fun cachedAnalysis(" in store and "ANALYZER_VERSION" in store, (
+        "analysis may be reused only while the source and the analyser version are unchanged"
+    )
+    finishing = _app_source("FinishingActivity.kt")
+    assert "takeInterrupted()" in finishing, (
+        "an interrupted render must be reported once, and never as a success"
+    )
+
+
+def test_the_workstation_asks_for_the_heap_an_audio_app_needs():
+    assert 'android:largeHeap="true"' in _manifest_text(), (
+        "audio editing holds real buffers; the manifest must request the larger heap"
     )

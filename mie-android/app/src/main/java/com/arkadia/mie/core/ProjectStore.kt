@@ -74,7 +74,10 @@ internal class ProjectStore(private val root: File) {
         channels: Int,
         durationMs: Double,
         workWav: File? = null,
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        totalBytes: Long = 0L,
+        cancellation: Cancellation? = null,
+        onProgress: ((copied: Long, total: Long) -> Unit)? = null
     ): Pair<Project, Track> {
         val project = requireProject(projectId)
         val assetId = Ids.newId("ast")
@@ -89,18 +92,20 @@ internal class ProjectStore(private val root: File) {
             FileOutputStream(partial).use { out ->
                 val buffer = ByteArray(1 shl 16)
                 while (true) {
+                    cancellation?.check()
                     val read = input.read(buffer)
                     if (read < 0) break
                     digest.update(buffer, 0, read)
                     out.write(buffer, 0, read)
                     bytes += read
+                    onProgress?.invoke(bytes, totalBytes)
                 }
                 out.flush()
                 out.fd.sync()
             }
             if (bytes <= 0L) throw StoreException("Imported file is empty")
             if (!partial.renameTo(target)) throw StoreException("Could not move the imported file into place")
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             partial.delete()
             target.delete()
             throw e
@@ -226,50 +231,196 @@ internal class ProjectStore(private val root: File) {
     /**
      * Renders [settings] over the track's source and stores the result as a PENDING candidate.
      * The source asset is only ever read, so a candidate can never overwrite it.
+     *
+     * The render is the operation that used to kill the app: it held the source, the chain's
+     * working copy and a re-read of the written file at the same time, and the resulting
+     * OutOfMemoryError is an `Error`, so no `catch (Exception)` could report it. It now:
+     * - refuses up front when the take cannot fit in [budgetBytes], naming what does fit;
+     * - keeps at most source + output live and never re-reads the file it just wrote;
+     * - checks [cancellation] between stages and after the write, deleting the partial file;
+     * - writes through a `.part` name and only records the version once the audio is verified,
+     *   so an interrupted render leaves no version and no half-written candidate.
      */
     fun createCandidate(
         projectId: String,
         trackId: String,
         settings: ProcessingSettings,
         profileId: String? = null,
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        budgetBytes: Long = Long.MAX_VALUE,
+        cancellation: Cancellation? = null,
+        onProgress: ((OperationProgress) -> Unit)? = null
     ): Version {
+        val started = System.currentTimeMillis()
+        fun report(stage: RenderStage, message: String, fraction: Double? = null) {
+            onProgress?.invoke(OperationProgress.render(stage, message, fraction, System.currentTimeMillis() - started))
+        }
+        report(RenderStage.QUEUED, "Render queued")
+        cancellation?.check()
         val project = requireProject(projectId)
         val track = project.track(trackId) ?: throw StoreException("Unknown track $trackId")
         val asset = project.asset(track.assetId) ?: throw StoreException("Track has no source asset")
         val sourceFile = resolveWork(projectId, asset)
+        report(RenderStage.PREPARING, "Reading the source audio")
+        val info = try {
+            WavCodec.readInfo(sourceFile)
+        } catch (e: AudioFormatException) {
+            throw StoreException("Source cannot be decoded for processing: ${e.message}", e)
+        }
+        val required = maxOf(
+            AudioBudget.renderPeakBytes(info.frames, info.channels),
+            AudioBudget.analyzePeakBytes(info.frames, info.channels)
+        )
+        if (!AudioBudget.fits(required, budgetBytes)) {
+            throw StoreException(
+                AudioBudget.refusal(info.durationMs(), info.channels, info.sampleRate, required, budgetBytes)
+            )
+        }
         val source = try {
             WavCodec.read(sourceFile)
         } catch (e: AudioFormatException) {
             throw StoreException("Source cannot be decoded for processing: ${e.message}", e)
         }
-        val sourceAnalysis = Analyzer.analyze(source)
-        val result = ProcessingChain.apply(source, settings)
+        cancellation?.check()
+        report(RenderStage.PREPARING, "Measuring the source", 0.0)
+        val sourceAnalysis = Analyzer.analyze(source, cancellation)
+        report(RenderStage.PROCESSING, "Applying the chain", 0.0)
+        val result = ProcessingChain.apply(source, settings, { done, total, stage ->
+            val fraction = if (total <= 0) null else done.toDouble() / total
+            report(RenderStage.PROCESSING, "Applying the chain · $stage", fraction)
+        }, cancellation)
+        // The written file is PCM16, so the analysis must describe the clamped signal, not the
+        // unclamped float buffer. Clamping in place keeps the file and the analysis identical
+        // without re-reading hundreds of megabytes.
+        val clamped = clampToFullScale(result.output)
+        report(RenderStage.VERIFYING, "Verifying the rendered audio", 0.0)
+        val candidateAnalysis = Analyzer.analyze(result.output, cancellation)
         val versionId = Ids.newId("ver")
         val candidateFile = "$versionId.wav"
         val target = File(candidatesDir(projectId), candidateFile)
-        WavCodec.writePcm16(target, result.output)
-        val candidateAnalysis = Analyzer.analyze(WavCodec.read(target))
-        val version = Version(
-            id = versionId,
-            trackId = trackId,
-            trackName = track.name,
-            sourceAssetId = asset.id,
-            candidateFile = candidateFile,
-            settings = settings.sanitised(),
-            stages = result.stages,
-            createdAt = now,
-            state = VersionState.PENDING,
-            sourceAnalysis = sourceAnalysis,
-            candidateAnalysis = candidateAnalysis,
-            compressorReductionDb = result.maxCompressorReductionDb,
-            limiterReductionDb = result.maxLimiterReductionDb,
-            limiterClampedSamples = result.limiterClampedSamples,
-            profileId = profileId
-        )
-        write(project.copy(versions = project.versions + version, updatedAt = now))
-        return version
+        val partial = File(candidatesDir(projectId), "$candidateFile.part")
+        try {
+            report(RenderStage.VERIFYING, "Writing the candidate file", 0.0)
+            WavCodec.writePcm16(partial, result.output)
+            val problem = WavCodec.verify(partial, result.output)
+            if (problem != null) throw StoreException("Rendered audio failed verification: $problem")
+            cancellation?.check()
+            report(RenderStage.SAVING, "Saving the candidate version", 0.0)
+            if (target.exists() && !target.delete()) throw StoreException("Could not replace the candidate file")
+            if (!partial.renameTo(target)) throw StoreException("Could not move the candidate into place")
+            val version = Version(
+                id = versionId,
+                trackId = trackId,
+                trackName = track.name,
+                sourceAssetId = asset.id,
+                candidateFile = candidateFile,
+                settings = settings.sanitised(),
+                stages = result.stages,
+                createdAt = now,
+                state = VersionState.PENDING,
+                sourceAnalysis = sourceAnalysis,
+                candidateAnalysis = candidateAnalysis,
+                compressorReductionDb = result.maxCompressorReductionDb,
+                limiterReductionDb = result.maxLimiterReductionDb,
+                limiterClampedSamples = maxOf(result.limiterClampedSamples, clamped),
+                profileId = profileId
+            )
+            write(project.copy(versions = project.versions + version, updatedAt = now))
+            report(RenderStage.COMPLETE, "Candidate ready", 1.0)
+            return version
+        } catch (e: Throwable) {
+            // Never leave a partial or an unrecorded candidate behind: a retry must start clean.
+            partial.delete()
+            if (e is OperationCancelled) {
+                target.delete()
+                report(RenderStage.FAILED, "Render cancelled")
+            } else {
+                target.delete()
+                report(RenderStage.FAILED, "Render failed: ${e.message ?: e::class.java.simpleName}")
+            }
+            throw e
+        }
     }
+
+    /** Clamps in place to [-1, 1] and returns how many samples had to be held at full scale. */
+    private fun clampToFullScale(buffer: AudioBuffer): Int {
+        var clamped = 0
+        for (channel in buffer.channelData) {
+            for (i in channel.indices) {
+                val v = channel[i]
+                when {
+                    !v.isFinite() -> { channel[i] = 0f; clamped++ }
+                    v > 1f -> { channel[i] = 1f; clamped++ }
+                    v < -1f -> { channel[i] = -1f; clamped++ }
+                }
+            }
+        }
+        return clamped
+    }
+
+    /** Removes candidate audio that no version record claims, and stale `.part` files. */
+    fun recoverInterruptedWork(projectId: String): RecoveryReport {
+        val project = loadProject(projectId) ?: return RecoveryReport(0, 0, emptyList())
+        val known = project.versions.map { it.candidateFile }.toSet()
+        val dir = candidatesDir(projectId)
+        val orphans = (dir.listFiles() ?: emptyArray()).filter { file ->
+            file.isFile && (file.name.endsWith(".part") || (file.name.endsWith(".wav") && file.name !in known))
+        }
+        var removed = 0
+        orphans.forEach { if (it.delete()) removed++ }
+        val missing = project.versions.count { version -> !File(dir, version.candidateFile).isFile }
+        return RecoveryReport(removed, missing, project.versions.filter { it.state == VersionState.PENDING }.map { it.id })
+    }
+
+    // ---- analysis cache ---------------------------------------------------------------
+
+    /**
+     * Cached analysis for an asset, reused only while the asset bytes and the analyser version
+     * are unchanged. This is what lets the finishing desk show results immediately on reopen
+     * instead of re-measuring audio that has not changed.
+     */
+    fun cachedAnalysis(projectId: String, assetId: String): Analysis? {
+        val file = analysisFile(projectId, assetId)
+        if (!file.isFile) return null
+        return try {
+            val map = Json.asObject(Json.parse(file.readText()))
+            if (Json.string(map, "analyzerVersion") != ANALYZER_VERSION) return null
+            val asset = loadProject(projectId)?.asset(assetId) ?: return null
+            if (Json.string(map, "sourceSha256") != asset.workSha256) return null
+            val analysis = Json.objectOrNull(map["analysis"])?.let { Analysis.fromJson(it) } ?: return null
+            // The recorded sha proves provenance, not that the file on disk is still that audio.
+            // A header check is O(1) and catches a replaced or truncated working copy, which is
+            // the case where reusing the measurement would describe audio the artist no longer has.
+            val work = resolveWork(projectId, asset)
+            if (!work.isFile) return null
+            val info = runCatching { WavCodec.readInfo(work) }.getOrNull() ?: return null
+            if (info.frames != analysis.frames || info.channels != analysis.channels || info.sampleRate != analysis.sampleRate) {
+                return null
+            }
+            analysis
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun storeAnalysis(projectId: String, assetId: String, analysis: Analysis) {
+        val asset = loadProject(projectId)?.asset(assetId) ?: return
+        val dir = analysisDir(projectId).apply { mkdirs() }
+        val file = File(dir, "$assetId.json")
+        val temp = File(dir, "$assetId.json.tmp")
+        val payload = mapOf(
+            "analyzerVersion" to ANALYZER_VERSION,
+            "sourceSha256" to asset.workSha256,
+            "analysis" to analysis.toJson()
+        )
+        temp.writeText(Json.encode(payload))
+        if (file.exists() && !file.delete()) return
+        if (!temp.renameTo(file)) temp.delete()
+    }
+
+    private fun analysisFile(projectId: String, assetId: String) = File(analysisDir(projectId), "$assetId.json")
+
+    private fun analysisDir(id: String) = File(projectDir(id), "analysis")
 
     fun candidateFile(projectId: String, versionId: String): File {
         val version = requireProject(projectId).version(versionId) ?: throw StoreException("Unknown version $versionId")
@@ -410,8 +561,15 @@ internal class ProjectStore(private val root: File) {
         if (!temp.renameTo(target)) throw StoreException("Could not commit project metadata")
     }
 
+    /** What an interrupted session left behind, in terms a screen can report honestly. */
+    data class RecoveryReport(val removedOrphans: Int, val missingCandidates: Int, val pendingVersions: List<String>)
+
     companion object {
         const val PROJECT_FILE = "project.json"
+
+        /** Bumped when the measurement code changes, so cached analyses are not silently stale. */
+        const val ANALYZER_VERSION = "mie-analyzer-1"
+
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

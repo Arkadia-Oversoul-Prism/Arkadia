@@ -6,23 +6,33 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import com.arkadia.mie.core.Advisor
 import com.arkadia.mie.core.Analysis
-import com.arkadia.mie.core.AudioBuffer
+import com.arkadia.mie.core.AnalysisStage
+import com.arkadia.mie.core.AudioBudget
+import com.arkadia.mie.core.Cancellation
 import com.arkadia.mie.core.CompressorSettings
 import com.arkadia.mie.core.Db
 import com.arkadia.mie.core.EqBand
 import com.arkadia.mie.core.Finding
 import com.arkadia.mie.core.FinishingPlan
 import com.arkadia.mie.core.Format
+import com.arkadia.mie.core.OperationCancelled
+import com.arkadia.mie.core.OperationJournal
+import com.arkadia.mie.core.OperationKind
+import com.arkadia.mie.core.OperationProgress
 import com.arkadia.mie.core.ProcessingSettings
 import com.arkadia.mie.core.Profile
 import com.arkadia.mie.core.Profiles
 import com.arkadia.mie.core.Project
 import com.arkadia.mie.core.ProjectStore
+import com.arkadia.mie.core.RenderStage
 import com.arkadia.mie.core.Version
 import com.arkadia.mie.core.VersionState
+import com.arkadia.mie.core.WavCodec
+import com.arkadia.mie.ui.OperationPanel
 import com.arkadia.mie.ui.Palette
 import com.arkadia.mie.ui.UiKit
 import java.io.File
@@ -31,6 +41,12 @@ import java.util.concurrent.Executors
 /**
  * The finishing desk: analyse the selected take, adjust real processing, render a candidate,
  * audition it against the original, then approve or reject it and export an accepted version.
+ *
+ * Nothing on this screen navigates away on its own. A failed render used to be invisible: the
+ * process died of an OutOfMemoryError (an `Error`, so `catch (Exception)` never saw it) and the
+ * artist was dropped back to the project list with no message. Every operation here now reports
+ * a stage, refuses work the device cannot hold, can be cancelled, and turns any failure —
+ * including an `Error` — into a message while the project stays open.
  */
 class FinishingActivity : Activity() {
 
@@ -47,13 +63,15 @@ class FinishingActivity : Activity() {
     private lateinit var trackId: String
 
     private var project: Project? = null
-    private var sourceBuffer: AudioBuffer? = null
-    private var candidateBuffer: AudioBuffer? = null
     private var sourceAnalysis: Analysis? = null
     private var plan: FinishingPlan? = null
     private var candidate: Version? = null
     private var settings = ProcessingSettings()
-    private var busy = false
+    private var analysisState: AnalysisStage = AnalysisStage.QUEUED
+
+    private var renderCancellation: Cancellation? = null
+    private var analysisCancellation: Cancellation? = null
+    private var renderBusy = false
 
     private val playback = PlaybackEngine()
     private lateinit var analysisCard: LinearLayout
@@ -61,26 +79,67 @@ class FinishingActivity : Activity() {
     private lateinit var controlsCard: LinearLayout
     private lateinit var candidateCard: LinearLayout
     private lateinit var versionsCard: LinearLayout
-    private lateinit var statusLabel: android.widget.TextView
-    private lateinit var compareLabel: android.widget.TextView
+    private lateinit var statusLabel: TextView
+    private lateinit var compareLabel: TextView
+    private lateinit var analysisPanel: OperationPanel
+    private lateinit var renderPanel: OperationPanel
 
     private var playingSide: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = ProjectStore(File(filesDir, "mie-studio/projects"))
-        projectId = intent.getStringExtra(EXTRA_PROJECT_ID) ?: run { finish(); return }
-        trackId = intent.getStringExtra(EXTRA_TRACK_ID) ?: run { finish(); return }
-        project = store.loadProject(projectId)
-        if (project?.track(trackId) == null) {
-            Toast.makeText(this, "Track not found", Toast.LENGTH_SHORT).show()
+        projectId = intent.getStringExtra(EXTRA_PROJECT_ID) ?: run {
+            Toast.makeText(this, "Missing project", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
+        trackId = intent.getStringExtra(EXTRA_TRACK_ID) ?: run {
+            Toast.makeText(this, "Missing track", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        project = store.loadProject(projectId)
         buildUi()
         playback.onComplete = { main.post { playingSide = null; updateCompareLabel() } }
         playback.onError = { message -> main.post { statusLabel.text = message } }
-        loadSource()
+        val track = project?.track(trackId)
+        if (track == null) {
+            // The project stays reachable: explain the problem instead of closing the screen.
+            showUnavailable("This track is no longer in the project. Go back to the studio and pick another one.")
+            return
+        }
+        recoverInterruptedWork()
+        renderVersions()
+        renderCandidate()
+        loadAnalysis()
+    }
+
+    /** Reports a render that a previous session never finished, and clears orphaned audio. */
+    private fun recoverInterruptedWork() {
+        val report = runCatching { store.recoverInterruptedWork(projectId) }.getOrNull()
+        val journal = OperationJournal(File(filesDir, "mie-studio/operation.json"))
+        val record = journal.current()
+        val interrupted = record != null && record.projectId == projectId && record.kind == OperationKind.RENDER
+        if (interrupted) journal.takeInterrupted()
+        when {
+            interrupted -> {
+                statusLabel.text = "A previous render was interrupted · no version was saved"
+                AlertDialog.Builder(this)
+                    .setTitle("A render was interrupted")
+                    .setMessage(
+                        "MIE Studio closed while a render was running. Nothing was saved as a version, " +
+                            "so the original and your earlier versions are unchanged. Render again when ready."
+                    )
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+            report != null && report.removedOrphans > 0 ->
+                statusLabel.text = "Removed ${report.removedOrphans} unfinished file(s) from an interrupted render"
+        }
+        if (report != null && report.missingCandidates > 0) {
+            statusLabel.text = "${report.missingCandidates} earlier candidate file(s) are missing · those versions cannot be auditioned"
+        }
     }
 
     private fun buildUi() {
@@ -96,6 +155,13 @@ class FinishingActivity : Activity() {
         page.addView(ui.label("$trackName · ${project?.name ?: ""}", 12, Palette.MUTED))
         page.addView(ui.space(12))
 
+        analysisPanel = OperationPanel(ui) {
+            analysisCancellation?.cancel()
+            statusLabel.text = "Cancelling analysis…"
+        }
+        page.addView(analysisPanel.card)
+        page.addView(ui.space(10))
+
         analysisCard = ui.card()
         page.addView(analysisCard)
         page.addView(ui.space(12))
@@ -107,6 +173,13 @@ class FinishingActivity : Activity() {
         controlsCard = ui.card()
         page.addView(controlsCard)
         page.addView(ui.space(12))
+
+        renderPanel = OperationPanel(ui) {
+            renderCancellation?.cancel()
+            statusLabel.text = "Cancelling render…"
+        }
+        page.addView(renderPanel.card)
+        page.addView(ui.space(10))
 
         candidateCard = ui.card()
         page.addView(candidateCard)
@@ -125,36 +198,105 @@ class FinishingActivity : Activity() {
         page.addView(ui.label("Analysis is measured locally. Loudness and true peak are labelled estimates; nothing is uploaded.", 11, Palette.FAINT))
     }
 
-    private fun loadSource() {
-        statusLabel.text = "Decoding source…"
-        val current = project ?: return
-        val track = current.track(trackId) ?: return
+    private fun showUnavailable(message: String) {
+        analysisCard.removeAllViews()
+        analysisCard.addView(ui.sectionTitle("Unavailable"))
+        analysisCard.addView(ui.body(message))
+        analysisCard.addView(ui.space(8))
+        analysisCard.addView(ui.secondaryButton("Back to studio") { finish() })
+        statusLabel.text = message
+        analysisState = AnalysisStage.FAILED
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Analysis: QUEUED → ANALYZING → COMPLETE / FAILED, cached while the source is unchanged
+    // ---------------------------------------------------------------------------------
+
+    private fun loadAnalysis() {
+        val loaded = project ?: return
+        val track = loaded.track(trackId) ?: return
+        val cached = runCatching { store.cachedAnalysis(projectId, track.assetId) }.getOrNull()
+        if (cached != null) {
+            // The source bytes and the analyser version are unchanged, so the previous
+            // measurement still describes this take; re-measuring it would be wasted work.
+            applyAnalysis(cached, reused = true)
+            return
+        }
+        analysisState = AnalysisStage.QUEUED
+        analysisPanel.show("Analysis")
+        analysisPanel.update(OperationProgress.analysis(AnalysisStage.QUEUED, "Waiting to measure the take"))
+        renderAnalysis()
+        val cancellation = Cancellation()
+        analysisCancellation = cancellation
+        val started = System.currentTimeMillis()
         worker.execute {
             try {
-                val buffer = AudioDecoder.decode(store.workFile(projectId, track.assetId))
-                val analysis = com.arkadia.mie.core.Analyzer.analyze(buffer)
-                val advice = Advisor.plan(analysis)
-                main.post {
-                    sourceBuffer = buffer
-                    sourceAnalysis = analysis
-                    plan = advice
-                    settings = advice.suggestedProfile.settings
-                    playback.load(buffer, "Original")
-                    statusLabel.text = "Source analysed · ${Format.duration(analysis.durationMs)}"
-                    renderAnalysis()
-                    renderSuggestions()
-                    renderControls()
-                    renderCandidate()
-                    renderVersions()
-                    updateCompareLabel()
+                val file = store.workFile(projectId, track.assetId)
+                val info = WavCodec.readInfo(file)
+                val budget = AudioBudget.budgetFor(Runtime.getRuntime().maxMemory())
+                val required = AudioBudget.analyzePeakBytes(info.frames, info.channels)
+                if (!AudioBudget.fits(required, budget)) {
+                    throw IllegalStateException(
+                        AudioBudget.refusal(info.durationMs(), info.channels, info.sampleRate, required, budget)
+                    )
                 }
-            } catch (e: Exception) {
                 main.post {
-                    statusLabel.text = "Could not decode the source: ${e.message}"
-                    renderAnalysis()
+                    if (analysisCancellation === cancellation) {
+                        analysisState = AnalysisStage.ANALYZING
+                        analysisPanel.update(
+                            OperationProgress.analysis(
+                                AnalysisStage.ANALYZING,
+                                "Measuring ${info.sampleRate / 1000.0} kHz · ${info.channels} ch",
+                                null,
+                                System.currentTimeMillis() - started
+                            )
+                        )
+                    }
+                }
+                val buffer = WavCodec.read(file)
+                val analysis = com.arkadia.mie.core.Analyzer.analyze(buffer, cancellation)
+                runCatching { store.storeAnalysis(projectId, track.assetId, analysis) }
+                main.post {
+                    if (analysisCancellation === cancellation) {
+                        analysisCancellation = null
+                        analysisPanel.hide()
+                        applyAnalysis(analysis, reused = false)
+                    }
+                }
+            } catch (e: Throwable) {
+                val message = when (e) {
+                    is OperationCancelled -> "Analysis cancelled · nothing was changed"
+                    is OutOfMemoryError -> "Not enough memory to measure this take on this device"
+                    else -> "Analysis failed · ${e.message ?: e::class.java.simpleName}"
+                }
+                main.post {
+                    if (analysisCancellation === cancellation) {
+                        analysisCancellation = null
+                        analysisState = AnalysisStage.FAILED
+                        analysisPanel.finish(message, false)
+                        statusLabel.text = message
+                        renderAnalysis()
+                    }
                 }
             }
         }
+    }
+
+    private fun applyAnalysis(analysis: Analysis, reused: Boolean) {
+        sourceAnalysis = analysis
+        analysisState = AnalysisStage.COMPLETE
+        val advice = Advisor.plan(analysis)
+        plan = advice
+        settings = advice.suggestedProfile.settings
+        statusLabel.text = if (reused) {
+            "Source analysis reused · ${Format.duration(analysis.durationMs)} (source unchanged)"
+        } else {
+            "Source analysed · ${Format.duration(analysis.durationMs)}"
+        }
+        renderAnalysis()
+        renderSuggestions()
+        renderControls()
+        renderCandidate()
     }
 
     private fun renderAnalysis() {
@@ -162,9 +304,20 @@ class FinishingActivity : Activity() {
         analysisCard.addView(ui.sectionTitle("Analysis of the original"))
         val analysis = sourceAnalysis
         if (analysis == null) {
-            analysisCard.addView(ui.body("Analysis unavailable."))
+            analysisCard.addView(ui.body(
+                when (analysisState) {
+                    AnalysisStage.QUEUED -> "Queued — the take has not been measured yet."
+                    AnalysisStage.ANALYZING -> "Measuring…"
+                    AnalysisStage.FAILED -> "Analysis did not complete. Use “Retry analysis” above."
+                    AnalysisStage.COMPLETE -> "Analysis unavailable."
+                }
+            ))
+            if (analysisState == AnalysisStage.FAILED) {
+                analysisCard.addView(ui.secondaryButton("Retry analysis") { loadAnalysis() })
+            }
             return
         }
+        analysisCard.addView(ui.label("${analysisState.name.lowercase().replaceFirstChar { it.uppercase() }} · ${Format.duration(analysis.durationMs)}", 11, Palette.OK))
         analysisCard.addView(ui.space(6))
         analysisCard.addView(ui.label("MEASURED", 10, Palette.MUTED, true))
         analysisCard.addView(ui.label(
@@ -197,53 +350,61 @@ class FinishingActivity : Activity() {
         analysisCard.addView(ui.space(6))
         analysisCard.addView(ui.label("ESTIMATED", 10, Palette.MUTED, true))
         analysisCard.addView(ui.label(
-            "Integrated loudness ${Format.decimals(analysis.integratedLoudnessLufs, 1)} LUFS · " +
-                "true peak ${Format.decimals(analysis.truePeakDb, 1)} dBTP",
+            "Integrated loudness ${Format.decimals(analysis.integratedLoudnessLufs, 1)} LUFS (BS.1770 K-weighted estimate)",
             12,
             Palette.WARNING
         ))
-        analysisCard.addView(ui.space(8))
-        val findings = plan?.findings ?: Advisor.findings(analysis)
-        if (findings.isEmpty()) {
-            analysisCard.addView(ui.label("No problems detected by the measured rules.", 12, Palette.OK))
-        } else {
-            findings.forEach { finding ->
-                val color = when (finding.severity) {
-                    Finding.Severity.PROBLEM -> Palette.PROBLEM
-                    Finding.Severity.ATTENTION -> Palette.WARNING
-                    Finding.Severity.INFO -> Palette.MUTED
-                }
-                analysisCard.addView(ui.label("• ${finding.headline}", 12, color, true))
-                analysisCard.addView(ui.label("   ${finding.evidence}", 11, Palette.MUTED))
-            }
+        analysisCard.addView(ui.label(
+            "True peak ${Db.format(analysis.truePeakDb)} (4× oversampled estimate, not a certified meter)",
+            12,
+            Palette.WARNING
+        ))
+        if (analysis.silent) {
+            analysisCard.addView(ui.label("This take is silent — processing cannot make it audible.", 11, Palette.PROBLEM))
         }
     }
 
     private fun renderSuggestions() {
         suggestionCard.removeAllViews()
-        suggestionCard.addView(ui.sectionTitle("Suggestions"))
+        suggestionCard.addView(ui.sectionTitle("Finishing advice"))
         val advice = plan
-        if (advice == null || advice.suggestions.isEmpty()) {
-            suggestionCard.addView(ui.body("Nothing to suggest for this material."))
+        if (advice == null) {
+            suggestionCard.addView(ui.body("Advice appears once the take has been measured."))
             return
         }
-        advice.suggestions.forEach { suggestion ->
-            suggestionCard.addView(ui.space(6))
-            suggestionCard.addView(ui.label(suggestion.title, 14, Palette.TEXT, true))
-            suggestionCard.addView(ui.label(suggestion.rationale, 11, Palette.MUTED))
-            val apply = ui.secondaryButton("Apply this suggestion") {
-                settings = merge(settings, suggestion.settings)
-                statusLabel.text = "Applied: ${suggestion.title} · adjust below, then render"
-                renderControls()
+        suggestionCard.addView(ui.body(
+            "${advice.findings.size} finding(s), ${advice.suggestions.size} suggested adjustment(s) · " +
+                "starting profile ${advice.suggestedProfile.name}"
+        ))
+        if (advice.findings.isEmpty()) {
+            suggestionCard.addView(ui.label("No problems found in the measurements.", 12, Palette.OK))
+        }
+        advice.findings.forEach { finding ->
+            val color = when (finding.severity) {
+                Finding.Severity.PROBLEM -> Palette.PROBLEM
+                Finding.Severity.ATTENTION -> Palette.WARNING
+                Finding.Severity.INFO -> Palette.MUTED
             }
-            suggestionCard.addView(apply, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(40)))
+            suggestionCard.addView(ui.space(4))
+            suggestionCard.addView(ui.label(finding.headline, 12, color, true))
+            suggestionCard.addView(ui.label(finding.evidence, 11, Palette.MUTED))
+        }
+        if (advice.suggestions.isNotEmpty()) {
+            suggestionCard.addView(ui.space(8))
+            suggestionCard.addView(ui.label("Suggested adjustments", 12, Palette.TEXT, true))
+            advice.suggestions.forEach { suggestion ->
+                suggestionCard.addView(ui.space(4))
+                suggestionCard.addView(ui.label("• ${suggestion.title}", 12, Palette.ACCENT))
+                suggestionCard.addView(ui.label(suggestion.rationale, 11, Palette.MUTED))
+                suggestionCard.addView(ui.secondaryButton("Apply · ${suggestion.title}") {
+                    settings = merge(settings, suggestion.settings)
+                    statusLabel.text = "Applied: ${suggestion.title}"
+                    renderControls()
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(40)))
+            }
         }
     }
 
-    /**
-     * A suggestion sets only the parameters it names; the rest of the current settings are
-     * preserved so applying two suggestions in sequence composes rather than overwrites.
-     */
     private fun merge(base: ProcessingSettings, update: ProcessingSettings): ProcessingSettings {
         val default = ProcessingSettings()
         return base.copy(
@@ -252,6 +413,8 @@ class FinishingActivity : Activity() {
             lowShelf = update.lowShelf ?: base.lowShelf,
             presence = update.presence ?: base.presence,
             highShelf = update.highShelf ?: base.highShelf,
+            fadeInMs = if (update.fadeInMs != default.fadeInMs) update.fadeInMs else base.fadeInMs,
+            fadeOutMs = if (update.fadeOutMs != default.fadeOutMs) update.fadeOutMs else base.fadeOutMs,
             compressor = update.compressor ?: base.compressor,
             outputGainDb = if (update.outputGainDb != default.outputGainDb) update.outputGainDb else base.outputGainDb,
             dcOffsetRemoval = update.dcOffsetRemoval || base.dcOffsetRemoval,
@@ -329,7 +492,22 @@ class FinishingActivity : Activity() {
         }, LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { leftMargin = ui.dp(6) })
         controlsCard.addView(limiterRow)
         controlsCard.addView(ui.space(8))
-        controlsCard.addView(ui.primaryButton("Render candidate") { renderCandidateNow() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(48)))
+        val renderRow = ui.row()
+        renderRow.addView(
+            ui.primaryButton(if (renderBusy) "Rendering…" else "Render candidate") { renderCandidateNow() },
+            LinearLayout.LayoutParams(0, ui.dp(48), 1f)
+        )
+        if (renderBusy) {
+            renderRow.addView(ui.secondaryButton("Cancel") {
+                renderCancellation?.cancel()
+                statusLabel.text = "Cancelling render…"
+            }, LinearLayout.LayoutParams(0, ui.dp(48), 0.6f).apply { leftMargin = ui.dp(8) })
+        }
+        controlsCard.addView(renderRow)
+        if (sourceAnalysis == null) {
+            controlsCard.addView(ui.space(4))
+            controlsCard.addView(ui.label("Render is available once the take has been measured.", 11, Palette.FAINT))
+        }
     }
 
     private fun applyProfile(profile: Profile) {
@@ -338,31 +516,81 @@ class FinishingActivity : Activity() {
         renderControls()
     }
 
+    // ---------------------------------------------------------------------------------
+    // Render: QUEUED → PREPARING → PROCESSING → VERIFYING → SAVING → COMPLETE / FAILED
+    // ---------------------------------------------------------------------------------
+
     private fun renderCandidateNow() {
-        if (busy) {
-            statusLabel.text = "A render is already running"
+        if (renderBusy) {
+            statusLabel.text = "A render is already running · cancel it first"
             return
         }
-        busy = true
-        statusLabel.text = "Rendering candidate…"
+        if (sourceAnalysis == null) {
+            statusLabel.text = "Render needs the analysis first · measure the take"
+            return
+        }
+        renderBusy = true
+        renderControls()
         val snapshot = settings
         val profileId = plan?.suggestedProfile?.id
+        val cancellation = Cancellation()
+        renderCancellation = cancellation
+        val budget = AudioBudget.budgetFor(Runtime.getRuntime().maxMemory())
+        val journal = OperationJournal(File(filesDir, "mie-studio/operation.json"))
+        runCatching { journal.begin(OperationKind.RENDER, projectId, trackId, "Render candidate") }
+        renderPanel.show("Render candidate")
+
         worker.execute {
             try {
-                val version = store.createCandidate(projectId, trackId, snapshot, profileId)
-                val buffer = com.arkadia.mie.core.WavCodec.read(store.candidateFile(projectId, version.id))
+                val version = store.createCandidate(
+                    projectId = projectId,
+                    trackId = trackId,
+                    settings = snapshot,
+                    profileId = profileId,
+                    budgetBytes = budget,
+                    cancellation = cancellation,
+                    onProgress = { progress ->
+                        main.post { if (renderCancellation === cancellation) renderPanel.update(progress) }
+                    }
+                )
+                journal.clear()
                 main.post {
-                    busy = false
-                    candidate = version
-                    candidateBuffer = buffer
-                    statusLabel.text = "Candidate rendered · audition it before approving"
-                    renderCandidate()
-                    renderVersions()
+                    if (renderCancellation === cancellation) {
+                        renderCancellation = null
+                        renderBusy = false
+                        candidate = version
+                        project = store.loadProject(projectId)
+                        renderPanel.finish(
+                            "Candidate ${version.id} rendered · ${Format.duration(version.candidateAnalysis.durationMs)} · audition it before approving",
+                            true
+                        )
+                        statusLabel.text = "Candidate rendered · audition it before approving"
+                        renderControls()
+                        renderCandidate()
+                        renderVersions()
+                    }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                journal.clear()
+                val message = when (e) {
+                    is OperationCancelled -> "Render cancelled · no version was created"
+                    is OutOfMemoryError ->
+                        "Not enough memory to render this take · nothing was saved. " +
+                            "Trim the take or split it into shorter parts."
+                    else -> "Render failed · ${e.message ?: e::class.java.simpleName}"
+                }
                 main.post {
-                    busy = false
-                    statusLabel.text = "Render failed: ${e.message}"
+                    if (renderCancellation === cancellation) {
+                        renderCancellation = null
+                        renderBusy = false
+                        renderPanel.finish(message, false)
+                        statusLabel.text = message
+                        // The project is reloaded so the screen reflects what is actually on disk.
+                        project = runCatching { store.loadProject(projectId) }.getOrNull() ?: project
+                        renderControls()
+                        renderCandidate()
+                        renderVersions()
+                    }
                 }
             }
         }
@@ -419,30 +647,53 @@ class FinishingActivity : Activity() {
         if (version.limiterClampedSamples > 0) {
             candidateCard.addView(ui.space(6))
             candidateCard.addView(ui.label(
-                "${version.limiterClampedSamples} samples were held at the ceiling by the safety clamp — lower the input gain.",
+                "${version.limiterClampedSamples} samples were held at full scale — lower the input gain.",
                 11,
                 Palette.WARNING
             ))
         }
     }
 
+    /** Auditions a take straight from disk, so no audio buffer is held while the screen is open. */
     private fun playSide(side: String) {
-        val buffer = if (side == "original") sourceBuffer else candidateBuffer
-        if (buffer == null) {
-            statusLabel.text = "Nothing to play for $side"
-            return
+        val file: File
+        val label: String
+        try {
+            if (side == "original") {
+                val loaded = project ?: return
+                val track = loaded.track(trackId) ?: return
+                file = store.workFile(projectId, track.assetId)
+                label = "Original"
+            } else {
+                val version = candidate ?: run {
+                    statusLabel.text = "Render a candidate first"
+                    return
+                }
+                file = store.candidateFile(projectId, version.id)
+                label = "Candidate"
+            }
+            if (!file.isFile) {
+                statusLabel.text = "The ${side} audio file is missing · render again"
+                return
+            }
+            playback.stop()
+            playback.loadFile(file, label)
+            playback.play()
+            playingSide = side
+            statusLabel.text = "Playing $side · ${Format.duration(playback.totalMs().toDouble())}"
+            updateCompareLabel()
+        } catch (e: Throwable) {
+            statusLabel.text = "Could not play the ${side} audio · ${e.message ?: e::class.java.simpleName}"
         }
-        playback.stop()
-        playback.load(buffer, if (side == "original") "Original" else "Candidate")
-        playback.play()
-        playingSide = side
-        statusLabel.text = "Playing $side"
-        updateCompareLabel()
     }
 
     private fun updateCompareLabel() {
-        val side = playingSide ?: return
-        compareLabel.text = if (playback.isPlaying) "A/B: playing $side" else "A/B: $side finished"
+        val side = playingSide
+        if (side == null) {
+            compareLabel.text = ""
+        } else {
+            compareLabel.text = if (playback.isPlaying) "A/B: playing $side" else "A/B: $side finished"
+        }
         renderCandidate()
     }
 
@@ -453,8 +704,8 @@ class FinishingActivity : Activity() {
             statusLabel.text = "Approved · saved as a version. Export when you are ready."
             renderCandidate()
             renderVersions()
-        } catch (e: Exception) {
-            statusLabel.text = "Could not approve: ${e.message}"
+        } catch (e: Throwable) {
+            statusLabel.text = "Could not approve: ${e.message ?: e::class.java.simpleName}"
         }
     }
 
@@ -465,25 +716,46 @@ class FinishingActivity : Activity() {
             statusLabel.text = "Rejected · the original and earlier versions are untouched"
             renderCandidate()
             renderVersions()
-        } catch (e: Exception) {
-            statusLabel.text = "Could not reject: ${e.message}"
+        } catch (e: Throwable) {
+            statusLabel.text = "Could not reject: ${e.message ?: e::class.java.simpleName}"
         }
     }
 
     private fun export(version: Version) {
-        statusLabel.text = "Exporting…"
+        if (renderBusy) {
+            statusLabel.text = "A render is running · export when it finishes"
+            return
+        }
+        renderBusy = true
+        // Export has no cancellation check, so it must not offer a Cancel button.
+        renderPanel.show("Export ${version.id}", cancellable = false)
+        renderPanel.update(OperationProgress(OperationKind.RENDER, RenderStage.VERIFYING.name, "Writing and verifying the export", null))
+        val cancellation = Cancellation()
+        renderCancellation = cancellation
+        renderControls()
         worker.execute {
             try {
                 val (updated, file) = store.exportVersion(projectId, version.id)
                 main.post {
+                    renderBusy = false
+                    renderCancellation = null
                     project = updated
                     candidate = updated.version(version.id)
+                    renderPanel.finish("Exported · ${file.name} · ${file.length() / 1024} KB", true)
                     statusLabel.text = "Exported · ${file.absolutePath}"
+                    renderControls()
                     renderCandidate()
                     renderVersions()
                 }
-            } catch (e: Exception) {
-                main.post { statusLabel.text = "Export failed: ${e.message}" }
+            } catch (e: Throwable) {
+                val message = "Export failed · ${e.message ?: e::class.java.simpleName}"
+                main.post {
+                    renderBusy = false
+                    renderCancellation = null
+                    renderPanel.finish(message, false)
+                    statusLabel.text = message
+                    renderControls()
+                }
             }
         }
     }
@@ -517,21 +789,11 @@ class FinishingActivity : Activity() {
                     Palette.ACCENT
                 ))
             }
-            if (version.state == VersionState.PENDING) {
-                versionsCard.addView(ui.secondaryButton("Audition this candidate") {
-                    worker.execute {
-                        val buffer = runCatching { com.arkadia.mie.core.WavCodec.read(store.candidateFile(projectId, version.id)) }.getOrNull()
-                        main.post {
-                            if (buffer == null) {
-                                statusLabel.text = "Candidate audio is missing"
-                            } else {
-                                candidate = version
-                                candidateBuffer = buffer
-                                renderCandidate()
-                                playSide("candidate")
-                            }
-                        }
-                    }
+            if (version.state != VersionState.REJECTED) {
+                versionsCard.addView(ui.secondaryButton("Audition this version") {
+                    candidate = version
+                    renderCandidate()
+                    playSide("candidate")
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(40)))
             }
         }
@@ -545,6 +807,14 @@ class FinishingActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // A render in flight is cancelled rather than silently abandoned: the journal record is
+        // cleared by the worker's own error path, and no version is recorded for a partial render.
+        renderCancellation?.cancel()
+        analysisCancellation?.cancel()
+        // Stops both panels' elapsed tickers; a live Handler callback would keep the destroyed
+        // activity reachable.
+        if (::renderPanel.isInitialized) renderPanel.hide()
+        if (::analysisPanel.isInitialized) analysisPanel.hide()
         playback.release()
         worker.shutdownNow()
     }

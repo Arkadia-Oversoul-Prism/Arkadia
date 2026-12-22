@@ -162,10 +162,49 @@ internal object ProcessingChain {
         "Limiter"
     )
 
-    fun apply(input: AudioBuffer, requested: ProcessingSettings): ProcessingResult {
+    /** How many stages will report progress for these settings, so a fraction is exact. */
+    fun plannedStages(settings: ProcessingSettings): Int {
+        val s = settings.sanitised()
+        var count = 0
+        if (s.dcOffsetRemoval) count++
+        if (s.inputGainDb != 0.0) count++
+        if (s.highPassHz > 0.0) count++
+        if (s.lowShelf != null) count++
+        if (s.presence != null) count++
+        if (s.highShelf != null) count++
+        if (s.compressor != null) count++
+        if (s.outputGainDb != 0.0) count++
+        if (s.fadeInMs > 0.0) count++
+        if (s.fadeOutMs > 0.0) count++
+        if (s.limiterEnabled) count++
+        return count
+    }
+
+    fun apply(input: AudioBuffer, requested: ProcessingSettings): ProcessingResult =
+        apply(input, requested, null, null)
+
+    /**
+     * Runs the chain, reporting progress after each stage and checking [cancellation] between
+     * them. The stage list is fixed, so the fraction is exact rather than estimated: it is the
+     * number of stages finished over the number of stages that will run.
+     */
+    fun apply(
+        input: AudioBuffer,
+        requested: ProcessingSettings,
+        onStage: ((done: Int, total: Int, stage: String) -> Unit)?,
+        cancellation: Cancellation?
+    ): ProcessingResult {
         require(input.frames >= 0) { "invalid buffer" }
         val settings = requested.sanitised()
+        cancellation?.check()
         val buffer = input.copy()
+        var stagesDone = 0
+        val planned = plannedStages(settings)
+        fun stage(name: String) {
+            cancellation?.check()
+            stagesDone++
+            onStage?.invoke(stagesDone, planned, name)
+        }
         val stages = ArrayList<AppliedStage>()
         val sampleRate = buffer.sampleRate
 
@@ -174,10 +213,12 @@ internal object ProcessingChain {
             dcOffsets = Dsp.removeDcOffset(buffer)
             val worst = dcOffsets.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0
             stages += AppliedStage("DC offset removal", "removed up to ${formatDecimals(worst * 1000, 2)} milli-full-scale")
+            stage("DC offset removal")
         }
         if (settings.inputGainDb != 0.0) {
             Dsp.applyGain(buffer, settings.inputGainDb)
             stages += AppliedStage("Input gain", "${formatDecimals(settings.inputGainDb, 1)} dB")
+            stage("Input gain")
         }
         if (settings.highPassHz > 0.0) {
             FilterStage(
@@ -188,21 +229,25 @@ internal object ProcessingChain {
                 "High-pass filter",
                 "${formatDecimals(settings.highPassHz, 0)} Hz, Q ${formatDecimals(settings.highPassQ, 2)}"
             )
+            stage("High-pass filter")
         }
         settings.lowShelf?.let { band ->
             FilterStage("Low shelf EQ", Biquad.lowShelf(sampleRate, band.frequencyHz, band.q, band.gainDb))
                 .applyTo(buffer)
             stages += AppliedStage("Low shelf EQ", band.describe("Low shelf"))
+            stage("Low shelf EQ")
         }
         settings.presence?.let { band ->
             FilterStage("Presence EQ", Biquad.peaking(sampleRate, band.frequencyHz, band.q, band.gainDb))
                 .applyTo(buffer)
             stages += AppliedStage("Presence EQ", band.describe("Peaking"))
+            stage("Presence EQ")
         }
         settings.highShelf?.let { band ->
             FilterStage("High shelf EQ", Biquad.highShelf(sampleRate, band.frequencyHz, band.q, band.gainDb))
                 .applyTo(buffer)
             stages += AppliedStage("High shelf EQ", band.describe("High shelf"))
+            stage("High shelf EQ")
         }
         var compressorReduction = 0.0
         settings.compressor?.let { compressor ->
@@ -211,18 +256,22 @@ internal object ProcessingChain {
                 "Compressor",
                 compressor.describe() + " (max ${formatDecimals(compressorReduction, 1)} dB reduction)"
             )
+            stage("Compressor")
         }
         if (settings.outputGainDb != 0.0) {
             Dsp.applyGain(buffer, settings.outputGainDb)
             stages += AppliedStage("Output gain", "${formatDecimals(settings.outputGainDb, 1)} dB")
+            stage("Output gain")
         }
         if (settings.fadeInMs > 0.0) {
             Dsp.applyFadeIn(buffer, settings.fadeInMs)
             stages += AppliedStage("Fade in", "${formatDecimals(settings.fadeInMs, 0)} ms linear")
+            stage("Fade in")
         }
         if (settings.fadeOutMs > 0.0) {
             Dsp.applyFadeOut(buffer, settings.fadeOutMs)
             stages += AppliedStage("Fade out", "${formatDecimals(settings.fadeOutMs, 0)} ms linear")
+            stage("Fade out")
         }
         var limiterReduction = 0.0
         var clamped = 0
@@ -235,7 +284,9 @@ internal object ProcessingChain {
                 "ceiling ${formatDecimals(settings.limiterCeilingDb, 1)} dBFS, max " +
                     "${formatDecimals(limiterReduction, 1)} dB reduction, $clamped clamped samples"
             )
+            stage("Limiter")
         }
+        cancellation?.check()
         return ProcessingResult(buffer, stages, compressorReduction, limiterReduction, clamped, dcOffsets)
     }
 }

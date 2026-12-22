@@ -10,18 +10,28 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
-import android.view.View
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Toast
-import com.arkadia.mie.core.AudioBuffer
+import com.arkadia.mie.core.AudioBudget
+import com.arkadia.mie.core.AudioFormatException
+import com.arkadia.mie.core.Cancellation
 import com.arkadia.mie.core.Db
 import com.arkadia.mie.core.Format
+import com.arkadia.mie.core.ImportStage
 import com.arkadia.mie.core.Mixdown
+import com.arkadia.mie.core.OperationCancelled
+import com.arkadia.mie.core.OperationKind
+import com.arkadia.mie.core.OperationProgress
+import com.arkadia.mie.core.OperationGate
+import com.arkadia.mie.core.OperationJournal
 import com.arkadia.mie.core.Project
 import com.arkadia.mie.core.ProjectStore
 import com.arkadia.mie.core.Track
 import com.arkadia.mie.core.TrackRenderSpec
+import com.arkadia.mie.core.WavCodec
 import com.arkadia.mie.core.Waveform
+import com.arkadia.mie.ui.OperationPanel
 import com.arkadia.mie.ui.Palette
 import com.arkadia.mie.ui.UiKit
 import com.arkadia.mie.ui.WaveformView
@@ -50,15 +60,23 @@ class StudioActivity : Activity() {
     private lateinit var editor: LinearLayout
     private lateinit var transportLabel: android.widget.TextView
     private lateinit var statusLabel: android.widget.TextView
-    private lateinit var recordButton: android.widget.Button
-    private lateinit var playButton: android.widget.Button
+    private lateinit var recordButton: Button
+    private lateinit var playButton: Button
+    private lateinit var importButton: Button
+    private lateinit var importPanel: OperationPanel
 
     private val playback = PlaybackEngine()
     private val recorder = Recorder()
-    private val bufferCache = HashMap<String, AudioBuffer>()
     private var selectedTrackId: String? = null
-    private var mix: AudioBuffer? = null
+    private var mix: com.arkadia.mie.core.AudioBuffer? = null
     private var prepared = false
+    private var pendingTrack: Track? = null
+
+    /** Non-null while an import is in flight. */
+    private var importCancellation: Cancellation? = null
+
+    /** Single-flight guard: a second picker result must not start a second import. */
+    private val importGate = OperationGate("import")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,11 +92,37 @@ class StudioActivity : Activity() {
             finish()
             return
         }
+        // A candidate file that no version claims is left over from an interrupted render.
+        val recovery = runCatching { store.recoverInterruptedWork(projectId) }.getOrNull()
         buildUi()
         playback.onProgress = { position, total -> main.post { updateTransport(position, total) } }
         playback.onComplete = { main.post { updateTransport(0, playback.totalMs()); statusLabel.text = "Playback complete · source unchanged" } }
         playback.onError = { message -> main.post { statusLabel.text = message } }
         reloadProject()
+        if (recovery != null && recovery.removedOrphans > 0) {
+            statusLabel.text = "Recovered ${recovery.removedOrphans} unfinished file(s) from an interrupted operation"
+        }
+        reportInterruptedOperation()
+    }
+
+    /**
+     * If a previous session was killed mid-render, say so. The version was never recorded, so
+     * nothing is presented as a successful render — the artist is told to render again.
+     */
+    private fun reportInterruptedOperation() {
+        val journal = OperationJournal(File(filesDir, "mie-studio/operation.json"))
+        val record = journal.current() ?: return
+        if (record.projectId != projectId) return
+        if (record.kind != OperationKind.RENDER) return
+        journal.takeInterrupted()
+        AlertDialog.Builder(this)
+            .setTitle("A render was interrupted")
+            .setMessage(
+                "MIE Studio closed while a render was running. No version was saved, so the " +
+                    "original and your existing versions are unchanged. Render again from the finishing desk."
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun buildUi() {
@@ -120,13 +164,18 @@ class StudioActivity : Activity() {
         capture.addView(ui.sectionTitle("Add audio"))
         capture.addView(ui.space(6))
         val captureRow = ui.row()
-        captureRow.addView(ui.primaryButton("＋ Import audio") { pickAudio() }, LinearLayout.LayoutParams(0, ui.dp(46), 1f))
+        importButton = ui.primaryButton("＋ Import audio") { pickAudio() }
+        captureRow.addView(importButton, LinearLayout.LayoutParams(0, ui.dp(46), 1f))
         recordButton = ui.secondaryButton("● Record") { toggleRecording() }
         captureRow.addView(recordButton, LinearLayout.LayoutParams(0, ui.dp(46), 1f).apply { leftMargin = ui.dp(8) })
         capture.addView(captureRow)
         capture.addView(ui.space(4))
         capture.addView(ui.body("Imports are copied byte-for-byte into this project. Nothing is uploaded."))
         page.addView(capture)
+        page.addView(ui.space(10))
+
+        importPanel = OperationPanel(ui) { importCancellation?.cancel() }
+        page.addView(importPanel.card)
         page.addView(ui.space(12))
 
         page.addView(ui.sectionTitle("Tracks"))
@@ -257,8 +306,6 @@ class StudioActivity : Activity() {
         editor.addView(card)
     }
 
-    private var pendingTrack: Track? = null
-
     private fun selectTrack(trackId: String) {
         selectedTrackId = trackId
         pendingTrack = null
@@ -288,6 +335,10 @@ class StudioActivity : Activity() {
     /**
      * Renders the audible mix for playback. Rendering happens off the UI thread and stale
      * results are dropped, so rapid edits cannot play a mix that no longer matches the project.
+     *
+     * The mix is built from the PCM working copy of each track, and the decoded track buffers
+     * are released as soon as the mix exists. Building a mix needs one buffer per track plus the
+     * mix itself, so a project that cannot fit in memory is reported instead of attempted.
      */
     private fun prepareMix(loaded: Project) {
         val requestId = ++mixRequest
@@ -300,9 +351,41 @@ class StudioActivity : Activity() {
             return
         }
         worker.execute {
-            val specs = tracks.mapNotNull { track ->
-                val buffer = loadBuffer(loaded, track) ?: return@mapNotNull null
-                TrackRenderSpec(
+            val budget = AudioBudget.budgetFor(Runtime.getRuntime().maxMemory())
+            val workFiles = tracks.mapNotNull { track ->
+                runCatching { store.workFile(loaded.id, track.assetId) to track }.getOrNull()
+            }
+            val infos = workFiles.mapNotNull { (file, track) ->
+                runCatching { WavCodec.readInfo(file) }.getOrNull()?.let { track to it }
+            }
+            val trackBytes = infos.sumOf { (_, info) -> AudioBudget.audioBytes(info.frames, info.channels) }
+            val timelineMs = infos.maxOfOrNull { (track, info) ->
+                track.offsetMs + maxOf(0.0, (track.trimEndMs ?: info.durationMs()) - track.trimStartMs)
+            } ?: 0.0
+            val mixFrames = (timelineMs * loaded.sampleRate / 1000.0).toInt()
+            val mixChannels = infos.maxOfOrNull { (_, info) -> info.channels } ?: 2
+            val mixBytes = AudioBudget.audioBytes(mixFrames, mixChannels)
+            if (!AudioBudget.fits(trackBytes + mixBytes, budget)) {
+                main.post {
+                    mix = null
+                    waveform.lanes = emptyList()
+                    statusLabel.text = "This project is too long to mix in memory here " +
+                        "(needs about ${AudioBudget.describe(trackBytes + mixBytes)}, safe limit " +
+                        "${AudioBudget.describe(budget)}). Trim tracks or split the project."
+                }
+                return@execute
+            }
+            val specs = ArrayList<TrackRenderSpec>()
+            var failed: String? = null
+            for ((file, track) in workFiles) {
+                val buffer = try {
+                    WavCodec.read(file)
+                } catch (e: Throwable) {
+                    failed = "${track.name}: ${e.message ?: e::class.java.simpleName}"
+                    null
+                }
+                if (buffer == null) continue
+                specs += TrackRenderSpec(
                     id = track.id,
                     name = track.name,
                     buffer = buffer,
@@ -315,10 +398,15 @@ class StudioActivity : Activity() {
                 )
             }
             if (specs.isEmpty()) {
-                main.post { statusLabel.text = "No track could be decoded" }
+                main.post { statusLabel.text = failed?.let { "No track could be decoded · $it" } ?: "No track could be decoded" }
                 return@execute
             }
-            val rendered = Mixdown.render(specs, loaded.sampleRate)
+            val rendered = try {
+                Mixdown.render(specs, loaded.sampleRate)
+            } catch (e: Throwable) {
+                main.post { statusLabel.text = "Could not mix: ${e.message ?: e::class.java.simpleName}" }
+                return@execute
+            }
             val selectedId = selectedTrackId
             val lanes = specs.map { spec ->
                 WaveformView.Lane(
@@ -342,24 +430,12 @@ class StudioActivity : Activity() {
                     prepared = true
                     statusLabel.text = "Mix ready · ${tracks.size} track(s)"
                 }
+                failed?.let { statusLabel.text = "Mix ready · one track could not be decoded ($it)" }
             }
         }
     }
 
     private var mixRequest = 0
-
-    private fun loadBuffer(loaded: Project, track: Track): AudioBuffer? {
-        bufferCache[track.assetId]?.let { return it }
-        return try {
-            val file = store.assetFile(loaded.id, track.assetId)
-            val buffer = AudioDecoder.decode(file)
-            bufferCache[track.assetId] = buffer
-            buffer
-        } catch (e: Exception) {
-            main.post { statusLabel.text = "Could not decode ${track.name}: ${e.message}" }
-            null
-        }
-    }
 
     private fun togglePlay() {
         if (playback.isPlaying) {
@@ -395,7 +471,19 @@ class StudioActivity : Activity() {
         if (total > 0) waveform.positionMs = position.toDouble()
     }
 
+    // ---------------------------------------------------------------------------------
+    // Import lifecycle: PICKING → READING → DECODING → COPYING → SAVING →
+    // WAVEFORM_PREPARATION → COMPLETE (or FAILED)
+    // ---------------------------------------------------------------------------------
+
     private fun pickAudio() {
+        if (importGate.isRunning) {
+            statusLabel.text = importGate.busyMessage
+            return
+        }
+        importPanel.show("Waiting for a file")
+        importPanel.update(OperationProgress.import(ImportStage.PICKING, "Choose an audio file from the picker"))
+        importButton.isEnabled = false
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "audio/*"
@@ -407,65 +495,169 @@ class StudioActivity : Activity() {
     @Deprecated("Deprecated in API 30; retained so the app runs on API 29")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_IMPORT || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        if (requestCode != REQUEST_IMPORT) return
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) {
+            importButton.isEnabled = true
+            importPanel.hide()
+            statusLabel.text = "Import cancelled · no file was chosen"
+            return
+        }
         importUri(uri)
     }
 
     private fun importUri(uri: Uri) {
-        statusLabel.text = "Importing…"
+        if (!importGate.tryStart()) {
+            statusLabel.text = importGate.busyMessage
+            return
+        }
         val name = displayName(uri)
+        val totalBytes = sizeOf(uri)
+        val cancellation = Cancellation()
+        importCancellation = cancellation
+        importButton.isEnabled = false
+        importPanel.show(name)
+        val started = System.currentTimeMillis()
+
+        fun report(stage: ImportStage, message: String, fraction: Double? = null) {
+            val progress = OperationProgress.import(stage, message, fraction, System.currentTimeMillis() - started)
+            main.post { if (importCancellation === cancellation) importPanel.update(progress) }
+        }
+
         worker.execute {
             var temp: File? = null
+            var workFile: File? = null
             try {
                 val tempDir = File(filesDir, "mie-studio/tmp").apply { mkdirs() }
                 temp = File.createTempFile("import", ".bin", tempDir)
+                report(ImportStage.READING, "Reading $name", 0.0)
+                var copied = 0L
+                var lastPercent = -1
                 contentResolver.openInputStream(uri).use { input ->
-                    requireNotNull(input) { "The selected file could not be opened" }
-                    temp.outputStream().use { output -> input.copyTo(output) }
+                    if (input == null) throw AudioFormatException("The selected file could not be opened")
+                    temp.outputStream().use { output ->
+                        val buffer = ByteArray(1 shl 16)
+                        while (true) {
+                            cancellation.check()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            copied += read
+                            val percent = if (totalBytes > 0) ((copied * 100) / totalBytes).toInt() else -1
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                report(
+                                    ImportStage.READING,
+                                    "Reading $name",
+                                    if (totalBytes > 0) copied.toDouble() / totalBytes else null
+                                )
+                            }
+                        }
+                    }
                 }
-                val decoded = AudioDecoder.decode(temp)
+                if (copied <= 0L) throw AudioFormatException("$name is empty")
+                cancellation.check()
+
+                report(ImportStage.DECODING, "Decoding $name")
+                val header = AudioDecoder.describe(temp)
+                val info = if (header != null) {
+                    if (header.frames <= 0) throw AudioFormatException("$name contains no audio frames")
+                    if (header.durationMs() > AudioDecoder.MAX_SECONDS * 1000.0) {
+                        throw AudioFormatException("$name is longer than the 20 minute limit")
+                    }
+                    header
+                } else {
+                    val decoded = File(tempDir, "${temp.nameWithoutExtension}-work.wav")
+                    workFile = decoded
+                    AudioDecoder.decodeToWav(temp, decoded, { fraction ->
+                        report(ImportStage.DECODING, "Decoding $name", fraction)
+                    }, cancellation)
+                }
+                cancellation.check()
+
                 val extension = name.substringAfterLast('.', "audio")
                 // A WAV import is read by the project codec, so the original is its own working
-                // copy. Anything else gets a PCM working copy; the original bytes stay untouched.
-                val workWav = if (AudioDecoder.describe(temp) != null) {
-                    null
-                } else {
-                    File.createTempFile("work", ".wav", tempDir).also { com.arkadia.mie.core.WavCodec.writePcm16(it, decoded) }
-                }
+                // copy. Anything else carries a decoded PCM working copy; the original bytes are
+                // copied verbatim either way and are never rewritten.
+                report(ImportStage.COPYING, "Copying the original into the project", 0.0)
                 val (_, track) = store.importAsset(
                     projectId = projectId,
                     displayName = name,
                     extension = extension,
                     input = temp.inputStream(),
-                    sampleRate = decoded.sampleRate,
-                    channels = decoded.channels,
-                    durationMs = decoded.durationMs(),
-                    workWav = workWav
+                    sampleRate = info.sampleRate,
+                    channels = info.channels,
+                    durationMs = info.durationMs(),
+                    workWav = workFile,
+                    totalBytes = temp.length(),
+                    cancellation = cancellation,
+                    onProgress = { done, total ->
+                        if (total > 0) report(ImportStage.COPYING, "Copying the original into the project", done.toDouble() / total)
+                    }
                 )
                 selectedTrackId = track.id
+                cancellation.check()
+                report(ImportStage.SAVING, "Saving track metadata", 1.0)
+                report(ImportStage.WAVEFORM_PREPARATION, "Preparing the waveform")
                 main.post {
-                    statusLabel.text = "Imported · ${track.name} (${Format.duration(decoded.durationMs())}) · original preserved"
-                    reloadProject()
+                    if (importCancellation === cancellation) {
+                        importPanel.update(OperationProgress.import(ImportStage.WAVEFORM_PREPARATION, "Preparing the waveform"))
+                        reloadProject()
+                        importPanel.finish("Imported ${track.name} · ${Format.duration(info.durationMs())} · original preserved", true)
+                        statusLabel.text = "Imported · ${track.name} (${Format.duration(info.durationMs())}) · original preserved"
+                        importCancellation = null
+                        importGate.finish()
+                        importButton.isEnabled = true
+                    }
                 }
-            } catch (e: Exception) {
-                main.post { statusLabel.text = "Import failed · ${e.message}" }
+            } catch (e: Throwable) {
+                val message = when (e) {
+                    is OperationCancelled -> "Import cancelled · nothing was added"
+                    is AudioFormatException -> "This file could not be decoded · ${e.message}"
+                    is SecurityException -> "The file could not be read · the app no longer has access to it"
+                    is java.io.FileNotFoundException -> "The file is no longer available · it may have been moved or deleted"
+                    is OutOfMemoryError -> "Not enough memory to import this file · try a shorter take"
+                    else -> "Import failed · ${e.message ?: e::class.java.simpleName}"
+                }
+                main.post {
+                    if (importCancellation === cancellation) {
+                        importPanel.finish(message, false)
+                        statusLabel.text = message
+                        importCancellation = null
+                        importGate.finish()
+                        importButton.isEnabled = true
+                    }
+                }
             } finally {
                 temp?.delete()
+                workFile?.delete()
             }
         }
     }
 
     private fun displayName(uri: Uri): String {
         var name = uri.lastPathSegment ?: "Imported audio"
-        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) cursor.getString(index)?.let { name = it }
+        runCatching {
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0) cursor.getString(index)?.let { name = it }
+                }
             }
         }
         return name
     }
+
+    private fun sizeOf(uri: Uri): Long = runCatching {
+        var size = 0L
+        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (index >= 0 && !cursor.isNull(index)) size = cursor.getLong(index)
+            }
+        }
+        size
+    }.getOrDefault(0L)
 
     private fun toggleRecording() {
         if (recorder.isRecording) {
@@ -518,8 +710,8 @@ class StudioActivity : Activity() {
                     statusLabel.text = "Take saved · ${Format.duration(take.durationMs)} · original preserved"
                     reloadProject()
                 }
-            } catch (e: Exception) {
-                main.post { statusLabel.text = "Could not save the take: ${e.message}" }
+            } catch (e: Throwable) {
+                main.post { statusLabel.text = "Could not save the take: ${e.message ?: e::class.java.simpleName}" }
             }
         }
     }
@@ -532,6 +724,10 @@ class StudioActivity : Activity() {
                 .setMessage("Import or record a take first, then open the finishing desk.")
                 .setPositiveButton("OK", null)
                 .show()
+            return
+        }
+        if (importGate.isRunning) {
+            statusLabel.text = "Finish the import first · the track is not saved yet"
             return
         }
         stopPlayback()
@@ -551,6 +747,10 @@ class StudioActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        importCancellation?.cancel()
+        // Stops the panel's one-second elapsed ticker; a live Handler callback would keep the
+        // destroyed activity reachable.
+        if (::importPanel.isInitialized) importPanel.hide()
         playback.release()
         worker.shutdownNow()
     }
