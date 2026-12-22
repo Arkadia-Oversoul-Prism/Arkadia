@@ -119,3 +119,44 @@ material, and it was caught only because the existing suite asserts on analysis 
 2. `cd mie-android && ./gradlew testDebugUnitTest lintDebug assembleDebug`
 3. Install `app/build/outputs/apk/debug/app-debug.apk` (`adb install -r …`).
 4. Walk the acceptance path in `mie-android/README.md` section "Primary workflow".
+
+## 7. The Android gate was unparseable, and now runs (found during delivery)
+
+While checking the PR, `gh run list --workflow mie-studio-android.yml` showed **three** failures —
+on `fa2432ac` (main), `61f248e0` and this head — each with `created_at == updated_at` and **zero
+jobs**. That signature is a workflow GitHub cannot parse, not a failing build:
+
+```
+gh workflow run mie-studio-android.yml --ref <branch>
+could not create workflow dispatch event: HTTP 422: Invalid Argument - failed to parse workflow:
+(Line: 32, Col: 21): Unrecognized named-value: 'runner'. Located at position 1 within expression: runner.temp
+```
+
+The workflow declared `ANDROID_HOME: ${{ runner.temp }}/android-sdk` in a **job-level** `env:`,
+where the `runner` context does not exist. So the repository's "single canonical Android gate" had
+never executed a single step on any revision, including `main` — while all 21 source-level
+assertions in `tests/test_mie_studio_android_contract.py` passed, because they read the file's text
+rather than proving GitHub accepts it. This is the documented "a guard no workflow executes is
+decoration" class, one level up: the gate existed, was selected, and could not start.
+
+Repair (one file): drop the job-level `env` and export `ANDROID_HOME` / `ANDROID_SDK_ROOT` from the
+provisioning step through `$GITHUB_ENV`, which later steps inherit.
+
+Guard (one test): `test_the_gate_is_parseable_and_does_not_use_out_of_scope_contexts` rejects any
+job-level `env` value that uses a context unavailable there (`runner`, `steps`, `job`, `strategy`,
+`matrix`) and requires the SDK root to be exported from a step. Contract suite: **22 passed**.
+
+Runtime proof that the repair works — first successful execution of this workflow on record:
+
+```
+gh run view 50985729015 --json status,conclusion,jobs
+{"status":"completed","conclusion":"success","jobs":[{"name":"build","conclusion":"success"}]}
+
+build  Verify JVM unit-test classpath rule   7 passed in 0.06s
+build  Unit tests                           BUILD SUCCESSFUL in 1m 18s
+build  Static analysis                      BUILD SUCCESSFUL in 34s   (lint report written)
+build  Build debug APK                      BUILD SUCCESSFUL in 14s
+artifact: mie-studio-android-debug-* (1 052 214 B)
+```
+
+The push-triggered run for the same head (`50985725645`) is also `success`.
