@@ -19,7 +19,15 @@ def manager(tmp_path, monkeypatch):
     else:
         monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(module, "_DB_PATH", str(tmp_path / "platform.db"))
-    return OrganisationWorkspaceManager()
+    instance = OrganisationWorkspaceManager()
+    # PostgreSQL CI reuses one disposable database across test functions.
+    with instance._db() as conn:
+        for table in (
+            "workspace_audit_events", "workspace_ownership_transfers",
+            "workspace_invitations", "workspace_memberships", "organisation_workspaces",
+        ):
+            conn.execute(f"DELETE FROM {table}")
+    return instance
 
 
 def test_workspace_creation_is_atomic_and_owner_bound(manager):
