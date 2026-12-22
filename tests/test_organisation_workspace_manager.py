@@ -133,3 +133,14 @@ def test_guest_cannot_read_membership_directory(manager):
     )
     with pytest.raises(WorkspaceForbidden):
         manager.list_members(workspace.id, "subject-guest")
+
+
+def test_suspended_workspace_can_only_be_restored_by_its_owner(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    manager.suspend_workspace(workspace.id, "subject-owner")
+    with pytest.raises(WorkspaceNotFound):
+        manager.get_for_subject(workspace.id, "subject-owner")
+    with pytest.raises(WorkspaceForbidden):
+        manager.restore_workspace(workspace.id, "subject-other")
+    manager.restore_workspace(workspace.id, "subject-owner")
+    assert manager.get_for_subject(workspace.id, "subject-owner")["lifecycle"] == "ACTIVE"
