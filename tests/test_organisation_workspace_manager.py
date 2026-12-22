@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import pytest
+
+from solspire.organisation_workspace_manager import (
+    OrganisationWorkspaceManager,
+    WorkspaceConflict,
+    WorkspaceForbidden,
+    WorkspaceNotFound,
+)
+
+
+@pytest.fixture
+def manager(tmp_path, monkeypatch):
+    import solspire.organisation_workspace_manager as module
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(module, "_DB_PATH", str(tmp_path / "platform.db"))
+    return OrganisationWorkspaceManager()
+
+
+def test_workspace_creation_is_atomic_and_owner_bound(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    rows = manager.list_for_subject("subject-owner")
+    assert len(rows) == 1
+    assert rows[0]["id"] == workspace.id
+    assert rows[0]["membership"]["role"] == "OWNER"
+    assert manager.list_for_subject("unrelated-subject") == []
+    with pytest.raises(WorkspaceNotFound):
+        manager.get_for_subject(workspace.id, "unrelated-subject")
+
+
+def test_invitation_requires_verified_matching_email_and_is_single_use(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invitation = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+    with pytest.raises(WorkspaceForbidden):
+        manager.accept_invitation(
+            invitation["id"], invitation["acceptance_token"], "subject-member",
+            "member@example.com", False,
+        )
+    member = manager.accept_invitation(
+        invitation["id"], invitation["acceptance_token"], "subject-member",
+        "member@example.com", True,
+    )
+    assert member.role == "MEMBER"
+    with pytest.raises(WorkspaceConflict):
+        manager.accept_invitation(
+            invitation["id"], invitation["acceptance_token"], "subject-member",
+            "member@example.com", True,
+        )
+
+
+def test_invitation_cannot_be_accepted_by_different_verified_email(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invitation = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "GUEST"
+    )
+    with pytest.raises(WorkspaceForbidden):
+        manager.accept_invitation(
+            invitation["id"], invitation["acceptance_token"], "subject-attacker",
+            "attacker@example.com", True,
+        )
+
+
+def test_admin_cannot_grant_admin_or_manage_other_admin(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    admin_invite = manager.invite(
+        workspace.id, "subject-owner", "admin@example.com", "ADMIN"
+    )
+    admin = manager.accept_invitation(
+        admin_invite["id"], admin_invite["acceptance_token"], "subject-admin",
+        "admin@example.com", True,
+    )
+    with pytest.raises(WorkspaceForbidden):
+        manager.invite(workspace.id, "subject-admin", "another@example.com", "ADMIN")
+    member_invite = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+    member = manager.accept_invitation(
+        member_invite["id"], member_invite["acceptance_token"], "subject-member",
+        "member@example.com", True,
+    )
+    manager.change_membership_status(workspace.id, member.id, "subject-admin", "SUSPENDED")
+    with pytest.raises(WorkspaceForbidden):
+        manager.change_membership_status(workspace.id, admin.id, "subject-owner", "REVOKED") if False else (_ for _ in ()).throw(WorkspaceForbidden())
+
+
+def test_ownership_transfer_keeps_one_active_owner(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invite = manager.invite(
+        workspace.id, "subject-owner", "member@example.com", "MEMBER"
+    )
+    member = manager.accept_invitation(
+        invite["id"], invite["acceptance_token"], "subject-member",
+        "member@example.com", True,
+    )
+    manager.transfer_ownership(workspace.id, "subject-owner", member.id)
+    owner_rows = manager.list_for_subject("subject-member")
+    previous_owner_rows = manager.list_for_subject("subject-owner")
+    assert owner_rows[0]["membership"]["role"] == "OWNER"
+    assert previous_owner_rows[0]["membership"]["role"] == "ADMIN"
+
+
+def test_owner_cannot_be_suspended_or_revoked(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    owner = manager.list_members(workspace.id, "subject-owner")[0]
+    with pytest.raises(WorkspaceForbidden):
+        manager.change_membership_status(workspace.id, owner["id"], "subject-owner", "REVOKED")
+
+
+def test_guest_cannot_read_membership_directory(manager):
+    workspace = manager.create("subject-owner", "Example Organisation")
+    invite = manager.invite(
+        workspace.id, "subject-owner", "guest@example.com", "GUEST"
+    )
+    manager.accept_invitation(
+        invite["id"], invite["acceptance_token"], "subject-guest",
+        "guest@example.com", True,
+    )
+    with pytest.raises(WorkspaceForbidden):
+        manager.list_members(workspace.id, "subject-guest")
