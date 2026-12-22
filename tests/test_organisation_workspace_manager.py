@@ -13,7 +13,11 @@ from solspire.organisation_workspace_manager import (
 @pytest.fixture
 def manager(tmp_path, monkeypatch):
     import solspire.organisation_workspace_manager as module
-    monkeypatch.delenv("DATABASE_URL", raising=False)
+    test_database_url = __import__("os").environ.get("ARKADIA_TEST_DATABASE_URL")
+    if test_database_url:
+        monkeypatch.setenv("DATABASE_URL", test_database_url)
+    else:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(module, "_DB_PATH", str(tmp_path / "platform.db"))
     return OrganisationWorkspaceManager()
 
