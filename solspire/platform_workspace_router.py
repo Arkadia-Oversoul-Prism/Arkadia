@@ -103,11 +103,12 @@ def update_organisation_workspace(
     workspace_id: str,
     body: UpdateWorkspaceBody,
     request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
     user: dict = Depends(require_auth),
 ) -> dict:
     try:
         workspace = _manager().update_display_name(
-            workspace_id, user["uid"], body.display_name, _request_id(request)
+            workspace_id, user["uid"], body.display_name, expected_version, _request_id(request)
         )
         return {"workspace": workspace.to_dict(), "contract_version": "1"}
     except WorkspaceError as exc:
