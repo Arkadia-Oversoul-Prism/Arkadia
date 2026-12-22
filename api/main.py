@@ -323,11 +323,17 @@ try:
     from solspire.console_router import router as _solspire_router
     app.include_router(_solspire_router)
     logger.info("[SOLSPIRE] Console kernel router mounted at /solspire")
+except Exception as _ss_err:
+    logger.warning(f"[SOLSPIRE] Console router mount skipped: {_ss_err}")
+
+try:
     from solspire.platform_workspace_router import router as _platform_workspace_router
     app.include_router(_platform_workspace_router)
     logger.info("[PLATFORM] Versioned organisation workspace API mounted at /api/platform/v1")
-except Exception as _ss_err:
-    logger.warning(f"[SOLSPIRE] Console router mount skipped: {_ss_err}")
+except Exception as _platform_err:
+    logger.error(f"[PLATFORM] Workspace API mount failed: {_platform_err}")
+    if _os.environ.get("ENVIRONMENT", "").strip().lower() == "production":
+        raise
 
 # ── Arkana first-class thread router ─────────────────────────────────────────
 try:
