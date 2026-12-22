@@ -4,6 +4,7 @@ Product membership, entitlements and domain authorization remain product-owned.
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -15,12 +16,18 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, get_organisation_workspace_manager,
 )
 
-router = APIRouter(prefix="/api/platform/v1", tags=["Arkadia Platform"])
-
-@router.on_event("startup")
-def _initialise_platform_workspace_store() -> None:
-    """Materialise the platform-owned schema before the app serves requests."""
+@asynccontextmanager
+async def _platform_lifespan(app):
+    """Materialise platform tables before the composed application serves requests."""
     get_organisation_workspace_manager().ensure_schema()
+    yield
+
+
+router = APIRouter(
+    prefix="/api/platform/v1",
+    tags=["Arkadia Platform"],
+    lifespan=_platform_lifespan,
+)
 
 def _manager():
     return get_organisation_workspace_manager()
