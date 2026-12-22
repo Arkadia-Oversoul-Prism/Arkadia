@@ -359,6 +359,8 @@ class OrganisationWorkspaceManager:
                      membership.status, membership.created_by, now, now),
                 )
             except Exception as exc:
+                if exc.__class__.__name__ not in {"IntegrityError", "UniqueViolation"}:
+                    raise
                 raise WorkspaceConflict("This subject already has an active workspace membership") from exc
             cur = conn.execute(
                 """UPDATE workspace_invitations SET status='ACCEPTED',accepted_by=?,accepted_at=?,version=version+1
