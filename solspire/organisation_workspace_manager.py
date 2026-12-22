@@ -167,6 +167,11 @@ class OrganisationWorkspaceManager:
     def _db(self):
         return durable.connect(_DB_PATH, _SCHEMA, key="organisation_workspaces_v1")
 
+    def ensure_schema(self) -> None:
+        """Materialise additive platform tables during application startup."""
+        with self._db() as conn:
+            conn.execute("SELECT 1")
+
     @staticmethod
     def _audit(conn: Any, workspace_id: str, actor: str, event: str,
                target: str | None = None, details: dict[str, Any] | None = None,
