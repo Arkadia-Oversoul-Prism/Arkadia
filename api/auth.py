@@ -394,6 +394,7 @@ def build_user_profile(uid: str, firebase_claims: dict | None, email: str = "") 
     return {
         "uid":          uid,
         "email":        resolved_email,
+        "email_verified": bool((firebase_claims or {}).get("email_verified", False)),
         "node_key":     node_key,
         "display_name": display_name,
         "username":     (stored.get("username") or "").strip() or None,
