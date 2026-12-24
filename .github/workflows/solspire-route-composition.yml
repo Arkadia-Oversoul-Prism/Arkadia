@@ -15,6 +15,7 @@ on:
       - "solspire/**"
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
+      - "tests/test_platform_workspace_router.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   # The gate is path-filtered, so a revision that does not touch `solspire/**` never
