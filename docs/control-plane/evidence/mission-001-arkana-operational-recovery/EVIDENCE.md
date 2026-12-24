@@ -74,11 +74,31 @@ write could duplicate it.
 | Check | Result |
 | --- | --- |
 | Isolated PostgreSQL 17: kill session, then re-query | returns data; reconnected session is on `knowledge_os` (search path re-established) |
-| **Production Neon database**, read-only: kill session, then `full_graph_export()` | returns a real payload (`{"nodes": [], "edges": []}` on an empty corpus) instead of raising |
+| A Neon PostgreSQL database reachable from this sandbox, read-only: kill session, then `full_graph_export()` | returns a real payload instead of raising |
 | `tests/test_knowledge_connection_recovery.py` with `ARKADIA_TEST_POSTGRES_URL` | **10 passed** |
 | Same file without a database | **8 passed, 2 skipped** |
 | Negative control (repair reverted) | **7 failed** of the same 10 — the guard detects the defect it names |
-| Knowledge guard domain (6 files, as executed by the workflow) | **46 passed** |
+| Knowledge guard domain (6 files, as executed by the workflow) | **46 passed** locally; CI job log reads `46 passed` against its `postgres:17` service, i.e. the integration cases executed rather than skipped |
+
+**Correction — which database was that?** The sandbox's `DATABASE_URL` is a Neon pooler
+(`ep-…-pooler…neon.tech`, database `personal_writer`). It is **not proven** to be the database
+the deployment serves: at 22:15 `knowledge_os.notes` held **0** rows there while the deployed
+`/api/knowledge/graph/health` reported `total_nodes: 13` at 22:40. Production therefore reads a
+different database (or branch). The read-only recovery test above is evidence about *a* Neon
+database, not about production's; the production claim rests on the endpoint behaviour below.
+
+### Production is intermittent, and that is the point
+
+| Time (UTC) | `GET /api/knowledge/graph` | `GET /api/knowledge/graph/health` |
+| --- | --- | --- |
+| ~22:05–22:15 | **500** | `{"overall":"error","error":"the connection is closed"}` |
+| ~22:40 | **200** | `{"overall":"warn", "total_nodes": 13, …}` |
+
+Deployed revision `9b8b12a6` did not change between the two probes, so nothing in the code moved.
+The worker process restarted and opened a fresh session. That is exactly the signature of this
+defect: it disables the store **until the next restart**, and it returns the next time the pooler
+closes an idle session. A restart is not a repair; reconnecting is.
+
 
 ---
 
