@@ -46,6 +46,39 @@ describe("unauthenticated access", () => {
   });
 });
 
+describe("account creation from the sign-in threshold", () => {
+  it("offers registration through the canonical signUp path and returns to sign-in", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => unauthenticatedResponse()));
+
+    render(
+      <AuthProvider>
+        <ProjectProvider>
+          <ArkadiaOneApp />
+        </ProjectProvider>
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("auth-threshold")).toBeTruthy());
+
+    const toggle = screen.getByTestId("auth-mode-toggle");
+    expect(toggle.textContent).toContain("Create an account");
+    expect(screen.getByTestId("signin-submit").textContent).toContain("Sign in");
+
+    fireEvent.click(toggle);
+
+    // The threshold now offers registration, using the same disabled-when-unconfigured
+    // submit: no development bypass appears in a build without Firebase.
+    await waitFor(() => expect(screen.getByTestId("signin-submit").textContent).toContain("Create account"));
+    expect((screen.getByTestId("signin-submit") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("auth-threshold").textContent).toContain("Create an account on the canonical Firebase identity");
+
+    fireEvent.click(screen.getByTestId("auth-mode-toggle"));
+
+    await waitFor(() => expect(screen.getByTestId("signin-submit").textContent).toContain("Sign in"));
+    expect((screen.getByTestId("signin-submit") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe("authenticated shell", () => {
   it("selects a real project and unblocks the mission binding", async () => {
     vi.stubEnv("VITE_ARKADIA_TEST_IDENTITY", "1");

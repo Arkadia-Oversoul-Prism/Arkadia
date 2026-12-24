@@ -29,20 +29,28 @@ import { parseArtifacts } from "./lib/artifacts";
 import type { ProjectTab, WorkspaceView } from "./lib/workspaceView";
 
 function SignIn() {
-  const { signIn, identityError, identityState, firebaseConfigured } = useAuth();
+  const { signIn, signUp, identityError, identityState, firebaseConfigured } = useAuth();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const creating = mode === "signup";
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
+      // Registration is the canonical Firebase identity path, not a second account
+      // system: `signUp` is the same `createUserWithEmailAndPassword` the console
+      // uses, so a visitor can create an account without leaving the product.
+      if (creating) await signUp(email, password);
+      else await signIn(email, password);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Sign-in failed.");
+      const fallback = creating ? "Account creation failed." : "Sign-in failed.";
+      setError(caught instanceof Error ? caught.message : fallback);
     } finally {
       setBusy(false);
     }
@@ -56,8 +64,9 @@ function SignIn() {
       <p className="eyebrow">Authenticated access</p>
       <h1>Arkadia One</h1>
       <p className="muted">
-        Sign in with the canonical Firebase identity. There is no development authentication bypass in a production
-        build, and protected mission operations are not reachable before the backend verifies the bearer token.
+        {creating
+          ? "Create an account on the canonical Firebase identity, then continue into your workspace."
+          : "Sign in with the canonical Firebase identity. There is no development authentication bypass in a production build, and protected mission operations are not reachable before the backend verifies the bearer token."}
       </p>
 
       {!firebaseConfigured || identityState === "unconfigured" ? (
@@ -96,15 +105,27 @@ function SignIn() {
           />
         </label>
         <button type="submit" disabled={busy || !firebaseConfigured} data-testid="signin-submit">
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? (creating ? "Creating account…" : "Signing in…") : creating ? "Create account" : "Sign in"}
         </button>
       </form>
 
       {error ? (
-        <p className="error" data-testid="signin-error">
+        <p className="error" data-testid={creating ? "signup-error" : "signin-error"}>
           {error}
         </p>
       ) : null}
+
+      <button
+        type="button"
+        className="ghost"
+        onClick={() => {
+          setMode(creating ? "signin" : "signup");
+          setError(null);
+        }}
+        data-testid="auth-mode-toggle"
+      >
+        {creating ? "I already have an account" : "Create an account"}
+      </button>
     </section>
   );
 }
