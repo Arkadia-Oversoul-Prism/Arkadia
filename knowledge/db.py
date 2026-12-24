@@ -46,6 +46,29 @@ _ALTERATIONS: tuple[str, ...] = (
 )
 
 
+def _connection_is_dead(conn) -> bool:
+    """True when a cached handle can no longer carry a query.
+
+    A PostgreSQL connection outlives nothing: the server, the pooler in front of
+    it, or a network path can close it at any time (Neon closes idle sessions).
+    psycopg marks the handle ``closed``/``broken`` when that happens, and every
+    later statement raises ``OperationalError: the connection is closed``. The
+    thread-local slot used to be returned as-is, so one closed session disabled
+    every Knowledge read for the life of that worker thread.
+    """
+    return bool(getattr(conn, "closed", False) or getattr(conn, "broken", False))
+
+
+def _discard_connection() -> None:
+    conn = getattr(_local, "conn", None)
+    _local.conn = None
+    if conn is not None and not _connection_is_dead(conn):
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
 def get_connection():
     """
     Return the per-thread connection.
@@ -53,8 +76,15 @@ def get_connection():
     PostgreSQL when ``DATABASE_URL`` is set (the canonical durable backend),
     otherwise the thread-local SQLite connection. Each thread owns its own
     connection in both dialects, so no shared-state race is introduced.
+
+    A cached handle is re-validated on every call: a session the server or its
+    pooler has closed is replaced instead of being handed out again.
     """
-    if not hasattr(_local, "conn") or _local.conn is None:
+    cached = getattr(_local, "conn", None)
+    if cached is not None and _connection_is_dead(cached):
+        _discard_connection()
+        cached = None
+    if cached is None:
         if durable.postgres_enabled():
             _local.conn = _postgres_connection()
         else:
@@ -137,13 +167,42 @@ def _apply_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+#: Substrings psycopg/psycopg2 and sqlite3 use when the session itself is gone,
+#: as opposed to a statement error. A retry is only sound for these: the server
+#: discards the session's uncommitted work, so the statement did not take effect.
+_CONNECTION_LOSS_MARKERS = (
+    "the connection is closed",
+    "the connection is lost",
+    "connection already closed",
+    "server closed the connection",
+    "terminating connection",
+    "ssl connection has been closed",
+)
+
+
+def _looks_like_connection_loss(exc: BaseException) -> bool:
+    message = str(exc).lower()
+    return any(marker in message for marker in _CONNECTION_LOSS_MARKERS)
+
+
 def execute(sql: str, params: tuple = ()) -> list[dict]:
     """
     Execute a query on this thread's connection and return rows as dicts.
     Commits automatically for DML statements (INSERT/UPDATE/DELETE).
+
+    A session lost mid-statement is replaced and the statement is retried once.
+    The retry is confined to the statement itself — a failure while committing
+    propagates, because the server's outcome for that transaction is unknown.
     """
     conn = get_connection()
-    cur = conn.execute(sql, params)
+    try:
+        cur = conn.execute(sql, params)
+    except Exception as exc:
+        if not _looks_like_connection_loss(exc):
+            raise
+        _discard_connection()
+        conn = get_connection()
+        cur = conn.execute(sql, params)
     # Only commit for write operations
     sql_upper = sql.strip().upper()
     if any(sql_upper.startswith(kw) for kw in ("INSERT", "UPDATE", "DELETE", "REPLACE")):

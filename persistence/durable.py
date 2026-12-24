@@ -183,6 +183,16 @@ class PgConnection:
     def close(self) -> None:
         self._conn.close()
 
+    @property
+    def closed(self) -> bool:
+        """Whether the underlying session has been closed (psycopg's own flag)."""
+        return bool(getattr(self._conn, "closed", False))
+
+    @property
+    def broken(self) -> bool:
+        """Whether the session was lost (e.g. the pooler closed an idle one)."""
+        return bool(getattr(self._conn, "broken", False))
+
     def __enter__(self) -> "PgConnection":
         return self
 
