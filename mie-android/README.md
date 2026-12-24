@@ -114,14 +114,21 @@ JDK 17 and Android SDK platform 34 are required; the Gradle wrapper is committed
 
 ```bash
 cd mie-android
-./gradlew testDebugUnitTest   # 159 JVM unit tests over the engine, store, effects, editing, export and workflow
+./gradlew testDebugUnitTest   # 163 JVM unit tests over the engine, store, effects, editing, export, workflow and memory guards
 ./gradlew lintDebug           # Android lint (0 errors)
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 CI: `.github/workflows/mie-studio-android.yml` is the single Android gate (unit tests, lint,
-APK, artifact upload). It replaced two overlapping workflows that built the same APK.
+APK, artifact upload). It replaced two overlapping workflows that built the same APK, and it
+could not produce a single job until the job-level `${{ runner.temp }}` was moved into a step
+(the `runner` context does not exist at job level, so the whole file failed to parse).
+
+On-device acceptance is a separate, scripted run: `scripts/device_acceptance.sh` installs,
+launches and captures evidence, and fails if the launch crashes. The manual walkthrough, the
+memory limits the app enforces and the exact evidence each step must produce are in
+`docs/control-plane/evidence/mie-studio-workstation-engine-01/DEVICE-ACCEPTANCE.md`.
 
 ## Primary workflow
 
