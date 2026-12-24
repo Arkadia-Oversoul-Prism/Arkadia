@@ -1,0 +1,95 @@
+{
+  "label": "after",
+  "widths": {
+    "1440": {
+      "iconRail": {
+        "present": true,
+        "display": "block",
+        "w": 56,
+        "h": 821,
+        "visible": true
+      },
+      "rail": {
+        "present": true,
+        "display": "block",
+        "w": 280,
+        "h": 821,
+        "visible": true
+      },
+      "inspector": {
+        "present": true,
+        "display": "block",
+        "w": 340,
+        "h": 821,
+        "visible": true
+      },
+      "navTrigger": {
+        "present": true,
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "visible": false
+      },
+      "canvasBar": {
+        "present": true,
+        "display": "flex",
+        "w": 764,
+        "h": 57,
+        "visible": true
+      },
+      "canvasCol": {
+        "present": true,
+        "display": "flex",
+        "w": 764,
+        "h": 821,
+        "visible": true
+      },
+      "overflow": false
+    },
+    "390": {
+      "iconRail": {
+        "present": true,
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "visible": false
+      },
+      "rail": {
+        "present": true,
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "visible": false
+      },
+      "inspector": {
+        "present": true,
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "visible": false
+      },
+      "navTrigger": {
+        "present": true,
+        "display": "inline-flex",
+        "w": 0,
+        "h": 0,
+        "visible": false
+      },
+      "canvasBar": {
+        "present": true,
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "visible": false
+      },
+      "canvasCol": {
+        "present": true,
+        "display": "flex",
+        "w": 390,
+        "h": 708,
+        "visible": true
+      },
+      "overflow": false
+    }
+  }
+}

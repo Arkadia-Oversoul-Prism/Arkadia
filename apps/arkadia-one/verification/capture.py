@@ -125,6 +125,27 @@ def main() -> int:
                             if (!el) return false;
                             return getComputedStyle(el).display !== 'none';
                           })(),
+                          // The desktop shell is a layout, not a decoration: at >=1024 the
+                          // rail and the context column must be on screen. Without these the
+                          // harness passed while a stylesheet override had removed both.
+                          railVisible: (() => {
+                            const el = document.querySelector('.workspace-rail');
+                            if (!el) return false;
+                            const box = el.getBoundingClientRect();
+                            return getComputedStyle(el).display !== 'none' && box.width > 0 && box.height > 0;
+                          })(),
+                          inspectorVisible: (() => {
+                            const el = document.querySelector('.workspace-inspector');
+                            if (!el) return false;
+                            const box = el.getBoundingClientRect();
+                            return getComputedStyle(el).display !== 'none' && box.width > 0 && box.height > 0;
+                          })(),
+                          navTriggerVisible: (() => {
+                            const el = document.querySelector('.workspace-nav-trigger');
+                            if (!el) return false;
+                            const box = el.getBoundingClientRect();
+                            return getComputedStyle(el).display !== 'none' && box.width > 0 && box.height > 0;
+                          })(),
                           smallTargets: Array.from(document.querySelectorAll('button')).filter((b) => {
                             const r = b.getBoundingClientRect();
                             if (r.width === 0 && r.height === 0) return false;
@@ -254,6 +275,13 @@ def main() -> int:
             failures.append(f"{label}: bottom navigation visibility {entry['landing']['tabbarVisible']} (expected {expects_tabbar})")
         if entry["landing"]["canvasBarVisible"] == expects_tabbar:
             failures.append(f"{label}: canvas bar visibility {entry['landing']['canvasBarVisible']} conflicts with the mobile control surface")
+        if not expects_tabbar:
+            if not entry["landing"]["railVisible"]:
+                failures.append(f"{label}: the navigation rail is not on screen at desktop width")
+            if not entry["landing"]["inspectorVisible"]:
+                failures.append(f"{label}: the context column is not on screen at desktop width")
+            if entry["landing"]["navTriggerVisible"]:
+                failures.append(f"{label}: a drawer trigger is shown beside the permanent rail")
         if len(entry["inspector_sections"]) != 8:
             failures.append(f"{label}: inspector exposed {len(entry['inspector_sections'])} sections, expected 8")
 

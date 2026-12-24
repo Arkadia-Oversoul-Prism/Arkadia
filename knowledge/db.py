@@ -16,6 +16,19 @@ from persistence import durable
 _DB_PATH = Path(os.environ.get("ARKADIA_DB_PATH", "knowledge/arkadia.db"))
 _SCHEMA_PATH = Path(__file__).parent / "schema.sql"
 
+#: PostgreSQL schema owned by the Knowledge OS.
+#:
+#: Every Arkadia store shares one database (ADR-016). ``projects`` and ``threads``
+#: are not unique to this schema: ``solspire.project_db`` owns ``projects`` with a
+#: ``TEXT`` id. Materialising ``schema.sql`` into ``public`` therefore collided —
+#: ``threads.project_id INTEGER REFERENCES projects(id)`` against ``projects.id
+#: TEXT`` is rejected by PostgreSQL, the exception aborted the whole bootstrap,
+#: and every Knowledge-backed read (``/api/knowledge/*``, ``/api/commune/threads``,
+#: ``/api/canvas``) became a 500. A dedicated schema gives every unqualified name
+#: in ``schema.sql`` — and in the Knowledge SQL that runs on this connection — one
+#: owner, so two stores can each own a ``projects`` table.
+KNOWLEDGE_SCHEMA = "knowledge_os"
+
 # Per-thread connection storage — each thread gets its own connection
 _local = threading.local()
 
@@ -59,20 +72,47 @@ def get_connection():
     return _local.conn
 
 
+def _strip_leading_comments(statement: str) -> str:
+    """Drop leading blank/``--`` lines so a statement classifies by its verb.
+
+    ``schema.sql`` annotates seeds with banner comments ("SEED: default
+    providers") above the statement, and the whole comment block arrives as part
+    of the split chunk. The PostgreSQL translator classifies ``INSERT OR IGNORE``
+    from the statement's first token, so the comment has to go first — otherwise
+    the seed is emitted untranslated and PostgreSQL rejects ``OR IGNORE``.
+    """
+    lines = statement.splitlines()
+    while lines and (not lines[0].strip() or lines[0].lstrip().startswith("--")):
+        lines.pop(0)
+    return "\n".join(lines).strip()
+
+
 def _postgres_connection():
-    """Open one PostgreSQL connection and materialise the Knowledge schema."""
+    """Open one PostgreSQL connection and materialise the Knowledge schema.
+
+    The schema is materialised into :data:`KNOWLEDGE_SCHEMA`, never into
+    ``public``: the shared database already carries other stores' tables, and
+    two of their names (``projects``) collide with this schema's own.
+    """
     import psycopg
     from psycopg.rows import dict_row
 
-    from persistence.durable import PgConnection, to_postgres_ddl
+    from persistence.durable import PgConnection, rewrite_upsert, to_postgres_ddl
 
     raw = psycopg.connect(os.environ["DATABASE_URL"].strip(), row_factory=dict_row)
+    # Search path first: every name below, and every unqualified name in the
+    # Knowledge queries that later run on this connection, must resolve here.
+    raw.execute(f'CREATE SCHEMA IF NOT EXISTS "{KNOWLEDGE_SCHEMA}"')
+    raw.execute(f'SET search_path TO "{KNOWLEDGE_SCHEMA}"')
     conn = PgConnection(raw)
     schema = _SCHEMA_PATH.read_text()
     for statement in [s.strip() for s in schema.split(";") if s.strip()]:
-        translated = to_postgres_ddl(statement)
+        translated = to_postgres_ddl(_strip_leading_comments(statement))
         if translated:
-            raw.execute(translated)
+            # ``schema.sql`` seeds rows with SQLite's ``INSERT OR IGNORE``; the
+            # bootstrap executes through psycopg directly, so it needs the same
+            # rewrite the stores get from ``PgConnection.execute``.
+            raw.execute(rewrite_upsert(translated, {}))
     for alteration in _ALTERATIONS:
         translated = to_postgres_ddl(alteration)
         if translated:
