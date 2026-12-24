@@ -1,0 +1,271 @@
+"""Versioned Arkadia platform workspace API.
+
+Product membership, entitlements and domain authorization remain product-owned.
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from api.auth import require_auth
+from solspire.organisation_workspace_manager import (
+    WorkspaceConflict, WorkspaceError, WorkspaceForbidden, WorkspaceInvalid,
+    WorkspaceNotFound, get_organisation_workspace_manager,
+)
+
+@asynccontextmanager
+async def _platform_lifespan(app):
+    """Materialise platform tables before the composed application serves requests."""
+    get_organisation_workspace_manager().ensure_schema()
+    yield
+
+
+router = APIRouter(
+    prefix="/api/platform/v1",
+    tags=["Arkadia Platform"],
+    lifespan=_platform_lifespan,
+)
+
+def _manager():
+    return get_organisation_workspace_manager()
+
+def _raise(error: WorkspaceError) -> None:
+    if isinstance(error, WorkspaceNotFound):
+        raise HTTPException(status_code=404, detail={"code": error.code, "message": str(error)})
+    if isinstance(error, WorkspaceForbidden):
+        raise HTTPException(status_code=403, detail={"code": error.code, "message": str(error)})
+    if isinstance(error, WorkspaceConflict):
+        raise HTTPException(status_code=409, detail={"code": error.code, "message": str(error)})
+    if isinstance(error, WorkspaceInvalid):
+        raise HTTPException(status_code=422, detail={"code": error.code, "message": str(error)})
+    raise HTTPException(status_code=400, detail={"code": error.code, "message": str(error)})
+
+class CreateWorkspaceBody(BaseModel):
+    display_name: str = Field(min_length=1, max_length=160)
+
+class UpdateWorkspaceBody(BaseModel):
+    display_name: str = Field(min_length=1, max_length=160)
+
+class InviteBody(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    role: Literal["ADMIN", "MEMBER", "GUEST"]
+    expires_in_seconds: int = Field(default=604800, ge=300, le=1209600)
+
+class AcceptInvitationBody(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
+
+class TransferOwnershipBody(BaseModel):
+    target_membership_id: str = Field(min_length=1, max_length=64)
+
+def _request_id(request: Request) -> str | None:
+    value = request.headers.get("x-request-id", "").strip()
+    return value[:128] or None
+
+@router.get("/me/workspaces")
+def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
+    """Read-only list; never provisions a workspace as a side effect."""
+    try:
+        items = _manager().list_for_subject(user["uid"])
+        from solspire.workspace_manager import get_workspace_manager
+        personal = get_workspace_manager().get_for_subject(user["uid"])
+        if personal:
+            items.insert(0, {
+                "id": personal.id,
+                "workspace_type": "PERSONAL",
+                "display_name": personal.display_name,
+                "lifecycle": personal.lifecycle.upper(),
+                "created_at": personal.created_at,
+                "updated_at": personal.updated_at,
+                "membership": {"role": "OWNER", "status": "ACTIVE"},
+            })
+        return {"items": items, "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces", status_code=201)
+def create_organisation_workspace(
+    body: CreateWorkspaceBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        workspace = _manager().create(user["uid"], body.display_name, _request_id(request))
+        return {"workspace": workspace.to_dict(),
+                "membership": {"role": "OWNER", "status": "ACTIVE"},
+                "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.get("/organisation-workspaces/{workspace_id}")
+def get_organisation_workspace(
+    workspace_id: str,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        return {"workspace": _manager().get_for_subject(workspace_id, user["uid"]),
+                "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.patch("/organisation-workspaces/{workspace_id}")
+def update_organisation_workspace(
+    workspace_id: str,
+    body: UpdateWorkspaceBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        workspace = _manager().update_display_name(
+            workspace_id, user["uid"], body.display_name, expected_version, _request_id(request)
+        )
+        return {"workspace": workspace.to_dict(), "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.get("/organisation-workspaces/{workspace_id}/members")
+def list_workspace_members(
+    workspace_id: str,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        return {"items": _manager().list_members(workspace_id, user["uid"]),
+                "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/invitations", status_code=201)
+def create_workspace_invitation(
+    workspace_id: str,
+    body: InviteBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        invitation = _manager().invite(
+            workspace_id, user["uid"], body.email, body.role,
+            _request_id(request), body.expires_in_seconds,
+        )
+        # One-time secret: show only to the authorized inviter at creation.
+        # The platform has no configured delivery provider in this slice.
+        return {"invitation": invitation, "delivery": "MANUAL_SECURE_HANDOFF_REQUIRED",
+                "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/invitations/{invitation_id}/revoke")
+def revoke_workspace_invitation(
+    workspace_id: str,
+    invitation_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().revoke_invitation(
+            workspace_id, invitation_id, user["uid"], _request_id(request)
+        )
+        return {"ok": True, "status": "REVOKED", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/invitations/{invitation_id}/accept")
+def accept_workspace_invitation(
+    invitation_id: str,
+    body: AcceptInvitationBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        membership = _manager().accept_invitation(
+            invitation_id, body.token, user["uid"], user.get("email"),
+            bool(user.get("email_verified")), _request_id(request),
+        )
+        return {"membership": membership.to_dict(), "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend")
+def suspend_workspace_member(
+    workspace_id: str,
+    membership_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().change_membership_status(
+            workspace_id, membership_id, user["uid"], "SUSPENDED", _request_id(request)
+        )
+        return {"ok": True, "status": "SUSPENDED", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke")
+def revoke_workspace_member(
+    workspace_id: str,
+    membership_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().change_membership_status(
+            workspace_id, membership_id, user["uid"], "REVOKED", _request_id(request)
+        )
+        return {"ok": True, "status": "REVOKED", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/ownership-transfer")
+def transfer_workspace_ownership(
+    workspace_id: str,
+    body: TransferOwnershipBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        transfer = _manager().transfer_ownership(
+            workspace_id, user["uid"], body.target_membership_id, _request_id(request)
+        )
+        return {"transfer": transfer, "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/ownership-transfers/{transfer_id}/accept")
+def accept_workspace_ownership_transfer(
+    transfer_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().accept_ownership_transfer(transfer_id, user["uid"], _request_id(request))
+        return {"ok": True, "status": "TRANSFERRED", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/restore")
+def restore_organisation_workspace(
+    workspace_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().restore_workspace(workspace_id, user["uid"], _request_id(request))
+        return {"ok": True, "status": "ACTIVE", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/suspend")
+def suspend_organisation_workspace(
+    workspace_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        _manager().suspend_workspace(workspace_id, user["uid"], _request_id(request))
+        return {"ok": True, "status": "SUSPENDED", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+__all__ = ["router"]

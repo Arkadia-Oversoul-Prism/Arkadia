@@ -326,6 +326,9 @@ try:
 except Exception as _ss_err:
     logger.warning(f"[SOLSPIRE] Console router mount skipped: {_ss_err}")
 
+from solspire.platform_workspace_router import router as _platform_workspace_router
+app.include_router(_platform_workspace_router)
+
 # ── Arkana first-class thread router ─────────────────────────────────────────
 try:
     from api.commune_threads import router as _commune_threads_router
