@@ -88,6 +88,15 @@ Thumbs.db
 arkadia-android/.gradle/
 arkadia-android/app/build/
 arkadia-android/gradlew
+
+# MIE Studio (`mie-android/`). Its Gradle wrapper IS tracked, because the Android
+# gate runs `./gradlew` so the build uses the version the repository pins. Build
+# output, the Gradle cache, the local SDK pointer and any built APK are not.
+mie-android/.gradle/
+mie-android/build/
+mie-android/app/build/
+mie-android/local.properties
+mie-android/**/*.apk
 # Session evidence: per-run generated reports are transient, but acceptance
 # records are durable review state that a later scheduler wake must be able to
 # reconstruct the trajectory from. Ignore the generated reports, not the tree.

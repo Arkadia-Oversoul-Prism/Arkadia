@@ -539,11 +539,13 @@ _MIE_ANDROID_CHANGESET = [
     "mie-android/app/build.gradle.kts",
     "mie-android/app/src/main/AndroidManifest.xml",
     "mie-android/app/src/main/java/com/arkadia/mie/MainActivity.kt",
-    "mie-android/app/src/main/java/com/arkadia/mie/TrackStore.kt",
+    "mie-android/app/src/main/java/com/arkadia/mie/StudioActivity.kt",
+    "mie-android/app/src/main/java/com/arkadia/mie/FinishingActivity.kt",
+    "mie-android/app/src/main/java/com/arkadia/mie/core/ProjectStore.kt",
     "mie-android/app/src/main/java/com/arkadia/mie/WavFile.kt",
     "mie-android/app/src/test/java/com/arkadia/mie/WavFileTest.kt",
+    "mie-android/app/src/test/java/com/arkadia/mie/core/ProjectStoreTest.kt",
     ".github/workflows/mie-studio-android.yml",
-    ".github/workflows/mie-studio-apk.yml",
 ]
 
 

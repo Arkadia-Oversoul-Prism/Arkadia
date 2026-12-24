@@ -91,7 +91,7 @@ LEGIT = re.compile(
     r"|arkadia-webview-poc/"
     # mie-android/ is the standalone Musical Intention Engine Studio Android client
     # (Kotlin sources, Gradle build, AndroidManifest, resources), introduced by
-    # PR #754, built by .github/workflows/mie-studio-{android,apk}.yml. Same
+    # PR #754, built by .github/workflows/mie-studio-android.yml. Same
     # omission class as arkadia-console-android/ and arkadia-webview-poc/: the tree
     # is tracked while this allowlist omitted it, so three fitness tests are red on
     # the #754 tree (test_allowlist_admits_every_tracked_top_level_prefix,

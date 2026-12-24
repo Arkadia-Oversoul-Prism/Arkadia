@@ -1,24 +1,53 @@
-name: MIE Studio Android APK
+name: MIE Studio Android
+
+# Single canonical build gate for `mie-android/`.
+#
+# This replaces two overlapping workflows that built the same APK with the same
+# Gradle tasks. One triggered on every `feature/**` push with no path filter while
+# the other was path-filtered and also ran on `main`, so a frontend-only push
+# started a full Android build and the two could disagree about which revision was
+# verified. A branch is now verified by exactly one Android gate.
 on:
   push:
-    branches: ["main", "feature/**"]
-    paths: ["mie-android/**", ".github/workflows/mie-studio-android.yml"]
+    branches: ["main", "feature/**", "mie-studio/**"]
+    paths:
+      - "mie-android/**"
+      - "tests/test_android_unit_test_classpath.py"
+      - ".github/workflows/mie-studio-android.yml"
   pull_request:
-    paths: ["mie-android/**", ".github/workflows/mie-studio-android.yml"]
+    paths:
+      - "mie-android/**"
+      - "tests/test_android_unit_test_classpath.py"
+      - ".github/workflows/mie-studio-android.yml"
   workflow_dispatch:
+
+concurrency:
+  group: mie-studio-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # The repository forbids JVM unit tests that touch android.* framework
+      # classes; this guard is the executable form of that rule and is the only
+      # pytest this gate runs.
+      - name: Verify JVM unit-test classpath rule
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest tests/test_android_unit_test_classpath.py -q
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      # `runner.*` does not exist in a job-level `env:` block, so declaring
-      # `ANDROID_HOME: ${{ runner.temp }}/android-sdk` there made this whole workflow
-      # unparseable and every run since 5e97403f died at startup with zero jobs. The SDK
-      # root is exported from this step instead; later steps inherit it via $GITHUB_ENV.
+          cache: gradle
+
+      # `runner.*` is not available in a job-level `env:` block, so the SDK root is
+      # exported from this step instead. Declaring it at job level made the whole
+      # workflow unparseable, which is why this gate never produced a single job.
       - name: Install Android command-line tools
         run: |
           SDK="$RUNNER_TEMP/android-sdk"
@@ -32,17 +61,26 @@ jobs:
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.4"
+
+      # The wrapper is committed in `mie-android/`, so the gate uses the Gradle
+      # version the repository pins rather than one supplied on the command line.
       - name: Unit tests
         working-directory: mie-android
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Static analysis
+        working-directory: mie-android
+        run: ./gradlew lintDebug --no-daemon --stacktrace
+
       - name: Build debug APK
         working-directory: mie-android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: mie-studio-android-debug-${{ github.sha }}
-          path: mie-android/app/build/outputs/apk/debug/*.apk
+          path: |
+            mie-android/app/build/outputs/apk/debug/*.apk
+            mie-android/app/build/reports/tests/testDebugUnitTest/**
           retention-days: 14
