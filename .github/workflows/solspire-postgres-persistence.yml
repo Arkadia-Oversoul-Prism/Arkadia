@@ -10,6 +10,7 @@ on:
       - "tests/test_platform_workspace_router.py"
       - "tests/test_platform_product_registry.py"
       - "tests/test_platform_product_registry_router.py"
+      - "tests/test_platform_identity_introspection.py"
       - "requirements.txt"
       - ".github/workflows/solspire-postgres-persistence.yml"
   push:
@@ -22,6 +23,7 @@ on:
       - "tests/test_platform_workspace_router.py"
       - "tests/test_platform_product_registry.py"
       - "tests/test_platform_product_registry_router.py"
+      - "tests/test_platform_identity_introspection.py"
       - "requirements.txt"
       - ".github/workflows/solspire-postgres-persistence.yml"
 
@@ -60,4 +62,4 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install pytest
       - name: Run SQLite and PostgreSQL persistence contracts
-        run: python -m pytest -q tests/test_solspire_postgres_persistence_contract.py tests/test_organisation_workspace_manager.py tests/test_platform_workspace_router.py tests/test_platform_product_registry.py tests/test_platform_product_registry_router.py
+        run: python -m pytest -q tests/test_solspire_postgres_persistence_contract.py tests/test_organisation_workspace_manager.py tests/test_platform_workspace_router.py tests/test_platform_product_registry.py tests/test_platform_product_registry_router.py tests/test_platform_identity_introspection.py
