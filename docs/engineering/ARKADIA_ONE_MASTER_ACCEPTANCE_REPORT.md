@@ -105,3 +105,29 @@ touched.
 live-infrastructure acceptance gates (G1 live read, G2 live fault injection,
 G4 container isolation, G5 live E2E) are BLOCKED. Human review and the
 provisioning of those dependencies are required before any release decision.
+
+
+---
+
+## 13. PR #814 hardening follow-up — evidence boundary (2026-12-26)
+
+The earlier suite counts and rendered emulation results in this report are historical evidence for the original implementation. They do not verify the subsequent hardening commits.
+
+### Current status
+
+| Gate | Current status | Evidence boundary |
+| --- | --- | --- |
+| AOS-05 | **NOT TESTED** (new changes) / **BLOCKED** (production-grade persistence) | Approval restoration and scope checks were added with regression tests. The store/loader are injected callbacks, not a provisioned durable adapter. Process-local locking does not prevent cross-process races. No server-side identity verifier is wired into approval grants. |
+| G4 | **BLOCKED** (OCI integration) | GovernedExecutionService is an injected-runner policy layer with in-memory audit. Resource limits are manifest fields, not enforced there. A separate SolSpire Docker boundary exists, but no adapter connects it to G4. |
+| G1 | **BLOCKED** (live auth and least privilege) | Unit tests use a recorded transport. No live installation token was used. The shared GitHub App permission grant includes pull-request write for separate review publishing. |
+| G2 | **NOT TESTED** (new changes) / **BLOCKED** (live infrastructure) | SQLite ledger tests are not PostgreSQL acceptance. Dialect-aware metadata migration was added; retry scheduling/worker claims and vector recovery through a running worker remain unproven. |
+| G3 | **NOT TESTED** (new harness correction) | CSS imports were corrected. No fresh rendered capture or physical-device run has been performed for the updated harness. |
+| G5 | **BLOCKED** | No end-to-end test has yet connected the actual application, GitHub observation, Knowledge OS, OCI execution, durable evidence and review. |
+
+### Current CI observation
+
+At head 2d1589130b6dd83b54421282c65b84ba0c47a5ee, 9/12 PR workflows completed successfully, 2 were in progress, and the N-ATLAS external beta workflow failed because the external Hausa inference runtime returned no usable response; its evidence bundler consequently rejected the failed evidence. That failure is unrelated to the G1–G5 changes.
+
+A focused workflow, .github/workflows/pr814-hardening-integration.yml, has now been added to run the four Python contract suites and compare the complete frontend test failure identities against the actual PR base revision, including TypeScript and production build checks. Its result is pending. No test result is claimed from its definition alone.
+
+**Release decision: HOLD.** Keep PR #814 draft. Do not merge or deploy. No production data, secrets or deployment state has been changed.
