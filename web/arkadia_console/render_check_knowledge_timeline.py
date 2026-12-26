@@ -89,7 +89,29 @@ def main() -> int:
                 overflowNodes
               };
             }""")
-            page.screenshot(path=str(OUT / f"knowledge_timeline_{width}.png"), full_page=True)
+            # Capture the timeline itself in the live viewport, not only as a
+            # full-page image (fixed mobile navigation would otherwise appear
+            # over unrelated lower-page content in the stitched screenshot).
+            page.evaluate("""() => {
+              const panel = document.querySelector('[data-testid="knowledge-timeline-panel"]');
+              const top = panel.getBoundingClientRect().top;
+              window.scrollBy(0, top - 64);
+            }""")
+            page.wait_for_timeout(150)
+            visible = page.evaluate("""() => {
+              const panel = document.querySelector('[data-testid="knowledge-timeline-panel"]');
+              const nav = document.querySelector('nav[aria-label="Primary navigation (mobile)"]');
+              const p = panel.getBoundingClientRect();
+              const n = nav?.getBoundingClientRect();
+              return {
+                panelTop: Math.round(p.top),
+                panelBottom: Math.round(p.bottom),
+                navTop: n ? Math.round(n.top) : null,
+                panelNavOverlap: n ? Math.max(0, Math.min(p.bottom, n.bottom) - Math.max(p.top, n.top)) : 0
+              };
+            }""")
+            metrics["visibleViewport"] = visible
+            page.screenshot(path=str(OUT / f"knowledge_timeline_{width}.png"), full_page=False)
             results.append(metrics)
 
             if metrics["document"]["scrollWidth"] > width + 1:
@@ -104,6 +126,8 @@ def main() -> int:
                 failures.append(f"{width}px: event type is not configured to wrap ({metrics['eventTypeOverflowWrap']})")
             if metrics["overflowNodes"]:
                 failures.append(f"{width}px: descendant overflow nodes: {metrics['overflowNodes']}")
+            if metrics["visibleViewport"]["panelNavOverlap"] > 1:
+                failures.append(f"{width}px: fixed mobile navigation obscures the timeline panel")
             if not metrics["identityBanner"]:
                 failures.append(f"{width}px: disposable authenticated test identity banner missing")
 
