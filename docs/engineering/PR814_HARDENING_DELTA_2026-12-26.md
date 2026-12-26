@@ -12,7 +12,7 @@
 | AOS-05 tests | Added regression coverage for exact target/manifest binding, non-human approval expiry, consumed-state reload, and cancelled-workflow refusal. | **NOT TESTED** |
 | G1 | Evidence sanitizer now redacts complete GitHub token-shaped values, bearer values, and common credential assignments rather than replacing only the token prefix. | **NOT TESTED** |
 | G1 tests | Added full-value credential redaction regression coverage. | **NOT TESTED** |
-| G2 | Ingestion ledger stores the original title and content. Existing ledgers are upgraded additively; dead-letter replay now reuses the original payload and source metadata instead of substituting the idempotency key and content hash. | **NOT TESTED** |
+| G2 | Ingestion ledger stores the original title and content. Existing ledgers are upgraded additively; dead-letter replay now reuses the original payload and source metadata instead of substituting the idempotency key and content hash. A unique-key insert race returns the winning canonical job rather than creating a second ingestion. | **NOT TESTED** |
 | G2 tests | Added a regression test asserting exact replay payload and metadata. | **NOT TESTED** |
 | G3 | The rendered verification harness now imports `mobile-touch.css` and `files-activity.css`, so responsive and Files/Activity styles are included in harness captures. | **NOT TESTED** |
 
@@ -21,7 +21,7 @@
 - **AOS-05:** the process lock is process-local. A production multi-worker store still needs atomic compare-and-set/transaction semantics. Server-side human identity verification is not wired into the approval grant API. The approval model still needs the consuming action to supply target and manifest hash for those fields to be bound.
 - **G1:** the shared GitHub App worker currently requests `pull_requests:write` for the separate review-publishing capability. The GEO read-only HTTP methods do not narrow the installation token's granted permissions. A genuinely read-only installation/app binding remains required for least-privilege observation.
 - **G1:** pagination beyond the first page and live installation-token reads remain unverified.
-- **G2:** retry scheduling/backoff and cross-worker atomic idempotency are not implemented. The reliability ledger has not been demonstrated wired into the actual ingestion endpoint/worker lifecycle. PostgreSQL/Redis/Qdrant fault injection remains untested.
+- **G2:** retry scheduling/backoff are not implemented. The database unique idempotency key arbitrates concurrent first inserts, but the complete ingest/embedding lifecycle is not yet protected by a durable lease or worker-claim protocol. The reliability ledger has not been demonstrated wired into the actual ingestion endpoint/worker lifecycle. PostgreSQL/Redis/Qdrant fault injection remains untested.
 - **G3:** the harness CSS import correction has not been rendered or measured; physical-device acceptance remains NOT TESTED.
 - **G4:** no concrete OCI runtime/isolation proof is available. CPU, memory, timeout, filesystem, and network isolation remain BLOCKED.
 - **G5:** no integrated application-level request-to-deliverable E2E has been run across GitHub observation, Knowledge OS, sandbox execution, tests, evidence, and review.
