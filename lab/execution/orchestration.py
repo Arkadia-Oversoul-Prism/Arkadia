@@ -323,7 +323,7 @@ class Orchestrator:
         wf = self.get(workflow_id)
         if wf is None:
             raise OrchestrationError(f"workflow {workflow_id} not found")
-        if wf.state in TERMINAL_STATES:
+        if wf.state in {"CANCELLED", "BLOCKED", "FAILED"}:
             return {"action": action, "decision": "DENIED", "reason": "workflow_terminal"}
         if action not in AUTHORITY:
             raise OrchestrationError(f"unknown action '{action}'")
