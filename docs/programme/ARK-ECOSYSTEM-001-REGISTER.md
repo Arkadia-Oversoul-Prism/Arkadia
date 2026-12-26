@@ -33,9 +33,9 @@ and the PR check-runs before doing any work; nothing below is carried over from 
 Open PRs at the end of pulse 02: Arkadia **2** (draft **#810** register, draft **#811** product
 registry), church-media-os **1** (draft **#11**), rhema-farm-os **1** (draft **#7**).
 
-The register's own commits are `8eefddb6` (pulse 01) and `8e8f343c` (pulse 02). A document cannot
-contain its own hash, so row values above are the state observed when the pulse started; the CI
-evidence in section 5.1 was read afterwards, against PR #811's head `8b42c9ad`.
+A document cannot contain its own hash. Pulse 01's register commit is `8eefddb6`; pulse 02's are the
+commits after it on this branch. Row values above are the state observed when the pulse started, and
+the CI evidence in section 5.1 was read afterwards against PR #811's head `8b42c9ad`.
 
 Branch protection / rulesets: `/branches/main/protection` returns 403 to this token on all three
 repositories and each reports **0** rulesets. Required-check configuration therefore cannot be
