@@ -13,8 +13,6 @@ on:
       - "tests/test_kor02_knowledge_reliability.py"
       - "apps/arkadia-one/**"
       - ".github/workflows/pr814-hardening-integration.yml"
-  workflow_dispatch:
-
 permissions:
   contents: read
 
@@ -56,16 +54,14 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
           persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: |
-            base/apps/arkadia-one/pnpm-lock.yaml
-            head/apps/arkadia-one/pnpm-lock.yaml
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.26.1
+          cache-dependency-path: head/apps/arkadia-one/pnpm-lock.yaml
       - name: Install and test base revision
         working-directory: base/apps/arkadia-one
         run: |
