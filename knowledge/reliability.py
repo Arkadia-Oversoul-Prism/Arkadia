@@ -203,12 +203,21 @@ def ingest_with_ledger(
 
     job_id = f"KJ-{uuid.uuid4().hex[:12]}"
     chash = content_hash(content)
-    execute(
-        "INSERT INTO knowledge_ingestion_jobs "
-        "(id, idempotency_key, content_hash, title, content, project_id, user_id, status, attempts, max_attempts, source_provider) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?)",
-        (job_id, key, chash, title, content, project_id, user_id, MAX_ATTEMPTS, source_provider),
-    )
+    try:
+        execute(
+            "INSERT INTO knowledge_ingestion_jobs "
+            "(id, idempotency_key, content_hash, title, content, project_id, user_id, status, attempts, max_attempts, source_provider) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?)",
+            (job_id, key, chash, title, content, project_id, user_id, MAX_ATTEMPTS, source_provider),
+        )
+    except Exception:
+        # The UNIQUE idempotency key is the cross-worker arbitration point.
+        # If another worker won the insert race, return its canonical job;
+        # otherwise preserve the original database error.
+        concurrent = get_job(key)
+        if concurrent is not None:
+            return {"duplicate": True, "job": concurrent.to_dict()}
+        raise
 
     if ingest_fn is None:
         from knowledge.pipeline import ingest as ingest_fn  # canonical entry point
