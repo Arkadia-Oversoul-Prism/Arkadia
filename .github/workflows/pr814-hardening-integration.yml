@@ -1,0 +1,104 @@
+name: PR 814 Hardening Integration
+
+on:
+  pull_request:
+    paths:
+      - "lab/execution/orchestration.py"
+      - "tests/test_aos05_orchestration.py"
+      - "lab/execution/governed_sandbox.py"
+      - "tests/test_exe04_governed_sandbox.py"
+      - "lab/engineering_lab/github_observability.py"
+      - "tests/test_geo01_github_observability.py"
+      - "knowledge/reliability.py"
+      - "tests/test_kor02_knowledge_reliability.py"
+      - "apps/arkadia-one/**"
+      - ".github/workflows/pr814-hardening-integration.yml"
+permissions:
+  contents: read
+
+jobs:
+  python-hardening-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+      - name: AOS-05, G4, G1 and G2 contract suites
+        run: |
+          python -m pytest -q \
+            tests/test_aos05_orchestration.py \
+            tests/test_exe04_governed_sandbox.py \
+            tests/test_geo01_github_observability.py \
+            tests/test_kor02_knowledge_reliability.py
+
+  frontend-base-vs-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          path: head
+      - name: Checkout actual PR base
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: head/apps/arkadia-one/pnpm-lock.yaml
+      - name: Install and test base revision
+        working-directory: base/apps/arkadia-one
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run --reporter=json --outputFile=/tmp/base-vitest.json || true
+          pnpm exec tsc --noEmit
+          pnpm exec vite build
+      - name: Install and test PR head
+        working-directory: head/apps/arkadia-one
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run --reporter=json --outputFile=/tmp/head-vitest.json || true
+          pnpm exec tsc --noEmit
+          pnpm exec vite build
+      - name: Compare failing test identities against actual base
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          function failures(path) {
+            const report = JSON.parse(fs.readFileSync(path, 'utf8'));
+            const out = new Set();
+            for (const file of report.testResults || []) {
+              for (const test of file.assertionResults || []) {
+                if (test.status === 'failed') out.add(file.name + ' :: ' + test.fullName);
+              }
+            }
+            return out;
+          }
+          const base = failures('/tmp/base-vitest.json');
+          const head = failures('/tmp/head-vitest.json');
+          const introduced = [...head].filter(x => !base.has(x));
+          const fixed = [...base].filter(x => !head.has(x));
+          console.log(JSON.stringify({
+            base_failure_count: base.size,
+            head_failure_count: head.size,
+            introduced_failures: introduced,
+            fixed_failures: fixed
+          }, null, 2));
+          if (introduced.length) process.exit(1);
+          NODE
