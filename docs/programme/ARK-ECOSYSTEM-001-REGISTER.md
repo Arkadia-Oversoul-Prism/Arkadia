@@ -240,6 +240,17 @@ gap, so node identity — never totals — is the comparable quantity.
 **EVIDENCE:** this section; PR **#812**; `tests/test_platform_identity_introspection.py`; the
 regenerated `tests/fixtures/openapi_auth_boundaries.json`; the check-run list for `1d6340b4`.
 
+**Note on this register's own PR.** #810's head is `UNSTABLE`, and the cause is the live external
+provider, measured twice on the same commit. On `378fdb10` the workflow `N-ATLAS external beta
+validation` failed with `RUN_FAILED: external runtime did not return usable inference` in
+`beta-01-english` (and `bundle-beta-evidence` then failed only because that evidence file said
+FAILED). Rerunning the failed jobs on that same commit turned both green and moved the failure to
+`native-arkadia-golden-workflow` with
+`ModelUnavailable: N-ATLaS Gradio runtime error: provider emitted error event with null/empty data`.
+The same workflow was green two commits earlier at `600052d0`. A failure that migrates between jobs
+on an unchanged tree is a property of the provider, never of the tree; do not cite this workflow's
+result as evidence about a commit.
+
 **GATES CLOSED:** **G5** for `1d6340b4` (20/20 `SUCCESS`). G2 for CONTRACT-02 section 5.1 moved from
 absent to IMPLEMENTED + TESTED; G3 gained forged-claim, fail-closed-subject and no-store properties;
 G4 evidence refreshed. No programme-level deliverable gate closed.
