@@ -8,11 +8,11 @@
 
 | Area | Change | Verification status |
 | --- | --- | --- |
-| AOS-05 | Approval records now persist workflow/project scope, optional exact target and manifest hash, and consumed state. Reload reconstructs approval objects. Authorization checks reject scope mismatch, enforce expiry for human and non-human approvals, and refuse authorization from cancelled/blocked/failed workflows. A process-local lock serializes approval consumption. | **NOT TESTED in this execution environment** |
+| AOS-05 | Approval records now persist workflow/project scope, optional exact target and manifest hash, and consumed state. Reload reconstructs approval objects. Authorization checks reject scope mismatch, parse expiry as timezone-aware absolute timestamps for human and non-human approvals, and refuse authorization from cancelled/blocked/failed workflows. A process-local lock serializes approval consumption. | **NOT TESTED in this execution environment** |
 | AOS-05 tests | Added regression coverage for exact target/manifest binding, non-human approval expiry, consumed-state reload, and cancelled-workflow refusal. | **NOT TESTED** |
 | G1 | Evidence sanitizer now redacts complete GitHub token-shaped values, bearer values, and common credential assignments rather than replacing only the token prefix. | **NOT TESTED** |
 | G1 tests | Added full-value credential redaction regression coverage. | **NOT TESTED** |
-| G2 | Ingestion ledger stores the original title and content. Existing ledgers are upgraded additively; dead-letter replay now reuses the original payload and source metadata instead of substituting the idempotency key and content hash. A unique-key insert race returns the winning canonical job rather than creating a second ingestion. | **NOT TESTED** |
+| G2 | Ingestion ledger stores the original title and content. Existing ledgers are upgraded additively with SQLite/PostgreSQL-aware column discovery; dead-letter replay now reuses the original payload and source metadata instead of substituting the idempotency key and content hash. A unique-key insert race returns the winning canonical job rather than creating a second ingestion. | **NOT TESTED** |
 | G2 tests | Added a regression test asserting exact replay payload and metadata. | **NOT TESTED** |
 | G3 | The rendered verification harness now imports `mobile-touch.css` and `files-activity.css`, so responsive and Files/Activity styles are included in harness captures. | **NOT TESTED** |
 
@@ -31,3 +31,8 @@
 Repository writes were made through the connected GitHub integration. This environment cannot clone the repository or run its Python, TypeScript, browser, database, or OCI test suites locally. Green checks from earlier commits are not evidence for these new changes. CI results after these commits must be inspected separately and do not replace live integration acceptance.
 
 **Release recommendation:** keep PR #814 draft and do not merge or deploy until the remaining blockers are resolved and the changed suites have fresh, attributable evidence.
+
+
+## Focused CI added
+
+`.github/workflows/pr814-hardening-integration.yml` runs the AOS-05, G4, G1 and G2 contract suites and performs a full frontend test comparison between the actual PR base SHA and PR head, followed by TypeScript and Vite builds. Initial workflow iterations exposed and corrected the pnpm setup order. Final run results are tracked on the PR; queued or in-progress runs are not treated as evidence.
