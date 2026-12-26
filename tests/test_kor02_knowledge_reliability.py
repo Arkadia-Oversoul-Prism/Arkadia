@@ -166,3 +166,34 @@ def test_queue_status_is_read_only_summary(db):
     status = rel.queue_status()
     assert status["schema"] == rel.SCHEMA
     assert "counts" in status
+
+
+
+def test_embedding_retry_resumes_existing_note_without_reingest(db):
+    calls = {"ingest": 0, "embed": []}
+
+    def ingest(**kwargs):
+        calls["ingest"] += 1
+        return {"id": 71, "uuid": "uuid-71", "title": kwargs.get("title")}
+
+    first = rel.ingest_with_ledger(
+        "Retry title", "Retry body", idempotency_key="k-embed-retry",
+        project_id=17, user_id="operator-1", source_provider="dropbox",
+        ingest_fn=ingest, embed_fn=lambda note_id: calls["embed"].append(note_id) or False,
+    )
+    assert first["job"]["status"] == "FAILED"
+    assert first["job"]["note_id"] == 71
+    assert calls["ingest"] == 1
+
+    def must_not_reingest(**kwargs):
+        raise AssertionError("existing note must not be ingested again")
+
+    second = rel.ingest_with_ledger(
+        "Different caller title", "Different caller body", idempotency_key="k-embed-retry",
+        project_id=17, user_id="operator-1", source_provider="dropbox",
+        ingest_fn=must_not_reingest, embed_fn=lambda note_id: calls["embed"].append(note_id) or True,
+    )
+    assert second["job"]["status"] == "EMBEDDED"
+    assert second["job"]["note_id"] == 71
+    assert calls["ingest"] == 1
+    assert calls["embed"] == [71, 71]
