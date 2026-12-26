@@ -67,6 +67,8 @@ def main() -> int:
                 return { x: Math.round(r.x), right: Math.round(r.right), width: Math.round(r.width) };
               };
               const overflowNodes = [...panel.querySelectorAll('*')].filter(el =>
+                !el.classList.contains('sr-only') &&
+                getComputedStyle(el).visibility !== 'hidden' &&
                 el.getBoundingClientRect().width > 0 &&
                 el.scrollWidth > el.clientWidth + 1
               ).map(el => ({
