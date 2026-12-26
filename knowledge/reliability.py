@@ -281,14 +281,41 @@ def _retry_existing(
     embed_fn: Callable[[int], bool] | None,
 ) -> dict[str, Any]:
     """Retry a non-terminal job under the same idempotency key."""
-    if ingest_fn is None:
-        from knowledge.pipeline import ingest as ingest_fn
     if embed_fn is None:
         from knowledge.pipeline import embed_note_chunks as embed_fn
+
+    # If the relational note already exists, a retry must resume at the
+    # derived-index boundary. Re-ingesting here would hit duplicate detection
+    # and lose the existing note id, leaving the ledger stuck in FAILED.
+    if job.note_id:
+        try:
+            ok = bool(embed_fn(job.note_id))
+        except Exception as exc:  # noqa: BLE001
+            return _record_failure(job.id, exc)
+        _update(
+            job.id,
+            status="EMBEDDED" if ok else "FAILED",
+            error_class=None if ok else "embedding",
+            error_message=None if ok else "embedding returned false",
+        )
+        return {
+            "duplicate": False,
+            "job": get_job(job.idempotency_key).to_dict(),
+            "note": {"id": job.note_id, "uuid": job.note_uuid},
+        }
+
+    if ingest_fn is None:
+        from knowledge.pipeline import ingest as ingest_fn
+    row = execute_one("SELECT * FROM knowledge_ingestion_jobs WHERE id = ?", (job.id,))
+    payload = row or {}
     try:
         note = ingest_fn(
-            title=title, content=content, project_id=job.project_id,
-            user_id=job.user_id, auto_embed=False,
+            title=str(payload.get("title") or title),
+            content=str(payload.get("content") or content),
+            project_id=job.project_id,
+            user_id=job.user_id,
+            source_provider=payload.get("source_provider"),
+            auto_embed=False,
         )
     except Exception as exc:  # noqa: BLE001
         return _record_failure(job.id, exc)
