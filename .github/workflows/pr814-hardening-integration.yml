@@ -2,6 +2,7 @@ name: PR 814 Hardening Integration
 # Keep the base/head comparison path-stable across separate checkout roots.
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - "feat/arkadia-engineering-maturity-01"
