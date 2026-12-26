@@ -18,7 +18,7 @@
 
 ## Remaining blockers — not represented as complete
 
-- **AOS-05:** the process lock is process-local. A production multi-worker store still needs atomic compare-and-set/transaction semantics. Server-side human identity verification is not wired into the approval grant API. The approval model still needs the consuming action to supply target and manifest hash for those fields to be bound.
+- **AOS-05:** the process lock is process-local. A production multi-worker store still needs atomic compare-and-set/transaction semantics. Approval grants now fail closed unless an injected server-side identity verifier confirms the principal for the project and action. The actual application authentication provider is not yet wired to that verifier. The approval model still needs the consuming action to supply target and manifest hash for those fields to be bound.
 - **G1:** the shared GitHub App worker currently requests `pull_requests:write` for the separate review-publishing capability. The GEO read-only HTTP methods do not narrow the installation token's granted permissions. A genuinely read-only installation/app binding remains required for least-privilege observation.
 - **G1:** pagination beyond the first page and live installation-token reads remain unverified.
 - **G2:** retry scheduling/backoff are not implemented. The database unique idempotency key arbitrates concurrent first inserts, but the complete ingest/embedding lifecycle is not yet protected by a durable lease or worker-claim protocol. The reliability ledger has not been demonstrated wired into the actual ingestion endpoint/worker lifecycle. PostgreSQL/Redis/Qdrant fault injection remains untested.
