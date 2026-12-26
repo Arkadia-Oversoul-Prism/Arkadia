@@ -169,6 +169,17 @@ def test_diagnostics_reports_required_read_permissions(worker):
     assert diag["worker"]["state"] == "AVAILABLE"
 
 
+def test_evidence_redacts_complete_credential_values(worker):
+    from lab.engineering_lab.github_observability import _sanitize
+
+    raw = "ghs_secretvalue123 Bearer abc.def.ghi password=hunter2"
+    cleaned = _sanitize(raw)
+    assert "secretvalue123" not in cleaned
+    assert "abc.def.ghi" not in cleaned
+    assert "hunter2" not in cleaned
+    assert cleaned.count("[redacted]") == 3
+
+
 def test_evidence_redacts_credentials(worker):
     svc, _ = service(worker, {f"/repos/{REPOSITORY}": (200, {
         "full_name": REPOSITORY,
