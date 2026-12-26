@@ -2,6 +2,20 @@ name: PR 814 Hardening Integration
 # Keep the base/head comparison path-stable across separate checkout roots.
 
 on:
+  push:
+    branches:
+      - "feat/arkadia-engineering-maturity-01"
+    paths:
+      - "lab/execution/orchestration.py"
+      - "tests/test_aos05_orchestration.py"
+      - "lab/execution/governed_sandbox.py"
+      - "tests/test_exe04_governed_sandbox.py"
+      - "lab/engineering_lab/github_observability.py"
+      - "tests/test_geo01_github_observability.py"
+      - "knowledge/reliability.py"
+      - "tests/test_kor02_knowledge_reliability.py"
+      - "apps/arkadia-one/**"
+      - ".github/workflows/pr814-hardening-integration.yml"
   pull_request:
     paths:
       - "lab/execution/orchestration.py"
