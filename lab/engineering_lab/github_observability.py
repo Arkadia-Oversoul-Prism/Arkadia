@@ -21,6 +21,7 @@ Boundary rules:
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -106,9 +107,19 @@ def _sanitize(value: Any, *, limit: int = 4000) -> Any:
     """Trim and redact anything that looks like a credential."""
     if isinstance(value, str):
         text = value
-        for marker in ("ghs_", "ghp_", "github_pat_", "Bearer "):
-            if marker in text:
-                text = text.replace(marker, "[redacted]")
+        # Remove the complete credential, not just its recognizable prefix.
+        text = re.sub(
+            r"(?i)\\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\\b",
+            "[redacted]", text,
+        )
+        text = re.sub(
+            r"(?i)(\\bBearer\\s+)[A-Za-z0-9._~+/-]+=*",
+            r"\\1[redacted]", text,
+        )
+        text = re.sub(
+            r"(?i)(\\b(?:token|password|secret|api[_-]?key)\\s*[:=]\\s*)[^\\s,;]+",
+            r"\\1[redacted]", text,
+        )
         return text[:limit]
     if isinstance(value, list):
         return [_sanitize(v, limit=limit) for v in value[:200]]
