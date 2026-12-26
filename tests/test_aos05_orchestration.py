@@ -260,6 +260,14 @@ def test_end_to_end_lifecycle_to_deliverable_preparation():
     assert wf.evidence["tests"]["passed"] == 12
     # Merge still requires a fresh human approval after completion.
     assert orch.check_authority(wf.workflow_id, "merge_pull_request")["decision"] == "HUMAN_APPROVAL_REQUIRED"
+    post_completion = orch.grant_approval(
+        wf.workflow_id, action="merge_pull_request", granted_by="human-1",
+        target="pull/123", manifest_hash="sha256:release",
+    )
+    assert orch.check_authority(
+        wf.workflow_id, "merge_pull_request", approval_id=post_completion.approval_id,
+        target="pull/123", manifest_hash="sha256:release",
+    )["decision"] == "ALLOWED"
 
 
 def test_state_machine_is_closed():
@@ -274,3 +282,28 @@ def test_state_machine_is_closed():
 def test_authority_table_covers_consequential_actions():
     for action in ("merge_pull_request", "deploy_production", "modify_production_data", "delete_resources"):
         assert AUTHORITY[action] == "human"
+
+
+def test_non_human_authorization_expiry_handles_offsets_and_invalid_values():
+    orch = test_orchestrator()
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    past_offset = (datetime.now(timezone.utc) - timedelta(minutes=5)).astimezone(
+        timezone(timedelta(hours=2))
+    ).isoformat()
+    approval = orch.grant_approval(
+        wf.workflow_id, action="modify_workspace", granted_by="human-1", expires_at=past_offset
+    )
+    decision = orch.check_authority(
+        wf.workflow_id, "modify_workspace", approval_id=approval.approval_id
+    )
+    assert decision["decision"] == "DENIED"
+    assert decision["reason"] == "approval_expired"
+
+    malformed = orch.grant_approval(
+        wf.workflow_id, action="commit_changes", granted_by="human-1", expires_at="not-a-date"
+    )
+    invalid = orch.check_authority(
+        wf.workflow_id, "commit_changes", approval_id=malformed.approval_id
+    )
+    assert invalid["decision"] == "DENIED"
+    assert invalid["reason"] == "approval_expiry_invalid"
