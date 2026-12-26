@@ -21,6 +21,7 @@ Boundary rules:
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -107,6 +108,10 @@ class Approval:
     granted_at: str
     expires_at: str | None = None
     consumed: bool = False
+    workflow_id: str = ""
+    project_id: str = ""
+    target: str | None = None
+    manifest_hash: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -116,6 +121,10 @@ class Approval:
             "granted_at": self.granted_at,
             "expires_at": self.expires_at,
             "consumed": self.consumed,
+            "workflow_id": self.workflow_id,
+            "project_id": self.project_id,
+            "target": self.target,
+            "manifest_hash": self.manifest_hash,
         }
 
 
@@ -167,6 +176,9 @@ class Orchestrator:
         self._store = store
         self._loader = loader
         self._workflows: dict[str, Workflow] = {}
+        # Serializes approval consumption within this process. A durable store
+        # must additionally provide an atomic compare-and-set across workers.
+        self._lock = threading.RLock()
 
     # -- persistence -------------------------------------------------------
 
@@ -189,6 +201,21 @@ class Orchestrator:
                     user_id=data["user_id"],
                     state=data["state"],
                     history=list(data.get("history") or []),
+                    approvals={
+                        key: Approval(
+                            approval_id=value["approval_id"],
+                            action=value["action"],
+                            granted_by=value["granted_by"],
+                            granted_at=value["granted_at"],
+                            expires_at=value.get("expires_at"),
+                            consumed=bool(value.get("consumed", False)),
+                            workflow_id=value.get("workflow_id", data["workflow_id"]),
+                            project_id=value.get("project_id", data["project_id"]),
+                            target=value.get("target"),
+                            manifest_hash=value.get("manifest_hash"),
+                        )
+                        for key, value in (data.get("approvals") or {}).items()
+                    },
                     plan=list(data.get("plan") or []),
                     evidence=dict(data.get("evidence") or {}),
                 )
@@ -244,10 +271,14 @@ class Orchestrator:
         action: str,
         granted_by: str,
         expires_at: str | None = None,
+        target: str | None = None,
+        manifest_hash: str | None = None,
     ) -> Approval:
         wf = self.get(workflow_id)
         if wf is None:
             raise OrchestrationError(f"workflow {workflow_id} not found")
+        if wf.state in TERMINAL_STATES:
+            raise OrchestrationError(f"workflow is already {wf.state}")
         if action not in AUTHORITY:
             raise OrchestrationError(f"unknown action '{action}'")
         if not granted_by:
@@ -258,6 +289,10 @@ class Orchestrator:
             granted_by=granted_by,
             granted_at=_now(),
             expires_at=expires_at,
+            workflow_id=wf.workflow_id,
+            project_id=wf.project_id,
+            target=target,
+            manifest_hash=manifest_hash,
         )
         wf.approvals[approval.approval_id] = approval
         wf.history.append({
@@ -270,11 +305,26 @@ class Orchestrator:
         self._persist(wf)
         return approval
 
-    def check_authority(self, workflow_id: str, action: str, *, approval_id: str | None = None) -> dict[str, Any]:
+    def check_authority(
+        self, workflow_id: str, action: str, *, approval_id: str | None = None,
+        target: str | None = None, manifest_hash: str | None = None,
+    ) -> dict[str, Any]:
         """Decide whether *action* may proceed. Never infers approval."""
+        with self._lock:
+            return self._check_authority_locked(
+                workflow_id, action, approval_id=approval_id,
+                target=target, manifest_hash=manifest_hash,
+            )
+
+    def _check_authority_locked(
+        self, workflow_id: str, action: str, *, approval_id: str | None = None,
+        target: str | None = None, manifest_hash: str | None = None,
+    ) -> dict[str, Any]:
         wf = self.get(workflow_id)
         if wf is None:
             raise OrchestrationError(f"workflow {workflow_id} not found")
+        if wf.state in TERMINAL_STATES:
+            return {"action": action, "decision": "DENIED", "reason": "workflow_terminal"}
         if action not in AUTHORITY:
             raise OrchestrationError(f"unknown action '{action}'")
         requirement = AUTHORITY[action]
@@ -286,8 +336,10 @@ class Orchestrator:
             if not approval_id:
                 return {"action": action, "decision": "HUMAN_APPROVAL_REQUIRED", "requirement": requirement}
             approval = wf.approvals.get(approval_id)
-            if approval is None or approval.action != action:
-                return {"action": action, "decision": "DENIED", "reason": "approval_not_found"}
+            if approval is None or approval.action != action or approval.workflow_id != wf.workflow_id or approval.project_id != wf.project_id:
+                return {"action": action, "decision": "DENIED", "reason": "approval_not_found_or_scope_mismatch"}
+            if approval.target != target or approval.manifest_hash != manifest_hash:
+                return {"action": action, "decision": "DENIED", "reason": "approval_scope_mismatch"}
             if approval.consumed:
                 return {"action": action, "decision": "DENIED", "reason": "approval_already_used"}
             if approval.expires_at and approval.expires_at <= _now():
@@ -307,10 +359,14 @@ class Orchestrator:
         if not approval_id:
             return {"action": action, "decision": "AUTHORIZATION_REQUIRED", "requirement": requirement}
         approval = wf.approvals.get(approval_id)
-        if approval is None or approval.action != action:
-            return {"action": action, "decision": "DENIED", "reason": "approval_not_found"}
+        if approval is None or approval.action != action or approval.workflow_id != wf.workflow_id or approval.project_id != wf.project_id:
+            return {"action": action, "decision": "DENIED", "reason": "approval_not_found_or_scope_mismatch"}
+        if approval.target != target or approval.manifest_hash != manifest_hash:
+            return {"action": action, "decision": "DENIED", "reason": "approval_scope_mismatch"}
         if approval.consumed:
             return {"action": action, "decision": "DENIED", "reason": "approval_already_used"}
+        if approval.expires_at and approval.expires_at <= _now():
+            return {"action": action, "decision": "DENIED", "reason": "approval_expired"}
         approval.consumed = True
         wf.history.append({
             "event": "authorization_consumed",
