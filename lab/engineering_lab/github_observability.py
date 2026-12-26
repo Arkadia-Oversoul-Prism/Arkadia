@@ -109,16 +109,16 @@ def _sanitize(value: Any, *, limit: int = 4000) -> Any:
         text = value
         # Remove the complete credential, not just its recognizable prefix.
         text = re.sub(
-            r"(?i)\\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\\b",
+            r"(?i)\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\b",
             "[redacted]", text,
         )
         text = re.sub(
-            r"(?i)(\\bBearer\\s+)[A-Za-z0-9._~+/-]+=*",
-            r"\\1[redacted]", text,
+            r"(?i)(\bBearer\s+)[A-Za-z0-9._~+/-]+=*",
+            r"\1[redacted]", text,
         )
         text = re.sub(
-            r"(?i)(\\b(?:token|password|secret|api[_-]?key)\\s*[:=]\\s*)[^\\s,;]+",
-            r"\\1[redacted]", text,
+            r"(?i)(\b(?:token|password|secret|api[_-]?key)\s*[:=]\s*)[^\s,;]+",
+            r"\1[redacted]", text,
         )
         return text[:limit]
     if isinstance(value, list):
