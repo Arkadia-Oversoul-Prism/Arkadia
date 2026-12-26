@@ -172,9 +172,11 @@ class Orchestrator:
         *,
         store: Callable[[str, dict[str, Any]], None] | None = None,
         loader: Callable[[str], dict[str, Any] | None] | None = None,
+        identity_verifier: Callable[[str, str, str], bool] | None = None,
     ) -> None:
         self._store = store
         self._loader = loader
+        self._identity_verifier = identity_verifier
         self._workflows: dict[str, Workflow] = {}
         # Serializes approval consumption within this process. A durable store
         # must additionally provide an atomic compare-and-set across workers.
@@ -283,6 +285,14 @@ class Orchestrator:
             raise OrchestrationError(f"unknown action '{action}'")
         if not granted_by:
             raise OrchestrationError("granted_by is required")
+        if self._identity_verifier is None:
+            raise OrchestrationError("server-side identity verifier is not configured")
+        try:
+            verified = self._identity_verifier(granted_by, wf.project_id, action)
+        except Exception as exc:
+            raise OrchestrationError("approval identity verification failed") from exc
+        if verified is not True:
+            raise OrchestrationError("approval identity is not authorized for this project and action")
         approval = Approval(
             approval_id=f"APR-{uuid.uuid4().hex[:10]}",
             action=action,
