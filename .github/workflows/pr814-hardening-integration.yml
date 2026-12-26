@@ -1,4 +1,5 @@
 name: PR 814 Hardening Integration
+# Keep the base/head comparison path-stable across separate checkout roots.
 
 on:
   pull_request:
