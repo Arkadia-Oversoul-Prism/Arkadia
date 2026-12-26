@@ -715,6 +715,30 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{product_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/products": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/products/dashboard/{client_id}": {
     "classification": "anonymous_no_auth_guard",
     "security": []
@@ -1891,6 +1915,22 @@
     ]
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/ownership-transfer": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke": {
     "classification": "firebase_bearer",
     "security": [
       {

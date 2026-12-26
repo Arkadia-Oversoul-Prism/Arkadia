@@ -28,15 +28,20 @@ def test_platform_schema_initialization_is_owned_by_platform_router(monkeypatch)
 
     class FakeManager:
         def ensure_schema(self):
-            calls.append("schema-ready")
+            calls.append("workspaces-ready")
+
+    class FakeRegistry:
+        def ensure_schema(self):
+            calls.append("installations-ready")
 
     monkeypatch.setattr(
         platform_router, "get_organisation_workspace_manager", lambda: FakeManager()
     )
+    monkeypatch.setattr(platform_router, "get_product_registry", lambda: FakeRegistry())
 
     async def exercise_lifespan():
         async with router.lifespan_context(None):
-            assert calls == ["schema-ready"]
+            assert calls == ["workspaces-ready", "installations-ready"]
 
     asyncio.run(exercise_lifespan())
-    assert calls == ["schema-ready"]
+    assert calls == ["workspaces-ready", "installations-ready"]

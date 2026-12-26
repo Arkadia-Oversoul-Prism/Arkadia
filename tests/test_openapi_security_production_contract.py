@@ -236,6 +236,11 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     # API slice adds fourteen operations, including invitation revocation. Every route is account-authenticated
     # through require_auth; name each route so the inventory cannot absorb an
     # unreviewed endpoint or silently weaken the Firebase bearer boundary.
+    #
+    # Inventory 381 -> 386: the product registry slice adds five operations
+    # (catalogue, installation list, installation read, install, revoke). Named
+    # here for the same reason: registration is not integration, and each still
+    # requires the Firebase bearer.
     platform_workspace_ops = {
         ("get", "/api/platform/v1/me/workspaces"),
         ("post", "/api/platform/v1/organisation-workspaces"),
@@ -251,6 +256,11 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/ownership-transfers/{transfer_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/restore"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/suspend"),
+        ("get", "/api/platform/v1/products"),
+        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations"),
+        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{product_id}"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke"),
     }
     for method, path in platform_workspace_ops:
         op = schema["paths"].get(path, {}).get(method, {})
@@ -262,7 +272,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 381, f"Expected captured 381-operation inventory; got {len(operations)}"
+    assert len(operations) == 386, f"Expected captured 386-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

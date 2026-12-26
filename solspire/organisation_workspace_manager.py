@@ -151,6 +151,91 @@ def _normalise_email(email: str) -> str:
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+def record_audit_event(conn: Any, workspace_id: str, actor: str, event: str,
+                       target: str | None = None, details: dict[str, Any] | None = None,
+                       request_id: str | None = None) -> None:
+    """Append one workspace audit event.
+
+    Module-level so every platform store writes the shared audit table through a
+    single implementation instead of duplicating the insert.
+    """
+    conn.execute(
+        """INSERT INTO workspace_audit_events
+           (id,workspace_id,actor_subject_ref,event_type,target_ref,details_json,request_id,created_at)
+           VALUES (?,?,?,?,?,?,?,?)""",
+        (str(uuid.uuid4()), workspace_id, actor, event, target,
+         json.dumps(details or {}, sort_keys=True), request_id, _now()),
+    )
+
+
+def lock_workspace(conn: Any, workspace_id: str) -> None:
+    """Acquire the parent-row write lock without changing its version.
+
+    PostgreSQL holds a row lock until transaction completion; SQLite obtains
+    its writer lock. Authority checks must happen after this call so a
+    concurrent ownership transfer cannot leave a stale role decision.
+    """
+    cur = conn.execute(
+        "UPDATE organisation_workspaces SET updated_at=updated_at WHERE id=?",
+        (workspace_id,),
+    )
+    if cur.rowcount != 1:
+        raise WorkspaceNotFound("Organisation workspace not found")
+
+
+def lock_active_workspace(conn: Any, workspace_id: str) -> None:
+    """Lock an ACTIVE workspace and advance its aggregate version."""
+    cur = conn.execute(
+        """UPDATE organisation_workspaces
+           SET version=version+1, updated_at=?
+           WHERE id=? AND lifecycle='ACTIVE'""",
+        (_now(), workspace_id),
+    )
+    if cur.rowcount != 1:
+        raise WorkspaceNotFound("Organisation workspace not found or unavailable")
+
+
+def workspace_membership_role(conn: Any, workspace_id: str, actor: str) -> str:
+    """Resolve active membership or conceal the workspace with a 404.
+
+    An existing active member who lacks the required role is handled
+    separately by require_workspace_admin and receives a 403.
+    """
+    row = conn.execute(
+        """SELECT role FROM workspace_memberships
+           WHERE workspace_id=? AND subject_ref=? AND status='ACTIVE'""",
+        (workspace_id, actor),
+    ).fetchone()
+    if not row:
+        raise WorkspaceNotFound("Organisation workspace not found")
+    return row["role"]
+
+
+def active_workspace_role(conn: Any, workspace_id: str, actor: str) -> str:
+    """Role for read paths: active membership in an ACTIVE workspace, else concealed.
+
+    Unlike ``workspace_membership_role`` this also requires the workspace to be
+    ACTIVE, because a suspended workspace must fail closed for normal product
+    access while still being restorable by its OWNER.
+    """
+    row = conn.execute(
+        """SELECT m.role AS role
+           FROM workspace_memberships m
+           JOIN organisation_workspaces w ON w.id=m.workspace_id
+           WHERE m.workspace_id=? AND m.subject_ref=? AND m.status='ACTIVE'
+                 AND w.lifecycle='ACTIVE'""",
+        (workspace_id, actor),
+    ).fetchone()
+    if not row:
+        raise WorkspaceNotFound("Organisation workspace not found")
+    return row["role"]
+
+
+def require_workspace_admin(role: str) -> None:
+    if role not in {"OWNER", "ADMIN"}:
+        raise WorkspaceForbidden("Workspace administrator permission required")
+
+
 def _workspace(row: Any) -> OrganisationWorkspace:
     return OrganisationWorkspace(
         id=row["id"], display_name=row["display_name"], lifecycle=row["lifecycle"],
@@ -180,60 +265,23 @@ class OrganisationWorkspaceManager:
     def _audit(conn: Any, workspace_id: str, actor: str, event: str,
                target: str | None = None, details: dict[str, Any] | None = None,
                request_id: str | None = None) -> None:
-        conn.execute(
-            """INSERT INTO workspace_audit_events
-               (id,workspace_id,actor_subject_ref,event_type,target_ref,details_json,request_id,created_at)
-               VALUES (?,?,?,?,?,?,?,?)""",
-            (str(uuid.uuid4()), workspace_id, actor, event, target,
-             json.dumps(details or {}, sort_keys=True), request_id, _now()),
-        )
+        record_audit_event(conn, workspace_id, actor, event, target, details, request_id)
 
     @staticmethod
     def _lock_workspace(conn: Any, workspace_id: str) -> None:
-        """Acquire the parent-row write lock without changing its version.
-
-        PostgreSQL holds a row lock until transaction completion; SQLite obtains
-        its writer lock. Authority checks must happen after this call so a
-        concurrent ownership transfer cannot leave a stale role decision.
-        """
-        cur = conn.execute(
-            "UPDATE organisation_workspaces SET updated_at=updated_at WHERE id=?",
-            (workspace_id,),
-        )
-        if cur.rowcount != 1:
-            raise WorkspaceNotFound("Organisation workspace not found")
+        lock_workspace(conn, workspace_id)
 
     @staticmethod
     def _bump_workspace(conn: Any, workspace_id: str) -> None:
-        cur = conn.execute(
-            """UPDATE organisation_workspaces
-               SET version=version+1, updated_at=?
-               WHERE id=? AND lifecycle='ACTIVE'""",
-            (_now(), workspace_id),
-        )
-        if cur.rowcount != 1:
-            raise WorkspaceNotFound("Organisation workspace not found or unavailable")
+        lock_active_workspace(conn, workspace_id)
 
     @staticmethod
     def _actor_role(conn: Any, workspace_id: str, actor: str) -> str:
-        """Resolve active membership or conceal the workspace with a 404.
-
-        An existing active member who lacks the required role is handled
-        separately by _require_admin and receives a 403.
-        """
-        row = conn.execute(
-            """SELECT role FROM workspace_memberships
-               WHERE workspace_id=? AND subject_ref=? AND status='ACTIVE'""",
-            (workspace_id, actor),
-        ).fetchone()
-        if not row:
-            raise WorkspaceNotFound("Organisation workspace not found")
-        return row["role"]
+        return workspace_membership_role(conn, workspace_id, actor)
 
     @staticmethod
     def _require_admin(role: str) -> None:
-        if role not in {"OWNER", "ADMIN"}:
-            raise WorkspaceForbidden("Workspace administrator permission required")
+        require_workspace_admin(role)
 
     def create(self, creator_subject: str, display_name: str, request_id: str | None = None) -> OrganisationWorkspace:
         creator = (creator_subject or "").strip()
@@ -639,4 +687,6 @@ __all__ = [
     "OrganisationWorkspaceManager", "OrganisationWorkspace", "WorkspaceMembership",
     "WorkspaceError", "WorkspaceNotFound", "WorkspaceForbidden", "WorkspaceConflict",
     "WorkspaceInvalid", "get_organisation_workspace_manager",
+    "record_audit_event", "lock_workspace", "lock_active_workspace",
+    "workspace_membership_role", "active_workspace_role", "require_workspace_admin",
 ]
