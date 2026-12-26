@@ -92,3 +92,25 @@
 | G5 AOS-05 | **PASS** (state machine) · live E2E **BLOCKED** |
 
 No stage is claimed complete beyond what its evidence supports.
+
+
+---
+
+## PR #814 hardening / integration follow-up — 2026-12-26
+
+This section supersedes any implication that the earlier contract results verify the later hardening edits. The tables above record the original implementation's historical contract results only.
+
+| Gate | Current finding | Status |
+| --- | --- | --- |
+| AOS-05 restart/resume | JSON store/loader round-trip exists and approval consumed state is restored. New scope/expiry/cancellation tests were added, but the persistence adapter is caller-supplied; no durable production adapter, server identity verifier, or cross-process atomic consume exists. | **NOT TESTED** for new edits; durable production semantics **BLOCKED** |
+| G4 execution | GovernedExecutionService is policy/orchestration with an injected runner and in-memory audit. It does not enforce CPU, memory, disk, filesystem, network or PID limits itself. solspire.project_execution_boundary constructs a Docker invocation with memory/CPU/PID limits, read-only root, no network and capability drop, but it is a separate boundary and is not wired as the G4 runner. | Governance contracts historical; G4-to-OCI integration **BLOCKED** |
+| G1 observation | Service uses GitHubAppWorker credential and allowlist. Tests use an injected recorded transport; actual installation authentication, large-page traversal and live inaccessible/rate-limit behavior are not demonstrated. Shared App permission includes write capability for a separate workflow. | Contract historical; live/least-privilege **BLOCKED** |
+| G2 reliability | Ledger is SQLite/PostgreSQL-adapter aware; title/content replay and unique-key first-insert race handling added. Schema upgrade now uses dialect-aware metadata discovery. Retry timing, worker claims, end-to-end lifecycle atomicity and actual worker wiring are not established. | New edits **NOT TESTED**; live PostgreSQL/Redis/Qdrant **BLOCKED** |
+| G3 application | Harness now imports the responsive and Files/Activity stylesheets. A base-vs-head frontend comparison workflow has been added; no rendered result from that workflow is available yet. | **NOT TESTED** |
+| G5 integrated workflow | No app-level composition test has demonstrated REQUEST through DELIVERABLE with persistent transitions, real services and governed OCI execution. | **BLOCKED** |
+
+### Fresh CI observation
+
+At the last inspection of head 2d1589130b6dd83b54421282c65b84ba0c47a5ee, 9 of 12 PR workflows had succeeded, 2 were still running, and N-ATLAS external beta validation failed. Its Hausa external inference job returned no usable inference; the evidence-bundle job then failed because the Hausa evidence status was FAILED. This is an external N-ATLAS runtime failure, not a test of the G1–G5 hardening changes. The focused PR 814 Hardening Integration workflow was subsequently added and will produce the first direct CI evidence for the new edits.
+
+No production merge, deployment, secret mutation or data mutation is authorized or performed.
