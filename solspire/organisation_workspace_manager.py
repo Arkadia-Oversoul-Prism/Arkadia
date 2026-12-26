@@ -243,6 +243,17 @@ def _workspace(row: Any) -> OrganisationWorkspace:
         updated_at=row["updated_at"], version=row["version"],
     )
 
+def canonical_subject_ref(subject: str | None) -> str:
+    """The one platform serialization of an authenticated subject.
+
+    ``workspace_memberships.subject_ref`` is keyed on exactly this string, so
+    identity introspection and membership lookups must derive it here. A second
+    normalisation would let ``/me`` hand a caller a reference that does not
+    resolve that caller's own memberships.
+    """
+    return (subject or "").strip()
+
+
 def _membership(row: Any) -> WorkspaceMembership:
     return WorkspaceMembership(
         id=row["id"], workspace_id=row["workspace_id"], subject_ref=row["subject_ref"],
@@ -284,7 +295,7 @@ class OrganisationWorkspaceManager:
         require_workspace_admin(role)
 
     def create(self, creator_subject: str, display_name: str, request_id: str | None = None) -> OrganisationWorkspace:
-        creator = (creator_subject or "").strip()
+        creator = canonical_subject_ref(creator_subject)
         name = (display_name or "").strip()
         if not creator:
             raise WorkspaceInvalid("Authenticated subject is required")
@@ -319,7 +330,7 @@ class OrganisationWorkspaceManager:
                    JOIN workspace_memberships m ON m.workspace_id=w.id
                    WHERE m.subject_ref=? AND m.status='ACTIVE' AND w.lifecycle='ACTIVE'
                    ORDER BY w.created_at ASC""",
-                ((subject or "").strip(),),
+                (canonical_subject_ref(subject),),
             ).fetchall()
         return [
             {**_workspace(row).to_dict(),
@@ -335,7 +346,7 @@ class OrganisationWorkspaceManager:
                    FROM organisation_workspaces w
                    JOIN workspace_memberships m ON m.workspace_id=w.id
                    WHERE w.id=? AND m.subject_ref=? AND m.status='ACTIVE' AND w.lifecycle='ACTIVE'""",
-                (workspace_id, (subject or "").strip()),
+                (workspace_id, canonical_subject_ref(subject)),
             ).fetchone()
         if not row:
             raise WorkspaceNotFound("Organisation workspace not found")

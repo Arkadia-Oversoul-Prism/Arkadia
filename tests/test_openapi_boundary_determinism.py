@@ -57,7 +57,7 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 386 operations, each with its recorded boundary.
+    """The whole-app pin: 387 operations, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
@@ -71,10 +71,13 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     The 381 -> 386 step is the platform product-registry slice (catalogue,
     installation list, installation read, install, revoke). Additions only, all
     `firebase_bearer`.
+
+    The 386 -> 387 step is `GET /api/platform/v1/me` (identity introspection,
+    CONTRACT-02 section 5.1), also `require_auth`; again additions only.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 386, f"expected the 386-operation inventory, got {len(live)}"
+    assert len(live) == 387, f"expected the 387-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

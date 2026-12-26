@@ -7,13 +7,13 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.auth import require_auth
 from solspire.organisation_workspace_manager import (
     WorkspaceConflict, WorkspaceError, WorkspaceForbidden, WorkspaceInvalid,
-    WorkspaceNotFound, get_organisation_workspace_manager,
+    WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 
@@ -79,6 +79,36 @@ def _registry():
 def _request_id(request: Request) -> str | None:
     value = request.headers.get("x-request-id", "").strip()
     return value[:128] or None
+
+@router.get("/me")
+def get_my_identity(response: Response, user: dict = Depends(require_auth)) -> dict:
+    """Verified subject claims for the calling account.
+
+    Section 5.1 requires one frozen canonical serialization. It is
+    `canonical_subject_ref`, the same function the membership store keys on, so
+    the reference returned here always resolves the caller's own workspaces.
+
+    Authorization is deliberately absent: role, access level, entitlement and
+    membership are authoritative elsewhere and are never asserted from a profile
+    or token claim.
+    """
+    subject_ref = canonical_subject_ref(user.get("uid"))
+    if not subject_ref:
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "subject_unresolved",
+                    "message": "Authenticated subject has no canonical reference"},
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "subject": {
+            "subject_ref": subject_ref,
+            "provider": "firebase",
+            "email": (user.get("email") or "").strip() or None,
+            "email_verified": user.get("email_verified") is True,
+        },
+        "contract_version": CONTRACT_VERSION,
+    }
 
 @router.get("/me/workspaces")
 def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:

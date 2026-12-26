@@ -691,6 +691,14 @@
       }
     ]
   },
+  "GET /api/platform/v1/me": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/me/workspaces": {
     "classification": "firebase_bearer",
     "security": [

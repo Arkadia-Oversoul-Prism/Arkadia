@@ -241,7 +241,12 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     # (catalogue, installation list, installation read, install, revoke). Named
     # here for the same reason: registration is not integration, and each still
     # requires the Firebase bearer.
+    #
+    # Inventory 386 -> 387: `GET /api/platform/v1/me` is identity introspection
+    # under the same `require_auth` guard, named alongside its siblings so the
+    # step cannot absorb an unreviewed route.
     platform_workspace_ops = {
+        ("get", "/api/platform/v1/me"),
         ("get", "/api/platform/v1/me/workspaces"),
         ("post", "/api/platform/v1/organisation-workspaces"),
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
@@ -272,7 +277,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 386, f"Expected captured 386-operation inventory; got {len(operations)}"
+    assert len(operations) == 387, f"Expected captured 387-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]
