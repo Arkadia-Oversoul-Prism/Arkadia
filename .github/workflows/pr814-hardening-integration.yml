@@ -87,11 +87,11 @@ jobs:
             for (const file of report.testResults || []) {
               for (const test of file.assertionResults || []) {
                 if (test.status === 'failed') {
-          // Vitest reports absolute paths. Base and head live in different
-          // checkout roots, so compare the stable repository-relative path.
-          const normalizedFile = file.name.replace(/^.*\\/apps\\/arkadia-one\\//, 'apps/arkadia-one/');
-          out.add(normalizedFile + ' :: ' + test.fullName);
-        }
+                  // Vitest reports absolute paths. Base and head live in different
+                  // checkout roots, so compare the stable repository-relative path.
+                  const normalizedFile = file.name.replace(/^.*\/apps\/arkadia-one\//, 'apps/arkadia-one/');
+                  out.add(normalizedFile + ' :: ' + test.fullName);
+                }
               }
             }
             return out;
