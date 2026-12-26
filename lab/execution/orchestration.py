@@ -342,8 +342,15 @@ class Orchestrator:
                 return {"action": action, "decision": "DENIED", "reason": "approval_scope_mismatch"}
             if approval.consumed:
                 return {"action": action, "decision": "DENIED", "reason": "approval_already_used"}
-            if approval.expires_at and approval.expires_at <= _now():
-                return {"action": action, "decision": "DENIED", "reason": "approval_expired"}
+            if approval.expires_at:
+                try:
+                    expiry = datetime.fromisoformat(approval.expires_at.replace("Z", "+00:00"))
+                    if expiry.tzinfo is None:
+                        expiry = expiry.replace(tzinfo=timezone.utc)
+                except ValueError:
+                    return {"action": action, "decision": "DENIED", "reason": "approval_expiry_invalid"}
+                if expiry <= datetime.now(timezone.utc):
+                    return {"action": action, "decision": "DENIED", "reason": "approval_expired"}
             approval.consumed = True
             wf.history.append({
                 "event": "approval_consumed",
