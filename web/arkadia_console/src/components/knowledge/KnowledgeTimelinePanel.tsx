@@ -103,8 +103,8 @@ export function KnowledgeTimelinePanel() {
   }
 
   return (
-    <Panel data-testid="knowledge-timeline-panel">
-      <div className="mb-3">
+    <Panel data-testid="knowledge-timeline-panel" className="min-w-0">
+      <div className="mb-3 min-w-0">
         <p className="font-mono text-[11px] uppercase tracking-widest text-white/40">Timeline</p>
         <p className="mt-1 text-sm text-white/55">
           The latest events from this node's immutable log. The reader shows a bounded newest window and can page backwards into older history with the "Load older events" control below. Ownership is enforced by the backend.
@@ -120,7 +120,7 @@ export function KnowledgeTimelinePanel() {
             setEventType(event.target.value);
             resetPaging();
           }}
-          className="rounded-lg border border-line bg-ink/50 px-3 py-2 text-sm text-white outline-none focus:border-emerald/50"
+          className="w-full min-w-0 max-w-full rounded-lg border border-line bg-ink/50 px-3 py-2 text-sm text-white outline-none focus:border-emerald/50 sm:w-auto"
         >
           <option value="">All event types</option>
           {TIMELINE_EVENT_TYPES.map((type) => (
@@ -180,7 +180,7 @@ function TimelineReading({
   const resolvedPage: OlderPage = pageState ?? (isWindowSaturated(window) ? "more" : "start");
 
   return (
-    <div className="flex flex-col gap-4" data-testid="knowledge-timeline-events">
+    <div className="flex min-w-0 w-full flex-col gap-4" data-testid="knowledge-timeline-events">
       <Facts
         rows={[
           { label: "events shown", value: String(events.length) },
@@ -193,18 +193,18 @@ function TimelineReading({
       <p data-testid="knowledge-timeline-window" className="text-xs text-white/45">
         {timelineWindowNotice(window)}
       </p>
-      <ol className="flex flex-col gap-2">
+      <ol className="flex min-w-0 flex-col gap-2">
         {events.map((event) => (
-          <li key={event.id} className="border-l border-line pl-3" data-testid={`knowledge-timeline-event-${event.id}`}>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-white/40">
+          <li key={event.id} className="min-w-0 break-words border-l border-line pl-3" data-testid={`knowledge-timeline-event-${event.id}`}>
+            <p className="break-words font-mono text-[10px] uppercase tracking-widest text-white/40">
               #{event.id} · {event.event_type}
             </p>
-            <p className="mt-1 text-xs text-white/60">{event.created_at}</p>
-            <p className="mt-1 text-sm text-white/80">{timelineEventSummary(event)}</p>
+            <p className="mt-1 break-words text-xs text-white/60">{event.created_at}</p>
+            <p className="mt-1 break-words text-sm text-white/80">{timelineEventSummary(event)}</p>
           </li>
         ))}
       </ol>
-      <div className="flex flex-col gap-1 border-t border-line pt-3" data-testid="knowledge-timeline-paging">
+      <div className="flex min-w-0 flex-col gap-1 border-t border-line pt-3" data-testid="knowledge-timeline-paging">
         <p data-testid="knowledge-timeline-older-notice" className="text-xs text-white/45">
           {olderEventsNotice(resolvedPage)}
         </p>
@@ -218,7 +218,7 @@ function TimelineReading({
           data-testid="knowledge-timeline-load-older"
           disabled={resolvedPage === "start" || paging === "loading"}
           onClick={() => onLoadOlder(events.length)}
-          className="mt-1 self-start rounded-lg border border-line px-3 py-1.5 text-xs text-white/80 disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:border-emerald/50"
+          className="mt-1 max-w-full self-start whitespace-normal break-words rounded-lg border border-line px-3 py-1.5 text-left text-xs text-white/80 disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:border-emerald/50"
         >
           {paging === "loading" ? "Loading older events…" : "Load older events"}
         </button>

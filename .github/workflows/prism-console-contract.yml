@@ -223,6 +223,12 @@ jobs:
             --base-url http://127.0.0.1:5200 \
             --tag after \
             --summary "$GITHUB_STEP_SUMMARY"
+      - name: Knowledge timeline narrow viewport acceptance (Chromium)
+        # Exercise the actual KnowledgePage + KnowledgeTimelinePanel at 320/360/
+        # 375/390px with deterministic long-token timeline fixture data. The
+        # authenticated test identity and disposable backend are started above.
+        working-directory: web/arkadia_console
+        run: python render_check_knowledge_timeline.py
       - name: Surface evidence - base revision for the before/after pair
         # Off by default: it doubles the browser time. A manual dispatch with
         # `capture_base` produces the pair a reviewer needs to check that the
