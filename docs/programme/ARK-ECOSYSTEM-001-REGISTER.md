@@ -140,7 +140,7 @@ gates any claim of acceptance for M2/M3.
 | G2 Implementation | PARTIAL | organisation-workspace slice, the product registry, identity introspection and platform idempotency keys are real (PR #813 applies `@idempotent` to all 13 mutating routes); entitlement source, non-human identity, rate limiting, the `SUSPENDED` installation endpoint and both adapters are absent |
 | G3 Security | PARTIAL | 28 new nodes across pulses 02 and 03 cover cross-organisation concealment, admin-only mutation, smuggled scope fields, revoked membership, suspended workspace, immediate revocation, forged authorization claims, fail-closed subject resolution and non-cacheable identity responses. No pen-test, no rate limiting, no machine identity |
 | G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes); pulse 04 adds **12** idempotency nodes + 1 PostgreSQL-parity node, all green, with negative controls (reverting the router wiring reddens 5; dropping the subject from the scope reddens 1); Media OS **67/67** against real PostgreSQL 17 from pulse 01; product domain suites still unaudited |
-| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green. PR **#813** (pulse 04) head checks recorded in the PR; claimed only once green on the exact head | see sections 5.0 to 5.3 |
+| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green. PR **#813** head `8b3373a0`: **19/19** `success` | see sections 5.0 to 5.3 |
 | G6 Integration | OPEN | no adapter exists |
 | G7 Operational acceptance | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | PARTIAL | contracts + this register; no adapter runbook, no recovery procedure for the platform |
@@ -194,10 +194,12 @@ attributed by node identity not totals.
 Negative controls: reverting only the router wiring reddens **5** idempotency nodes; dropping the
 subject from the store scope reddens the subject-scope node.
 
-**CI:** on PR #813's head; see the PR's check-runs. Not claimed green here until they conclude.
+**CI:** **19/19** check-runs concluded `success` on `8b3373a0`, including `test`, `persistence-contract`
+(the idempotency suite under real PostgreSQL), `boundary`, `security-metadata`, `router-composition`,
+`posture-currency`, `console-contract` and `native-arkadia-golden-workflow`. G5 is closed for that exact head.
 
-**GATES CLOSED:** none newly closed at write time; **G2/G3/G4** evidence refreshed for M4 idempotency
-(IMPLEMENTED + TESTED). **G5** for #813 becomes claimable only when its checks are green on the exact head.
+**GATES CLOSED:** **G5** for `8b3373a0` (19/19 checks green on the exact submitted commit); **G2/G3/G4**
+evidence refreshed for M4 idempotency (IMPLEMENTED + TESTED).
 **GATES OPEN:** G1 (contract ratification), G2 (non-human identity, rate limiting, `SUSPENDED`
 endpoint, adapters), G3 (pen-test, machine identity), G6, G7, G8 (adapter runbook), G9, G10.
 
