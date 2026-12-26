@@ -21,8 +21,15 @@ from lab.execution.orchestration import (
 )
 
 
+def test_orchestrator(**kwargs):
+    return Orchestrator(
+        identity_verifier=lambda principal, project_id, action: principal == "human-1",
+        **kwargs,
+    )
+
+
 def test_start_creates_workflow_in_request_received():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="Add a health endpoint", project_id="proj-1", user_id="user-1")
     assert wf.state == "REQUEST_RECEIVED"
     assert wf.workflow_id.startswith("WF-")
@@ -30,7 +37,7 @@ def test_start_creates_workflow_in_request_received():
 
 
 def test_start_requires_objective_and_scope():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     with pytest.raises(OrchestrationError):
         orch.start(objective="  ", project_id="p", user_id="u")
     with pytest.raises(OrchestrationError):
@@ -38,14 +45,14 @@ def test_start_requires_objective_and_scope():
 
 
 def test_illegal_transition_is_refused():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     with pytest.raises(OrchestrationError):
         orch.transition(wf.workflow_id, "COMPLETED")
 
 
 def test_every_transition_is_recorded():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     orch.transition(wf.workflow_id, "CONTEXT_RESOLUTION")
     orch.transition(wf.workflow_id, "AUTHORITY_CHECK")
@@ -57,7 +64,7 @@ def test_every_transition_is_recorded():
 
 
 def test_plan_only_during_decomposition_or_planning():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     with pytest.raises(OrchestrationError):
         orch.set_plan(wf.workflow_id, [{"task": "a"}])
@@ -69,7 +76,7 @@ def test_plan_only_during_decomposition_or_planning():
 
 
 def test_merge_requires_human_approval_and_is_single_use():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     decision = orch.check_authority(wf.workflow_id, "merge_pull_request")
     assert decision["decision"] == "HUMAN_APPROVAL_REQUIRED"
@@ -83,7 +90,7 @@ def test_merge_requires_human_approval_and_is_single_use():
 
 
 def test_approval_for_one_action_cannot_authorize_another():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     approval = orch.grant_approval(wf.workflow_id, action="execute_tests", granted_by="human-1")
     decision = orch.check_authority(wf.workflow_id, "deploy_production", approval_id=approval.approval_id)
@@ -91,7 +98,7 @@ def test_approval_for_one_action_cannot_authorize_another():
 
 
 def test_expired_approval_is_refused():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
     approval = orch.grant_approval(
@@ -103,7 +110,7 @@ def test_expired_approval_is_refused():
 
 
 def test_approval_expiry_compares_absolute_time_across_offsets():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     # 2026-12-26 13:00 UTC, expressed with a +02:00 offset.
     approval = orch.grant_approval(
@@ -119,8 +126,26 @@ def test_approval_expiry_compares_absolute_time_across_offsets():
     assert decision["reason"] == "approval_expired"
 
 
-def test_approval_scope_is_bound_to_target_and_manifest():
+def test_approval_grant_fails_closed_without_identity_verifier():
     orch = Orchestrator()
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    with pytest.raises(OrchestrationError, match="identity verifier"):
+        orch.grant_approval(
+            wf.workflow_id, action="merge_pull_request", granted_by="human-1"
+        )
+
+
+def test_approval_grant_rejects_unverified_principal():
+    orch = Orchestrator(identity_verifier=lambda principal, project, action: False)
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    with pytest.raises(OrchestrationError, match="not authorized"):
+        orch.grant_approval(
+            wf.workflow_id, action="merge_pull_request", granted_by="human-1"
+        )
+
+
+def test_approval_scope_is_bound_to_target_and_manifest():
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     approval = orch.grant_approval(
         wf.workflow_id, action="modify_workspace", granted_by="human-1",
@@ -140,7 +165,7 @@ def test_approval_scope_is_bound_to_target_and_manifest():
 
 
 def test_non_human_authorization_expiry_is_enforced():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
     approval = orch.grant_approval(
@@ -155,13 +180,13 @@ def test_non_human_authorization_expiry_is_enforced():
 
 def test_approval_consumed_state_survives_reload():
     saved: dict[str, dict] = {}
-    orch = Orchestrator(store=lambda k, v: saved.__setitem__(k, v), loader=lambda k: saved.get(k))
+    orch = test_orchestrator(store=lambda k, v: saved.__setitem__(k, v), loader=lambda k: saved.get(k))
     wf = orch.start(objective="x", project_id="p", user_id="u")
     approval = orch.grant_approval(wf.workflow_id, action="merge_pull_request", granted_by="human-1")
     assert orch.check_authority(
         wf.workflow_id, "merge_pull_request", approval_id=approval.approval_id
     )["decision"] == "ALLOWED"
-    fresh = Orchestrator(loader=lambda k: saved.get(k))
+    fresh = test_orchestrator(loader=lambda k: saved.get(k))
     reloaded = fresh.get(wf.workflow_id)
     assert reloaded is not None
     assert reloaded.approvals[approval.approval_id].consumed is True
@@ -171,7 +196,7 @@ def test_approval_consumed_state_survives_reload():
 
 
 def test_cancelled_workflow_cannot_authorize_actions():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     approval = orch.grant_approval(wf.workflow_id, action="merge_pull_request", granted_by="human-1")
     orch.cancel(wf.workflow_id)
@@ -183,14 +208,14 @@ def test_cancelled_workflow_cannot_authorize_actions():
 
 
 def test_generate_plan_is_allowed_without_approval():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     decision = orch.check_authority(wf.workflow_id, "generate_plan")
     assert decision["decision"] == "ALLOWED"
 
 
 def test_cancel_is_terminal_and_cannot_be_reused():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
     orch.cancel(wf.workflow_id)
     assert wf.state == "CANCELLED"
@@ -200,11 +225,11 @@ def test_cancel_is_terminal_and_cannot_be_reused():
 
 def test_durable_persistence_round_trip():
     saved: dict[str, dict] = {}
-    orch = Orchestrator(store=lambda k, v: saved.__setitem__(k, v), loader=lambda k: saved.get(k))
+    orch = test_orchestrator(store=lambda k, v: saved.__setitem__(k, v), loader=lambda k: saved.get(k))
     wf = orch.start(objective="x", project_id="p", user_id="u")
     orch.transition(wf.workflow_id, "CONTEXT_RESOLUTION")
 
-    fresh = Orchestrator(loader=lambda k: saved.get(k))
+    fresh = test_orchestrator(loader=lambda k: saved.get(k))
     reloaded = fresh.get(wf.workflow_id)
     assert reloaded is not None
     assert reloaded.state == "CONTEXT_RESOLUTION"
@@ -212,7 +237,7 @@ def test_durable_persistence_round_trip():
 
 
 def test_end_to_end_lifecycle_to_deliverable_preparation():
-    orch = Orchestrator()
+    orch = test_orchestrator()
     wf = orch.start(objective="Add a health endpoint", project_id="proj-1", user_id="user-1")
     for state in (
         "CONTEXT_RESOLUTION", "AUTHORITY_CHECK", "TASK_DECOMPOSITION",
