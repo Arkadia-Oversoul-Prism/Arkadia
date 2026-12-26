@@ -17,6 +17,8 @@ import "../polish.css";
 import "../flagship.css";
 import "../empty-state.css";
 import "../conversation-header.css";
+import "../mobile-touch.css";
+import "../files-activity.css";
 
 const NOW = Math.floor(Date.now() / 1000);
 const PROJECT_ID = "7f3c2a1e-0000-4000-8000-00000000c0de";
