@@ -8,18 +8,20 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from api.auth import require_auth
 from solspire.organisation_workspace_manager import (
     WorkspaceConflict, WorkspaceError, WorkspaceForbidden, WorkspaceInvalid,
     WorkspaceNotFound, get_organisation_workspace_manager,
 )
+from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 
 @asynccontextmanager
 async def _platform_lifespan(app):
     """Materialise platform tables before the composed application serves requests."""
     get_organisation_workspace_manager().ensure_schema()
+    get_product_registry().ensure_schema()
     yield
 
 
@@ -59,6 +61,20 @@ class AcceptInvitationBody(BaseModel):
 
 class TransferOwnershipBody(BaseModel):
     target_membership_id: str = Field(min_length=1, max_length=64)
+
+class InstallProductBody(BaseModel):
+    """No workspace, organisation, role or subject field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope identifier a 422 rather
+    than a silently ignored value: the path workspace is the only authority.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str = Field(min_length=1, max_length=64)
+    contract_version: str = Field(default=CONTRACT_VERSION, min_length=1, max_length=8)
+
+def _registry():
+    return get_product_registry()
 
 def _request_id(request: Request) -> str | None:
     value = request.headers.get("x-request-id", "").strip()
@@ -265,6 +281,70 @@ def suspend_organisation_workspace(
     try:
         _manager().suspend_workspace(workspace_id, user["uid"], _request_id(request))
         return {"ok": True, "status": "SUSPENDED", "contract_version": "1"}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.get("/products")
+def list_platform_products(user: dict = Depends(require_auth)) -> dict:
+    """The published catalogue. Visibility is not entitlement or integration."""
+    return {"items": _registry().catalogue(), "contract_version": CONTRACT_VERSION}
+
+@router.get("/organisation-workspaces/{workspace_id}/product-installations")
+def list_product_installations(
+    workspace_id: str,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        return {"items": _registry().list_installations(workspace_id, user["uid"]),
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.get("/organisation-workspaces/{workspace_id}/product-installations/{product_id}")
+def get_product_installation(
+    workspace_id: str,
+    product_id: str,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Installation state for one product, for an active member of the workspace.
+
+    The path segment is the product identifier, not an installation id: an
+    adapter asks "is product P installed for this workspace and this caller".
+    """
+    try:
+        return {"installation": _registry().get_installation(workspace_id, product_id, user["uid"]),
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/product-installations", status_code=201)
+def install_platform_product(
+    workspace_id: str,
+    body: InstallProductBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        installation = _registry().install(
+            workspace_id, user["uid"], body.product_id, body.contract_version,
+            _request_id(request),
+        )
+        return {"installation": installation, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke")
+def revoke_platform_product(
+    workspace_id: str,
+    installation_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        revocation = _registry().revoke(
+            workspace_id, installation_id, user["uid"], _request_id(request)
+        )
+        return {**revocation, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
