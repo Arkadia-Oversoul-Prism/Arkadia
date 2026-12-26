@@ -93,24 +93,27 @@ def main() -> int:
             # full-page image (fixed mobile navigation would otherwise appear
             # over unrelated lower-page content in the stitched screenshot).
             page.evaluate("""() => {
-              const panel = document.querySelector('[data-testid="knowledge-timeline-panel"]');
-              const top = panel.getBoundingClientRect().top;
-              // Align the card above the fixed bottom navigation. At 320px,
-              // the fully wrapped panel is taller, so a 64px top offset leaves
-              // a small artificial overlap; 40px keeps the entire card visible.
-              window.scrollBy(0, top - 40);
+              const action = document.querySelector('[data-testid="knowledge-timeline-load-older"]');
+              const nav = document.querySelector('nav[aria-label="Primary navigation (mobile)"]');
+              const actionBottom = action.getBoundingClientRect().bottom;
+              const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+              // The panel can be taller than the viewport at 320px. Measure the
+              // end-of-timeline action instead of requiring the entire card to
+              // fit at once: scrolling must bring the final control above the
+              // fixed mobile navigation so it remains reachable.
+              window.scrollBy(0, actionBottom - (navTop - 16));
             }""")
             page.wait_for_timeout(150)
             visible = page.evaluate("""() => {
-              const panel = document.querySelector('[data-testid="knowledge-timeline-panel"]');
+              const action = document.querySelector('[data-testid="knowledge-timeline-load-older"]');
               const nav = document.querySelector('nav[aria-label="Primary navigation (mobile)"]');
-              const p = panel.getBoundingClientRect();
+              const a = action.getBoundingClientRect();
               const n = nav?.getBoundingClientRect();
               return {
-                panelTop: Math.round(p.top),
-                panelBottom: Math.round(p.bottom),
+                actionTop: Math.round(a.top),
+                actionBottom: Math.round(a.bottom),
                 navTop: n ? Math.round(n.top) : null,
-                panelNavOverlap: n ? Math.max(0, Math.min(p.bottom, n.bottom) - Math.max(p.top, n.top)) : 0
+                actionNavOverlap: n ? Math.max(0, Math.min(a.bottom, n.bottom) - Math.max(a.top, n.top)) : 0
               };
             }""")
             metrics["visibleViewport"] = visible
@@ -129,8 +132,10 @@ def main() -> int:
                 failures.append(f"{width}px: event type is not configured to wrap ({metrics['eventTypeOverflowWrap']})")
             if metrics["overflowNodes"]:
                 failures.append(f"{width}px: descendant overflow nodes: {metrics['overflowNodes']}")
-            if metrics["visibleViewport"]["panelNavOverlap"] > 1:
-                failures.append(f"{width}px: fixed mobile navigation obscures the timeline panel")
+            if metrics["visibleViewport"]["actionNavOverlap"] > 1:
+                failures.append(f"{width}px: fixed mobile navigation obscures the final timeline action")
+            if metrics["visibleViewport"]["actionTop"] < 0:
+                failures.append(f"{width}px: final timeline action is outside the visible viewport")
             if not metrics["identityBanner"]:
                 failures.append(f"{width}px: disposable authenticated test identity banner missing")
 
