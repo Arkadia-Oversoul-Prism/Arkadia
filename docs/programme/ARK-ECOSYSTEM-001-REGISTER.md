@@ -134,7 +134,7 @@ gates any claim of acceptance for M2/M3.
 | G2 Implementation | PARTIAL | organisation-workspace slice, the product registry and identity introspection are real; entitlement source, idempotency keys, non-human identity, the `SUSPENDED` installation endpoint and both adapters are absent |
 | G3 Security | PARTIAL | 28 new nodes across pulses 02 and 03 cover cross-organisation concealment, admin-only mutation, smuggled scope fields, revoked membership, suspended workspace, immediate revocation, forged authorization claims, fail-closed subject resolution and non-cacheable identity responses. No pen-test, no rate limiting, no machine identity |
 | G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes — all green); Media OS **67/67** against real PostgreSQL 17 from pulse 01; product domain suites still unaudited |
-| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #811 head `8b42c9ad` — **20/20** check-runs `success`, including `persistence-contract` (PostgreSQL parity for the new DDL), `boundary`, `security-metadata` and `router-composition`. Farm OS `main` green | see sections 5.1 and 5.2 |
+| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green | see sections 5.1 and 5.2 |
 | G6 Integration | OPEN | no adapter exists |
 | G7 Operational acceptance | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | PARTIAL | contracts + this register; no adapter runbook, no recovery procedure for the platform |
@@ -226,18 +226,26 @@ identified** — that is recorded as an open question, not as a resolved non-reg
 node as an unisolated full-suite side effect until someone bisects it; do not cite it against any
 branch.
 
-**CI:** the check-run list on `1d6340b4` is the evidence; this register does not infer it. G5 is
-recorded as *pending* here and only moves to CLOSED with a green list on that exact head.
+**CI:** **20/20 check-runs `SUCCESS` on `1d6340b4caf54ed1957646a67a121ccb554f9930`** — `test`
+(full suite), `persistence-contract` (the new suite under real PostgreSQL), `boundary`,
+`security-metadata`, `router-composition`, `posture-currency`, `trigger-coverage`, `boot-syntax`,
+`baseline-fingerprint`, `stellar-contract`, `mvp2-validation`, `identity-governance`,
+`verdict-step-integrity`, `provider-forensics`, `beta-beta-01-english`, `beta-beta-02-hausa`,
+`bundle-beta-evidence`, `native-arkadia-golden-workflow`, `console-contract` and the full-history
+secret scan. Two notes for future attribution: `posture-currency` is **green in CI**, which
+independently confirms the extra full-suite node above was a sandbox artifact rather than a property
+of the tree; and `test` being green while the sandbox reported 19 failures is the known dependency-set
+gap, so node identity — never totals — is the comparable quantity.
 
 **EVIDENCE:** this section; PR **#812**; `tests/test_platform_identity_introspection.py`; the
 regenerated `tests/fixtures/openapi_auth_boundaries.json`; the check-run list for `1d6340b4`.
 
-**GATES CLOSED:** none at programme level. G2 for CONTRACT-02 section 5.1 moved from absent to
-IMPLEMENTED + TESTED; G3 gained forged-claim, fail-closed-subject and no-store properties; G4
-evidence refreshed.
+**GATES CLOSED:** **G5** for `1d6340b4` (20/20 `SUCCESS`). G2 for CONTRACT-02 section 5.1 moved from
+absent to IMPLEMENTED + TESTED; G3 gained forged-claim, fail-closed-subject and no-store properties;
+G4 evidence refreshed. No programme-level deliverable gate closed.
 **GATES OPEN:** G1, G2 (entitlement source, idempotency keys, non-human identity, installation
-`SUSPENDED` endpoint, both adapters), G3 (rate limiting, pen-test, machine identity), G5 (pending on
-this head), G6, G7, G8 (no adapter runbook), G9, G10.
+`SUSPENDED` endpoint, both adapters), G3 (rate limiting, pen-test, machine identity), G6, G7, G8 (no
+adapter runbook), G9, G10.
 
 **AUTHORITY REQUIRED:** merge of #812 (and the still-open #810/#811/#11); everything in section 9.
 
