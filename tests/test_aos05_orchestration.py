@@ -102,6 +102,23 @@ def test_expired_approval_is_refused():
     assert decision["reason"] == "approval_expired"
 
 
+def test_approval_expiry_compares_absolute_time_across_offsets():
+    orch = Orchestrator()
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    # 2026-12-26 13:00 UTC, expressed with a +02:00 offset.
+    approval = orch.grant_approval(
+        wf.workflow_id,
+        action="merge_pull_request",
+        granted_by="human-1",
+        expires_at="2026-12-26T15:00:00+02:00",
+    )
+    decision = orch.check_authority(
+        wf.workflow_id, "merge_pull_request", approval_id=approval.approval_id
+    )
+    assert decision["decision"] == "DENIED"
+    assert decision["reason"] == "approval_expired"
+
+
 def test_approval_scope_is_bound_to_target_and_manifest():
     orch = Orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
