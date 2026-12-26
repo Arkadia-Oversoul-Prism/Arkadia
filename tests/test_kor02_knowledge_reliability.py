@@ -109,6 +109,32 @@ def test_replay_dead_letter_recovers_without_duplicate(db):
     assert rel.get_job("k5").status == "EMBEDDED"
 
 
+def test_dead_letter_replay_uses_original_title_and_content(db):
+    def failing(**kwargs):
+        raise ValueError("validation: initial failure")
+
+    rel.ingest_with_ledger(
+        "Original title", "Original body with source detail", idempotency_key="k-replay",
+        project_id=17, user_id="operator-1", source_provider="dropbox",
+        ingest_fn=failing, embed_fn=lambda nid: True,
+    )
+    captured = {}
+
+    def replay_ingest(**kwargs):
+        captured.update(kwargs)
+        return {"id": 19, "uuid": "uuid-19"}
+
+    result = rel.replay_dead_letter(
+        "k-replay", ingest_fn=replay_ingest, embed_fn=lambda nid: True,
+    )
+    assert result["ok"] is True
+    assert captured["title"] == "Original title"
+    assert captured["content"] == "Original body with source detail"
+    assert captured["project_id"] == 17
+    assert captured["user_id"] == "operator-1"
+    assert captured["source_provider"] == "dropbox"
+
+
 def test_replay_embedding_only_when_note_exists(db):
     rel.ingest_with_ledger(
         "t", "c", idempotency_key="k6", ingest_fn=_fake_ingest(7), embed_fn=lambda nid: False,
