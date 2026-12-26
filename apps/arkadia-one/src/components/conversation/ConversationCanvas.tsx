@@ -166,7 +166,12 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
 
   return (
     <section className="conversation" data-testid="conversation-canvas" aria-label="Arkana conversation">
-      <header className="conversation-head">
+      <header
+        className="conversation-head"
+        data-testid="conversation-head"
+        tabIndex={0}
+        aria-label={`Conversation: ${conversation?.title ?? "New conversation"} — ${scopeLabel}`}
+      >
         <div className="conversation-head-main">
           <span className="conversation-head-glyph" aria-hidden>
             <Icon name="conversation" size={16} />
@@ -234,6 +239,9 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
           className="conversation-activity"
           data-testid="conversation-activity"
           data-active={workspace.activity !== "Ready" ? "true" : "false"}
+          role="status"
+          tabIndex={0}
+          aria-label={`Activity: ${workspace.activity}`}
           aria-live="polite"
         >
           <span className="conversation-activity-dot" aria-hidden />

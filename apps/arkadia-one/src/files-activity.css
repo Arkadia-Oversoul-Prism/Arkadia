@@ -1,0 +1,342 @@
+/* Files and Activity panels — flagship tokens.
+ *
+ * ChatGPT-quiet, content-first, almost no chrome. Dark mode only. One type
+ * family, hierarchy by weight and size. More air. Restrained motion that is
+ * disabled under prefers-reduced-motion. Every colour is a flagship token —
+ * no literal hex values.
+ */
+
+.files-workspace,
+.lens {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 28px 32px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+/* -- headers ------------------------------------------------------------- */
+
+.files-head,
+.lens-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.files-head .eyebrow,
+.lens-head .eyebrow,
+.lens-label {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.files-count {
+  font-size: var(--text-meta);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -- files layout -------------------------------------------------------- */
+
+.files-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.files-list-panel,
+.files-preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.files-search input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--text-body);
+}
+
+.files-search input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--line-strong);
+}
+
+.files-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.files-actions button {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.files-actions button:hover {
+  border-color: var(--line-strong);
+  color: var(--text-strong);
+}
+
+.files-actions button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+/* -- file list ----------------------------------------------------------- */
+
+.files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-row-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.file-row-open:hover {
+  background: var(--surface-1);
+}
+
+.file-row-open:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--line-strong);
+}
+
+.file-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.file-icon,
+.file-chevron,
+.file-preview-mark {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.file-delete {
+  flex: 0 0 auto;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.file-delete:hover {
+  color: var(--text-strong);
+  border-color: var(--line-subtle);
+}
+
+.file-delete:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+/* -- preview ------------------------------------------------------------- */
+
+.files-preview,
+.files-preview-empty {
+  padding: 18px 20px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  min-width: 0;
+}
+
+.files-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.files-preview-empty {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.markdown-preview {
+  font-size: var(--text-body);
+  line-height: 1.7;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.markdown-table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.markdown-table {
+  border-collapse: collapse;
+  font-size: var(--text-meta);
+}
+
+.markdown-code {
+  display: block;
+  overflow-x: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-meta);
+}
+
+.files-pdf-preview {
+  width: 100%;
+  min-height: 420px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.files-notice,
+.files-error {
+  font-size: var(--text-meta);
+  color: var(--muted);
+}
+
+/* -- activity ------------------------------------------------------------ */
+
+.activity-timeline,
+.evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-entry,
+.evidence-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.activity-entry:last-child,
+.evidence-entry:last-child {
+  border-bottom: 0;
+}
+
+.activity-type {
+  flex: 0 0 auto;
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.activity-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.activity-time {
+  flex: 0 0 auto;
+  font-size: var(--text-meta);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lens-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.blocked {
+  color: var(--muted);
+}
+
+/* -- mobile -------------------------------------------------------------- */
+
+@media (max-width: 1023px) {
+  .files-workspace,
+  .lens {
+    padding: 18px 16px 28px;
+    gap: 16px;
+  }
+
+  .files-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .files-actions button,
+  .file-row-open {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .files-workspace,
+  .lens,
+  .files-actions button,
+  .file-row-open,
+  .file-delete {
+    animation: none;
+    transition: none;
+  }
+}

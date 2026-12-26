@@ -117,9 +117,23 @@
   }
 }
 
+/* Keyboard focus: the header and pill are read-only status surfaces, but they
+   are in the tab order, so each carries a visible focus ring. */
+.conversation-head:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.conversation-activity:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .conversation-head,
   .conversation-activity,
   .conversation-activity-dot {
+    animation: none;
     transition: none;
   }
 }

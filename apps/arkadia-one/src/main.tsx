@@ -8,6 +8,8 @@ import "./polish.css";
 import "./flagship.css";
 import "./empty-state.css";
 import "./conversation-header.css";
+import "./files-activity.css";
+import "./mobile-touch.css";
 import "./read-aloud.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
