@@ -279,7 +279,7 @@ class Orchestrator:
         wf = self.get(workflow_id)
         if wf is None:
             raise OrchestrationError(f"workflow {workflow_id} not found")
-        if wf.state in TERMINAL_STATES:
+        if wf.state in {"BLOCKED", "FAILED", "CANCELLED"}:
             raise OrchestrationError(f"workflow is already {wf.state}")
         if action not in AUTHORITY:
             raise OrchestrationError(f"unknown action '{action}'")
@@ -382,8 +382,15 @@ class Orchestrator:
             return {"action": action, "decision": "DENIED", "reason": "approval_scope_mismatch"}
         if approval.consumed:
             return {"action": action, "decision": "DENIED", "reason": "approval_already_used"}
-        if approval.expires_at and approval.expires_at <= _now():
-            return {"action": action, "decision": "DENIED", "reason": "approval_expired"}
+        if approval.expires_at:
+            try:
+                expiry = datetime.fromisoformat(approval.expires_at.replace("Z", "+00:00"))
+                if expiry.tzinfo is None:
+                    expiry = expiry.replace(tzinfo=timezone.utc)
+            except ValueError:
+                return {"action": action, "decision": "DENIED", "reason": "approval_expiry_invalid"}
+            if expiry <= datetime.now(timezone.utc):
+                return {"action": action, "decision": "DENIED", "reason": "approval_expired"}
         approval.consumed = True
         wf.history.append({
             "event": "authorization_consumed",
