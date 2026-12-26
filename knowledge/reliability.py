@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS knowledge_ingestion_jobs (
     id                TEXT PRIMARY KEY,
     idempotency_key   TEXT NOT NULL UNIQUE,
     content_hash      TEXT NOT NULL,
+    title             TEXT NOT NULL DEFAULT '',
+    content           TEXT NOT NULL DEFAULT '',
     note_id           INTEGER,
     note_uuid         TEXT,
     project_id        INTEGER,
@@ -67,6 +69,11 @@ CREATE TABLE IF NOT EXISTS knowledge_ingestion_jobs (
 
 def _ensure_table() -> None:
     execute(_DDL)
+    # Upgrade ledgers created by the first KOR-02 schema without discarding jobs.
+    columns = {str(row.get("name")) for row in execute("PRAGMA table_info(knowledge_ingestion_jobs)")}
+    for name, declaration in (("title", "TEXT NOT NULL DEFAULT ''"), ("content", "TEXT NOT NULL DEFAULT ''")):
+        if name not in columns:
+            execute(f"ALTER TABLE knowledge_ingestion_jobs ADD COLUMN {name} {declaration}")
 
 
 def content_hash(content: str) -> str:
@@ -198,9 +205,9 @@ def ingest_with_ledger(
     chash = content_hash(content)
     execute(
         "INSERT INTO knowledge_ingestion_jobs "
-        "(id, idempotency_key, content_hash, project_id, user_id, status, attempts, max_attempts, source_provider) "
-        "VALUES (?, ?, ?, ?, ?, 'PENDING', 0, ?, ?)",
-        (job_id, key, chash, project_id, user_id, MAX_ATTEMPTS, source_provider),
+        "(id, idempotency_key, content_hash, title, content, project_id, user_id, status, attempts, max_attempts, source_provider) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?)",
+        (job_id, key, chash, title, content, project_id, user_id, MAX_ATTEMPTS, source_provider),
     )
 
     if ingest_fn is None:
@@ -325,8 +332,8 @@ def replay_dead_letter(
     _update(job.id, status="PENDING", attempts=0, error_class=None, error_message=None)
     try:
         note = ingest_fn(
-            title=str((row or {}).get("idempotency_key") or "replayed"),
-            content=str((row or {}).get("content_hash") or ""),
+            title=str((row or {}).get("title") or "replayed"),
+            content=str((row or {}).get("content") or ""),
             project_id=(row or {}).get("project_id"),
             user_id=(row or {}).get("user_id"),
             source_provider=(row or {}).get("source_provider"),
