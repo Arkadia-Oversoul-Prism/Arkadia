@@ -1,0 +1,34 @@
+/* MOB-03 — mobile touch targets.
+ *
+ * Every interactive control on a touch viewport is at least 44px tall. This is
+ * a floor, not a redesign: it only raises controls that measured under 44px in
+ * the rendered harness at 360/390/430.
+ */
+
+@media (max-width: 1023px) {
+  .topbar-palette-trigger,
+  .conversation-head-controls .ghost,
+  .conversation-head-controls select,
+  .conversation-actions > summary,
+  .composer textarea,
+  .composer button,
+  .workspace-mobile-nav button,
+  .workspace-mobile-nav a {
+    min-height: 44px;
+  }
+
+  .conversation-head-controls select {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .composer textarea {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .conversation-actions-menu button,
+  .turn-actions button {
+    min-height: 44px;
+  }
+}
