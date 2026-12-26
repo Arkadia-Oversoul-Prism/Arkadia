@@ -95,7 +95,10 @@ def main() -> int:
             page.evaluate("""() => {
               const panel = document.querySelector('[data-testid="knowledge-timeline-panel"]');
               const top = panel.getBoundingClientRect().top;
-              window.scrollBy(0, top - 64);
+              // Align the card above the fixed bottom navigation. At 320px,
+              // the fully wrapped panel is taller, so a 64px top offset leaves
+              // a small artificial overlap; 40px keeps the entire card visible.
+              window.scrollBy(0, top - 40);
             }""")
             page.wait_for_timeout(150)
             visible = page.evaluate("""() => {
