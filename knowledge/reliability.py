@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from knowledge.db import execute, execute_one
+from persistence import durable
 
 SCHEMA = "arkadia.knowledge.reliability/1"
 
@@ -70,7 +71,17 @@ CREATE TABLE IF NOT EXISTS knowledge_ingestion_jobs (
 def _ensure_table() -> None:
     execute(_DDL)
     # Upgrade ledgers created by the first KOR-02 schema without discarding jobs.
-    columns = {str(row.get("name")) for row in execute("PRAGMA table_info(knowledge_ingestion_jobs)")}
+    # Keep metadata discovery dialect-aware: PRAGMA is SQLite-only and would
+    # abort a PostgreSQL transaction during the first reliability call.
+    if durable.postgres_enabled():
+        rows = execute(
+            "SELECT column_name AS name FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = ?",
+            ("knowledge_ingestion_jobs",),
+        )
+    else:
+        rows = execute("PRAGMA table_info(knowledge_ingestion_jobs)")
+    columns = {str(row.get("name")) for row in rows}
     for name, declaration in (("title", "TEXT NOT NULL DEFAULT ''"), ("content", "TEXT NOT NULL DEFAULT ''")):
         if name not in columns:
             execute(f"ALTER TABLE knowledge_ingestion_jobs ADD COLUMN {name} {declaration}")
