@@ -117,7 +117,7 @@ The earlier suite counts and rendered emulation results in this report are histo
 
 | Gate | Current status | Evidence boundary |
 | --- | --- | --- |
-| AOS-05 | **NOT TESTED** (new changes) / **BLOCKED** (production-grade persistence) | Approval restoration and scope checks were added with regression tests. The store/loader are injected callbacks, not a provisioned durable adapter. Process-local locking does not prevent cross-process races. No server-side identity verifier is wired into approval grants. |
+| AOS-05 | **NOT TESTED** (new changes) / **BLOCKED** (production-grade persistence) | Approval restoration and scope checks were added with regression tests. The store/loader are injected callbacks, not a provisioned durable adapter. Process-local locking does not prevent cross-process races. Approval grants now fail closed without an injected server-side identity verifier; wiring the actual application authentication provider into that verifier remains BLOCKED. |
 | G4 | **BLOCKED** (OCI integration) | GovernedExecutionService is an injected-runner policy layer with in-memory audit. Resource limits are manifest fields, not enforced there. A separate SolSpire Docker boundary exists, but no adapter connects it to G4. |
 | G1 | **BLOCKED** (live auth and least privilege) | Unit tests use a recorded transport. No live installation token was used. The shared GitHub App permission grant includes pull-request write for separate review publishing. |
 | G2 | **NOT TESTED** (new changes) / **BLOCKED** (live infrastructure) | SQLite ledger tests are not PostgreSQL acceptance. Dialect-aware metadata migration was added; retry scheduling/worker claims and vector recovery through a running worker remain unproven. |
