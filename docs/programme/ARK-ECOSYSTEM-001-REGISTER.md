@@ -33,6 +33,10 @@ and the PR check-runs before doing any work; nothing below is carried over from 
 Open PRs at the end of pulse 02: Arkadia **2** (draft **#810** register, draft **#811** product
 registry), church-media-os **1** (draft **#11**), rhema-farm-os **1** (draft **#7**).
 
+The register's own commits are `8eefddb6` (pulse 01) and `8e8f343c` (pulse 02). A document cannot
+contain its own hash, so row values above are the state observed when the pulse started; the CI
+evidence in section 5.1 was read afterwards, against PR #811's head `8b42c9ad`.
+
 Branch protection / rulesets: `/branches/main/protection` returns 403 to this token on all three
 repositories and each reports **0** rulesets. Required-check configuration therefore cannot be
 asserted from this sandbox; treat it as unknown, not as "none".
@@ -121,7 +125,7 @@ gates any claim of acceptance for M2/M3.
 | G2 Implementation | PARTIAL | organisation-workspace slice and the product registry are real; `/me`, entitlement source, idempotency keys, non-human identity and both adapters are absent |
 | G3 Security | PARTIAL | 15 new nodes cover cross-organisation concealment, admin-only mutation, smuggled scope fields, revoked membership, suspended workspace and immediate revocation. No pen-test, no rate limiting, no machine identity |
 | G4 Testing | PARTIAL | platform suites re-run this pulse (52 nodes across four files, all green); Media OS **67/67** against real PostgreSQL 17 from pulse 01; product domain suites still unaudited |
-| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia PR #811: **pending** at the time of writing — the next pulse must read the check-runs before claiming anything. Farm OS `main` green | see section 5 |
+| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #811 head `8b42c9ad` — **20/20** check-runs `success`, including `persistence-contract` (PostgreSQL parity for the new DDL), `boundary`, `security-metadata` and `router-composition`. Farm OS `main` green | see section 5.1 |
 | G6 Integration | OPEN | no adapter exists |
 | G7 Operational acceptance | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | PARTIAL | contracts + this register; no adapter runbook, no recovery procedure for the platform |
@@ -193,14 +197,21 @@ them are the known `test_mission_lifecycle_adapter_contract.py` environment gap 
 `web/arkadia_console/node_modules/typescript`). The passed count is dependency-set dependent and is
 not comparable across pulses; attribute by node identity.
 
-**EVIDENCE:** this section; PR **#811** description; the pinned fixture
-`tests/fixtures/openapi_auth_boundaries.json`; the tests themselves.
+**CI:** on the exact head `8b42c9ad`, all **20** check-runs concluded `success` — `persistence-contract`
+(the PostgreSQL parity proof for the new DDL, which this sandbox could not run), `boundary`,
+`security-metadata`, `router-composition`, `baseline-fingerprint`, `trigger-coverage`,
+`console-contract`, `native-arkadia-golden-workflow`, `test` and the rest. The two checks still
+pending when first read (`console-contract`, `native-arkadia-golden-workflow`) both finished green; neither is
+evidence of anything about production.
 
-**GATES CLOSED:** none newly closed in the G1–G10 sense. G4 evidence for the platform slice was
-refreshed; G2 for M4 moved from absent to IMPLEMENTED + TESTED.
+**EVIDENCE:** this section; PR **#811** description; the pinned fixture
+`tests/fixtures/openapi_auth_boundaries.json`; the tests themselves; the check-run list for
+`8b42c9ad`.
+
+**GATES CLOSED:** **G5** for `8b42c9ad` — required checks green on the exact submitted commit.
+G4 evidence for the platform slice was refreshed; G2 for M4 moved from absent to IMPLEMENTED + TESTED.
 **GATES OPEN:** G1 (contract ratification), G2 (entitlement source, `/me`, adapters), G3 (no machine
-identity, no rate limiting, no pen-test), G5 (CI on `8b42c9ad` unread at the time of writing),
-G6, G7, G8 (no adapter runbook), G9, G10.
+identity, no rate limiting, no pen-test), G6, G7, G8 (no adapter runbook), G9, G10.
 
 **AUTHORITY REQUIRED:** merge of #811; ratification or rejection of CONTRACT-02 (blocker 2 below);
 the entitlement-source decision; the Vercel Preview environment fix.
