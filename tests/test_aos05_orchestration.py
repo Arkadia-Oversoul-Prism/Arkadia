@@ -102,6 +102,69 @@ def test_expired_approval_is_refused():
     assert decision["reason"] == "approval_expired"
 
 
+def test_approval_scope_is_bound_to_target_and_manifest():
+    orch = Orchestrator()
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    approval = orch.grant_approval(
+        wf.workflow_id, action="modify_workspace", granted_by="human-1",
+        target="repo/src", manifest_hash="sha256:abc",
+    )
+    mismatch = orch.check_authority(
+        wf.workflow_id, "modify_workspace", approval_id=approval.approval_id,
+        target="repo/other", manifest_hash="sha256:abc",
+    )
+    assert mismatch["decision"] == "DENIED"
+    assert mismatch["reason"] == "approval_scope_mismatch"
+    match = orch.check_authority(
+        wf.workflow_id, "modify_workspace", approval_id=approval.approval_id,
+        target="repo/src", manifest_hash="sha256:abc",
+    )
+    assert match["decision"] == "ALLOWED"
+
+
+def test_non_human_authorization_expiry_is_enforced():
+    orch = Orchestrator()
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    approval = orch.grant_approval(
+        wf.workflow_id, action="modify_workspace", granted_by="human-1", expires_at=past
+    )
+    decision = orch.check_authority(
+        wf.workflow_id, "modify_workspace", approval_id=approval.approval_id
+    )
+    assert decision["decision"] == "DENIED"
+    assert decision["reason"] == "approval_expired"
+
+
+def test_approval_consumed_state_survives_reload():
+    saved: dict[str, dict] = {}
+    orch = Orchestrator(store=lambda k, v: saved.__setitem__(k, v), loader=lambda k: saved.get(k))
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    approval = orch.grant_approval(wf.workflow_id, action="merge_pull_request", granted_by="human-1")
+    assert orch.check_authority(
+        wf.workflow_id, "merge_pull_request", approval_id=approval.approval_id
+    )["decision"] == "ALLOWED"
+    fresh = Orchestrator(loader=lambda k: saved.get(k))
+    reloaded = fresh.get(wf.workflow_id)
+    assert reloaded is not None
+    assert reloaded.approvals[approval.approval_id].consumed is True
+    assert fresh.check_authority(
+        wf.workflow_id, "merge_pull_request", approval_id=approval.approval_id
+    )["reason"] == "approval_already_used"
+
+
+def test_cancelled_workflow_cannot_authorize_actions():
+    orch = Orchestrator()
+    wf = orch.start(objective="x", project_id="p", user_id="u")
+    approval = orch.grant_approval(wf.workflow_id, action="merge_pull_request", granted_by="human-1")
+    orch.cancel(wf.workflow_id)
+    decision = orch.check_authority(
+        wf.workflow_id, "merge_pull_request", approval_id=approval.approval_id
+    )
+    assert decision["decision"] == "DENIED"
+    assert decision["reason"] == "workflow_terminal"
+
+
 def test_generate_plan_is_allowed_without_approval():
     orch = Orchestrator()
     wf = orch.start(objective="x", project_id="p", user_id="u")
