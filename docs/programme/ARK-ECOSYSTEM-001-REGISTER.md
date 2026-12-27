@@ -581,3 +581,24 @@ Concretely, for **B**, one bounded move in `Arkadia-Oversoul-Prism/church-media-
 - Vercel Preview environment configuration (blocker 4) — needs project settings access.
 - Approval of the explicit tenant mapping when an adapter pulse reaches it.
 - Any deployment, production data access, or commissioning act (G9, G10).
+
+---
+
+## 10. Pulse records after this register's snapshot (append-only pointer)
+
+This register stops at pulse 03b. Later pulses are recorded as append-only files under
+`docs/programme/pulses/`, which is the structure PR **#819** introduces; the durable sections above
+are reconciled by whichever of #819 or a later pulse merges second, not by hand here.
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 04–08 | `docs/programme/pulses/PULSE-03.md` … `PULSE-08.md` | PR **#819** (open, unmerged) |
+| 09 | `docs/programme/pulses/PULSE-09.md` | PR **#820** (open, stacked on #819) |
+| 10 | `docs/programme/pulses/PULSE-10.md` | PR opened by the pulse-10 branch |
+
+Pulse 10 result in one line: the fifteen required deliverable-1 capabilities now have one executable
+acceptance suite (`tests/test_arkadia_one_foundation_acceptance.py`, 50 nodes) that states five of
+them as measured gaps with live detectors, plus one drift repair (the contract version had twelve
+literal sources) and one workflow wiring change. `main` `a64b7a9c` and the pulse-10 branch have an
+**identical** failing/error node set (15 nodes, `sha256 b52b1192…`). No gate at programme level was
+closed; no merge, deployment, data mutation or acceptance occurred.

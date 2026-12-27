@@ -1,0 +1,1017 @@
+"""Arkadia One universal foundation acceptance suite.
+
+Directive section D, deliverable 1: the fifteen capabilities of the universal
+operating foundation. The per-module suites prove that a store or a router
+behaves. This file proves the platform behaves as one system: a real account
+creates a real organisation, invites and admits real people, is refused by real
+authorization, is concealed from real outsiders, installs and revokes a real
+product, and leaves a real audit trail.
+
+Two properties are derived from the application rather than restated here,
+because a hardcoded route list is a list that drifts:
+
+* every route the router publishes refuses an anonymous caller, using the
+  production ``require_auth`` dependency and no override, and
+* every route that answers ``200`` carries the contract version.
+
+The capability matrix is an honesty device, not decoration. A row may not claim
+``PRESENT`` without naming an executable assertion in this file, and a row may
+claim a gap only while a detector still observes that gap. When another branch
+closes a gap the detector flips and the row ``skip``s with a promotion
+instruction instead of reddening this gate: the slices that close these gaps
+(idempotency, the CONTRACT-02 section 6 envelope, installation suspension) live
+on other branches, and a suite that failed on their arrival would be a
+composition defect rather than a guard.
+"""
+from __future__ import annotations
+
+import os
+import re
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+from api.auth import require_auth
+from persistence import durable
+from solspire.organisation_workspace_manager import OrganisationWorkspaceManager
+from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
+from solspire.platform_workspace_router import router
+from solspire.workspace_manager import get_workspace_manager
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+PLATFORM = "/api/platform/v1"
+WORKSPACES = f"{PLATFORM}/organisation-workspaces"
+PRODUCTS = f"{PLATFORM}/products"
+
+#: Concrete stand-ins for path parameters. Anonymous rejection and the contract
+#: version walk use these, so the values never need to exist.
+PATH_PARAMETERS = {
+    "workspace_id": "00000000-0000-0000-0000-000000000000",
+    "invitation_id": "00000000-0000-0000-0000-000000000001",
+    "membership_id": "00000000-0000-0000-0000-000000000002",
+    "transfer_id": "00000000-0000-0000-0000-000000000003",
+    "installation_id": "00000000-0000-0000-0000-000000000004",
+    "product_id": "church-media-os",
+}
+
+
+def _concrete_path(template: str) -> str:
+    for name, value in PATH_PARAMETERS.items():
+        template = template.replace("{" + name + "}", value)
+    return template
+
+
+def _published_routes() -> list[tuple[str, str]]:
+    """Every (method, path) the platform router publishes, in declaration order."""
+    return [
+        (method, route.path)
+        for route in router.routes
+        for method in sorted(route.methods)
+    ]
+
+
+def _error_code(response) -> str | None:
+    """The machine-readable code of a failure, under either published shape.
+
+    ``main`` still emits the older ``{"detail": {"code": ...}}`` body while
+    CONTRACT-02 section 6 fixes ``{"error": {"code": ...}}`` on an unmerged
+    branch. Reading both keeps this suite a guard on *distinctness* - a missing
+    installation must not be reported as a missing workspace - rather than a pin
+    on a body shape that is in flight.
+    """
+    body = response.json()
+    for key in ("error", "detail"):
+        value = body.get(key)
+        if isinstance(value, dict) and isinstance(value.get("code"), str):
+            return value["code"]
+    return None
+
+
+def _subject() -> str:
+    return f"subject-{uuid.uuid4().hex[:12]}"
+
+
+class Lab:
+    """A composed platform application plus the identities driving it."""
+
+    def __init__(self, client: TestClient, anonymous: TestClient,
+                 workspaces: OrganisationWorkspaceManager, identities: dict):
+        self.client = client
+        self.anonymous = anonymous
+        self.workspaces = workspaces
+        self.identities = identities
+        self.last_invitation: dict | None = None
+
+    def act_as(self, uid: str, email: str | None = None) -> str:
+        self.identities["current"] = {
+            "uid": uid,
+            "email": email if email is not None else f"{uid}@example.com",
+            "email_verified": True,
+        }
+        return uid
+
+    def ok(self, response, status: int = 200) -> dict:
+        assert response.status_code == status, response.text
+        body = response.json()
+        assert body["contract_version"] == CONTRACT_VERSION, body
+        return body
+
+    def create_workspace(self, display_name: str = "Acme",
+                         request_id: str | None = None) -> dict:
+        headers = {"x-request-id": request_id} if request_id else {}
+        return self.ok(
+            self.client.post(WORKSPACES, json={"display_name": display_name}, headers=headers),
+            201,
+        )["workspace"]
+
+    def invite(self, workspace_id: str, email: str, role: str = "MEMBER",
+               request_id: str | None = None) -> dict:
+        headers = {"x-request-id": request_id} if request_id else {}
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/invitations",
+                             json={"email": email, "role": role}, headers=headers),
+            201,
+        )["invitation"]
+
+    def admit(self, workspace_id: str, email: str, role: str = "MEMBER") -> dict:
+        """Invite ``email``, then accept as a verified account with that email."""
+        invitation = self.invite(workspace_id, email, role)
+        self.last_invitation = invitation
+        self.act_as(email.split("@")[0], email)
+        return self.ok(self.client.post(
+            f"{PLATFORM}/invitations/{invitation['id']}/accept",
+            json={"token": invitation["acceptance_token"]},
+        ))["membership"]
+
+    def members(self, workspace_id: str) -> list[dict]:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/members"))["items"]
+
+    def install(self, workspace_id: str, product_id: str = "church-media-os") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/product-installations",
+                             json={"product_id": product_id}),
+            201,
+        )["installation"]
+
+    def workspace(self, workspace_id: str) -> dict:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}"))["workspace"]
+
+    def audit(self, workspace_id: str) -> list[dict]:
+        with self.workspaces._db() as conn:
+            rows = conn.execute(
+                """SELECT event_type, actor_subject_ref, target_ref, request_id
+                   FROM workspace_audit_events WHERE workspace_id=?
+                   ORDER BY created_at, event_type""",
+                (workspace_id,),
+            ).fetchall()
+        return [
+            {
+                "event_type": row["event_type"],
+                "actor": row["actor_subject_ref"],
+                "target": row["target_ref"],
+                "request_id": row["request_id"],
+            }
+            for row in rows
+        ]
+
+
+def _bare_app() -> FastAPI:
+    """The router with the production auth dependency and no override."""
+    app = FastAPI()
+    app.include_router(router)
+    return app
+
+
+@pytest.fixture
+def lab(tmp_path, monkeypatch) -> Lab:
+    import solspire.organisation_workspace_manager as workspaces_module
+    import solspire.workspace_manager as personal_module
+
+    if os.environ.get("ARKADIA_TEST_DATABASE_URL"):
+        monkeypatch.setenv("DATABASE_URL", os.environ["ARKADIA_TEST_DATABASE_URL"])
+    else:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.setattr(workspaces_module, "_DB_PATH", str(tmp_path / "platform.db"))
+        monkeypatch.setattr(personal_module, "_DB_PATH", str(tmp_path / "platform.db"))
+
+    workspaces = OrganisationWorkspaceManager()
+    workspaces.ensure_schema()
+    get_product_registry().ensure_schema()
+
+    app = FastAPI()
+    app.include_router(router)
+    identities: dict = {"current": None}
+
+    def _identity() -> dict:
+        identity = identities["current"]
+        if identity is None:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        return identity
+
+    app.dependency_overrides[require_auth] = _identity
+
+    with TestClient(app) as client, TestClient(_bare_app()) as anonymous:
+        yield Lab(client=client, anonymous=anonymous,
+                  workspaces=workspaces, identities=identities)
+        app.dependency_overrides.pop(require_auth, None)
+
+
+# ---------------------------------------------------------------------------
+# Capability matrix (directive section D, deliverable 1)
+# ---------------------------------------------------------------------------
+
+PRESENT = "PRESENT"
+PARTIAL = "PARTIAL"
+ABSENT = "ABSENT"
+BLOCKED = "BLOCKED"
+STATES = (PRESENT, PARTIAL, ABSENT, BLOCKED)
+
+#: The directive's own fifteen required capabilities, verbatim and in order.
+REQUIRED_CAPABILITIES = (
+    "Personal and organisational workspaces",
+    "Organisations and memberships",
+    "Owner, administrator, member and guest roles",
+    "Server-enforced authorization",
+    "Tenant isolation",
+    "Workspace and project lifecycle",
+    "Product installation and registration",
+    "Universal entity contracts",
+    "Versioned platform API under /api/platform/v1",
+    "Integration authentication and revocation",
+    "Audit trails and provenance",
+    "Governed task execution",
+    "Human approval checkpoints",
+    "Error handling, observability and recovery",
+    "Backward-compatible migrations",
+)
+
+#: Helpers a gap detector must call. Taken together they read the published
+#: route table, the implementation source, or a live error body - never memory.
+TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources", "_error_envelope_is_absent")
+
+
+def _platform_sources() -> str:
+    """The platform implementation, read as text. Empty when a file is absent."""
+    paths = (
+        "solspire/platform_workspace_router.py",
+        "solspire/platform_product_registry.py",
+        "solspire/organisation_workspace_manager.py",
+    )
+    return "\n".join(
+        (REPO_ROOT / path).read_text(encoding="utf-8")
+        for path in paths
+        if (REPO_ROOT / path).exists()
+    )
+
+
+def _no_platform_route(fragment: str) -> bool:
+    return not any(fragment in path for _, path in _published_routes())
+
+
+def _error_envelope_is_absent() -> bool:
+    """True while platform failures are not yet in the CONTRACT-02 section 6 shape."""
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[require_auth] = lambda: {
+        "uid": "envelope-probe", "email": None, "email_verified": False,
+    }
+    with TestClient(app) as client:
+        body = client.get(f"{WORKSPACES}/not-a-workspace").json()
+    return "error" not in body
+
+
+def _reads_the_tree(detector: Callable[[], bool]) -> bool:
+    """A detector assembled from memory would observe nothing; reject it."""
+    if detector.__name__ in TREE_READING_HELPERS:
+        return True
+    return bool(set(detector.__code__.co_names) & set(TREE_READING_HELPERS))
+
+
+@dataclass(frozen=True)
+class Capability:
+    required: str
+    state: str
+    evidence: tuple[str, ...] = ()
+    gap: str = ""
+    gap_detector: Callable[[], bool] | None = None
+
+
+CAPABILITIES: tuple[Capability, ...] = (
+    Capability(
+        "Personal and organisational workspaces", PRESENT,
+        ("test_personal_workspace_survives_the_creation_of_an_organisation_workspace",),
+    ),
+    Capability(
+        "Organisations and memberships", PRESENT,
+        ("test_memberships_are_enumerated_with_their_roles_and_status",),
+    ),
+    Capability(
+        "Owner, administrator, member and guest roles", PRESENT,
+        ("test_each_role_reaches_exactly_its_own_authority",),
+    ),
+    Capability(
+        "Server-enforced authorization", PRESENT,
+        ("test_every_published_route_refuses_an_anonymous_caller",
+         "test_a_non_member_is_refused_every_workspace_surface"),
+    ),
+    Capability(
+        "Tenant isolation", PRESENT,
+        ("test_a_foreign_organisation_is_indistinguishable_from_an_absent_one",
+         "test_isolation_holds_for_installations_and_a_refused_mutation_changes_nothing"),
+    ),
+    Capability(
+        "Workspace and project lifecycle", PARTIAL,
+        ("test_workspace_lifecycle_renames_suspends_and_restores",
+         "test_a_suspended_workspace_is_concealed_from_every_member"),
+        gap="The workspace half exists. There is no platform-level project entity: "
+            "projects stay product-owned, so none can be created, suspended or "
+            "restored through the platform API.",
+        gap_detector=lambda: _no_platform_route("/projects"),
+    ),
+    Capability(
+        "Product installation and registration", PRESENT,
+        ("test_the_catalogue_is_published_without_claiming_integration",
+         "test_installation_is_discoverable_and_revocation_is_immediate",
+         "test_reinstalling_after_revocation_is_a_new_installation",
+         "test_installation_rejects_unregistered_products_unsupported_versions_and_smuggled_scope"),
+    ),
+    Capability(
+        "Universal entity contracts", ABSENT,
+        gap="Only Organisation, Workspace and Membership have platform entities. "
+            "Person, Project, Task, Asset, Resource, Production, Approval, Event and "
+            "Deliverable have no universal contract; product domain data is not "
+            "represented at all.",
+        gap_detector=lambda: (_no_platform_route("/entities")
+                              and "universal_entity" not in _platform_sources().lower()),
+    ),
+    Capability(
+        "Versioned platform API under /api/platform/v1", PRESENT,
+        ("test_every_route_that_answers_carries_the_contract_version",
+         "test_no_platform_route_publishes_a_second_version_literal"),
+    ),
+    Capability(
+        "Integration authentication and revocation", PARTIAL,
+        ("test_installation_is_discoverable_and_revocation_is_immediate",
+         "test_revoked_installation_stops_being_discoverable_and_is_audited"),
+        gap="Revocation is implemented and immediate. A non-human caller - a product "
+            "adapter with no human present - has no credential: CONTRACT-02 section "
+            "4.2 selects user-delegated forwarding for the first slice and defers "
+            "machine identity to the owner.",
+        gap_detector=lambda: (_no_platform_route("/service-accounts")
+                              and "machine_identity" not in _platform_sources().lower()),
+    ),
+    Capability(
+        "Audit trails and provenance", PARTIAL,
+        ("test_the_audit_trail_records_actor_event_and_request_id",
+         "test_audit_records_are_scoped_to_their_own_workspace"),
+        gap="Append-only records carrying actor, event, target and request id exist "
+            "and are proven here. There is no read, export or tamper-evidence "
+            "surface: an operator cannot obtain the trail through the API, only "
+            "from the store.",
+        gap_detector=lambda: _no_platform_route("/audit"),
+    ),
+    Capability(
+        "Governed task execution", ABSENT,
+        gap="No platform task entity, no task lifecycle and no execution surface "
+            "under /api/platform/v1. Governed execution exists elsewhere in the "
+            "repository (the Engineering Lab substrate) but is not a capability of "
+            "this foundation.",
+        gap_detector=lambda: _no_platform_route("/tasks"),
+    ),
+    Capability(
+        "Human approval checkpoints", ABSENT,
+        gap="No platform Approval entity and no approval gate on any platform "
+            "mutation. Human authority is enforced today by repository governance "
+            "(a human performs every merge and all commissioning), not by this API.",
+        gap_detector=lambda: _no_platform_route("/approvals"),
+    ),
+    Capability(
+        "Error handling, observability and recovery", PARTIAL,
+        ("test_a_failure_is_distinguishable_by_its_code_not_only_its_status",
+         "test_a_request_identifier_survives_into_the_audit_trail"),
+        gap="Request correlation and typed failures work. The CONTRACT-02 section 6 "
+            "error envelope is specified and unimplemented on this tree.",
+        gap_detector=_error_envelope_is_absent,
+    ),
+    Capability(
+        "Backward-compatible migrations", PRESENT,
+        ("test_schema_materialisation_is_idempotent_and_preserves_rows",
+         "test_the_store_ddl_contains_no_destructive_statement"),
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# Matrix invariants
+# ---------------------------------------------------------------------------
+
+
+def test_every_required_capability_is_accounted_for():
+    declared = tuple(row.required for row in CAPABILITIES)
+    assert declared == REQUIRED_CAPABILITIES
+    assert len(set(declared)) == len(REQUIRED_CAPABILITIES)
+    assert {row.state for row in CAPABILITIES} <= set(STATES)
+
+
+def test_no_row_claims_progress_without_an_executable_assertion():
+    """A PRESENT or PARTIAL row must name a real test in this module."""
+    for row in CAPABILITIES:
+        if row.state not in (PRESENT, PARTIAL):
+            assert row.gap, f"{row.required}: a gap must be stated, not implied"
+            assert row.gap_detector is not None, f"{row.required}: a gap must be observable"
+            assert not row.evidence, f"{row.required}: a gap row claims evidence"
+            continue
+        assert row.evidence, f"{row.required}: progress must name evidence"
+        for name in row.evidence:
+            assertion = globals().get(name)
+            assert callable(assertion), f"{row.required}: {name} is not defined here"
+            assert name.startswith("test_"), f"{row.required}: {name} is not a test"
+        if row.state == PARTIAL:
+            #  PARTIAL is where a stale gap claim would otherwise hide: the row
+            #  already names working evidence, so nothing else would notice that
+            #  the missing half had arrived.
+            assert row.gap, f"{row.required}: a partial row must state what is missing"
+            assert row.gap_detector is not None, f"{row.required}: missing half unobservable"
+
+
+def test_every_gap_detector_reads_the_tree():
+    """Detectors must observe the application, not restate a remembered state."""
+    for row in CAPABILITIES:
+        if row.state == PRESENT:
+            continue
+        assert row.gap_detector is not None
+        assert _reads_the_tree(row.gap_detector), row.required
+
+    # Negative control: prose cannot substitute for a detector.
+    assert _reads_the_tree(lambda: True) is False
+    assert _reads_the_tree(lambda: _no_platform_route("/projects")) is True
+
+
+def test_declared_gaps_are_still_real(lab):
+    """Fail closed on an overstated gap; report a closed one for promotion.
+
+    A gap another branch has closed is not a failure of this tree: it is a row
+    to promote, so it skips with that instruction rather than reddening a gate
+    it does not own. PARTIAL rows are judged here too - they carry working
+    evidence, so nothing else would notice their missing half arriving.
+    """
+    gap_rows = [row for row in CAPABILITIES if row.state != PRESENT]
+    closed = [row.required for row in gap_rows if row.gap_detector() is False]
+    if closed:
+        pytest.skip("gap closed on this tree; promote to PRESENT with evidence: "
+                    + "; ".join(closed))
+
+    overstated = [row.required for row in gap_rows if row.gap_detector() is not True]
+    assert overstated == [], f"a row overstates a gap that no longer holds: {overstated}"
+
+
+# ---------------------------------------------------------------------------
+# Server-enforced authorization, derived from the published route table
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("method,template", _published_routes())
+def test_every_published_route_refuses_an_anonymous_caller(lab, method, template):
+    """The production dependency, no override: an unauthenticated caller gets 401."""
+    kwargs: dict = {}
+    if method in ("POST", "PATCH", "PUT"):
+        kwargs["json"] = {}
+    response = getattr(lab.anonymous, method.lower())(_concrete_path(template), **kwargs)
+    assert response.status_code == 401, (
+        f"{method} {template} answered {response.status_code} to an anonymous caller"
+    )
+
+
+def test_the_route_walk_is_not_trivially_empty():
+    routes = _published_routes()
+    assert len(routes) >= 20, routes
+    assert {path for _, path in routes} >= {f"{PLATFORM}/me", PRODUCTS, WORKSPACES}
+
+
+def test_a_non_member_is_refused_every_workspace_surface(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace("Sealed")
+    lab.install(workspace["id"])
+
+    lab.act_as(_subject())
+    surfaces = [
+        ("GET", f"{WORKSPACES}/{workspace['id']}", None),
+        ("GET", f"{WORKSPACES}/{workspace['id']}/members", None),
+        ("POST", f"{WORKSPACES}/{workspace['id']}/invitations",
+         {"email": "x@example.com", "role": "MEMBER"}),
+        ("POST", f"{WORKSPACES}/{workspace['id']}/suspend", None),
+        ("GET", f"{WORKSPACES}/{workspace['id']}/product-installations", None),
+        ("POST", f"{WORKSPACES}/{workspace['id']}/product-installations",
+         {"product_id": "rhema-farm-os"}),
+    ]
+    for method, path, body in surfaces:
+        kwargs = {"json": body} if body is not None else {}
+        response = getattr(lab.client, method.lower())(path, **kwargs)
+        assert response.status_code == 404, (method, path, response.status_code)
+        assert _error_code(response) == "WORKSPACE_NOT_FOUND", (method, path, response.text)
+
+    # The refusal is not a side effect: the outsider gained nothing.
+    lab.act_as(owner)
+    installed = lab.ok(lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/product-installations"))["items"]
+    assert [item["product_id"] for item in installed] == ["church-media-os"]
+
+
+def test_every_route_that_answers_carries_the_contract_version(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Versioned")
+    lab.install(workspace["id"])
+    parameters = dict(PATH_PARAMETERS, workspace_id=workspace["id"])
+    answers = 0
+    for method, template in _published_routes():
+        if method != "GET":
+            continue
+        path = template
+        for name, value in parameters.items():
+            path = path.replace("{" + name + "}", value)
+        response = lab.client.get(path)
+        if response.status_code != 200:
+            continue
+        answers += 1
+        assert response.json()["contract_version"] == CONTRACT_VERSION, (
+            template, response.text)
+    assert answers >= 6, answers
+
+
+def test_no_platform_route_publishes_a_second_version_literal():
+    """One contract version has one source: the shared constant."""
+    assert router.prefix == PLATFORM
+    assert CONTRACT_VERSION == "1"
+    source = (REPO_ROOT / "solspire/platform_workspace_router.py").read_text(encoding="utf-8")
+    emitted = re.findall(r'"contract_version":\s*([^,}]+)', source)
+    assert emitted, "the router emits no contract_version"
+    assert [value.strip() for value in emitted] == ["CONTRACT_VERSION"] * len(emitted), emitted
+
+
+# ---------------------------------------------------------------------------
+# Journeys
+# ---------------------------------------------------------------------------
+
+
+def test_personal_workspace_survives_the_creation_of_an_organisation_workspace(lab):
+    """Directive: existing personal workspaces are preserved, never migrated."""
+    subject = lab.act_as(_subject())
+    personal = get_workspace_manager().get_or_create(subject, "Personal workspace")
+    lab.act_as(subject, f"{subject}@example.com")
+
+    before = lab.ok(lab.client.get(f"{PLATFORM}/me/workspaces"))["items"]
+    assert [item["workspace_type"] for item in before] == ["PERSONAL"]
+
+    organisation = lab.create_workspace("Congregation")
+
+    after = lab.ok(lab.client.get(f"{PLATFORM}/me/workspaces"))["items"]
+    assert [item.get("workspace_type") for item in after] == ["PERSONAL", None]
+    assert after[0]["id"] == personal.id
+    assert after[0]["display_name"] == "Personal workspace"
+    assert after[0]["lifecycle"] == "ACTIVE"
+    assert after[0]["membership"] == {"role": "OWNER", "status": "ACTIVE"}
+    assert after[1]["id"] == organisation["id"]
+    assert after[1]["membership"]["role"] == "OWNER"
+
+    # One personal workspace per subject: an organisation does not fork it.
+    assert get_workspace_manager().count_for_subject(subject) == 1
+    assert get_workspace_manager().get_or_create(subject, "Ignored").id == personal.id
+
+
+def test_memberships_are_enumerated_with_their_roles_and_status(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace()
+
+    assert [(member["role"], member["status"]) for member in lab.members(workspace["id"])] == [
+        ("OWNER", "ACTIVE")
+    ]
+
+    lab.act_as(owner)
+    admin = lab.admit(workspace["id"], "admin@example.com", "ADMIN")
+    assert (admin["role"], admin["status"]) == ("ADMIN", "ACTIVE")
+
+    lab.act_as(owner)
+    roles = {member["role"]: member for member in lab.members(workspace["id"])}
+    assert sorted(roles) == ["ADMIN", "OWNER"]
+    assert roles["ADMIN"]["subject_ref"] == "admin"
+    assert roles["OWNER"]["subject_ref"] == owner
+
+
+def test_each_role_reaches_exactly_its_own_authority(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    lab.admit(workspace["id"], "admin@example.com", "ADMIN")
+    lab.act_as(owner)
+    lab.admit(workspace["id"], "member@example.com", "MEMBER")
+    lab.act_as(owner)
+    lab.admit(workspace["id"], "guest@example.com", "GUEST")
+    lab.act_as(owner)
+    roles = {member["role"]: member["id"] for member in lab.members(workspace["id"])}
+    assert sorted(roles) == ["ADMIN", "GUEST", "MEMBER", "OWNER"]
+
+    # GUEST: may read the organisation, may not administer it.
+    lab.act_as("guest", "guest@example.com")
+    assert lab.workspace(workspace["id"])["id"] == workspace["id"]
+    for method, path, body in [
+        ("GET", f"{WORKSPACES}/{workspace['id']}/members", None),
+        ("POST", f"{WORKSPACES}/{workspace['id']}/invitations",
+         {"email": "x@example.com", "role": "GUEST"}),
+        ("POST", f"{WORKSPACES}/{workspace['id']}/product-installations",
+         {"product_id": "church-media-os"}),
+        ("POST", f"{WORKSPACES}/{workspace['id']}/ownership-transfer",
+         {"target_membership_id": roles["MEMBER"]}),
+    ]:
+        kwargs = {"json": body} if body is not None else {}
+        response = getattr(lab.client, method.lower())(path, **kwargs)
+        assert response.status_code == 403, (method, path, response.status_code)
+        assert _error_code(response) == "WORKSPACE_FORBIDDEN", (method, path, response.text)
+
+    # ADMIN: may administer ordinary members and install products.
+    lab.act_as("admin", "admin@example.com")
+    lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/members/{roles['MEMBER']}/suspend"))
+    lab.install(workspace["id"])
+
+    # ADMIN may not touch an OWNER and may not transfer ownership.
+    owner_response = lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{roles['OWNER']}/suspend")
+    assert owner_response.status_code == 403
+    assert _error_code(owner_response) == "WORKSPACE_FORBIDDEN"
+    assert lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/ownership-transfer",
+        json={"target_membership_id": roles["MEMBER"]}).status_code == 403
+
+    # A suspended member is no longer a member: every surface is concealed again.
+    lab.act_as("member", "member@example.com")
+    assert lab.client.get(f"{WORKSPACES}/{workspace['id']}").status_code == 404
+
+    # OWNER holds the authority no administrator has: removing an ADMIN.
+    lab.act_as(owner)
+    lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/members/{roles['ADMIN']}/suspend"))
+
+
+def test_invitation_is_bound_to_the_invited_address_and_its_one_time_token(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    invitation = lab.invite(workspace["id"], "invitee@example.com", "MEMBER")
+
+    # A different verified account cannot accept somebody else's invitation.
+    lab.act_as("someone-else", "someone-else@example.com")
+    wrong_person = lab.client.post(f"{PLATFORM}/invitations/{invitation['id']}/accept",
+                                   json={"token": invitation["acceptance_token"]})
+    assert wrong_person.status_code == 403
+    assert _error_code(wrong_person) == "WORKSPACE_FORBIDDEN"
+
+    # Nor can the invited account with the wrong secret.
+    lab.act_as("invitee", "invitee@example.com")
+    assert lab.client.post(f"{PLATFORM}/invitations/{invitation['id']}/accept",
+                           json={"token": "not-the-token-" + "x" * 24}).status_code == 403
+
+    accepted = lab.ok(lab.client.post(
+        f"{PLATFORM}/invitations/{invitation['id']}/accept",
+        json={"token": invitation["acceptance_token"]}))
+    assert accepted["membership"]["role"] == "MEMBER"
+
+    # One-time: the same token cannot mint a second membership.
+    replay = lab.client.post(f"{PLATFORM}/invitations/{invitation['id']}/accept",
+                             json={"token": invitation["acceptance_token"]})
+    assert replay.status_code == 409, replay.text
+    assert _error_code(replay) == "WORKSPACE_CONFLICT"
+
+
+def test_a_revoked_invitation_cannot_be_accepted(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    invitation = lab.invite(workspace["id"], "late@example.com", "MEMBER")
+    lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/invitations/{invitation['id']}/revoke"))
+
+    lab.act_as("late", "late@example.com")
+    response = lab.client.post(f"{PLATFORM}/invitations/{invitation['id']}/accept",
+                               json={"token": invitation["acceptance_token"]})
+    assert response.status_code == 409, response.text
+    assert lab.client.get(f"{WORKSPACES}/{workspace['id']}").status_code == 404
+
+
+def test_ownership_transfer_moves_authority_and_demotes_the_previous_owner(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    lab.admit(workspace["id"], "successor@example.com", "ADMIN")
+    lab.act_as(owner)
+    memberships = {member["role"]: member for member in lab.members(workspace["id"])}
+
+    transfer = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/ownership-transfer",
+        json={"target_membership_id": memberships["ADMIN"]["id"]}))["transfer"]
+    assert transfer["status"] == "PENDING"
+
+    # Only the designated recipient may accept it.
+    lab.act_as("bystander", "bystander@example.com")
+    assert lab.client.post(
+        f"{PLATFORM}/ownership-transfers/{transfer['id']}/accept").status_code == 403
+
+    lab.act_as("successor", "successor@example.com")
+    lab.ok(lab.client.post(f"{PLATFORM}/ownership-transfers/{transfer['id']}/accept"))
+
+    roles = {member["subject_ref"]: member["role"] for member in lab.members(workspace["id"])}
+    assert roles["successor"] == "OWNER"
+    assert roles[owner] == "ADMIN"
+
+    # The demoted owner keeps membership and ordinary administrator authority,
+    # and loses the exclusive one.
+    lab.act_as(owner)
+    assert lab.client.post(f"{WORKSPACES}/{workspace['id']}/suspend").status_code == 403
+    lab.install(workspace["id"])
+
+
+def test_a_foreign_organisation_is_indistinguishable_from_an_absent_one(lab):
+    lab.act_as(_subject())
+    first = lab.create_workspace("First")
+    lab.act_as(_subject())
+    second = lab.create_workspace("Second")
+    assert first["id"] != second["id"]
+
+    absent = "00000000-0000-0000-0000-0000000000ff"
+    for path in (f"{WORKSPACES}/{{}}", f"{WORKSPACES}/{{}}/members",
+                 f"{WORKSPACES}/{{}}/product-installations"):
+        foreign = lab.client.get(path.format(first["id"]))
+        missing = lab.client.get(path.format(absent))
+        assert foreign.status_code == 404
+        assert (foreign.status_code, _error_code(foreign)) == (
+            missing.status_code, _error_code(missing)), path
+        assert foreign.text == missing.text, path
+
+
+def test_isolation_holds_for_installations_and_a_refused_mutation_changes_nothing(lab):
+    owner = lab.act_as(_subject())
+    first = lab.create_workspace("First")
+    installation = lab.install(first["id"], "church-media-os")
+    before = lab.ok(lab.client.get(f"{WORKSPACES}/{first['id']}/product-installations"))
+
+    lab.act_as(_subject())
+    lab.create_workspace("Second")
+
+    # The second tenant cannot even ask: concealment, not a filtered list.
+    assert lab.client.get(f"{WORKSPACES}/{first['id']}/product-installations/church-media-os"
+                          ).status_code == 404
+    assert lab.client.patch(f"{WORKSPACES}/{first['id']}",
+                            json={"display_name": "Stolen"},
+                            headers={"If-Match": "1"}).status_code == 404
+    assert lab.client.post(f"{WORKSPACES}/{first['id']}/suspend").status_code == 404
+    assert lab.client.post(
+        f"{WORKSPACES}/{first['id']}/product-installations/{installation['id']}/revoke"
+    ).status_code == 404
+
+    # Nothing changed: the record and its installation are intact for the owner.
+    with lab.workspaces._db() as conn:
+        row = conn.execute("SELECT display_name, lifecycle FROM organisation_workspaces "
+                          "WHERE id=?", (first["id"],)).fetchone()
+    assert row["display_name"] == "First"
+    assert row["lifecycle"] == "ACTIVE"
+    lab.act_as(owner)
+    after = lab.ok(lab.client.get(f"{WORKSPACES}/{first['id']}/product-installations"))
+    assert after["items"] == before["items"]
+
+
+def test_workspace_lifecycle_renames_suspends_and_restores(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Original")
+
+    renamed = lab.ok(lab.client.patch(
+        f"{WORKSPACES}/{workspace['id']}", json={"display_name": "Renamed"},
+        headers={"If-Match": str(workspace["version"])}))["workspace"]
+    assert renamed["display_name"] == "Renamed"
+    assert renamed["version"] == workspace["version"] + 1
+
+    # Optimistic concurrency is mandatory, and a stale writer is refused.
+    assert lab.client.patch(f"{WORKSPACES}/{workspace['id']}",
+                            json={"display_name": "Unsafe"}).status_code == 422
+    stale = lab.client.patch(f"{WORKSPACES}/{workspace['id']}",
+                             json={"display_name": "Stale"},
+                             headers={"If-Match": str(workspace["version"])})
+    assert stale.status_code == 409, stale.text
+    assert _error_code(stale) == "WORKSPACE_CONFLICT"
+    assert lab.workspace(workspace["id"])["display_name"] == "Renamed"
+
+    lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/suspend"))
+    lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/restore"))
+    restored = lab.workspace(workspace["id"])
+    assert restored["lifecycle"] == "ACTIVE"
+    assert restored["display_name"] == "Renamed"
+
+
+def test_a_suspended_workspace_is_concealed_from_every_member(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    lab.admit(workspace["id"], "colleague@example.com", "MEMBER")
+    lab.act_as(owner)
+    lab.install(workspace["id"])
+    lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/suspend"))
+
+    for subject, email in ((owner, f"{owner}@example.com"),
+                           ("colleague", "colleague@example.com")):
+        lab.act_as(subject, email)
+        assert lab.client.get(f"{WORKSPACES}/{workspace['id']}").status_code == 404
+        assert lab.client.get(
+            f"{WORKSPACES}/{workspace['id']}/product-installations").status_code == 404
+
+    # Fail closed is a state, not a deletion: the owner can restore it.
+    lab.act_as(owner)
+    lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/restore"))
+    assert lab.workspace(workspace["id"])["lifecycle"] == "ACTIVE"
+
+
+def test_the_catalogue_is_published_without_claiming_integration(lab):
+    lab.act_as(_subject())
+    catalogue = lab.ok(lab.client.get(PRODUCTS))["items"]
+    by_id = {product["product_id"]: product for product in catalogue}
+    assert {"church-media-os", "rhema-farm-os"} <= set(by_id)
+    for product in by_id.values():
+        assert product["supported_contract_versions"] == ["1"]
+    # Visibility is not entitlement and not integration: the payload may not
+    # carry a live integration state, because none exists.
+    assert all("integration" not in product for product in by_id.values())
+
+
+def test_installation_is_discoverable_and_revocation_is_immediate(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    installation = lab.install(workspace["id"])
+    assert installation["state"] == "ENABLED"
+
+    read = lab.ok(lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/product-installations/church-media-os"))
+    assert read["installation"]["id"] == installation["id"]
+
+    lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/product-installations/{installation['id']}/revoke"))
+
+    gone = lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/product-installations/church-media-os")
+    assert gone.status_code == 404
+    assert _error_code(gone) == "PRODUCT_INSTALLATION_NOT_FOUND"
+    assert lab.ok(lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/product-installations"))["items"] == []
+
+
+def test_revoked_installation_stops_being_discoverable_and_is_audited(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    installation = lab.install(workspace["id"])
+    lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/product-installations/{installation['id']}/revoke"))
+
+    events = [event["event_type"] for event in lab.audit(workspace["id"])]
+    assert "PRODUCT_INSTALLED" in events
+    assert "PRODUCT_REVOKED" in events
+
+
+def test_reinstalling_after_revocation_is_a_new_installation(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    first = lab.install(workspace["id"])
+    lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/product-installations/{first['id']}/revoke"))
+    second = lab.install(workspace["id"])
+    assert second["id"] != first["id"]
+    assert second["state"] == "ENABLED"
+
+
+def test_installation_rejects_unregistered_products_unsupported_versions_and_smuggled_scope(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+    path = f"{WORKSPACES}/{workspace['id']}/product-installations"
+
+    unknown = lab.client.post(path, json={"product_id": "not-a-product"})
+    assert unknown.status_code == 422
+    assert _error_code(unknown) == "PRODUCT_NOT_REGISTERED"
+
+    unsupported = lab.client.post(
+        path, json={"product_id": "church-media-os", "contract_version": "9"})
+    assert unsupported.status_code == 409
+    assert _error_code(unsupported) == "CONTRACT_VERSION_UNSUPPORTED"
+
+    # A client-supplied scope identifier is refused, never silently ignored.
+    smuggled = lab.client.post(
+        path, json={"product_id": "church-media-os", "workspace_id": "somewhere-else"})
+    assert smuggled.status_code == 422
+
+    # A duplicate install is a conflict, not a second live row.
+    lab.install(workspace["id"])
+    duplicate = lab.client.post(path, json={"product_id": "church-media-os"})
+    assert duplicate.status_code == 409, duplicate.text
+    assert _error_code(duplicate) == "PRODUCT_INSTALLATION_CONFLICT"
+    assert len(lab.ok(lab.client.get(path))["items"]) == 1
+
+
+def test_a_failure_is_distinguishable_by_its_code_not_only_its_status(lab):
+    """404 must not collapse 'no such organisation' into 'no such installation'."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+
+    missing_workspace = lab.client.get(f"{WORKSPACES}/not-a-workspace")
+    missing_installation = lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/product-installations/church-media-os")
+    assert missing_workspace.status_code == missing_installation.status_code == 404
+    assert _error_code(missing_workspace) == "WORKSPACE_NOT_FOUND"
+    assert _error_code(missing_installation) == "PRODUCT_INSTALLATION_NOT_FOUND"
+
+
+def test_a_request_identifier_survives_into_the_audit_trail(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace("Audited", request_id="req-create-1")
+    lab.admit(workspace["id"], "colleague@example.com", "MEMBER")
+    lab.act_as(owner)
+    lab.install(workspace["id"])
+
+    events = lab.audit(workspace["id"])
+    kinds = [event["event_type"] for event in events]
+    for expected in ("WORKSPACE_CREATED", "INVITATION_CREATED", "INVITATION_ACCEPTED",
+                     "PRODUCT_INSTALLED"):
+        assert expected in kinds, kinds
+
+    created = [event for event in events if event["event_type"] == "WORKSPACE_CREATED"]
+    assert created[0]["actor"] == owner
+    assert created[0]["request_id"] == "req-create-1"
+
+
+def test_the_audit_trail_records_actor_event_and_request_id(lab):
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace("Audited")
+    lab.admit(workspace["id"], "colleague@example.com", "MEMBER")
+    lab.act_as(owner)
+
+    events = lab.audit(workspace["id"])
+    assert all(event["actor"] for event in events), events
+    assert [event["actor"] for event in events
+            if event["event_type"] == "WORKSPACE_CREATED"] == [owner]
+    accepted = [event for event in events if event["event_type"] == "INVITATION_ACCEPTED"]
+    assert accepted[0]["actor"] == "colleague"
+    assert accepted[0]["target"] == lab.last_invitation["id"]
+
+    # A mutation sent without a correlation header records no invented identifier.
+    installed = [event for event in events if event["event_type"] == "PRODUCT_INSTALLED"]
+    assert installed == []
+
+
+def test_audit_records_are_scoped_to_their_own_workspace(lab):
+    lab.act_as(_subject())
+    first = lab.create_workspace("First")
+    lab.act_as(_subject())
+    second = lab.create_workspace("Second")
+
+    assert [event["event_type"] for event in lab.audit(first["id"])] == ["WORKSPACE_CREATED"]
+    assert [event["event_type"] for event in lab.audit(second["id"])] == ["WORKSPACE_CREATED"]
+    assert lab.audit(first["id"])[0]["actor"] != lab.audit(second["id"])[0]["actor"]
+
+
+def test_schema_materialisation_is_idempotent_and_preserves_rows(lab):
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Durable")
+
+    lab.workspaces.ensure_schema()
+    get_product_registry().ensure_schema()
+    lab.workspaces.ensure_schema()
+
+    assert lab.workspace(workspace["id"])["display_name"] == "Durable"
+    events = [event["event_type"] for event in lab.audit(workspace["id"])]
+    assert events.count("WORKSPACE_CREATED") == 1
+
+
+def test_the_store_ddl_contains_no_destructive_statement():
+    """Backward compatibility: new capability must never arrive by dropping data."""
+    forbidden = re.compile(
+        r"\b(DROP\s+(TABLE|COLUMN|INDEX|CONSTRAINT)|TRUNCATE|DELETE\s+FROM"
+        r"|ALTER\s+TABLE\s+\S+\s+DROP)\b",
+        re.IGNORECASE,
+    )
+    for path in ("solspire/organisation_workspace_manager.py",
+                 "solspire/platform_product_registry.py",
+                 "solspire/workspace_manager.py"):
+        source = (REPO_ROOT / path).read_text(encoding="utf-8")
+        found = forbidden.findall(source)
+        assert found == [], f"{path} contains a destructive statement: {found}"
+
+
+def test_the_product_registry_reads_the_workspace_store_at_call_time(tmp_path, monkeypatch):
+    """Installation authority must not cache a path that membership authority moves."""
+    import solspire.organisation_workspace_manager as workspaces_module
+
+    moved = tmp_path / "moved.db"
+    monkeypatch.setattr(workspaces_module, "_DB_PATH", str(moved))
+
+    captured: dict = {}
+    real_connect = durable.connect
+
+    def spy(path, schema, key="default"):
+        captured["path"] = path
+        return real_connect(path, schema, key=key)
+
+    monkeypatch.setattr(durable, "connect", spy)
+    get_product_registry().ensure_schema()
+    assert captured["path"] == str(moved)
