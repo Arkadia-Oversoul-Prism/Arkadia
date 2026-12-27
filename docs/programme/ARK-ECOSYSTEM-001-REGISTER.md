@@ -44,12 +44,15 @@ that produced it and nothing else; `UNKNOWN`, `BLOCKED` and `STALE` are never co
 
 **State is measured by the newest pulse record.** Read it, do not read a summary here:
 
-- Newest: [`pulses/PULSE-09.md`](pulses/PULSE-09.md) — 2026-12-27 — installation suspension lifecycle.
-- Prior: [`pulses/PULSE-08.md`](pulses/PULSE-08.md), [`pulses/PULSE-07.md`](pulses/PULSE-07.md),
-  [`pulses/PULSE-06.md`](pulses/PULSE-06.md), [`pulses/PULSE-05.md`](pulses/PULSE-05.md),
-  [`pulses/PULSE-04.md`](pulses/PULSE-04.md), [`pulses/PULSE-03.md`](pulses/PULSE-03.md).
+- Newest: [`pulses/PULSE-11.md`](pulses/PULSE-11.md) — 2026-12-27 — the platform slice queue composed
+  into one exact head (08 + 09 + 10).
+- Prior: [`pulses/PULSE-10.md`](pulses/PULSE-10.md),
+  [`pulses/PULSE-09.md`](pulses/PULSE-09.md), [`pulses/PULSE-08.md`](pulses/PULSE-08.md),
+  [`pulses/PULSE-07.md`](pulses/PULSE-07.md), [`pulses/PULSE-06.md`](pulses/PULSE-06.md),
+  [`pulses/PULSE-05.md`](pulses/PULSE-05.md), [`pulses/PULSE-04.md`](pulses/PULSE-04.md),
+  [`pulses/PULSE-03.md`](pulses/PULSE-03.md).
 
-At the time of writing, the newest measurement is pulse 09:
+At the time of writing, the newest measurement is pulse 11:
 
 | Repository | `main` | Note |
 | --- | --- | --- |
@@ -154,10 +157,10 @@ by the explicit-scope authorization in §15 item 7.
 | Gate | Definition | Status | Basis |
 | --- | --- | --- | --- |
 | G1 Architecture | contracts, boundaries, dependencies and ownership correct | PARTIAL | contracts merged but self-declare PROPOSED; universal-entity surface incomplete |
-| G2 Implementation | functionality exists in the relevant application | PARTIAL | platform slices real, including the installation `SUSPENDED` lifecycle (pulse 09, unmerged); both adapters and the universal-entity projections absent |
+| G2 Implementation | functionality exists in the relevant application | PARTIAL | platform slices real and now composed into one tree, including the installation `SUSPENDED` lifecycle and the CONTRACT-02 §6 envelope (pulse 11, unmerged); both adapters, non-human caller identity, the entitlement source and the universal-entity projections absent |
 | G3 Security | authentication, authorization, tenant isolation and data integrity verified | PARTIAL | extensive negative tests; no machine identity, no pen-test, per-operation rate-limit policy unratified |
-| G4 Testing | unit, integration, migration and end-to-end tests pass | PARTIAL | composed platform suites green (pulse 08) and the lifecycle suite added to the PostgreSQL persistence gate (pulse 09); no universal-foundation acceptance suite; product suites audited per domain only |
-| G5 CI | required checks green on the exact submitted commit | CLOSED for `57ab1e05` | 22/22 check-runs `success` on that head (pulse 08), including `test`, `persistence-contract` and `http-error-contract`. `main` itself is not re-measured every pulse |
+| G4 Testing | unit, integration, migration and end-to-end tests pass | PARTIAL | composed platform suites green on the pulse-11 tree (139 passed across nine platform files plus both OpenAPI pins), the fifteen-capability acceptance suite at **53 passed / 0 skipped**, and the lifecycle and acceptance suites wired into the PostgreSQL persistence gate; product suites audited per domain only |
+| G5 CI | required checks green on the exact submitted commit | CLOSED for `57ab1e05` only | 22/22 check-runs `success` on that head (pulse 08). **Not** inherited by the pulse-11 composed head, which must produce its own check-runs; and `main` `a64b7a9c` carries a red `browser` check (origin stall, pulse 11 section 6) |
 | G6 Integration | the real product adapter talks to the actual platform API | OPEN — BLOCKED | no adapter may be opened before §15 approval |
 | G7 Operational acceptance | real workflows with authorised identities and representative data | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | deployment, recovery, permissions, operations and support | PARTIAL | contracts and pulse records; no adapter runbook, no platform recovery procedure |
@@ -173,6 +176,8 @@ measurements.
 
 | Pulse | Date | Deliverable | Repository | Record | Disposition |
 | --- | --- | --- | --- | --- | --- |
+| 11 | 2026-12-27 | Programme (composition) | Arkadia | [`PULSE-11.md`](pulses/PULSE-11.md) | #819 + #820 + #821 composed into one exact head; one semantic repair; queue disposition |
+| 10 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-10.md`](pulses/PULSE-10.md) | fifteen-capability acceptance suite; PR #821, branched from `main` |
 | 09 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-09.md`](pulses/PULSE-09.md) | installation `SUSPENDED` lifecycle; PR #820 draft, stacked on #819 |
 | 08 | 2026-12-27 | Programme (composition) | Arkadia | [`PULSE-08.md`](pulses/PULSE-08.md) | merge-queue reconciliation; companion patch required |
 | 07 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-07.md`](pulses/PULSE-07.md) | PR #818 draft |
@@ -185,7 +190,7 @@ measurements.
 | 01 | 2026-12-26 | Media OS (pipeline integrity) | church-media-os | [`PULSE-03.md`](pulses/PULSE-03.md) | #11 |
 
 Pulses 01 to 03b were published inline in this register before the split; their records were moved
-verbatim into `pulses/PULSE-03.md`, and pulses 04 to 07 into their own files, extracted from the
+verbatim into `pulses/PULSE-03.md`, and pulses 04 to 10 into their own files, extracted from the
 branch that owned each. No content was rewritten during the split.
 
 ---
@@ -259,84 +264,55 @@ disposition, or on a lane that touches neither.
 
 ---
 
-## 9. Merge-queue composition state — measured by pulse 09
+## 9. Merge-queue composition state — measured by pulse 11
 
-Arkadia open PRs at pulse 09: **#813** (idempotency, draft), **#816** (pulse 05 record, draft),
-**#817** (pulse 06 record, draft), **#818** (error contract and rate limit, draft), **#819**
-(composition of those four plus the companion patch and the register split, draft) and **#820**
-(this pulse's installation lifecycle, draft, base `prog/pulse-08-composition-01`). Media OS **#12**
-draft. Farm OS **#11** draft, and **#7** open outside this programme.
+Arkadia open PRs at pulse 11: **#813, #816, #817, #818, #819, #820, #821** — seven drafts. Pulses 04
+to 10 each opened a draft and nothing merged, so the foundation exists only on branches. Pulse 11
+composed the platform slices into one tree and measured it; this section records the resulting map.
+It records a queue, not an authority: every merge remains a human act.
 
-`#820` is deliberately **stacked** on `#819` rather than branched from `main`, and the reason is
-measured: its two new mutating routes must carry `@idempotent`, and the guard that requires that
-ships on `#819`, not on `main`. A `main`-based version of this change is green alone and reddens
-`main` the moment `#819` merges. Measured on this branch: without the decorator **2 failed, 20
-passed, 1 skipped**; with it **22 passed, 1 skipped**. If `#819` is closed instead of merged, `#820`
-must be rebased onto `main` and the two decorators plus the envelope-shaped assertions adjusted —
-recorded here so that rebase is a known, bounded step rather than a discovery.
+**Supersession, proven by blob identity rather than by PR description** (pulse 11, section 2):
 
-**Measured, not inferred.** Composing the four Arkadia branches in a worktree
-(`#818 -> #813 -> #816 -> #817`, each merge recorded) gave:
-
-| Pair | Textual result |
-| --- | --- |
-| #818 onto `main` `a64b7a9c` | clean |
-| plus #813 | `solspire/platform_workspace_router.py` **auto-merges**; the register conflicts in six regions |
-| plus #816 and #817 | register conflicts only; no code path conflicts |
-
-So the code slices are textually independent, and the contention was the register's design
-(section 0). Textual independence is not semantic compatibility:
-
-| Tree | Platform suites (nine files) | Result |
+| PR | Content | Disposition |
 | --- | --- | --- |
-| #813 alone | idempotency and peers | green as recorded by pulse 04 |
-| #818 alone | error contract and peers | green as recorded by pulse 07 |
-| **#813 with #818** | same nine files | **3 failed, 68 passed, 1 skipped** — `test_same_key_different_digest_is_a_conflict`, `test_in_progress_claim_is_rejected_then_retryable`, `test_key_without_resolvable_subject_is_rejected` |
-| **#813 with #818 and the companion patch** | same nine files | **76 passed, 1 skipped** |
+| #813 | idempotency keys | **SUPERSEDED by #819** — `platform_idempotency.py` identical (`fb2a4fab`); #819 carries the corrected assertions |
+| #818 | CONTRACT-02 §6 error envelope + rate limit | **SUPERSEDED by #819** — `platform_contract.py` identical (`1e4a1216`) |
+| #816 | pulse 05 Media OS audit (register only) | **SUPERSEDED** — extracted verbatim to `pulses/PULSE-05.md` |
+| #817 | pulse 06 Farm OS audit (register only) | **SUPERSEDED** — extracted verbatim to `pulses/PULSE-06.md` |
+| #819 | pulses 04–08 composed platform slice | composed by pulse 11 |
+| #820 | pulse 09 installation suspension (stacked on #819) | composed by pulse 11 |
+| #821 | pulse 10 acceptance suite (branched from `main`) | composed by pulse 11, with one repair |
 
-Cause: CONTRACT-02 §6 fixes one error envelope, `{"error": {code, message, request_id}}`, and #818
-implements it. #813's three assertions still read the pre-#818 shape `detail.code`, so they pass on
-their own branch and fail the moment the envelope exists. **Neither merge order is green without the
-companion patch**, which rides on PR #819 (branch `prog/pulse-08-composition-01`): the three
-assertions now read `error.code`, the contract-correct target. The patch is test-side only, and
-changes no production behaviour.
+**The composition, measured.** `#819 -> #820 -> #821` in a worktree, each merge committed:
+`#819` clean, `#820` clean (it was stacked), `#821` **two conflicts** — the persistence gate's
+suite list (resolved as a **union** of all three suites) and the register tail (resolved
+structurally: #821 appended to the pre-#819 register that #819 had already split). The router
+auto-merged and was then verified semantically: 22 routes, suspension and resume present, zero
+remaining `"contract_version": "1"` literals.
 
-Recommended order for the human, with what each step needs:
+**What the composition actually broke — and why neither branch could have seen it.** On the composed
+tree, pulse 10's `test_a_foreign_organisation_is_indistinguishable_from_an_absent_one` failed:
+it asserted `foreign.text == missing.text` byte-for-byte, which #818's per-request `REQ-<16 hex>`
+correlator makes impossible by construction. The repair normalises **only** the correlator, asserts
+positively that both bodies carry a well-formed correlator and that the two differ, and carries an
+in-test negative control proving the normaliser removes nothing else. No production behaviour was altered and no response header
+was changed.
 
-1. **#819** — composed from #818 and #813, the companion patch, the register split and pulse 08's
-   record. It supersedes #813 and #818 for merge purposes; both may then be closed as superseded
-   rather than merged, which is the only way to avoid a red `main`.
-2. **#820** — this pulse's installation lifecycle, rebased or retargeted automatically onto `main`
-   once #819 merges. It carries pulse 09's record and the register edits that depend on #819.
-3. **#816 and #817** become redundant once #819 carries pulses 04 to 07 as append-only records. Close
-   them, or merge them first and rebase #819, but not both, and never merge #813 and #818 separately.
-4. Media OS **#12** and Farm OS **#11** are unaffected by this composition and merge on their own
-   repositories' gates.
+**Composed-tree evidence.** Sorted `FAILED`/`ERROR` node set identical to a pristine `a64b7a9c`
+worktree in the same environment — 15 nodes,
+`sha256 0a89b55ad1db1058677324719a7c6c2f3b1b461fc792c98d6ab7a1b99df72ee2`, `diff` empty in both
+directions. 139 passed across the nine platform suites plus the two OpenAPI pins; the acceptance
+suite is **53 passed, 0 skipped** (all fifteen capabilities carry an executable assertion);
+`tests/architecture` **11 passed**; CP10 judge **PASS**.
 
-This section is the only part of the register a composition pulse should rewrite. It records a
-queue, not an authority: the order above is a recommendation, and every merge remains a human act.
+Result for the human:
 
-## 10. Pulse records after this register's snapshot (append-only pointer)
+1. Merge **the composed head** (`prog/pulse-11-composition-01`). It supersedes #819, #820 and #821
+   for merge purposes; all three may be closed once it lands.
+2. Close **#813, #816, #817, #818** as superseded — never merge #813 and #818 separately, which
+   reddens `main` in either order without the companion patch they do not carry.
+3. Media OS **#12** and Farm OS **#11** / **#7** are unaffected by this composition and merge on
+   their own repositories' gates.
 
-The register above is the reconciled snapshot; individual pulses live as append-only files under
-`docs/programme/pulses/`, introduced by PR **#819**. A pulse does not rewrite another pulse's record.
-
-| Pulse | Record | Carrier |
-| --- | --- | --- |
-| 03–08 | `docs/programme/pulses/PULSE-03.md` … `PULSE-08.md` | PR **#819** |
-| 09 | `docs/programme/pulses/PULSE-09.md` | PR **#820** (stacked on #819) |
-| 10 | `docs/programme/pulses/PULSE-10.md` | PR **#821** (branched from `main`, not from #819) |
-| 11 | `docs/programme/pulses/PULSE-11.md` | PR this branch opens — composition of 08 + 09 + 10 |
-
-Pulse 10 result in one line: the fifteen required deliverable-1 capabilities now have one executable
-acceptance suite (`tests/test_arkadia_one_foundation_acceptance.py`, 50 nodes) stating five of them as
-measured gaps with live detectors, plus one drift repair (the contract version had twelve literal
-sources) and one workflow wiring change. `main` `a64b7a9c` and the pulse-10 branch carried an
-**identical** failing/error node set (15 nodes, `sha256 b52b1192…`). No programme gate closed, and no
-merge, deployment, data mutation or acceptance occurred.
-
-Pulse 11 result in one line: #819, #820 and #821 are composed into a single tree — the two conflicts
-the composition produced were resolved as a union of the workflow's suites and a register tail
-rewritten around the append-only structure — and the composed tree is measured in
-`docs/programme/pulses/PULSE-11.md`. Seven open drafts become one mergeable exact head with an
-explicit supersession map; nothing was merged, deployed or accepted by this pulse.
+This composition was necessary because a queue is not a foundation. It is not a claim that the
+composed head is correct: its own check-runs, read on its own exact head, are the G5 evidence.

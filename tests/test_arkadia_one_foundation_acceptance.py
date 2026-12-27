@@ -93,6 +93,20 @@ def _error_code(response) -> str | None:
     return None
 
 
+#: The correlator CONTRACT-02 section 6 puts in every failure body, and in the
+#: ``X-Request-Id`` header. Random per request, never path-derived.
+_REQUEST_ID = re.compile(r"REQ-[0-9a-f]{16}")
+
+
+def _request_id_of(response) -> str | None:
+    match = _REQUEST_ID.search(response.text)
+    return match.group(0) if match else None
+
+
+def _without_request_id(text: str) -> str:
+    return _REQUEST_ID.sub("<request-id>", text)
+
+
 def _subject() -> str:
     return f"subject-{uuid.uuid4().hex[:12]}"
 
@@ -253,7 +267,7 @@ REQUIRED_CAPABILITIES = (
 
 #: Helpers a gap detector must call. Taken together they read the published
 #: route table, the implementation source, or a live error body - never memory.
-TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources", "_error_envelope_is_absent")
+TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources")
 
 
 def _platform_sources() -> str:
@@ -272,18 +286,6 @@ def _platform_sources() -> str:
 
 def _no_platform_route(fragment: str) -> bool:
     return not any(fragment in path for _, path in _published_routes())
-
-
-def _error_envelope_is_absent() -> bool:
-    """True while platform failures are not yet in the CONTRACT-02 section 6 shape."""
-    app = FastAPI()
-    app.include_router(router)
-    app.dependency_overrides[require_auth] = lambda: {
-        "uid": "envelope-probe", "email": None, "email_verified": False,
-    }
-    with TestClient(app) as client:
-        body = client.get(f"{WORKSPACES}/not-a-workspace").json()
-    return "error" not in body
 
 
 def _reads_the_tree(detector: Callable[[], bool]) -> bool:
@@ -392,12 +394,10 @@ CAPABILITIES: tuple[Capability, ...] = (
         gap_detector=lambda: _no_platform_route("/approvals"),
     ),
     Capability(
-        "Error handling, observability and recovery", PARTIAL,
+        "Error handling, observability and recovery", PRESENT,
         ("test_a_failure_is_distinguishable_by_its_code_not_only_its_status",
-         "test_a_request_identifier_survives_into_the_audit_trail"),
-        gap="Request correlation and typed failures work. The CONTRACT-02 section 6 "
-            "error envelope is specified and unimplemented on this tree.",
-        gap_detector=_error_envelope_is_absent,
+         "test_a_request_identifier_survives_into_the_audit_trail",
+         "test_every_failure_uses_the_contract_envelope_and_is_correlatable"),
     ),
     Capability(
         "Backward-compatible migrations", PRESENT,
@@ -744,7 +744,22 @@ def test_a_foreign_organisation_is_indistinguishable_from_an_absent_one(lab):
         assert foreign.status_code == 404
         assert (foreign.status_code, _error_code(foreign)) == (
             missing.status_code, _error_code(missing)), path
-        assert foreign.text == missing.text, path
+        # The CONTRACT-02 section 6 envelope carries a per-request correlator, so
+        # the two bodies differ by exactly that token and by nothing else. It is
+        # random per request rather than derived from the path, so replacing it
+        # cannot mask a path-dependent difference; the assertions below prove it
+        # is present in both, well-formed, and different, so the comparison still
+        # sees every other byte.
+        foreign_id = _request_id_of(foreign)
+        missing_id = _request_id_of(missing)
+        assert foreign_id and missing_id, path
+        assert foreign_id != missing_id, path
+        assert _without_request_id(foreign.text) == _without_request_id(missing.text), path
+
+    # Negative control for the normalisation itself: it removes the correlator and
+    # nothing else, so a body that differs in any other byte still differs.
+    assert _without_request_id('{"error":{"code":"A"}}') != \
+        _without_request_id('{"error":{"code":"B"}}')
 
 
 def test_isolation_holds_for_installations_and_a_refused_mutation_changes_nothing(lab):
@@ -938,6 +953,52 @@ def test_a_request_identifier_survives_into_the_audit_trail(lab):
     created = [event for event in events if event["event_type"] == "WORKSPACE_CREATED"]
     assert created[0]["actor"] == owner
     assert created[0]["request_id"] == "req-create-1"
+
+
+def test_every_failure_uses_the_contract_envelope_and_is_correlatable(lab):
+    """CONTRACT-02 section 6: one failure shape, one correlator, every status."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace()
+
+    shapes = {
+        "unauthorized": lab.anonymous.get(f"{WORKSPACES}/{workspace['id']}"),
+        "not_found": lab.client.get(f"{WORKSPACES}/not-a-workspace"),
+        "validation": lab.client.post(WORKSPACES, json={"display_name": ""}),
+    }
+    assert {name: response.status_code for name, response in shapes.items()} == {
+        "unauthorized": 401, "not_found": 404, "validation": 422,
+    }, {name: response.status_code for name, response in shapes.items()}
+
+    for name, response in shapes.items():
+        body = response.json()
+        assert set(body) == {"error"}, (name, body)
+        error = body["error"]
+        assert set(error) <= {"code", "message", "request_id", "details"}, (name, error)
+        assert isinstance(error["code"], str) and error["code"], name
+        assert isinstance(error["message"], str) and error["message"], name
+        assert _REQUEST_ID.fullmatch(error["request_id"]), (name, error)
+        # The body's correlator is the header's, so an operator holding a log line
+        # can find the response without guessing an id.
+        assert response.headers.get("X-Request-Id") == error["request_id"], name
+
+    # A caller-supplied correlator is echoed rather than replaced: that is what
+    # lets an adapter join its own trace to the platform's.
+    supplied = lab.client.get(f"{WORKSPACES}/not-a-workspace",
+                              headers={"X-Request-Id": "adapter-trace-0001"})
+    assert supplied.headers.get("X-Request-Id") == "adapter-trace-0001"
+    assert supplied.json()["error"]["request_id"] == "adapter-trace-0001"
+
+    # A validation failure names the field and the reason, and publishes nothing
+    # else: pydantic's `input` and `ctx` can carry credential-shaped payload and
+    # CONTRACT-02 section 4.3 forbids reflecting it.
+    details = shapes["validation"].json()["error"]["details"]
+    assert details and all(set(detail) == {"field", "message"} for detail in details), details
+    assert all("display_name" in detail["field"] for detail in details), details
+
+    # Recovery is observable, not implied: the same call succeeds once the input
+    # is well formed, under a fresh correlator.
+    recovered = lab.ok(lab.client.post(WORKSPACES, json={"display_name": "Recovered"}), 201)
+    assert recovered["workspace"]["display_name"] == "Recovered"
 
 
 def test_the_audit_trail_records_actor_event_and_request_id(lab):
