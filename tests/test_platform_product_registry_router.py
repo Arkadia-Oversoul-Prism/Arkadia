@@ -59,6 +59,11 @@ def _identity_binding(identities):
     return _identity
 
 
+def _observable_failure(response):
+    error = response.json()["error"]
+    return response.status_code, error["code"], error["message"]
+
+
 def _member(workspaces, workspace_id, subject, email, role="MEMBER"):
     invitation = workspaces.invite(workspace_id, "subject-owner", email, role)
     return workspaces.accept_invitation(
@@ -160,11 +165,14 @@ def test_foreign_workspace_is_indistinguishable_from_a_nonexistent_one(platform)
     assert foreign.status_code == 404
     assert nonexistent.status_code == 404
     # Cross-tenant probing must not distinguish "exists but not yours" from "absent".
-    assert foreign.json() == nonexistent.json()
+    # Compared on the fields that could carry tenant information: request_id is a
+    # per-exchange correlation identifier and is unique by design (CONTRACT-02 s.6).
+    assert _observable_failure(foreign) == _observable_failure(nonexistent)
 
     own = client.get(f"{WORKSPACES}/{first.id}/product-installations/rhema-farm-os")
     assert own.status_code == 404
-    assert own.json()["detail"]["code"] == "PRODUCT_INSTALLATION_NOT_FOUND"
+    # CONTRACT-02 section 6 envelope; the pre-envelope form was detail.code.
+    assert own.json()["error"]["code"] == "PRODUCT_INSTALLATION_NOT_FOUND"
 
 
 def test_non_admin_mutation_is_403(platform):

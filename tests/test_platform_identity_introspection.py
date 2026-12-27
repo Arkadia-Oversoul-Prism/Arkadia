@@ -145,7 +145,8 @@ def test_an_unresolvable_subject_fails_closed(client, identity):
 
     response = client.get(ME)
     assert response.status_code == 401, response.text
-    assert response.json()["detail"]["code"] == "subject_unresolved"
+    # CONTRACT-02 section 6 envelope; the pre-envelope form was detail.code.
+    assert response.json()["error"]["code"] == "subject_unresolved"
 
 
 def test_authentication_is_a_declared_dependency_not_a_handler_body_check():
