@@ -315,6 +315,18 @@ against an empty database is not evidence of a backward-compatible migration.
    evidence and cannot be CI evidence until the gate gains a PostgreSQL service. That is a bounded,
    separately-authorisable change and was not made here.
 
+**A WORKFLOW DEFECT FOUND BY WATCHING OUR OWN GATE.** At head `f1bc285f` (docs-only: one paragraph
+added to this file) `beta-beta-02-hausa` failed and `bundle-beta-evidence` failed; `beta-beta-01-english`
+passed. Rerunning the failed jobs made `beta-beta-02-hausa` pass and `native-arkadia-golden-workflow`
+pass, while `bundle-beta-evidence` failed again **in 5 s**. Its log explains why:
+`statuses: {'beta-01-english.json': 'PASS', 'beta-02-hausa.json': 'FAILED'}` — the job validates the
+**evidence artifact uploaded by the first attempt** of the run, so rerunning the bundle job alone can
+never see the successful retry. Consequence: a rerun of a *single* job in that workflow is not a repair;
+only a fresh whole-workflow run re-collects both artifacts. This is the same family as the §5.2
+"failure that migrates between jobs on an unchanged tree" — the tree is not the variable. Classified as
+a workflow-artifact property, **not** attributable to any pulse's diff, and recorded rather than chased
+with further empty commits.
+
 **THIS REGISTER PR'S OWN CHECKS.** The docs-only PR that carries this section (#817) reported **7/7
 checks successful, 0 failing, 0 pending** at head `d4e443e8` — full-history secret scan, the four
 `N-ATLAS external beta validation` jobs, provider forensics and root-doc host currency. The claim is
