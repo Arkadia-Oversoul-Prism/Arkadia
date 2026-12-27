@@ -315,10 +315,11 @@ against an empty database is not evidence of a backward-compatible migration.
    evidence and cannot be CI evidence until the gate gains a PostgreSQL service. That is a bounded,
    separately-authorisable change and was not made here.
 
-**THIS REGISTER PR'S OWN CHECKS.** The docs-only PR that carries this section (#817, head `d4e443e8`)
-reports **7/7 checks successful, 0 failing, 0 pending** — full-history secret scan, the four
-`N-ATLAS external beta validation` jobs, provider forensics and root-doc host currency. Recorded because
-an unmerged register is only trustworthy if its own gate is read.
+**THIS REGISTER PR'S OWN CHECKS.** The docs-only PR that carries this section (#817) reported **7/7
+checks successful, 0 failing, 0 pending** at head `d4e443e8` — full-history secret scan, the four
+`N-ATLAS external beta validation` jobs, provider forensics and root-doc host currency. The claim is
+scoped to that head on purpose: a commit that edits this file produces a new head, and each head needs
+its own read. Recorded because an unmerged register is only trustworthy if its own gate is read.
 
 **REGISTER / CHECKPOINT CURRENCY.** This pulse's register update is **stacked on #816** (pulse 05's
 register PR) because both edit this file; merge order is **#816 then #817**. `main`'s copy of this
