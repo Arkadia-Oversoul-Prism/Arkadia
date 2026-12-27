@@ -106,7 +106,7 @@ def test_same_key_different_digest_is_a_conflict(make_client):
 
     conflict = client.post(CREATE, json={"display_name": "Different"}, headers={KEY_HEADER: key})
     assert conflict.status_code == 409, conflict.text
-    assert conflict.json()["error"]["code"] == "idempotency_key_conflict"
+    assert conflict.json()["detail"]["code"] == "idempotency_key_conflict"
     assert len(_org_workspaces(identity["uid"])) == 1
 
 
@@ -156,7 +156,7 @@ def test_in_progress_claim_is_rejected_then_retryable(make_client, monkeypatch):
 
     again = client.post(CREATE, json={"display_name": "Stuck org"}, headers={KEY_HEADER: key})
     assert again.status_code == 409, again.text
-    assert again.json()["error"]["code"] == "idempotency_in_progress"
+    assert again.json()["detail"]["code"] == "idempotency_in_progress"
     assert len(_org_workspaces(identity["uid"])) == 1
 
 
@@ -200,7 +200,7 @@ def test_key_without_resolvable_subject_is_rejected(monkeypatch):
     finally:
         app.dependency_overrides.pop(auth_mod.require_auth, None)
     assert response.status_code == 401, response.text
-    assert response.json()["error"]["code"] == "subject_unresolved"
+    assert response.json()["detail"]["code"] == "subject_unresolved"
 
 
 # --- store state machine (unit) --------------------------------------------
