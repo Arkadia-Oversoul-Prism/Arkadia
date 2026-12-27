@@ -394,4 +394,38 @@ def revoke_platform_product(
     except WorkspaceError as exc:
         _raise(exc)
 
+@router.post("/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend")
+@idempotent
+def suspend_platform_product(
+    workspace_id: str,
+    installation_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Take an installation out of service without destroying its history."""
+    try:
+        suspension = _registry().suspend(
+            workspace_id, installation_id, user["uid"], _request_id(request)
+        )
+        return {**suspension, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/resume")
+@idempotent
+def resume_platform_product(
+    workspace_id: str,
+    installation_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Return a suspended installation to service."""
+    try:
+        resumed = _registry().resume(
+            workspace_id, installation_id, user["uid"], _request_id(request)
+        )
+        return {**resumed, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
 __all__ = ["router"]
