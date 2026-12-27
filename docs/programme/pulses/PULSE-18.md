@@ -248,17 +248,39 @@ may re-open the provenance rules — they are now executable and controlled.
 
 ---
 
-## 10. CI, measured on the exact heads
+## 10. CI, measured on the exact heads — including one failure this pulse caused and repaired
 
-| Repository | Head | Checks |
-| --- | --- | --- |
-| `rhema-farm-os` | `6474919d` (PR `#13`) | see the pull request; read the **step log**, not the job conclusion |
-| `Arkadia` | the commit carrying this file | document-only change; the secret-scan and deployment-host jobs are the ones that judge it |
+| Repository | Head | Checks | Step-log evidence |
+| --- | --- | --- | --- |
+| `rhema-farm-os` | `6474919d` (PR `#13`, first push) | `validate-and-test` pass; **`validate` FAIL**; Vercel pass | `Unit tests` 125/125; `test:atomic` **44 pass / 11 fail** |
+| `rhema-farm-os` | `512dda42` (PR `#13`, repaired) | `validate` pass 2m0s; `validate-and-test` pass 38s; Vercel pass | `Unit tests` **125/125**, `test:atomic` **54/54** |
+| `Arkadia` | `3040acc5` (this record, PR `#829`) | 7/7 pass: secret scan, four n-atlas jobs, provider forensics, root-doc deployment host | — |
+
+**The first push failed, and the failure was real.** `validate` reported 10 failing nodes plus a
+file-level hook failure, all with `The table public.Organisation does not exist in the current
+database`. Cause: the atomicity suite sorts its files, this one runs first, and `audit.test.ts` is
+what materialises the schema (its `before()` runs `prisma migrate reset --force`). The new file had
+therefore inherited another file's side effect, and the local run hid it because the migrations had
+been applied by hand first.
+
+Repair: `ensureSchema()` applies the checked-in migrations when `public."Organisation"` is absent, so
+the file is order-independent and still uses the migrations the workflow's own migration job uses.
+Reproduced and verified in the exact CI condition — a **freshly created empty database** — before
+(`10 failed`) and after (`10 passed`), plus the whole `test:atomic` suite on a second empty database
+(`54/54`, in file order `arkadia → audit reset → historical`).
+
+Two lessons worth keeping in the programme record:
+
+1. **A local green database suite proves nothing about CI file ordering.** The suite's schema was
+   created by a *sibling* file; a new file that sorts before it must create its own.
+2. **This is the second defect of the pulse found by executing rather than reasoning** — the first was
+   the provenance promotion in §5. Both were invisible to the fake-port unit tests and both are now
+   pinned by a regression node.
 
 **A commit that edits this file produces a new head.** G5 is claimed for the heads named here and for
 no others. A green job is not read as evidence that tests ran: pulse 16 and this programme's Arkadia
 records both document jobs that executed nothing, so the `Unit tests` and `Atomic tests` step logs are
-the evidence, and their measured output is quoted in §5.
+quoted above rather than the job conclusions.
 
 ---
 
