@@ -3,7 +3,9 @@ name: OpenAPI Security Metadata Contract
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    # No `branches` filter: GitHub selects `pull_request` on the PR's BASE
+    # branch, so `branches: [main]` ran nothing for a stacked PR and reported
+    # nothing about having skipped it. `paths` below still scopes the gate.
     paths:
       - "api/main.py"
       - "api/openapi_security.py"
