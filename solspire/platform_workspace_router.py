@@ -130,7 +130,7 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
                 "updated_at": personal.updated_at,
                 "membership": {"role": "OWNER", "status": "ACTIVE"},
             })
-        return {"items": items, "contract_version": "1"}
+        return {"items": items, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -145,7 +145,7 @@ def create_organisation_workspace(
         workspace = _manager().create(user["uid"], body.display_name, _request_id(request))
         return {"workspace": workspace.to_dict(),
                 "membership": {"role": "OWNER", "status": "ACTIVE"},
-                "contract_version": "1"}
+                "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -156,7 +156,7 @@ def get_organisation_workspace(
 ) -> dict:
     try:
         return {"workspace": _manager().get_for_subject(workspace_id, user["uid"]),
-                "contract_version": "1"}
+                "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -173,7 +173,7 @@ def update_organisation_workspace(
         workspace = _manager().update_display_name(
             workspace_id, user["uid"], body.display_name, expected_version, _request_id(request)
         )
-        return {"workspace": workspace.to_dict(), "contract_version": "1"}
+        return {"workspace": workspace.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -184,7 +184,7 @@ def list_workspace_members(
 ) -> dict:
     try:
         return {"items": _manager().list_members(workspace_id, user["uid"]),
-                "contract_version": "1"}
+                "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -204,7 +204,7 @@ def create_workspace_invitation(
         # One-time secret: show only to the authorized inviter at creation.
         # The platform has no configured delivery provider in this slice.
         return {"invitation": invitation, "delivery": "MANUAL_SECURE_HANDOFF_REQUIRED",
-                "contract_version": "1"}
+                "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -220,7 +220,7 @@ def revoke_workspace_invitation(
         _manager().revoke_invitation(
             workspace_id, invitation_id, user["uid"], _request_id(request)
         )
-        return {"ok": True, "status": "REVOKED", "contract_version": "1"}
+        return {"ok": True, "status": "REVOKED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -237,7 +237,7 @@ def accept_workspace_invitation(
             invitation_id, body.token, user["uid"], user.get("email"),
             bool(user.get("email_verified")), _request_id(request),
         )
-        return {"membership": membership.to_dict(), "contract_version": "1"}
+        return {"membership": membership.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -253,7 +253,7 @@ def suspend_workspace_member(
         _manager().change_membership_status(
             workspace_id, membership_id, user["uid"], "SUSPENDED", _request_id(request)
         )
-        return {"ok": True, "status": "SUSPENDED", "contract_version": "1"}
+        return {"ok": True, "status": "SUSPENDED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -269,7 +269,7 @@ def revoke_workspace_member(
         _manager().change_membership_status(
             workspace_id, membership_id, user["uid"], "REVOKED", _request_id(request)
         )
-        return {"ok": True, "status": "REVOKED", "contract_version": "1"}
+        return {"ok": True, "status": "REVOKED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -285,7 +285,7 @@ def transfer_workspace_ownership(
         transfer = _manager().transfer_ownership(
             workspace_id, user["uid"], body.target_membership_id, _request_id(request)
         )
-        return {"transfer": transfer, "contract_version": "1"}
+        return {"transfer": transfer, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -298,7 +298,7 @@ def accept_workspace_ownership_transfer(
 ) -> dict:
     try:
         _manager().accept_ownership_transfer(transfer_id, user["uid"], _request_id(request))
-        return {"ok": True, "status": "TRANSFERRED", "contract_version": "1"}
+        return {"ok": True, "status": "TRANSFERRED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -311,7 +311,7 @@ def restore_organisation_workspace(
 ) -> dict:
     try:
         _manager().restore_workspace(workspace_id, user["uid"], _request_id(request))
-        return {"ok": True, "status": "ACTIVE", "contract_version": "1"}
+        return {"ok": True, "status": "ACTIVE", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
@@ -324,7 +324,7 @@ def suspend_organisation_workspace(
 ) -> dict:
     try:
         _manager().suspend_workspace(workspace_id, user["uid"], _request_id(request))
-        return {"ok": True, "status": "SUSPENDED", "contract_version": "1"}
+        return {"ok": True, "status": "SUSPENDED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

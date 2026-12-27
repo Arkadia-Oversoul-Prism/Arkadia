@@ -315,3 +315,28 @@ Recommended order for the human, with what each step needs:
 
 This section is the only part of the register a composition pulse should rewrite. It records a
 queue, not an authority: the order above is a recommendation, and every merge remains a human act.
+
+## 10. Pulse records after this register's snapshot (append-only pointer)
+
+The register above is the reconciled snapshot; individual pulses live as append-only files under
+`docs/programme/pulses/`, introduced by PR **#819**. A pulse does not rewrite another pulse's record.
+
+| Pulse | Record | Carrier |
+| --- | --- | --- |
+| 03–08 | `docs/programme/pulses/PULSE-03.md` … `PULSE-08.md` | PR **#819** |
+| 09 | `docs/programme/pulses/PULSE-09.md` | PR **#820** (stacked on #819) |
+| 10 | `docs/programme/pulses/PULSE-10.md` | PR **#821** (branched from `main`, not from #819) |
+| 11 | `docs/programme/pulses/PULSE-11.md` | PR this branch opens — composition of 08 + 09 + 10 |
+
+Pulse 10 result in one line: the fifteen required deliverable-1 capabilities now have one executable
+acceptance suite (`tests/test_arkadia_one_foundation_acceptance.py`, 50 nodes) stating five of them as
+measured gaps with live detectors, plus one drift repair (the contract version had twelve literal
+sources) and one workflow wiring change. `main` `a64b7a9c` and the pulse-10 branch carried an
+**identical** failing/error node set (15 nodes, `sha256 b52b1192…`). No programme gate closed, and no
+merge, deployment, data mutation or acceptance occurred.
+
+Pulse 11 result in one line: #819, #820 and #821 are composed into a single tree — the two conflicts
+the composition produced were resolved as a union of the workflow's suites and a register tail
+rewritten around the append-only structure — and the composed tree is measured in
+`docs/programme/pulses/PULSE-11.md`. Seven open drafts become one mergeable exact head with an
+explicit supersession map; nothing was merged, deployed or accepted by this pulse.
