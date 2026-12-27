@@ -44,12 +44,12 @@ that produced it and nothing else; `UNKNOWN`, `BLOCKED` and `STALE` are never co
 
 **State is measured by the newest pulse record.** Read it, do not read a summary here:
 
-- Newest: [`pulses/PULSE-08.md`](pulses/PULSE-08.md) — 2026-12-27 — merge-queue reconciliation.
-- Prior: [`pulses/PULSE-07.md`](pulses/PULSE-07.md), [`pulses/PULSE-06.md`](pulses/PULSE-06.md),
-  [`pulses/PULSE-05.md`](pulses/PULSE-05.md), [`pulses/PULSE-04.md`](pulses/PULSE-04.md),
-  [`pulses/PULSE-03.md`](pulses/PULSE-03.md).
+- Newest: [`pulses/PULSE-09.md`](pulses/PULSE-09.md) — 2026-12-27 — installation suspension lifecycle.
+- Prior: [`pulses/PULSE-08.md`](pulses/PULSE-08.md), [`pulses/PULSE-07.md`](pulses/PULSE-07.md),
+  [`pulses/PULSE-06.md`](pulses/PULSE-06.md), [`pulses/PULSE-05.md`](pulses/PULSE-05.md),
+  [`pulses/PULSE-04.md`](pulses/PULSE-04.md), [`pulses/PULSE-03.md`](pulses/PULSE-03.md).
 
-At the time of writing, the newest measurement is pulse 08:
+At the time of writing, the newest measurement is pulse 09:
 
 | Repository | `main` | Note |
 | --- | --- | --- |
@@ -81,9 +81,9 @@ this table records only what the evidence establishes.
 | Server-enforced authorization | IMPLEMENTED + TESTED | every `/api/platform/v1` route derives actor and scope from the verified token |
 | Tenant isolation | IMPLEMENTED + TESTED (platform-internal) | cross-workspace read, write and revoke return the same 404 as a nonexistent workspace |
 | Workspace and project lifecycle | IMPLEMENTED + TESTED | create / rename / suspend / restore with monotonic version and `If-Match` |
-| Product installation and registration | IMPLEMENTED + TESTED, incomplete | `solspire/platform_product_registry.py`; revocation yes, **`SUSPENDED` state not implemented** |
+| Product installation and registration | IMPLEMENTED + TESTED, one gap | `solspire/platform_product_registry.py`; install / read / revoke (merged) plus the `SUSPENDED` lifecycle and the fail-closed `active_installation` predicate (unmerged, pulse 09). Entitlement source and non-human identity remain open |
 | Universal entity contracts | PARTIAL | organisations, workspaces, products and installations are platform-owned; person / project / task / asset / resource / production / approval / event / deliverable are not yet platform contracts |
-| Versioned platform API `/api/platform/v1` | IMPLEMENTED + TESTED | 21 operations, contract version `1` |
+| Versioned platform API `/api/platform/v1` | IMPLEMENTED + TESTED | 23 operations with pulse 09's two transitions (21 merged), contract version `1` |
 | Integration authentication and revocation | PARTIAL | revocation yes; **no non-human caller identity** (CONTRACT-02 §4.2 deliberately selects none) |
 | Audit trails and provenance | IMPLEMENTED + TESTED | `workspace_audit_events` with actor, event and request id |
 | Governed task execution | PARTIAL | Engineering Lab / AOS-05 orchestration state machine (#814), not a platform contract |
@@ -130,14 +130,15 @@ CONTRACT-02 §15.
 | M1 | Canonical contracts for organisational workspace and product integration | DESIGNED (merged) — human ratification outstanding |
 | M2 | Organisation workspace, membership, invitation and audit | IMPLEMENTED + TESTED (merged) |
 | M3 | Versioned `/api/platform/v1` read surface including identity introspection | IMPLEMENTED + TESTED (merged) |
-| M4 | Product registry, installation and revocation | IMPLEMENTED + TESTED, read-only slice (merged) — `SUSPENDED` state, entitlement source and non-human identity open |
+| M4 | Product registry, installation and revocation | IMPLEMENTED + TESTED, read-only slice (merged) — `SUSPENDED` lifecycle added in pulse 09 (unmerged); entitlement source and non-human identity open |
 | M4b | Platform mutation hardening: idempotency, uniform error envelope, rate limit | IMPLEMENTED + TESTED, unmerged (#813 with #818; composition reconciled by pulse 08) |
+| M4c | Installation suspension and resumption, with a fail-closed resolution predicate | IMPLEMENTED + TESTED, unmerged (pulse 09, PR #820, stacked on #819) |
 | M5 | Media OS read-only integration proof | NOT STARTED — BLOCKED on §15 |
 | M6 | Farm OS read-only integration proof | NOT STARTED — BLOCKED on §15 |
 | M7 | Governed cross-product visibility and orchestration | NOT STARTED |
 
 Dependencies: `M1 ratification -> any acceptance claim for M2/M3/M4`; `M4 -> M4b -> M5`;
-`M4 -> M6`; `M5 and M6 -> M7`. M5 and M6 additionally require the explicit tenant mapping of
+`M4 -> M4c`; `M4 -> M6`; `M5 and M6 -> M7`. M5 and M6 additionally require the explicit tenant mapping of
 CONTRACT-02 §5.5, which is a controlled write and therefore a human decision.
 
 **The credential question is narrower than earlier pulses recorded.** CONTRACT-02 §4.2 *prefers* a
@@ -153,9 +154,9 @@ by the explicit-scope authorization in §15 item 7.
 | Gate | Definition | Status | Basis |
 | --- | --- | --- | --- |
 | G1 Architecture | contracts, boundaries, dependencies and ownership correct | PARTIAL | contracts merged but self-declare PROPOSED; universal-entity surface incomplete |
-| G2 Implementation | functionality exists in the relevant application | PARTIAL | platform slices real; both adapters and the `SUSPENDED` installation state absent |
+| G2 Implementation | functionality exists in the relevant application | PARTIAL | platform slices real, including the installation `SUSPENDED` lifecycle (pulse 09, unmerged); both adapters and the universal-entity projections absent |
 | G3 Security | authentication, authorization, tenant isolation and data integrity verified | PARTIAL | extensive negative tests; no machine identity, no pen-test, per-operation rate-limit policy unratified |
-| G4 Testing | unit, integration, migration and end-to-end tests pass | PARTIAL | composed platform suites green (pulse 08); no universal-foundation acceptance suite; product suites audited per domain only |
+| G4 Testing | unit, integration, migration and end-to-end tests pass | PARTIAL | composed platform suites green (pulse 08) and the lifecycle suite added to the PostgreSQL persistence gate (pulse 09); no universal-foundation acceptance suite; product suites audited per domain only |
 | G5 CI | required checks green on the exact submitted commit | CLOSED for `57ab1e05` | 22/22 check-runs `success` on that head (pulse 08), including `test`, `persistence-contract` and `http-error-contract`. `main` itself is not re-measured every pulse |
 | G6 Integration | the real product adapter talks to the actual platform API | OPEN — BLOCKED | no adapter may be opened before §15 approval |
 | G7 Operational acceptance | real workflows with authorised identities and representative data | OPEN | no authorised identity has exercised an integrated workflow |
@@ -172,6 +173,7 @@ measurements.
 
 | Pulse | Date | Deliverable | Repository | Record | Disposition |
 | --- | --- | --- | --- | --- | --- |
+| 09 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-09.md`](pulses/PULSE-09.md) | installation `SUSPENDED` lifecycle; PR #820 draft, stacked on #819 |
 | 08 | 2026-12-27 | Programme (composition) | Arkadia | [`PULSE-08.md`](pulses/PULSE-08.md) | merge-queue reconciliation; companion patch required |
 | 07 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-07.md`](pulses/PULSE-07.md) | PR #818 draft |
 | 06 | 2026-12-27 | Farm OS | rhema-farm-os | [`PULSE-06.md`](pulses/PULSE-06.md) | audit plus PR #11 draft |
@@ -208,9 +210,9 @@ branch that owned each. No content was rewritten during the split.
 4. **ENVIRONMENT (human authority).** Media OS Vercel **Preview** deployments fail because the
    Preview environment has no `DATABASE_URL`; it reproduces on `main` without the variable, so it is
    not attributable to a PR. Previews cannot serve as acceptance evidence until it is closed.
-5. **MISSING UNIVERSAL CAPABILITY (technical, eligible).** The installation `SUSPENDED` state, and a
-   platform-owned project / task / approval projection, do not exist. The first is small and named;
-   the second is architectural.
+5. **MISSING UNIVERSAL CAPABILITY (technical, eligible).** The installation `SUSPENDED` lifecycle
+   is implemented and tested on PR #820 (pulse 09), pending merge. What still does not exist is a
+   platform-owned project / task / approval projection — the architectural half of this blocker.
 6. **MISSING ACCEPTANCE SUITE (technical, eligible).** No suite measures Arkadia One's fifteen
    required capabilities end to end through the composed application. Completion criterion 1 cannot
    be claimed without it, and it is the artifact G9 review needs.
@@ -224,19 +226,21 @@ branch that owned each. No content was rewritten during the split.
 
 ## 7. Next eligible bounded move
 
-Blockers 1, 2 and 5 (entitlement) require the owner. Blocker 3 is closed by this pulse pending the
-human merge. Under section F the highest-ranked *eligible* item is a technical Deliverable-1 gap,
-and the two candidates do not overlap, so the order matters more than the choice:
+Blockers 1 and 2 require the owner, and blocker 5's remaining half is architectural. Blockers 3 and
+5 (suspension) now await human merges rather than more code. Under section F the highest-ranked
+*eligible* item is therefore blocker 6:
 
-- **Pulse 09 — installation `SUSPENDED` lifecycle** (blocker 5, smallest). Add the missing
-  installation state to `platform_product_registry.py` with an audited transition, `active`
-  resolution that fails closed for a suspended installation, and negative tests: a suspended
-  installation must not resolve as usable, must be revivable only by a workspace administrator, and
-  must not be conflated with `REVOKED`. This closes the last named M4 capability gap and touches no
-  file that the pulse-08 branch contends beyond `solspire/platform_product_registry.py`, which
-  #813 and #818 do not touch.
-- **Pulse 10 — universal foundation acceptance suite** (blocker 6) once pulse 09 has landed, so the
-  suite measures a settled surface rather than one moving under it.
+- **Pulse 10 — universal foundation acceptance suite.** One suite that exercises Arkadia One's
+  fifteen required capabilities end to end through the composed application, capability by
+  capability, with per-capability evidence rather than a count. Completion criterion 1 cannot be
+  claimed without it and it is the artifact G9 review needs. It must state which capabilities it
+  cannot exercise (both adapters, machine identity) instead of asserting them.
+- **Pulse 11 — the platform-owned project / task / approval projection** (the architectural half of
+  blocker 5), which needs a design decision and is larger than one bounded move.
+
+A note carried forward from pulse 08 and still true: a pulse must not open a fourth concurrent
+implementation lane. Pulses 10 and 11 should begin only once the #819 → #820 stack has a human
+disposition, or on a lane that touches neither.
 
 ---
 
@@ -255,11 +259,21 @@ and the two candidates do not overlap, so the order matters more than the choice
 
 ---
 
-## 9. Merge-queue composition state — measured by pulse 08
+## 9. Merge-queue composition state — measured by pulse 09
 
-Arkadia open PRs at pulse 08: **#813** (idempotency, draft), **#816** (pulse 05 record, draft),
-**#817** (pulse 06 record, draft), **#818** (error contract and rate limit, draft). Media OS **#12**
+Arkadia open PRs at pulse 09: **#813** (idempotency, draft), **#816** (pulse 05 record, draft),
+**#817** (pulse 06 record, draft), **#818** (error contract and rate limit, draft), **#819**
+(composition of those four plus the companion patch and the register split, draft) and **#820**
+(this pulse's installation lifecycle, draft, base `prog/pulse-08-composition-01`). Media OS **#12**
 draft. Farm OS **#11** draft, and **#7** open outside this programme.
+
+`#820` is deliberately **stacked** on `#819` rather than branched from `main`, and the reason is
+measured: its two new mutating routes must carry `@idempotent`, and the guard that requires that
+ships on `#819`, not on `main`. A `main`-based version of this change is green alone and reddens
+`main` the moment `#819` merges. Measured on this branch: without the decorator **2 failed, 20
+passed, 1 skipped**; with it **22 passed, 1 skipped**. If `#819` is closed instead of merged, `#820`
+must be rebased onto `main` and the two decorators plus the envelope-shaped assertions adjusted —
+recorded here so that rebase is a known, bounded step rather than a discovery.
 
 **Measured, not inferred.** Composing the four Arkadia branches in a worktree
 (`#818 -> #813 -> #816 -> #817`, each merge recorded) gave:
@@ -289,12 +303,14 @@ changes no production behaviour.
 
 Recommended order for the human, with what each step needs:
 
-1. **#819** — composed from #818 and #813, the companion patch, the register split and this pulse's
+1. **#819** — composed from #818 and #813, the companion patch, the register split and pulse 08's
    record. It supersedes #813 and #818 for merge purposes; both may then be closed as superseded
    rather than merged, which is the only way to avoid a red `main`.
-2. **#816 and #817** become redundant once #819 carries pulses 04 to 07 as append-only records. Close
+2. **#820** — this pulse's installation lifecycle, rebased or retargeted automatically onto `main`
+   once #819 merges. It carries pulse 09's record and the register edits that depend on #819.
+3. **#816 and #817** become redundant once #819 carries pulses 04 to 07 as append-only records. Close
    them, or merge them first and rebase #819, but not both, and never merge #813 and #818 separately.
-3. Media OS **#12** and Farm OS **#11** are unaffected by this composition and merge on their own
+4. Media OS **#12** and Farm OS **#11** are unaffected by this composition and merge on their own
    repositories' gates.
 
 This section is the only part of the register a composition pulse should rewrite. It records a
