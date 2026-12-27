@@ -156,7 +156,7 @@ by the explicit-scope authorization in §15 item 7.
 | G2 Implementation | functionality exists in the relevant application | PARTIAL | platform slices real; both adapters and the `SUSPENDED` installation state absent |
 | G3 Security | authentication, authorization, tenant isolation and data integrity verified | PARTIAL | extensive negative tests; no machine identity, no pen-test, per-operation rate-limit policy unratified |
 | G4 Testing | unit, integration, migration and end-to-end tests pass | PARTIAL | composed platform suites green (pulse 08); no universal-foundation acceptance suite; product suites audited per domain only |
-| G5 CI | required checks green on the exact submitted commit | OPEN for unmerged work | measured per head in the pulse records; `main` is not re-measured every pulse |
+| G5 CI | required checks green on the exact submitted commit | CLOSED for `57ab1e05` | 22/22 check-runs `success` on that head (pulse 08), including `test`, `persistence-contract` and `http-error-contract`. `main` itself is not re-measured every pulse |
 | G6 Integration | the real product adapter talks to the actual platform API | OPEN — BLOCKED | no adapter may be opened before §15 approval |
 | G7 Operational acceptance | real workflows with authorised identities and representative data | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | deployment, recovery, permissions, operations and support | PARTIAL | contracts and pulse records; no adapter runbook, no platform recovery procedure |

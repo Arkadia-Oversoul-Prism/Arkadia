@@ -7,9 +7,9 @@ the six open PRs and every check-run were re-read from GitHub in this session
 **DELIVERABLE:** programme-level (Arkadia One integration substrate); no product possesses this work
 **REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
 **BASE SHA:** `a64b7a9cb90819b3ddb56b9e69004da701a7aa30` (`origin/main`, verified with `git ls-remote`)
-**FINAL SHA:** branch `prog/pulse-08-composition-01`; the composition commits are listed under
-*Implementation*. A record cannot contain the hash of the commit that carries it, so the head is
-identified by branch and by the check-run list for that branch once CI has run.
+**FINAL SHA:** code head `57ab1e05d47c3c40690dce3f51c3c9331eb16698` on
+`prog/pulse-08-composition-01`, **22/22 check-runs `success`** (see *CI* below). The commit that
+carries this record is the one after it and is docs-only; a record cannot contain its own hash.
 **PR:** #819 (draft)
 
 ### Pulse-start re-verification (previous pulse checked before any work)
@@ -111,8 +111,27 @@ from a partial local run, and no count comparison is offered as a regression arg
 
 ### CI
 
-To be read on the exact branch head after push; recorded as **UNKNOWN** until then. This record does
-not claim G5 for any commit it has not observed green.
+**Measured, not asserted.** On the exact head `57ab1e05d47c3c40690dce3f51c3c9331eb16698` (read with
+`commits/<full sha>/check-runs`, never the abbreviated form), **22 of 22 check-runs concluded
+`success`**:
+
+`test`, `persistence-contract`, `http-error-contract`, `boundary`, `security-metadata`,
+`router-composition`, `architecture-budget`, `boot-syntax`, `trigger-coverage`, `posture-currency`,
+`production-read-only-probe`, `provider-forensics`, `stellar-contract`, `mvp2-validation`,
+`verdict-step-integrity`, `root-doc-deployment-host`, `beta-beta-01-english`, `beta-beta-02-hausa`,
+`bundle-beta-evidence`, `native-arkadia-golden-workflow`, `console-contract` and the full-history
+secret scan.
+
+Three of those are load-bearing for this pulse specifically: **`persistence-contract`** ran the
+composed platform suites against real PostgreSQL, so the idempotency DDL and the error envelope are
+proven on both dialects, which this sandbox could not do; **`test`** ran the whole suite on the
+composed tree; and **`http-error-contract`** is the envelope's own gate. `native-arkadia-golden-workflow`
+and `console-contract` are the two the register documents as intermittent — both were green here,
+which is not evidence that they are stable, only that they were green on this tree.
+
+`G5` is therefore **CLOSED for `57ab1e05` only**. The commit that adds this paragraph is docs-only and
+carries no code, so it does not inherit that evidence; it is recorded by its own check-run list if
+needed.
 
 ### Gates
 
