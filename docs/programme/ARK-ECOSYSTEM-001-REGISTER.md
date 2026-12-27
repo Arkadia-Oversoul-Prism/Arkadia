@@ -223,7 +223,7 @@ over from pulse 05's sandbox
 **REPOSITORY:** `Arkadia-Oversoul-Prism/rhema-farm-os`
 **BASE SHA:** `241ae03c` — verified with `git ls-remote` at pulse start
 **FINAL SHA:** `3371508` on `feat/facilities-land-register`
-**PR:** **#11** (draft); this register update rides on **#818**, stacked on **#816**
+**PR:** **#11** (draft); this register update rides on **#817**, stacked on **#816**
 
 **WHY THIS MOVE.** Pulse 05's §8 prescribed pulse 06 as the Farm OS audit, and nothing at pulse start
 changed that: Deliverable 3 had zero measured coverage, the repository is independent of the two open
@@ -316,7 +316,7 @@ against an empty database is not evidence of a backward-compatible migration.
    separately-authorisable change and was not made here.
 
 **REGISTER / CHECKPOINT CURRENCY.** This pulse's register update is **stacked on #816** (pulse 05's
-register PR) because both edit this file; merge order is **#816 then #818**. `main`'s copy of this
+register PR) because both edit this file; merge order is **#816 then #817**. `main`'s copy of this
 register still describes pulse 03b, and #813 carries pulse 04's record, so `main` remains one or more
 pulses behind until those merge. Recording the gap is the honest option; silently "fixing" it by
 rewriting `main`'s file would create a conflicting second register.
@@ -869,7 +869,7 @@ which the directive reserves to human authority. Pulse 06 changed nothing about 
 
 **Merge queue the owner holds (unchanged by this pulse, and growing):** #813 (Arkadia, idempotency),
 #816 (Arkadia, register pulse 05), #12 (Media OS, review/approval domain), #7 (Farm OS, docs audit,
-never authorised), and now **#11** (Farm OS, land/facilities register) and **#818** (this register,
+never authorised), and now **#11** (Farm OS, land/facilities register) and **#817** (this register,
 stacked on #816 — merge #816 first).
 
 ## 9. Human approval requirements
@@ -878,8 +878,8 @@ stacked on #816 — merge #816 first).
   Nothing else was authorised: rhema-farm-os #7 is still unmerged, and no deployment or commissioning
   happened. Note for readers: two open PRs are numbered #11 — church-media-os **#11** was merged in
   pulse 03b, rhema-farm-os **#11** was opened by pulse 06 and is unmerged.
-- **Awaiting the owner after pulse 06:** merge decisions for #813, #816, #12, #818 (in that order for
-  the two register PRs: #816 before #818) and #11 (rhema-farm-os). None is mergeable by an agent.
+- **Awaiting the owner after pulse 06:** merge decisions for #813, #816, #12, #817 (in that order for
+  the two register PRs: #816 before #817) and #11 (rhema-farm-os). None is mergeable by an agent.
 - **Newly awaiting a human decision (pulse 05):** merge of church-media-os **#12** (Media OS review /
   approval domain), merge of Arkadia **#813** (idempotency, pulse 04), and merge of this register PR.
   None of the three was merged, marked ready, or auto-merged by an agent.
