@@ -224,10 +224,11 @@ absent and blocked; Media OS half proven at pulse 13), G7, G9, G10.
 
 ## 8. Blockers, re-ranked after this pulse
 
-1. **GOVERNANCE (human).** Fifteen open programme PRs; **#822** is the composed Arkadia candidate and
-   is 24/24 green; five Arkadia drafts (#813, #818, #819, #820, #821) are superseded by it. Until a
-   human acts, every delivered slice stays DELIVERED-but-not-ACCEPTED and the register stays stale at
-   pulse 03b.
+1. **GOVERNANCE (human).** **Seventeen** open programme PRs at the end of this pulse (Arkadia 11,
+   church-media-os 4, rhema-farm-os 2 — including the two this pulse opened). **#822** is the composed
+   Arkadia candidate and is 24/24 green; five Arkadia drafts (#813, #818, #819, #820, #821) are
+   superseded by it. Until a human acts, every delivered slice stays DELIVERED-but-not-ACCEPTED and
+   the register stays stale at pulse 03b.
 2. **FARM OS IDENTITY (human, new precision).** M6 cannot be built under §4.2 because Farm OS holds
    no Firebase ID token (§2 above). One of three reserved decisions is required. This supersedes the
    register's "M6 NOT STARTED" wording.
