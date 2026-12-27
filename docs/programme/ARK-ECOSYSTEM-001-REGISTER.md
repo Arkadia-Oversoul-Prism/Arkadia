@@ -140,8 +140,20 @@ decision.
   Argon2id, division-scoped capabilities, provenance-aware records.
 - Production Prisma migration pipeline merged (`b6c3a355`, PR #8); recovery/migration alignment
   audit sits in draft PR #7.
-- Domain coverage **not audited** this pulse.
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+- Domain coverage **measured at pulse 06** against the 15 required domains (first measurement in this
+  programme): **6 PRESENT / 8 PARTIAL / 1 ABSENT** at `241ae03c`. Evidence per row is in §5.6; the
+  counts are `PRESENT` for a domain only where a model, a route/service and a test all exist.
+- Domain 2 (land, facilities and infrastructure) was the `ABSENT` one: `Location` carried a free-text
+  `kind`, `facilities`/`infrastructure` matched 0 source files, and there was no hierarchy, extent,
+  condition or maintenance history. Implemented on PR **#11** (`3371508`): typed facility register on
+  the existing `Location`, hierarchy, area/capacity that stay `null` when unrecorded, decommission
+  guards, and a maintenance log that enters `PENDING` and needs a management decision with evidence.
+  State: **IMPLEMENTED + TESTED**, not DELIVERED (unmerged) and not ACCEPTED.
+- Remaining PARTIAL domains and what each is missing are enumerated in §5.6; the largest are
+  procurement (no purchase orders), workforce (no shifts/roster/training), forecasting (no forecast
+  path at all) and AI-assisted capture (no model integration in `src/`, so only the human-verified
+  import half exists).
+- Integration adapter to Arkadia One: **NOT IMPLEMENTED** (unchanged; M6 stays blocked, §8).
 
 ### Cross-product integration
 
@@ -164,7 +176,9 @@ remain wholly open.
 | M7 | Governed cross-product visibility and orchestration | NOT STARTED |
 | M8 | Media OS domain coverage against the 13 required domains | IN PROGRESS — audited (6 PRESENT / 3 PARTIAL / 3 ABSENT at `f53fe438`); domain 9 implemented on PR #12; domains 4, 10, 12 absent |
 
-Dependencies: M4 -> M5, M4 -> M6; M5  and  M6 -> M7. M1 human review gates nothing technically but
+Dependencies: M4 -> M5, M4 -> M6; M5 and M6 -> M7; M8 and M9 are independent of M5/M6 and of
+each other (different repositories), so they are the only eligible product moves while the adapters
+stay blocked. M1 human review gates nothing technically but
 gates any claim of acceptance for M2/M3.
 
 ---
