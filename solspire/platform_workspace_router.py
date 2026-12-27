@@ -15,7 +15,9 @@ from solspire.organisation_workspace_manager import (
     WorkspaceConflict, WorkspaceError, WorkspaceForbidden, WorkspaceInvalid,
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
+from solspire.platform_contract import PlatformContractRoute
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
+from solspire.platform_idempotency import idempotent
 
 @asynccontextmanager
 async def _platform_lifespan(app):
@@ -29,6 +31,7 @@ router = APIRouter(
     prefix="/api/platform/v1",
     tags=["Arkadia Platform"],
     lifespan=_platform_lifespan,
+    route_class=PlatformContractRoute,
 )
 
 def _manager():
@@ -132,6 +135,7 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
         _raise(exc)
 
 @router.post("/organisation-workspaces", status_code=201)
+@idempotent
 def create_organisation_workspace(
     body: CreateWorkspaceBody,
     request: Request,
@@ -157,6 +161,7 @@ def get_organisation_workspace(
         _raise(exc)
 
 @router.patch("/organisation-workspaces/{workspace_id}")
+@idempotent
 def update_organisation_workspace(
     workspace_id: str,
     body: UpdateWorkspaceBody,
@@ -184,6 +189,7 @@ def list_workspace_members(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/invitations", status_code=201)
+@idempotent
 def create_workspace_invitation(
     workspace_id: str,
     body: InviteBody,
@@ -203,6 +209,7 @@ def create_workspace_invitation(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/invitations/{invitation_id}/revoke")
+@idempotent
 def revoke_workspace_invitation(
     workspace_id: str,
     invitation_id: str,
@@ -218,6 +225,7 @@ def revoke_workspace_invitation(
         _raise(exc)
 
 @router.post("/invitations/{invitation_id}/accept")
+@idempotent
 def accept_workspace_invitation(
     invitation_id: str,
     body: AcceptInvitationBody,
@@ -234,6 +242,7 @@ def accept_workspace_invitation(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend")
+@idempotent
 def suspend_workspace_member(
     workspace_id: str,
     membership_id: str,
@@ -249,6 +258,7 @@ def suspend_workspace_member(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke")
+@idempotent
 def revoke_workspace_member(
     workspace_id: str,
     membership_id: str,
@@ -264,6 +274,7 @@ def revoke_workspace_member(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/ownership-transfer")
+@idempotent
 def transfer_workspace_ownership(
     workspace_id: str,
     body: TransferOwnershipBody,
@@ -279,6 +290,7 @@ def transfer_workspace_ownership(
         _raise(exc)
 
 @router.post("/ownership-transfers/{transfer_id}/accept")
+@idempotent
 def accept_workspace_ownership_transfer(
     transfer_id: str,
     request: Request,
@@ -291,6 +303,7 @@ def accept_workspace_ownership_transfer(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/restore")
+@idempotent
 def restore_organisation_workspace(
     workspace_id: str,
     request: Request,
@@ -303,6 +316,7 @@ def restore_organisation_workspace(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/suspend")
+@idempotent
 def suspend_organisation_workspace(
     workspace_id: str,
     request: Request,
@@ -348,6 +362,7 @@ def get_product_installation(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/product-installations", status_code=201)
+@idempotent
 def install_platform_product(
     workspace_id: str,
     body: InstallProductBody,
@@ -364,6 +379,7 @@ def install_platform_product(
         _raise(exc)
 
 @router.post("/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke")
+@idempotent
 def revoke_platform_product(
     workspace_id: str,
     installation_id: str,

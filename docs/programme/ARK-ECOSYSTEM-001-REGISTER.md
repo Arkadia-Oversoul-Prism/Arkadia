@@ -3,7 +3,7 @@
 **Programme:** Arkadia Ecosystem Integration Programme (`ARK-ECOSYSTEM-001`)
 **Directive form:** OpenHands × Hourly Weaver × Fresh-Sandbox Closure
 **Register owner:** Arkadia (`Arkadia-Oversoul-Prism/Arkadia`), canonical location `docs/programme/`
-**Last updated:** pulse 03b (merge execution), 2026-12-26
+**Last updated:** pulse 04 (platform idempotency), 2026-12-26
 **Authority:** this register records state. It grants nothing. Merge, deployment, data mutation,
 credential rotation and commissioning remain human decisions.
 
@@ -13,35 +13,47 @@ commissioning.
 
 ---
 
-## 1. Repository state at this pulse
+## 0. How this register is maintained
 
-Verified against GitHub on 2026-12-26, not carried over from prior checkpoints.
+Verified against GitHub on 2026-12-27 by pulse 05 (`git ls-remote` + `gh pr list`), not carried over
+from prior checkpoints.
 
 | Repository | Branch | Commit | Verification |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `main` | `3f74ac9e` | advanced by the owner-authorised merges below |
+| `Arkadia-Oversoul-Prism/Arkadia` | `main` | `07dda4bb` | verified by pulse 04 (`git ls-remote`); #810 register merged last |
 | `Arkadia-Oversoul-Prism/church-media-os` | `main` | `f53fe438` | advanced by **#11**; `CI` and validation **success** on main |
 | `Arkadia-Oversoul-Prism/church-media-os` | `fix/mediaos-ci-isolated-postgres` | `963ae91e` | PR **#11**, `CI` and `validate` **pass** |
 | `Arkadia-Oversoul-Prism/rhema-farm-os` | `main` | `aa422a4b` | fetched; `validate` green |
 | `Arkadia-Oversoul-Prism/Arkadia` | `docs/programme-register-01` | `8eefddb6` | PR **#810** this register |
 | `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-product-registry-01` | `8b42c9ad` | PR **#811** — **MERGED** as `5c549348` |
-| `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-identity-introspection-01` | `8bba4464` | PR **#812** — **MERGED** as `3f74ac9e` (rebased onto `5c549348`; original head `1d6340b4`) |
+| `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-identity-introspection-01` | `8bba4464` | PR **#812** — **MERGED** as `3f74ac9e` (rebased; original head `1d6340b4`) |
+| `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-idempotency-01` | `39d665cb` | PR **#813** — draft, **open**, 2 commits behind `main` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `feat/mediaos-review-approval-domain` | `fded572` | PR **#12** — draft, **open**, this pulse |
 
-Open PRs at pulse start: Arkadia **0**, church-media-os **0**, rhema-farm-os **1** (draft **#7**,
-`docs/production-recovery-audit`). Pulse 01 re-verified those three facts against `git ls-remote`
-and the PR check-runs before doing any work; nothing below is carried over from a prior sandbox.
+Open PRs at pulse-05 start: Arkadia **1** (draft **#813**), church-media-os **0**, rhema-farm-os
+**1** (draft **#7**). All three facts were re-read from `gh pr list` and `git ls-remote` at pulse
+start; nothing in this section is carried over from a previous sandbox.
 
-Open PRs at the end of pulse 02: Arkadia **2** (draft **#810** register, draft **#811** product
-registry), church-media-os **1** (draft **#11**), rhema-farm-os **1** (draft **#7**).
+**Finding — the register's currency depends on an unmerged PR.** Pulse 04 recorded its own work in
+this document *on the `feat/platform-idempotency-01` branch*, so `main`'s copy still describes pulse
+03b while #813 is open. Anyone reading `main` therefore reads a register that is one pulse behind the
+programme. Pulse 05 read the branch copy (`git show origin/feat/platform-idempotency-01:docs/...`) to
+reconstruct pulse 04 and states the gap here instead of silently "correcting" it: until #813 merges,
+`main` is not the current register.
 
-Open PRs at the end of pulse 03: Arkadia **3** (draft **#810** register, draft **#811** product
-registry, draft **#812** identity introspection), church-media-os **1** (draft **#11**),
-rhema-farm-os **1** (draft **#7**).
+**#813's check-runs on `39d665cb`:** 17 `success`, 1 `skipped` (`native-arkadia-golden-workflow`), 2
+`failure` (`beta-beta-01-english`, `bundle-beta-evidence`). Both failures belong to the
+`N-ATLAS external beta validation` workflow, which this register already classifies as a property of
+the live external provider rather than of the tree (§5.2). Pulse 05 did not re-verify that
+classification and does not claim #813 is green: G5 for #813 is **UNKNOWN** at this revision.
 
-State after the owner-authorised merges (pulse 03b): **#811 → `5c549348`, #812 → `3f74ac9e`,
-#11 → `f53fe438` all MERGED**; Arkadia `main` is `3f74ac9e`, church-media-os `main` is `f53fe438`.
-The only open PRs left in this programme are this register (**#810**) and rhema-farm-os **#7**,
-which was never in the merge authorisation. Pulse 03 re-verified pulse 02's claims with `git ls-remote`
+**Sandbox environment hazard, recorded because it will recur.** This automation sandbox injects
+`DATABASE_URL` *and* `TEST_DATABASE_URL` pointing at an unrelated database. Church Media OS's
+`src/lib/db/safety.ts` correctly refuses it (`Refusing to use database "personal_writer"`), so the
+suite and `db:migrate` must be run with both variables unset (`env -u DATABASE_URL -u
+TEST_DATABASE_URL …`) so the repository's own `.env` applies. PostgreSQL 17 for the tests was run as
+a disposable `postgres:17` container via `sudo docker` (the daemon is not started by default). None
+of this touches a real database. Pulse 03 re-verified pulse 02's claims with `git ls-remote`
 and the check-run APIs before doing any work: `main` `6bfaa083`, #810 `a10e468f`, #811 `8b42c9ad`
 with **20/20** check-runs `success`, Media `main` `a0cc17cc` with its known failing `CI` run,
 PR **#11** head `963ae91e` green, Farm `main` `aa422a4b`, PR **#7** head `ecad5647`. Nothing in
@@ -57,9 +69,15 @@ asserted from this sandbox; treat it as unknown, not as "none".
 
 ---
 
-## 2. Deliverable status
+## 2. Deliverables
 
-### DELIVERABLE 1 — Arkadia One (universal foundation)
+The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
+and `ACCEPTED` or `COMMISSIONED` only by an explicit human act.
+
+### DELIVERABLE 1 — Arkadia One (universal operating foundation)
+
+Required capabilities and the state the evidence supports. Per-slice detail is in the pulse records;
+this table records only what the evidence establishes.
 
 | Capability | Contract | Implementation | Tests | Notes |
 | --- | --- | --- | --- | --- |
@@ -72,30 +90,47 @@ asserted from this sandbox; treat it as unknown, not as "none".
 | `GET /api/platform/v1/me` | CONTRACT-02 section 5.1 | IMPLEMENTED + TESTED (`solspire/platform_workspace_router.py`, `1d6340b4`, PR #812) | TESTED (13 new nodes) | canonical serialization frozen to `canonical_subject_ref()` — the key `workspace_memberships` uses — so introspection cannot hand out an unresolvable reference |
 | Product registration / installation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (`solspire/platform_product_registry.py`, `8b42c9ad`, PR #811) | TESTED (15 new nodes) | catalogue is code-defined; installations are org-scoped durable rows; entitlement source unresolved, so entitlement is catalogue-wide |
 | Installation revocation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (same branch) | TESTED | immediate, audited with request id; re-installation is a new audited row |
+| Idempotency keys for mutations | CONTRACT-02 section 7 | IMPLEMENTED + TESTED (`solspire/platform_idempotency.py`, PR #813) | TESTED (12 SQLite + 1 PostgreSQL-parity node) | optional header; binds subject + operation + canonical digest; replay / `409 idempotency_key_conflict` / `409 idempotency_in_progress`; scoped by subject so tenants cannot cross-replay; all 13 mutating routes |
 | Integration authentication for non-human callers | CONTRACT-02 section 4.2 | **NOT IMPLEMENTED** | — | contract deliberately selects no machine credential; user-delegated forwarding exists only as a design |
 | Tenant isolation proof across products | CONTRACT-02 | **PARTIAL** | TESTED inside the platform | cross-organisation read/write/revoke are the same 404 as a nonexistent workspace; no adapter exists to prove it end to end |
 
 Both contracts (`ARKADIA-ORGANISATIONAL-WORKSPACE-CONTRACT-01`,
 `ARKADIA-PRODUCT-INTEGRATION-CONTRACTS-02`) still declare **Implementation authority: NONE** and
-**HUMAN REVIEW REQUIRED**. Code outran the contracts: the organisation-workspace slice described
-in CONTRACT-01 is implemented while CONTRACT-02's section 5 API surface is largely unbuilt. That gap is a
-governance finding in its own right (see section 6).
-
-Pulse 02 widened that gap deliberately and on the record: CONTRACT-02 section 5.4 was implemented
-while the contract still says `Implementation authority: NONE`. The slice is therefore
-`IMPLEMENTED` + `TESTED` and can never be `ACCEPTED` until the owner ratifies the contract or records
-the divergence. Building it was chosen because the directive requires the registry and because the
-slice needs no machine credential, no entitlement source and no adapter; nothing it does can grant a
-product access to a domain record. If the owner rejects CONTRACT-02, PR #811 is additive and
-independently revertible.
+**HUMAN REVIEW REQUIRED**, and CONTRACT-02 §15 requires seven approvals before *any* implementation
+PR. Code has outrun the contracts: five slices are merged or in review against an unratified design.
+Nothing here can be `ACCEPTED` until the owner ratifies, or records the divergence.
 
 ### DELIVERABLE 2 — Media OS
 
 - Application: `church-media-os` — Next.js 15, Prisma 6, PostgreSQL, Firebase identity
   (`arkadia-2d4a7`), institution-scoped authorization. Independently deployable.
-- Domain coverage has **not been audited** against the 13 required domains in this pulse. Do not
-  read the merged "premium operations" work as domain-complete.
 - Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+
+**Domain audit (pulse 05, measured against `f53fe438`).** Each row cites the artefact the claim
+rests on. `PRESENT` means a model *and* a server-side path *and* a test exist; `PARTIAL` means some of
+those are missing; `ABSENT` means the domain has no model at all. Nothing here is inferred from the
+merged "premium operations" work or from page copy.
+
+| # | Required domain | State | Evidence |
+| --- | --- | --- | --- |
+| 1 | Organisation and workspace management | PRESENT | `Institution`, `Membership`, `Role` models; `src/lib/auth/context.ts`; `app/setup`; `tests/integration/authorization.test.ts`. One institution per user (`User.activeInstitutionId`) — there is no multi-workspace switcher |
+| 2 | Departments, people, teams and permissions | PRESENT | `Department`, `User`, `Membership`, `Role`; `src/lib/auth/policy.ts` (35 permissions × 5 roles); `app/(app)/volunteers`, `app/(app)/settings` |
+| 3 | Production projects and briefs | PARTIAL | `Service` (a service *event*) + `ProductionTask`; `app/actions/production.ts`. **No project or brief entity**: nothing carries a creative brief, deliverables or a project lifecycle |
+| 4 | Editorial calendars and scheduling | ABSENT | `grep -rn calendar src/app` matches only the page eyebrow "Service calendar" over a service list. Scheduling exists only as `PublishingStatus.SCHEDULED` (an unused enum value); there is no calendar model or scheduling surface |
+| 5 | Production planning and task management | PRESENT | `ProductionTask`, `TaskNote`; `src/lib/domain/tasks.ts`; `tests/integration/tasks.test.ts` |
+| 6 | Equipment and resource management | PRESENT | `Equipment`, `EquipmentCustody`, `MaintenanceRecord`, `Incident`, `ServiceEquipment`; `src/lib/domain/equipment.ts`; `tests/integration/equipment.test.ts` |
+| 7 | Media asset library and metadata | PRESENT | `MediaAsset`, `MediaVersion`; `src/lib/domain/media.ts`; storage drivers (`src/lib/storage/{local,s3}.ts`); `app/api/files/[versionId]`; `tests/integration/media.test.ts` |
+| 8 | Post-production workflows | PARTIAL | Version upload with a note, re-entry to `REVIEW`, immutable original (`addMediaVersion`). No editing/render stage tracking, no review-to-render handoff |
+| 9 | Review, revision and approvals | **PRESENT after PR #12** (was PARTIAL) | Before: `MediaLifecycle.REVIEW/APPROVED` plus an `approvedById`/`approvedAt` stamp only — no decision record, no rationale, no route back to the author. After: `MediaReview` bound to the reviewed `MediaVersion`, mandatory rationale for change requests, append-only history, `tests/integration/media-review.test.ts` (11 nodes) |
+| 10 | Publishing and distribution integrations | ABSENT | `PublishingStatus` and the `PUBLISHED` transition only. No channel, destination, schedule or distribution adapter; nothing leaves the system |
+| 11 | Reporting and analytics | PRESENT (operational), PARTIAL (analytics) | `src/lib/domain/reports.ts`, `app/(app)/reports` — completion, equipment condition, incidents, participation, media lifecycle, plus an explicit "what these reports do not measure" panel. No time-series/trend analysis |
+| 12 | Operational finance and costing | ABSENT | No `budget`, `cost` or `finance` model in `prisma/schema.prisma`; `Institution.currency` is the only money-adjacent field |
+| 13 | Auditability and data protection | PRESENT (audit), PARTIAL (protection) | `ActivityEvent` + `src/lib/activity.ts` written inside the same transaction as every mutation; `canViewContactDetails` restricts personal contact data by role. No retention, export or erasure policy |
+
+Summary: **6 PRESENT, 3 PARTIAL, 3 ABSENT** before this pulse; domain 9 moves to PRESENT with PR #12.
+The three ABSENT domains are editorial calendar/scheduling (4), publishing/distribution (10) and
+operational finance/costing (12) — all of them real product work, none of them blocked by a human
+decision.
 
 ### DELIVERABLE 3 — Farm OS
 
@@ -103,14 +138,27 @@ independently revertible.
   Argon2id, division-scoped capabilities, provenance-aware records.
 - Production Prisma migration pipeline merged (`b6c3a355`, PR #8); recovery/migration alignment
   audit sits in draft PR #7.
-- Domain coverage **not audited** this pulse.
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+- Domain coverage **measured at pulse 06** against the 15 required domains (first measurement in this
+  programme): **6 PRESENT / 8 PARTIAL / 1 ABSENT** at `241ae03c`. Evidence per row is in §5.6; the
+  counts are `PRESENT` for a domain only where a model, a route/service and a test all exist.
+- Domain 2 (land, facilities and infrastructure) was the `ABSENT` one: `Location` carried a free-text
+  `kind`, `facilities`/`infrastructure` matched 0 source files, and there was no hierarchy, extent,
+  condition or maintenance history. Implemented on PR **#11** (`3371508`): typed facility register on
+  the existing `Location`, hierarchy, area/capacity that stay `null` when unrecorded, decommission
+  guards, and a maintenance log that enters `PENDING` and needs a management decision with evidence.
+  State: **IMPLEMENTED + TESTED**, not DELIVERED (unmerged) and not ACCEPTED.
+- Remaining PARTIAL domains and what each is missing are enumerated in §5.6; the largest are
+  procurement (no purchase orders), workforce (no shifts/roster/training), forecasting (no forecast
+  path at all) and AI-assisted capture (no model integration in `src/`, so only the human-verified
+  import half exists).
+- Integration adapter to Arkadia One: **NOT IMPLEMENTED** (unchanged; M6 stays blocked, §8).
 
 ### Cross-product integration
 
-Nothing proven yet: no product registration, no authenticated service call, no adapter, no
-revocation path, no cross-product visibility. G6 and the ten integration proofs in directive section E
-remain wholly open.
+No adapter, no authenticated service call by a product, no tenant mapping, no cross-product
+visibility. Directive section E's ten proofs are all open. The platform half they will consume
+(identity, memberships, installations, revocation, audit) exists; the product half is blocked by
+CONTRACT-02 §15.
 
 ---
 
@@ -121,25 +169,28 @@ remain wholly open.
 | M1 | Canonical contracts for organisational workspace and product integration | DESIGNED (merged #803) — human review outstanding |
 | M2 | Organisation workspace, membership, invitation and audit implementation | IMPLEMENTED + TESTED (#805 and predecessors) |
 | M3 | Versioned `/api/platform/v1` read surface for workspaces and identity introspection | IMPLEMENTED + TESTED (identity introspection on PR #812) |
-| M4 | Product registry and installation (server-enforced, org-scoped) | IMPLEMENTED + TESTED, read-only slice (PR #811) — entitlement source, idempotency keys and non-human identity still open |
+| M4 | Product registry and installation (server-enforced, org-scoped) | IMPLEMENTED + TESTED, read-only slice (PR #811); idempotency keys delivered in pulse 04 (PR #813) — entitlement source, non-human identity and the `SUSPENDED` endpoint still open |
 | M5 | Media OS read-only integration proof | NOT STARTED |
 | M6 | Farm OS read-only integration proof | NOT STARTED |
 | M7 | Governed cross-product visibility and orchestration | NOT STARTED |
+| M8 | Media OS domain coverage against the 13 required domains | IN PROGRESS — audited (6 PRESENT / 3 PARTIAL / 3 ABSENT at `f53fe438`); domain 9 implemented on PR #12; domains 4, 10, 12 absent |
 
-Dependencies: M4 -> M5, M4 -> M6; M5  and  M6 -> M7. M1 human review gates nothing technically but
+Dependencies: M4 -> M5, M4 -> M6; M5 and M6 -> M7; M8 and M9 are independent of M5/M6 and of
+each other (different repositories), so they are the only eligible product moves while the adapters
+stay blocked. M1 human review gates nothing technically but
 gates any claim of acceptance for M2/M3.
 
 ---
 
-## 4. Gate evidence ledger
+## 4. Gate definitions and status
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | G1 Architecture | PARTIAL | CONTRACT-01/02 merged; both self-declare PROPOSED and unauthorised for implementation. The registry extends the same store and the same authorization primitives rather than creating a second authority |
-| G2 Implementation | PARTIAL | organisation-workspace slice, the product registry and identity introspection are real; entitlement source, idempotency keys, non-human identity, the `SUSPENDED` installation endpoint and both adapters are absent |
+| G2 Implementation | PARTIAL | organisation-workspace slice, the product registry, identity introspection and platform idempotency keys are real (PR #813 applies `@idempotent` to all 13 mutating routes); entitlement source, non-human identity, rate limiting, the `SUSPENDED` installation endpoint and both adapters are absent |
 | G3 Security | PARTIAL | 28 new nodes across pulses 02 and 03 cover cross-organisation concealment, admin-only mutation, smuggled scope fields, revoked membership, suspended workspace, immediate revocation, forged authorization claims, fail-closed subject resolution and non-cacheable identity responses. No pen-test, no rate limiting, no machine identity |
-| G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes — all green); Media OS **67/67** against real PostgreSQL 17 from pulse 01; product domain suites still unaudited |
-| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green | see sections 5.1, 5.2 and 5.3 |
+| G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes); pulse 04 adds **12** idempotency nodes + 1 PostgreSQL-parity node, all green, with negative controls (reverting the router wiring reddens 5; dropping the subject from the scope reddens 1); Media OS **67/67** against real PostgreSQL 17 from pulse 01; product domain suites still unaudited |
+| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green. PR **#813** head `8b3373a0`: **19/19** `success` | see sections 5.0 to 5.3 |
 | G6 Integration | OPEN | no adapter exists |
 | G7 Operational acceptance | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | PARTIAL | contracts + this register; no adapter runbook, no recovery procedure for the platform |
@@ -152,6 +203,60 @@ gates any claim of acceptance for M2/M3.
 
 Newest first. Each pulse begins by re-verifying the previous one against GitHub; a claim this
 document makes is only as good as the evidence cited beside it.
+
+### 5.0 Pulse 04 — platform idempotency (CONTRACT-02 section 7) — 2026-12-26
+
+**PROGRAMME:** Arkadia Ecosystem Integration Programme
+**PULSE:** 04
+**SANDBOX:** fresh automation session (repos cloned; state re-derived from GitHub, not carried over)
+**DELIVERABLE:** Arkadia One (universal foundation hardening)
+**REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
+**BASE SHA:** `07dda4bb`
+**FINAL SHA:** code commit `f0ae0d83`; this register update is the commit after it on `feat/platform-idempotency-01`
+**PR:** #813 (draft)
+
+**PULSE-START RE-VERIFICATION.** `git ls-remote` + `gh pr list`: Arkadia `main` `07dda4bb` (#810
+register merged last), church-media-os `main` `f53fe438` (**0** open PRs), rhema-farm-os `main`
+`aa422a4b` (open: draft #7 and #10, neither in this programme). Nothing in pulse 03b's record was
+contradicted.
+
+**BOUNDED MOVE.** Implement idempotency keys for platform mutations — the security/data-integrity
+ranked item (section F item 1) and the register's option A — applied uniformly to **every** mutating
+`/api/platform/v1` route, or not at all.
+
+**IMPLEMENTATION.** New `solspire/platform_idempotency.py`: a durable `platform_idempotency_keys`
+store (unique scope `(subject_ref, operation, idem_key)`) via `persistence.durable`; `begin()`
+authoritative insert-or-classify, `complete()` stores status+body after the handler commits,
+`abort()` releases on failure; an `@idempotent` decorator that pins the introspected signature so
+the OpenAPI surface is unchanged (**387** operations, identical to the pin). Applied to all **13**
+mutating routes in `solspire/platform_workspace_router.py`. The header is optional (section 7 says
+"accepts"); because the subject is in the key, one tenant cannot replay another's result.
+`solspire-postgres-persistence.yml` now runs the suite with a PostgreSQL-parity node.
+
+**TESTS.** `tests/test_platform_idempotency.py` → **12 passed, 1 skipped** (the skip is the PG-parity
+node; it runs in `persistence-contract`). Existing platform + OpenAPI: **62 passed**. Architecture +
+gate selectors: **285 passed**. Full suite on the branch: **14 failed / 5872 passed / 31 skipped /
+2 xfailed / 1 error** — the **15 failing/error nodes are identical on pristine `main` `07dda4bb`**
+(10 `test_mission_lifecycle_adapter_contract.py` env-gap nodes, the CE-01 `test_autonomy` collection
+error, the F-01 node, and `test_durable_substrate`, `test_github_webhook_surface_inventory`,
+`test_canonical_browser_report` re-confirmed failing on a clean `main` worktree). Zero regressions,
+attributed by node identity not totals.
+Negative controls: reverting only the router wiring reddens **5** idempotency nodes; dropping the
+subject from the store scope reddens the subject-scope node.
+
+**CI:** **19/19** check-runs concluded `success` on `8b3373a0`, including `test`, `persistence-contract`
+(the idempotency suite under real PostgreSQL), `boundary`, `security-metadata`, `router-composition`,
+`posture-currency`, `console-contract` and `native-arkadia-golden-workflow`. G5 is closed for that exact head.
+
+**GATES CLOSED:** **G5** for `8b3373a0` (19/19 checks green on the exact submitted commit); **G2/G3/G4**
+evidence refreshed for M4 idempotency (IMPLEMENTED + TESTED).
+**GATES OPEN:** G1 (contract ratification), G2 (non-human identity, rate limiting, `SUSPENDED`
+endpoint, adapters), G3 (pen-test, machine identity), G6, G7, G8 (adapter runbook), G9, G10.
+
+**AUTHORITY REQUIRED:** merge decision on #813; the standing ratification / entitlement / credential /
+Vercel decisions below.
+
+**STATUS: COMPLETE** for the bounded move (implementation, tests, PR, register). The programme is not complete.
 
 ### 5.1 Pulse 03b — merge execution under explicit owner authorization — 2026-12-26
 
@@ -417,66 +522,108 @@ of course not complete.
 | Product registry absent | repository-wide search for `product_installations` / `PRODUCT_INSTALLED` | confirmed — only the contract's proposed route names existed |
 | `/api/platform/v1/me` absent | search for an exact `/me` route | confirmed — only `/me/workspaces` |
 
-Nothing in pulse 01's record was contradicted. Pulse 01's own bounded move (Media OS CI repair) is
-still unmerged, so Media OS CI risk remains open until a human merges #11.
+Newest first. Each file is that pulse's own record, append-only, and is the authority for its
+measurements.
+
+| Pulse | Date | Deliverable | Repository | Record | Disposition |
+| --- | --- | --- | --- | --- | --- |
+| 08 | 2026-12-27 | Programme (composition) | Arkadia | [`PULSE-08.md`](pulses/PULSE-08.md) | merge-queue reconciliation; companion patch required |
+| 07 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-07.md`](pulses/PULSE-07.md) | PR #818 draft |
+| 06 | 2026-12-27 | Farm OS | rhema-farm-os | [`PULSE-06.md`](pulses/PULSE-06.md) | audit plus PR #11 draft |
+| 05 | 2026-12-27 | Media OS | church-media-os | [`PULSE-05.md`](pulses/PULSE-05.md) | audit plus PR #12 draft |
+| 04 | 2026-12-26 | Arkadia One | Arkadia | [`PULSE-04.md`](pulses/PULSE-04.md) | PR #813 draft |
+| 03b | 2026-12-26 | Merge execution (authorised) | Arkadia, Media OS | [`PULSE-03.md`](pulses/PULSE-03.md) | #811, #812, #810 and #11 merged |
+| 03 | 2026-12-26 | Arkadia One | Arkadia | [`PULSE-03.md`](pulses/PULSE-03.md) | #812 |
+| 02 | 2026-12-26 | Arkadia One | Arkadia | [`PULSE-03.md`](pulses/PULSE-03.md) | #811 |
+| 01 | 2026-12-26 | Media OS (pipeline integrity) | church-media-os | [`PULSE-03.md`](pulses/PULSE-03.md) | #11 |
+
+Pulses 01 to 03b were published inline in this register before the split; their records were moved
+verbatim into `pulses/PULSE-03.md`, and pulses 04 to 07 into their own files, extracted from the
+branch that owned each. No content was rewritten during the split.
 
 ---
 
-## 6. Pulse 01 — 2026-12-26 (historic record)
+## 6. Blockers, ranked by directive section F
 
-**PROGRAMME:** Arkadia Ecosystem Integration Programme
-**PULSE:** 01
-**SANDBOX:** fresh automation session (repo not pre-cloned; state reconstructed from GitHub)
-**DELIVERABLE:** Media OS (pipeline integrity prerequisite)
-**REPOSITORY:** `Arkadia-Oversoul-Prism/church-media-os`
-**BASE SHA:** `a0cc17cc`
-**FINAL SHA:** `963ae91e` on `fix/mediaos-ci-isolated-postgres`
-**PR:** #11 (draft)
+1. **GOVERNANCE (human authority).** CONTRACT-01 and CONTRACT-02 declare `Implementation authority:
+   NONE`, and CONTRACT-02 §15 requires seven approvals: ratification, resolution of the ten
+   engineering choices, approval of the v1 route surface, selection of one first slice, a migration
+   and rollback plan, tenant-mapping and revocation tests, and explicit authorization of the exact
+   scope. Five slices are merged or in review without it. Authorising a *merge* is not ratifying a
+   contract and is not G9 acceptance. This gates every acceptance claim for Deliverables 1 to 3 and
+   hard-blocks M5, M6 and M7.
+2. **SECURITY / DATA INTEGRITY (policy is human authority; partly buildable).** Non-human caller
+   identity is deliberately unselected (§4.2) and matters only for unattended jobs. The entitlement
+   source (§13 item 3) is the owner's decision, and the catalogue is the entitlement source today.
+   Per-operation rate-limit policy is unratified. No pen-test has been run.
+3. **COMPOSITION (technical, resolved by pulse 08 pending the human merge).** Four concurrent pulses
+   produced four PRs that cannot all merge as they stand: #813 and #818 are green individually and
+   turn `main` red together, and all four rewrote the register. Pulse 08 reconciles both problems;
+   section 9 records the order.
+4. **ENVIRONMENT (human authority).** Media OS Vercel **Preview** deployments fail because the
+   Preview environment has no `DATABASE_URL`; it reproduces on `main` without the variable, so it is
+   not attributable to a PR. Previews cannot serve as acceptance evidence until it is closed.
+5. **MISSING UNIVERSAL CAPABILITY (technical, eligible).** The installation `SUSPENDED` state, and a
+   platform-owned project / task / approval projection, do not exist. The first is small and named;
+   the second is architectural.
+6. **MISSING ACCEPTANCE SUITE (technical, eligible).** No suite measures Arkadia One's fifteen
+   required capabilities end to end through the composed application. Completion criterion 1 cannot
+   be claimed without it, and it is the artifact G9 review needs.
+7. **UNAUDITED PRODUCT SCOPE (narrowed).** Both products are audited as of pulses 05 and 06. What
+   remains is that neither audit is an acceptance suite tied to the directive's domain lists, and no
+   product-side negative test proves cross-tenant isolation across products.
+8. **DOCUMENTATION / OPERATIONS (technical, eligible).** No adapter runbook, no platform recovery
+   procedure, no data-retention statement for the platform store.
 
-**BOUNDED MOVE:** restore determinism of the `CI` verification job, which had been red on every
-commit since at least `73948c6e` (2026-12-18), before any further Media OS work could produce
-trustworthy test evidence.
+---
 
-**Diagnosis (from the run, not from the diff):** the `verify` job set `DATABASE_URL` to
-`127.0.0.1:5432` without declaring a service container, so integration tests failed on connection
-refused. A second latent fault sat behind it: no step applied the Prisma migrations, so the suite
-would have failed next on missing tables.
+## 7. Next eligible bounded move
 
-**Implementation:** add `postgres:17` with a `pg_isready` health check; point `DATABASE_URL`,
-`CHURCH_MEDIA_OS_DATABASE_URL` and `TEST_DATABASE_URL` at the disposable `church_media_os_test`
-database; run `npm run db:migrate` after install and before `npm test`; add
-`tests/unit/ci-workflow.test.ts` guarding the service, the isolated database name, the
-migrate-before-test order and the absence of a job-level `EXPECTED_DB_NAME`.
+Blockers 1, 2 and 5 (entitlement) require the owner. Blocker 3 is closed by this pulse pending the
+human merge. Under section F the highest-ranked *eligible* item is a technical Deliverable-1 gap,
+and the two candidates do not overlap, so the order matters more than the choice:
 
-**Tests:** local PostgreSQL 17, exact job sequence from a clean `npm ci`:
-`db:generate` ok -> `typecheck` ok -> `lint` ok -> `db:migrate` applied 2 migrations ->
-`npm test` **67 passed / 67** (11 files) -> `next build` compiled. Reproduction of the original
-defect first confirmed both faults (`Can't reach database server at 127.0.0.1:5432`; then
-`The table public.Institution does not exist`).
-Negative control: with the original `ci.yml` restored, the new guard is **3 failed / 1 passed**;
-with this branch it is **4 passed**.
+- **Pulse 09 — installation `SUSPENDED` lifecycle** (blocker 5, smallest). Add the missing
+  installation state to `platform_product_registry.py` with an audited transition, `active`
+  resolution that fails closed for a suspended installation, and negative tests: a suspended
+  installation must not resolve as usable, must be revivable only by a workspace administrator, and
+  must not be conflated with `REVOKED`. This closes the last named M4 capability gap and touches no
+  file that the pulse-08 branch contends beyond `solspire/platform_product_registry.py`, which
+  #813 and #818 do not touch.
+- **Pulse 10 — universal foundation acceptance suite** (blocker 6) once pulse 09 has landed, so the
+  suite measures a settled surface rather than one moving under it.
 
-**CI:** run `51892540248` (`CI`) **pass** 1m30s; run `51892540250` (`validate`) **pass** 1m32s, both
-on `963ae91e`. `Vercel` (preview) **fail** — pre-existing and environmental, see BLOCKERS.
+---
 
-**Register/checkpoint:** this document, on `docs/programme-register-01`.
+## 8. Human approval requirements
 
-**GATES CLOSED:** G5 for the Media OS repository at `963ae91e`.
-**GATES OPEN:** G1, G2, G3, G4 (platform/product domains), G6, G7, G8, G9, G10.
+- Ratification or rejection of CONTRACT-01 and CONTRACT-02 as governing design (blocker 1). Until
+  then every merged slice is `DELIVERED` at most, never `ACCEPTED`.
+- Decision on the installation entitlement source (§13 item 3) and on the credential model for
+  unattended callers (§4.2) — the latter blocks background jobs only, not M5 or M6.
+- Approval of CONTRACT-02 §15 items 4 to 7 in full, including the explicit tenant mapping, which is a
+  controlled write.
+- Vercel Preview environment configuration (blocker 4), which needs project settings access.
+- Every merge (GOV-04 bounded delegation applies only to the designated operator within its
+  authorization record), every deployment, every production data access, and any commissioning act
+  (G9, G10).
 
 ---
 
 ## 7. Blockers, ranked by directive section F
 
-Re-ranked after the merges of pulse 03b. Item 3 is now closed. Items 1, 2, 4 and 5 still need a
-human decision, so under directive section F the highest-ranked *eligible* move is item 6 or 7 —
-see section 8.
+Re-ranked by pulse 05. Item 3 is closed (Media OS pipeline) and a *second* pipeline defect found in
+this pulse — a ~5% random `validate` failure in church-media-os — is closed on the same branch.
+Items 1, 2, 4 and 5 still need a human decision, and item 1's implementation is complete on unmerged
+PR #813. Under directive section F the highest-ranked *eligible* move is item 7, which pulse 05 began
+for Media OS; the Farm OS half is untouched.
 
 1. **SECURITY / DATA INTEGRITY — narrowed, still open (human authority).** A product can now be
    scoped to a workspace, read back and revoked (PR #811). Still absent: any contract for a
    non-human caller (CONTRACT-02 section 4.2 deliberately selects no credential format), any rate
-   limiting, and idempotency keys for mutating requests. Adapters that run without a human present
-   cannot be built until the owner selects that contract.
+   limiting. Idempotency keys for mutating requests are **implemented on unmerged PR #813** (pulse
+   04), so this item is now blocked on a merge rather than on engineering. Adapters that run without
+   a human present cannot be built until the owner selects a machine-identity contract.
 2. **GOVERNANCE — open, and now sharper (human authority).** CONTRACT-01 and CONTRACT-02 both
    declare "Implementation authority: NONE / HUMAN REVIEW REQUIRED". Three slices (organisation
    workspaces, product registry, identity introspection) are now in `main`, merged under an explicit
@@ -488,6 +635,9 @@ see section 8.
    since at least `73948c6e`. #11 merged as `f53fe438`; `main` now runs `CI` **success** and
    validation **success**, while `a0cc17cc` still shows the original failure. A Media OS branch can
    therefore reach G5 again, which removes the reason pulse 03 deferred the Deliverable 2 work.
+   Pulse 05 found and repaired a second pipeline defect in the same repository: a ~5% random
+   `validate` failure from a base64url tamper test (see §5.5). Closed on PR #12 with a 40-run
+   measurement on both sides.
 4. **ENVIRONMENT — open (human authority).** Vercel **Preview** deployments fail for Media OS
    because the Preview environment has no `DATABASE_URL`; `next build` refuses to collect page data
    for `/api/auth/demo` (`UnsafeDatabaseError`). Reproduced locally by building without the
@@ -497,12 +647,12 @@ see section 8.
 5. **ENTITLEMENT SOURCE — open (human authority, new).** The registry's catalogue is the entitlement
    source today: any workspace administrator may install any registered product. CONTRACT-02
    section 13 item 3 reserves that decision. Do not read the slice as an entitlement model.
-6. **MISSING INTEGRATION SURFACE — narrowed, still open (technical, partly eligible).**
-   `GET /api/platform/v1/me` is now IMPLEMENTED + TESTED on PR #812. Still unbuilt: idempotency keys
-   for mutating requests (CONTRACT-02 section 7 requires them on *every* mutation, binding subject,
-   operation and request digest, replay returning the original result and a different digest
-   returning 409), the installation `SUSPENDED` endpoint, and an entitlement source. Note for the
-   next pulse: idempotency is not a per-endpoint decoration — see the design warning in section 8.
+6. **MISSING INTEGRATION SURFACE — narrowed by pulse 04 (technical, partly eligible).**
+   `GET /api/platform/v1/me` (#812) and idempotency keys for **all 13** mutating requests (#813,
+   subject+operation+digest, replay/409/409) are IMPLEMENTED + TESTED. Still unbuilt: rate limiting,
+   the installation `SUSPENDED` endpoint, and an entitlement source. Idempotency was delivered as a
+   single uniform surface — store + binding helper + every mutating route — not a per-endpoint
+   decoration, per the design warning that stood in the previous revision.
 7. **UNAUDITED PRODUCT SCOPE — open (technical, eligible).** The 13 Media OS domains and the 15 Farm
    OS domains have never been checked against reality in this programme. A merged "premium
    operations" PR is not evidence of domain completeness, and neither product has an acceptance
@@ -520,61 +670,47 @@ Errata on earlier checkpoints: pulse 01 found **no** open PRs in Arkadia (earlie
 counted 49–51) and `main` advanced from `fd0a4fdc` to `6bfaa083` with #803–#809 merged. The
 programme state is materially different from the 2026-11/12 checkpoints.
 
----
+Arkadia open PRs at pulse 08: **#813** (idempotency, draft), **#816** (pulse 05 record, draft),
+**#817** (pulse 06 record, draft), **#818** (error contract and rate limit, draft). Media OS **#12**
+draft. Farm OS **#11** draft, and **#7** open outside this programme.
 
 ## 8. Next eligible bounded move
 
-**Pulse 04 — either the Deliverable 2 domain audit plus one missing domain, or idempotency keys for
-the platform mutations, and the choice must be made on the measurements below rather than on
-preference.** The accounting changed with pulse 03b: with #11 merged, option B no longer has a G5
-obstacle, so the only reason to prefer A is that section F ranks a security/integrity gap above an
-incomplete product workflow. Two deliverable-1 gaps were closed by merging; three remain, and none of
-them is product work.
+**Pulse 05.** Pulse 04 delivered the idempotency surface. The highest-ranked *eligible* technical
+work now sits in section F item 1 (security) and item 6 (product workflow). In rank order:
 
-Two candidate moves remain eligible. Both are real work; neither is free of a blocker that this
-register should state before either is attempted.
+- **A. Rate limiting on the platform API** (section F item 1; CONTRACT-02 section 6 lists `429`). No
+  contract fixes the algorithm or thresholds, so a bounded move must choose conservative defaults,
+  keep limits off health/read paths, test the `429` boundary *and* that unrelated paths are
+  unaffected, and document the policy. If a threshold policy is genuinely an owner decision, record
+  that and downgrade to a documented proposal — do not silently invent one.
+- **B. The installation `SUSPENDED` endpoint** (CONTRACT-02 section 5.4): a first-class suspended
+  state distinct from revoked, audited, server-enforced, and automatically covered by the new
+  `@idempotent` decorator.
+- **C. Media OS domain audit** (section F item 6): read-only domain × evidence table with file
+  references, then implement exactly one `ABSENT`/`PARTIAL` domain without touching church-specific
+  workflows. Eligible in `church-media-os` (its `main` is green after #11).
 
-- **A. Idempotency keys (Deliverable 1, section F item 1/4).** Higher rank, but *not* a per-endpoint
-  decoration. CONTRACT-02 section 7 binds the key to the authenticated subject, the operation and
-  the canonical request digest; a middleware that satisfies the letter would have to authenticate
-  the subject itself (duplicating token verification) to bind correctly, and a partial rollout over
-  some of the twelve mutating routes would publish a guarantee that the rest do not honour. Do not
-  land a half-applied contract. If chosen, the move is the store plus the binding helper plus
-  **every** mutating route, with replay / conflicting-digest / different-subject / concurrent tests,
-  or it is not delivered.
-- **B. Media OS domain audit, then one missing domain (Deliverable 2, section F item 6).** The
-  audit half is read-only and safe. The implementation half still cannot reach G5 on its own branch
-  until #11 merges, so either that move waits for the merge or it is delivered with the stacked-branch
-  anti-pattern documented in the PR. Pulse 03 already gathered a model inventory (section 7 item 7)
-  that the audit should start from and correct.
-
-Recommendation: take **A** if the pulse can complete the whole surface; otherwise take **B**'s audit
-only and leave the domain implementation for the pulse after the #11 merge. What must not happen is
-a fourth consecutive pulse that leaves both foundation gaps open while claiming progress.
-
-Concretely, for **B**, one bounded move in `Arkadia-Oversoul-Prism/church-media-os`:
-
-1. Map the 13 required Media OS domains (organisation/workspace, departments and people,
-   production projects and briefs, editorial calendar, production planning and tasks, equipment and
-   resources, asset library and metadata, post-production, review and approvals, publishing and
-   distribution, reporting and analytics, operational finance and costing, auditability and data
-   protection) onto actual routes, Prisma models and tests. Produce a domain × evidence table, and
-   mark each domain `PRESENT`, `PARTIAL` or `ABSENT` with file references — no inference from
-   documentation.
-2. From that table, implement exactly one `ABSENT` or `PARTIAL` domain of highest operational value
-   on a branch, with tests against real PostgreSQL, without touching church-specific workflows.
-3. Keep the church vertical intact; a domain implemented for the vertical must not remove it.
+The standing rule: **one bounded move per pulse, complete or not landed.** Take the highest-ranked
+move whose dependencies are satisfied.
 
 **Blocked, not merely later:** M5 and M6 (the read-only adapters) stay BLOCKED on blocker 2
-(ratification) and on the controlled write that an explicit tenant mapping requires
-(CONTRACT-02 section 5.5 and section 11, Slice 1), which the directive reserves to human authority.
+(ratification) and on the explicit tenant mapping (CONTRACT-02 section 5.5 / section 11 Slice 1),
+which the directive reserves to human authority.
 
----
+| Pair | Textual result |
+| --- | --- |
+| #818 onto `main` `a64b7a9c` | clean |
+| plus #813 | `solspire/platform_workspace_router.py` **auto-merges**; the register conflicts in six regions |
+| plus #816 and #817 | register conflicts only; no code path conflicts |
 
-## 9. Human approval requirements
+So the code slices are textually independent, and the contention was the register's design
+(section 0). Textual independence is not semantic compatibility:
 
 - **Merges granted 2026-12-26** for #812, #811, #810 and #11; executed in pulse 03b. Nothing else was
   authorised: rhema-farm-os #7 is still unmerged, and no deployment or commissioning happened.
+- Merge decision on PR **#813** (pulse 04 platform idempotency) — it is a draft; a human must merge it,
+  and nothing in it is deployed or commissioned.
 - Ratification or rejection of CONTRACT-01 / CONTRACT-02 as governing design (blocker 2).
 - Decision on the installation entitlement source (blocker 5) and on the credential model for
   non-human callers (blocker 1).
