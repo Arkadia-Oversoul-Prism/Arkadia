@@ -1938,7 +1938,23 @@
       }
     ]
   },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/resume": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend": {
     "classification": "firebase_bearer",
     "security": [
       {
