@@ -165,13 +165,44 @@ a newly added failure code is judged by the same rule.
 
 ## 6. CI
 
-Read on the exact head `d022f1b8b445522df9987e0b4bbe33cd5bef8b35` of church-media-os **#15**: at the
-time of writing, `Vercel Preview Comments` had completed `success` and the repository's own
-`Typecheck, lint, tests, build` and `validate` jobs were still starting. **G5 is therefore NOT
-claimed for this head**; the local evidence above is the substitute until those checks report.
+Read on the exact head `d022f1b8b445522df9987e0b4bbe33cd5bef8b35` of church-media-os **#15**.
+
+**G5 is NOT claimed for this head, and the reason is structural rather than pending.**
+`.github/workflows/ci.yml` in `church-media-os` triggers on `pull_request: branches: [main]`. PR #15
+targets `feat/arkadia-readonly-integration-adapter`, so the repository's own `verify` job **never
+starts**. Measured contrast on the same repository, same day:
+
+| PR | Base | Checks observed |
+| --- | --- | --- |
+| #14 | `main` | `Typecheck, lint, tests, build` **success**, `validate` **success**, Vercel comments success |
+| #15 | `feat/arkadia-readonly-integration-adapter` | **`Vercel Preview Comments` only** — no `verify`, no `validate` |
+
+**This is a programme-level finding, not an inconvenience.** Any product PR stacked on a feature
+branch is un-gated: the base-branch filter silently skips the gate, and nothing reports that it was
+skipped. A green-looking PR page is therefore *no evidence at all* for a stacked product branch. The
+consequence for this pulse: #15 cannot reach G5 until **#14 merges and #15 is rebased onto `main`**.
+The local evidence in §5 is a substitute, not an equivalent.
 
 The `Vercel` **Preview** failure is expected and pre-existing: the Preview environment has no
 `DATABASE_URL` (blocker 4), which is why #12/#13/#14 carry the same status while `main` is green.
+
+### Arkadia-side record PR (#825) — the beta failures are the provider, measured
+
+`beta-beta-01-english` failed on `503ee961` with
+`RUN_FAILED: external runtime did not return usable inference`, and `bundle-beta-evidence` failed
+only because it consumes that evidence file. That workflow alternates on unchanged-ish trees within
+minutes on this repository, which is the signature of the live external N-ATLAS runtime rather than
+of a tree:
+
+| Head | Branch | Conclusion |
+| --- | --- | --- |
+| `da7aa324` | `prog/pulse-11-composition-01` | failure |
+| `b1cd882a` | `prog/pulse-11-composition-01` | success (13 min later) |
+| `f1bc285f` | `docs/programme-register-pulse-06` | failure |
+| `2b9561f9` | `docs/programme-register-pulse-06` | success (8 min later) |
+
+A docs-only commit cannot influence an external inference call. Recorded so the next planner does not
+attribute it to this branch.
 
 ## 7. Gates
 
@@ -187,8 +218,9 @@ The `Vercel` **Preview** failure is expected and pre-existing: the Preview envir
 
 **GATES OPEN — unchanged**: G1 (contracts still declare `Implementation authority: NONE`), G2
 (tenant mapping, machine identity, entitlement source, project/production/task/approval discovery),
-G3 (no pen-test, no machine identity), G4 (no deployment-level end-to-end run), G5 (pending for
-`d022f1b8`), G6 (Farm OS half absent; Media OS half proven at pulse 13), G7, G9, G10.
+G3 (no pen-test, no machine identity), G4 (no deployment-level end-to-end run), G5 (**unreachable for
+`d022f1b8` while stacked** — the product gate does not run on a non-`main` base, §6), G6 (Farm OS half
+absent and blocked; Media OS half proven at pulse 13), G7, G9, G10.
 
 ## 8. Blockers, re-ranked after this pulse
 
@@ -208,6 +240,15 @@ G3 (no pen-test, no machine identity), G4 (no deployment-level end-to-end run), 
 7. **MEDIA OS DOMAIN GAPS (technical, eligible).** Domains 4 (editorial calendar, PR #13), 10
    (publishing/distribution) and 12 (operational finance/costing) remain absent or in flight. Domain
    10 and 12 are the next eligible product moves and need no authority.
+8. **STACKED PRODUCT PRs ARE UN-GATED (technical, eligible, new).** `church-media-os`
+   `.github/workflows/ci.yml` filters on `pull_request: branches: [main]`, so a PR based on a feature
+   branch executes **no** `verify` and **no** `validate` job and reports nothing about having skipped
+   them. Measured on #15 vs #14 (§6). Every stacked product PR in this programme — #15 today, and any
+   future stack — carries no CI evidence until it is rebased onto `main`. The repair is a one-line
+   trigger change (drop the branch filter, or add the stack bases), which would make the gate judge
+   every product PR rather than only main-targeted ones. It is **not** applied here: widening an
+   execution surface is a separate bounded change, and doing it inside a feature PR would make this
+   PR's own gate evidence self-referential.
 
 ## 9. Next pulse — one recommended bounded move
 
