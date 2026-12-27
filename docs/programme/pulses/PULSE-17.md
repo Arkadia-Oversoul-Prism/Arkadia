@@ -182,7 +182,7 @@ already selects every pull request (`pull_request:` is declared bare in both fil
 | G2 Implementation | none — no product behaviour changed; the suite measures what exists |
 | G3 Security | **advanced (pinned)**: separation of duties between recording and confirming, mandatory evidence, and fail-closed division scope are now regression-tested rather than merely implemented |
 | G4 Testing | **advanced**: 24 new nodes in Farm OS, wired into both workflows, with live negative controls |
-| G5 CI | **pending** — measured on the pushed head; see section 12 |
+| G5 CI | **closed for the measured heads** — see section 12 |
 | G6 Integration | none — `BLOCKED` on an adapter, which does not yet exist for Farm OS |
 | G7 Operational acceptance | **open** — no authorised identity has exercised a workflow; this suite asserts properties, not a completed production run |
 | G8 Documentation | none |
@@ -269,7 +269,12 @@ TESTS:        typecheck clean; unit 50/50 unchanged; acceptance 24/24
               live control 2 (verifyAsset guard relaxed to asset:write) -> 1 failed;
                 restored byte-identically (sha256) -> 24 passed
               database/e2e/backup suites NOT RUN (no PostgreSQL in this sandbox); unchanged by this diff
-CI:           measured on the pushed heads; G5 is claimed only for the exact head it is measured on
+CI:           rhema-farm-os head e0f6b16: 4/4 checks pass (`validate` 2m20s incl. the database,
+              e2e and backup suites plus the new acceptance step; `validate-and-test` 30s;
+              Vercel; Vercel Preview Comments). The step log, not the job conclusion, carries
+              `# tests 24 / # pass 24 / # fail 0`.
+              Arkadia head 59b537fb (this record before this line): 7/7 checks pass.
+              A commit that edits this file produces a new head; its gate must be read on the PR
 PR:           rhema-farm-os #12 (draft, new); Arkadia register/record PR (draft, new)
 EVIDENCE:     this file; the suite and its controls; the two live-control transcripts; the
               domain table re-derived from evidence (7 / 7 / 1, correcting pulse 06's 6 / 8 / 1)
@@ -288,3 +293,23 @@ AUTHORITY REQUIRED: merge of #12 and of the register/record PR; disposition of M
 STATUS:       COMPLETE for the bounded move. The programme is not complete and nothing is
               DELIVERED or ACCEPTED.
 ```
+
+---
+
+## 12. CI, measured on the exact heads (not read from the job conclusion)
+
+| Repository | Head | Checks |
+| --- | --- | --- |
+| `rhema-farm-os` | `e0f6b16` (PR #12) | **4/4 pass** — `validate` 2m20s, `validate-and-test` 30s, `Vercel`, `Vercel Preview Comments` |
+| `Arkadia` | `59b537fb` (PR #828, this record before this subsection) | **7/7 pass** — full-history secret scan, the four `N-ATLAS external beta validation` jobs, provider forensics, root-doc deployment host |
+
+**The step log was read, not the job conclusion.** For PR #12's `validate-and-test` the acceptance step
+prints `# tests 24 / # pass 24 / # fail 0`, and `validate` — the job with the PostgreSQL 16 service —
+ran the database, e2e and backup suites plus the same acceptance step. This matters in this programme
+specifically: a green job that executed nothing is a recorded failure class in Arkadia, and the only
+way to distinguish the two is to read the step.
+
+**A commit that edits this file produces a new head.** The check list above is evidence about
+`59b537fb`; the gate for the head that carries this paragraph must be read on the pull request. G5 is
+claimed for the heads named here and for no others.
+
