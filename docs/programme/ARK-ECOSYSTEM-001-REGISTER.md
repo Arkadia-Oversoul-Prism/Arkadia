@@ -174,7 +174,7 @@ gates any claim of acceptance for M2/M3.
 | G2 Implementation | PARTIAL | organisation-workspace slice, the product registry and identity introspection are real; idempotency keys exist only on the unmerged PR #813; entitlement source, non-human identity, the `SUSPENDED` installation endpoint and both adapters are absent. On the product side, Media OS domain 9 (review/revision/approvals) is implemented on PR #12 |
 | G3 Security | PARTIAL | 28 new nodes across pulses 02 and 03 cover cross-organisation concealment, admin-only mutation, smuggled scope fields, revoked membership, suspended workspace, immediate revocation, forged authorization claims, fail-closed subject resolution and non-cacheable identity responses. No pen-test, no rate limiting, no machine identity |
 | G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes — all green); Media OS **67/67** on `f53fe438` and **78/78** on PR #12, both against real PostgreSQL 17; the Farm OS domain suites have still never been audited |
-| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass); **OPEN** for PR #12 (draft) and **UNKNOWN** for Arkadia #813 (two live-provider failures). Arkadia main `a64b7a9c` not re-measured this pulse. Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green | see sections 5.1, 5.2 and 5.3 |
+| G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass) and for PR #12 head `d69c13b` (`validate`, `Typecheck, lint, tests, build` and `Vercel Preview Comments` all `success`; the `Vercel` deployment status fails on the documented Preview-environment gap, reproduced identically on `main` without `DATABASE_URL`); **UNKNOWN** for Arkadia #813 (two live-provider failures). Arkadia main `a64b7a9c` not re-measured this pulse. Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green | see sections 5.1, 5.2 and 5.3 |
 | G6 Integration | OPEN | no adapter exists |
 | G7 Operational acceptance | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | PARTIAL | contracts + this register; no adapter runbook, no recovery procedure for the platform |
@@ -280,8 +280,14 @@ now tampers with the payload, a significant signature character and a trailing s
 still tests the HMAC). This is section F item 3 (broken test pipeline), which ranks above the product
 work this pulse chose, and it is a test-only change inside the same repository.
 
-**CI:** church-media-os `#12` head `d69c13b` — status is reported on the PR; this register does not
-claim green before the checks conclude. `main` `a64b7a9c` was not re-measured this pulse.
+**CI:** church-media-os `#12` head `d69c13b3f89886813242fd976c9c26fc90bd976a` — `validate`
+**pass**, `Typecheck, lint, tests, build` **pass**, `Vercel Preview Comments` **pass**. The `Vercel`
+**deployment** status is `fail`, and it is classified as the documented Preview-environment gap
+(blocker 4), not as a defect of this branch: built locally with no `DATABASE_URL` at all, both
+`main` `f53fe438` and this branch fail identically (`exit 1`, `UnsafeDatabaseError: DATABASE_URL is
+not set` raised from `.next/server/app/api/auth/demo`). `main`'s own Vercel status is `success`
+because main is deployed to the environment that *has* the variable. Arkadia `main` `a64b7a9c` was
+not re-measured this pulse.
 
 **ENVIRONMENT NOTE.** The automation sandbox injects `DATABASE_URL`/`TEST_DATABASE_URL` for an
 unrelated database; `src/lib/db/safety.ts` refuses it and the tests must be run with both unset. After
@@ -289,12 +295,13 @@ checking out `main` to measure the flake, `prisma generate` must be re-run on th
 client (no `mediaReview` delegate) produced 13 spurious failures that were mistaken for a regression
 for one run. Both facts are recorded because they will recur.
 
-**GATES CLOSED:** none at programme level. **G2** for Media OS domain 9 moved from PARTIAL to
-IMPLEMENTED; **G4** gained 11 nodes against real PostgreSQL plus a de-flaked node; the Media OS test
-pipeline defect (random ~5% red `validate`) is closed on evidence.
+**GATES CLOSED:** **G5 for church-media-os PR #12 head `d69c13b`** (every GitHub Actions check
+`success` on the exact submitted head). At programme level nothing closed. **G2** for Media OS domain
+9 moved from PARTIAL to IMPLEMENTED; **G4** gained 11 nodes against real PostgreSQL plus a de-flaked
+node; the Media OS test pipeline defect (random ~5% red `validate`) is closed on evidence.
 **GATES OPEN:** G1, G2 (entitlement source, non-human identity, `SUSPENDED` installation endpoint,
-both adapters; Media OS domains 4, 10, 12 and the `PARTIAL` halves of 3, 8, 11, 13), G3, G5 (pending on
-`d69c13b`), G6, G7, G8, G9, G10.
+both adapters; Media OS domains 4, 10, 12 and the `PARTIAL` halves of 3, 8, 11, 13), G3, G6, G7, G8,
+G9, G10.
 
 **AUTHORITY REQUIRED:** merges of church-media-os #12, Arkadia #813 and this register PR; the four
 human decisions in section 9.
