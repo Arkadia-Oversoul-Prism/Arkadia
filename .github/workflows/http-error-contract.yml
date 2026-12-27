@@ -22,7 +22,9 @@ name: HTTP Error Contract
 # these properties against this file, so a rewrite is judged by itself.
 on:
   pull_request:
-    branches: [main]
+    # No `branches` filter: GitHub selects `pull_request` on the PR's BASE
+    # branch, so `branches: [main]` ran nothing for a stacked PR and reported
+    # nothing about having skipped it. `paths` below still scopes the gate.
     paths:
       - "api/**"
       - "tests/test_http_error_contract.py"

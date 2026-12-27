@@ -16,7 +16,9 @@ name: Executive Office Identity and Governance
 
 on:
   pull_request:
-    branches: [main]
+    # No `branches` filter: GitHub selects `pull_request` on the PR's BASE
+    # branch, so `branches: [main]` ran nothing for a stacked PR and reported
+    # nothing about having skipped it. `paths` below still scopes the gate.
     paths:
       - "executive_office/**"
       - "weaver/authorization_revocation.py"
