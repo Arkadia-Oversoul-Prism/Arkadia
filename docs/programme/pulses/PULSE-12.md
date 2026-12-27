@@ -159,3 +159,23 @@ entitlement-source and non-human-identity decisions; Vercel Preview configuratio
 commissioning act.
 
 **STATUS: COMPLETE** for the bounded move.
+
+### 10. Composition rehearsal with the other open Media PR (measured, not asserted)
+
+The first draft of PR #13's body said the two open Media branches would need "a trivial rebase".
+That was an assumption, so it was measured in a scratch worktree at `9c3ebb3`:
+
+| Step | Result |
+| --- | --- |
+| `git merge --no-commit --no-ff origin/feat/mediaos-review-approval-domain` (`d69c13b`, PR #12) | **zero conflicted files** — `prisma/schema.prisma`, `src/lib/validation/schemas.ts`, `src/lib/auth/policy.ts`, `src/lib/domain/guards.ts` and `src/components/shell/nav.ts` all auto-merged |
+| `npx prisma validate` on the composed schema | **valid**; `MediaReview` and `EditorialEntry` coexist with their back-relations |
+| `npx prisma migrate deploy` on a clean database | all four migrations apply in order, including `20261227001147_media_reviews` then `20261227120000_editorial_calendar` |
+| `npx vitest run` on the composed tree | **108 passed / 108** (15 files) — #12's 11 nodes and this pulse's 97 both green |
+
+Loss check (the merge-loss signature to look for): `git diff <#12 head> -- <files>` on the composed
+tree shows exactly this branch's additive lines (+53 across four files) and `git diff <this head>`
+shows #12's, so neither side discarded the other. #12 adds no nav entry and no `review.*` permission
+names, which is why the nav merge produced a single `/calendar` item rather than a duplicate.
+
+Consequence: the correction is recorded in #13's body — the two PRs **merge in either order without a
+conflict**; only the composed suite needs to be green, and it is.
