@@ -321,16 +321,18 @@ register still describes pulse 03b, and #813 carries pulse 04's record, so `main
 pulses behind until those merge. Recording the gap is the honest option; silently "fixing" it by
 rewriting `main`'s file would create a conflicting second register.
 
-**GATES CLOSED:** none at programme level. G2 for Farm OS domain 2 moves ABSENT -> IMPLEMENTED + TESTED.
+**GATES CLOSED:** **G5 for `3371508`** — all four checks on the head are `pass`: `validate` (2m5s),
+`validate-and-test` (34s), `Vercel` and `Vercel Preview Comments`. This was re-read *after* the first
+draft of this section, which had recorded `validate` as pending; that draft was corrected rather than
+left standing. (G5 does not close G4's gap: the CI job still runs no database or e2e suite, blocker 9
+below.) At programme level, no gate closed. G2 for Farm OS domain 2 moves ABSENT -> IMPLEMENTED + TESTED.
 G3 gained: unknown-preserving arithmetic, mandatory evidence on a management decision, single-decision
 records, division isolation, audit atomicity. G4 gained 22 nodes (14 unit + 8 database). M9 is
 IN PROGRESS.
-**GATES OPEN:** G5 for `3371508` is **PARTIAL, not closed**: `validate-and-test` (prisma validate,
-generate, typecheck, unit tests) reports **success** in run `52036769767`, and `Vercel` succeeded, but
-the `validate` job was still **pending** when this section was written. A check read while pending is
-not a pass, so G5 stays open until the whole check list on `3371508` is re-read. Also open: G1, G2 (11
-remaining Farm domains, entitlement source, idempotency merge, non-human identity, installation
-`SUSPENDED`, both adapters), G3 (pen-test, rate limiting, machine identity), G6, G7, G8, G9, G10.
+**GATES OPEN:** G1, G2 (11 remaining Farm domains, entitlement source, idempotency merge, non-human
+identity, installation `SUSPENDED`, both adapters), G3 (pen-test, rate limiting, machine identity), G4
+for anything only exercised by the database and e2e suites (blocker 9 — those run in no CI job), G6,
+G7, G8, G9, G10.
 
 **AUTHORITY REQUIRED:** merge of #11 (and #813, #816, #12); everything in §9.
 
