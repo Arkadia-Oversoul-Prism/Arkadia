@@ -527,6 +527,7 @@ measurements.
 
 | Pulse | Date | Deliverable | Repository | Record | Disposition |
 | --- | --- | --- | --- | --- | --- |
+| 09 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-09.md`](pulses/PULSE-09.md) | installation `SUSPENDED` lifecycle; PR #820 draft, stacked on #819 |
 | 08 | 2026-12-27 | Programme (composition) | Arkadia | [`PULSE-08.md`](pulses/PULSE-08.md) | merge-queue reconciliation; companion patch required |
 | 07 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-07.md`](pulses/PULSE-07.md) | PR #818 draft |
 | 06 | 2026-12-27 | Farm OS | rhema-farm-os | [`PULSE-06.md`](pulses/PULSE-06.md) | audit plus PR #11 draft |
@@ -563,9 +564,9 @@ branch that owned each. No content was rewritten during the split.
 4. **ENVIRONMENT (human authority).** Media OS Vercel **Preview** deployments fail because the
    Preview environment has no `DATABASE_URL`; it reproduces on `main` without the variable, so it is
    not attributable to a PR. Previews cannot serve as acceptance evidence until it is closed.
-5. **MISSING UNIVERSAL CAPABILITY (technical, eligible).** The installation `SUSPENDED` state, and a
-   platform-owned project / task / approval projection, do not exist. The first is small and named;
-   the second is architectural.
+5. **MISSING UNIVERSAL CAPABILITY (technical, eligible).** The installation `SUSPENDED` lifecycle
+   is implemented and tested on PR #820 (pulse 09), pending merge. What still does not exist is a
+   platform-owned project / task / approval projection — the architectural half of this blocker.
 6. **MISSING ACCEPTANCE SUITE (technical, eligible).** No suite measures Arkadia One's fifteen
    required capabilities end to end through the composed application. Completion criterion 1 cannot
    be claimed without it, and it is the artifact G9 review needs.
@@ -579,19 +580,21 @@ branch that owned each. No content was rewritten during the split.
 
 ## 7. Next eligible bounded move
 
-Blockers 1, 2 and 5 (entitlement) require the owner. Blocker 3 is closed by this pulse pending the
-human merge. Under section F the highest-ranked *eligible* item is a technical Deliverable-1 gap,
-and the two candidates do not overlap, so the order matters more than the choice:
+Blockers 1 and 2 require the owner, and blocker 5's remaining half is architectural. Blockers 3 and
+5 (suspension) now await human merges rather than more code. Under section F the highest-ranked
+*eligible* item is therefore blocker 6:
 
-- **Pulse 09 — installation `SUSPENDED` lifecycle** (blocker 5, smallest). Add the missing
-  installation state to `platform_product_registry.py` with an audited transition, `active`
-  resolution that fails closed for a suspended installation, and negative tests: a suspended
-  installation must not resolve as usable, must be revivable only by a workspace administrator, and
-  must not be conflated with `REVOKED`. This closes the last named M4 capability gap and touches no
-  file that the pulse-08 branch contends beyond `solspire/platform_product_registry.py`, which
-  #813 and #818 do not touch.
-- **Pulse 10 — universal foundation acceptance suite** (blocker 6) once pulse 09 has landed, so the
-  suite measures a settled surface rather than one moving under it.
+- **Pulse 10 — universal foundation acceptance suite.** One suite that exercises Arkadia One's
+  fifteen required capabilities end to end through the composed application, capability by
+  capability, with per-capability evidence rather than a count. Completion criterion 1 cannot be
+  claimed without it and it is the artifact G9 review needs. It must state which capabilities it
+  cannot exercise (both adapters, machine identity) instead of asserting them.
+- **Pulse 11 — the platform-owned project / task / approval projection** (the architectural half of
+  blocker 5), which needs a design decision and is larger than one bounded move.
+
+A note carried forward from pulse 08 and still true: a pulse must not open a fourth concurrent
+implementation lane. Pulses 10 and 11 should begin only once the #819 → #820 stack has a human
+disposition, or on a lane that touches neither.
 
 ---
 
@@ -670,8 +673,10 @@ Errata on earlier checkpoints: pulse 01 found **no** open PRs in Arkadia (earlie
 counted 49–51) and `main` advanced from `fd0a4fdc` to `6bfaa083` with #803–#809 merged. The
 programme state is materially different from the 2026-11/12 checkpoints.
 
-Arkadia open PRs at pulse 08: **#813** (idempotency, draft), **#816** (pulse 05 record, draft),
-**#817** (pulse 06 record, draft), **#818** (error contract and rate limit, draft). Media OS **#12**
+Arkadia open PRs at pulse 09: **#813** (idempotency, draft), **#816** (pulse 05 record, draft),
+**#817** (pulse 06 record, draft), **#818** (error contract and rate limit, draft), **#819**
+(composition of those four plus the companion patch and the register split, draft) and **#820**
+(this pulse's installation lifecycle, draft, base `prog/pulse-08-composition-01`). Media OS **#12**
 draft. Farm OS **#11** draft, and **#7** open outside this programme.
 
 ## 8. Next eligible bounded move
