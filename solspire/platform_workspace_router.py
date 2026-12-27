@@ -15,6 +15,7 @@ from solspire.organisation_workspace_manager import (
     WorkspaceConflict, WorkspaceError, WorkspaceForbidden, WorkspaceInvalid,
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
+from solspire.platform_contract import PlatformContractRoute
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 
 @asynccontextmanager
@@ -29,6 +30,7 @@ router = APIRouter(
     prefix="/api/platform/v1",
     tags=["Arkadia Platform"],
     lifespan=_platform_lifespan,
+    route_class=PlatformContractRoute,
 )
 
 def _manager():
