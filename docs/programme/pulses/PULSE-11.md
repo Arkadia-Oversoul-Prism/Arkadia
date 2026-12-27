@@ -282,11 +282,15 @@ passed on #818, #819 and #821, and the failing code path is entirely outside thi
 recorded for `native-arkadia-golden-workflow`, and it is evidence about the provider, never about
 this tree.
 
-**G5 is therefore `CLOSED` for `da7aa324`** in the only sense the programme allows — required,
-repository-side checks green on the exact submitted commit — while the two external-provider checks
-are recorded as `FAILED (external provider)` rather than claimed green. This record names the head it
-measured: the documentation commit that carries it is a later head, and a check-run is evidence
-about the tree that produced it, so it must produce its own.
+**The intermittency was then proven on the same tree.** The documentation-only head **`b1cd882a`**
+— identical source, one added section — recorded **24/24 check-runs `success`**, with the two beta
+jobs passing unchanged. Same code, opposite provider result: the failure is the provider's, and the
+programme records it as such rather than as a defect of the composition.
+
+**G5 is therefore `CLOSED` for the pulse-11 composed tree** in the only sense the programme allows —
+every check-run `success` on the exact submitted commit — with the earlier head's provider failure
+retained in this record rather than erased. This record names the heads it measured: a check-run is
+evidence about the tree that produced it, so any later head must produce its own.
 
 **STATUS: COMPLETE** for the bounded move (composition, repair, measurement, record). The programme
 is **not** complete, no gate at programme level closed, and nothing was merged, deployed or accepted.
