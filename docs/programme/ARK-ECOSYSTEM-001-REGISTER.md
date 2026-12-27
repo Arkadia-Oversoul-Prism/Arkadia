@@ -15,7 +15,8 @@ commissioning.
 
 ## 1. Repository state at this pulse
 
-Verified against GitHub on 2026-12-26, not carried over from prior checkpoints.
+Verified against GitHub on 2026-12-27 by pulse 05 (`git ls-remote` + `gh pr list`), not carried over
+from prior checkpoints.
 
 | Repository | Branch | Commit | Verification |
 | --- | --- | --- | --- |
@@ -25,23 +26,34 @@ Verified against GitHub on 2026-12-26, not carried over from prior checkpoints.
 | `Arkadia-Oversoul-Prism/rhema-farm-os` | `main` | `aa422a4b` | fetched; `validate` green |
 | `Arkadia-Oversoul-Prism/Arkadia` | `docs/programme-register-01` | `8eefddb6` | PR **#810** this register |
 | `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-product-registry-01` | `8b42c9ad` | PR **#811** — **MERGED** as `5c549348` |
-| `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-identity-introspection-01` | `8bba4464` | PR **#812** — **MERGED** as `3f74ac9e` (rebased onto `5c549348`; original head `1d6340b4`) |
+| `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-identity-introspection-01` | `8bba4464` | PR **#812** — **MERGED** as `3f74ac9e` (rebased; original head `1d6340b4`) |
+| `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-idempotency-01` | `39d665cb` | PR **#813** — draft, **open**, 2 commits behind `main` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `feat/mediaos-review-approval-domain` | `fded572` | PR **#12** — draft, **open**, this pulse |
 
-Open PRs at pulse start: Arkadia **0**, church-media-os **0**, rhema-farm-os **1** (draft **#7**,
-`docs/production-recovery-audit`). Pulse 01 re-verified those three facts against `git ls-remote`
-and the PR check-runs before doing any work; nothing below is carried over from a prior sandbox.
+Open PRs at pulse-05 start: Arkadia **1** (draft **#813**), church-media-os **0**, rhema-farm-os
+**1** (draft **#7**). All three facts were re-read from `gh pr list` and `git ls-remote` at pulse
+start; nothing in this section is carried over from a previous sandbox.
 
-Open PRs at the end of pulse 02: Arkadia **2** (draft **#810** register, draft **#811** product
-registry), church-media-os **1** (draft **#11**), rhema-farm-os **1** (draft **#7**).
+**Finding — the register's currency depends on an unmerged PR.** Pulse 04 recorded its own work in
+this document *on the `feat/platform-idempotency-01` branch*, so `main`'s copy still describes pulse
+03b while #813 is open. Anyone reading `main` therefore reads a register that is one pulse behind the
+programme. Pulse 05 read the branch copy (`git show origin/feat/platform-idempotency-01:docs/...`) to
+reconstruct pulse 04 and states the gap here instead of silently "correcting" it: until #813 merges,
+`main` is not the current register.
 
-Open PRs at the end of pulse 03: Arkadia **3** (draft **#810** register, draft **#811** product
-registry, draft **#812** identity introspection), church-media-os **1** (draft **#11**),
-rhema-farm-os **1** (draft **#7**).
+**#813's check-runs on `39d665cb`:** 17 `success`, 1 `skipped` (`native-arkadia-golden-workflow`), 2
+`failure` (`beta-beta-01-english`, `bundle-beta-evidence`). Both failures belong to the
+`N-ATLAS external beta validation` workflow, which this register already classifies as a property of
+the live external provider rather than of the tree (§5.2). Pulse 05 did not re-verify that
+classification and does not claim #813 is green: G5 for #813 is **UNKNOWN** at this revision.
 
-State after the owner-authorised merges (pulse 03b): **#811 → `5c549348`, #812 → `3f74ac9e`,
-#11 → `f53fe438` all MERGED**; Arkadia `main` is `3f74ac9e`, church-media-os `main` is `f53fe438`.
-The only open PRs left in this programme are this register (**#810**) and rhema-farm-os **#7**,
-which was never in the merge authorisation. Pulse 03 re-verified pulse 02's claims with `git ls-remote`
+**Sandbox environment hazard, recorded because it will recur.** This automation sandbox injects
+`DATABASE_URL` *and* `TEST_DATABASE_URL` pointing at an unrelated database. Church Media OS's
+`src/lib/db/safety.ts` correctly refuses it (`Refusing to use database "personal_writer"`), so the
+suite and `db:migrate` must be run with both variables unset (`env -u DATABASE_URL -u
+TEST_DATABASE_URL …`) so the repository's own `.env` applies. PostgreSQL 17 for the tests was run as
+a disposable `postgres:17` container via `sudo docker` (the daemon is not started by default). None
+of this touches a real database. Pulse 03 re-verified pulse 02's claims with `git ls-remote`
 and the check-run APIs before doing any work: `main` `6bfaa083`, #810 `a10e468f`, #811 `8b42c9ad`
 with **20/20** check-runs `success`, Media `main` `a0cc17cc` with its known failing `CI` run,
 PR **#11** head `963ae91e` green, Farm `main` `aa422a4b`, PR **#7** head `ecad5647`. Nothing in
@@ -94,9 +106,33 @@ independently revertible.
 
 - Application: `church-media-os` — Next.js 15, Prisma 6, PostgreSQL, Firebase identity
   (`arkadia-2d4a7`), institution-scoped authorization. Independently deployable.
-- Domain coverage has **not been audited** against the 13 required domains in this pulse. Do not
-  read the merged "premium operations" work as domain-complete.
 - Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+
+**Domain audit (pulse 05, measured against `f53fe438`).** Each row cites the artefact the claim
+rests on. `PRESENT` means a model *and* a server-side path *and* a test exist; `PARTIAL` means some of
+those are missing; `ABSENT` means the domain has no model at all. Nothing here is inferred from the
+merged "premium operations" work or from page copy.
+
+| # | Required domain | State | Evidence |
+| --- | --- | --- | --- |
+| 1 | Organisation and workspace management | PRESENT | `Institution`, `Membership`, `Role` models; `src/lib/auth/context.ts`; `app/setup`; `tests/integration/authorization.test.ts`. One institution per user (`User.activeInstitutionId`) — there is no multi-workspace switcher |
+| 2 | Departments, people, teams and permissions | PRESENT | `Department`, `User`, `Membership`, `Role`; `src/lib/auth/policy.ts` (35 permissions × 5 roles); `app/(app)/volunteers`, `app/(app)/settings` |
+| 3 | Production projects and briefs | PARTIAL | `Service` (a service *event*) + `ProductionTask`; `app/actions/production.ts`. **No project or brief entity**: nothing carries a creative brief, deliverables or a project lifecycle |
+| 4 | Editorial calendars and scheduling | ABSENT | `grep -rn calendar src/app` matches only the page eyebrow "Service calendar" over a service list. Scheduling exists only as `PublishingStatus.SCHEDULED` (an unused enum value); there is no calendar model or scheduling surface |
+| 5 | Production planning and task management | PRESENT | `ProductionTask`, `TaskNote`; `src/lib/domain/tasks.ts`; `tests/integration/tasks.test.ts` |
+| 6 | Equipment and resource management | PRESENT | `Equipment`, `EquipmentCustody`, `MaintenanceRecord`, `Incident`, `ServiceEquipment`; `src/lib/domain/equipment.ts`; `tests/integration/equipment.test.ts` |
+| 7 | Media asset library and metadata | PRESENT | `MediaAsset`, `MediaVersion`; `src/lib/domain/media.ts`; storage drivers (`src/lib/storage/{local,s3}.ts`); `app/api/files/[versionId]`; `tests/integration/media.test.ts` |
+| 8 | Post-production workflows | PARTIAL | Version upload with a note, re-entry to `REVIEW`, immutable original (`addMediaVersion`). No editing/render stage tracking, no review-to-render handoff |
+| 9 | Review, revision and approvals | **PRESENT after PR #12** (was PARTIAL) | Before: `MediaLifecycle.REVIEW/APPROVED` plus an `approvedById`/`approvedAt` stamp only — no decision record, no rationale, no route back to the author. After: `MediaReview` bound to the reviewed `MediaVersion`, mandatory rationale for change requests, append-only history, `tests/integration/media-review.test.ts` (11 nodes) |
+| 10 | Publishing and distribution integrations | ABSENT | `PublishingStatus` and the `PUBLISHED` transition only. No channel, destination, schedule or distribution adapter; nothing leaves the system |
+| 11 | Reporting and analytics | PRESENT (operational), PARTIAL (analytics) | `src/lib/domain/reports.ts`, `app/(app)/reports` — completion, equipment condition, incidents, participation, media lifecycle, plus an explicit "what these reports do not measure" panel. No time-series/trend analysis |
+| 12 | Operational finance and costing | ABSENT | No `budget`, `cost` or `finance` model in `prisma/schema.prisma`; `Institution.currency` is the only money-adjacent field |
+| 13 | Auditability and data protection | PRESENT (audit), PARTIAL (protection) | `ActivityEvent` + `src/lib/activity.ts` written inside the same transaction as every mutation; `canViewContactDetails` restricts personal contact data by role. No retention, export or erasure policy |
+
+Summary: **6 PRESENT, 3 PARTIAL, 3 ABSENT** before this pulse; domain 9 moves to PRESENT with PR #12.
+The three ABSENT domains are editorial calendar/scheduling (4), publishing/distribution (10) and
+operational finance/costing (12) — all of them real product work, none of them blocked by a human
+decision.
 
 ### DELIVERABLE 3 — Farm OS
 
@@ -126,6 +162,7 @@ remain wholly open.
 | M5 | Media OS read-only integration proof | NOT STARTED |
 | M6 | Farm OS read-only integration proof | NOT STARTED |
 | M7 | Governed cross-product visibility and orchestration | NOT STARTED |
+| M8 | Media OS domain coverage against the 13 required domains | IN PROGRESS — audited (6 PRESENT / 3 PARTIAL / 3 ABSENT at `f53fe438`); domain 9 implemented on PR #12; domains 4, 10, 12 absent |
 
 Dependencies: M4 -> M5, M4 -> M6; M5  and  M6 -> M7. M1 human review gates nothing technically but
 gates any claim of acceptance for M2/M3.
@@ -523,15 +560,18 @@ on `963ae91e`. `Vercel` (preview) **fail** — pre-existing and environmental, s
 
 ## 7. Blockers, ranked by directive section F
 
-Re-ranked after the merges of pulse 03b. Item 3 is now closed. Items 1, 2, 4 and 5 still need a
-human decision, so under directive section F the highest-ranked *eligible* move is item 6 or 7 —
-see section 8.
+Re-ranked by pulse 05. Item 3 is closed (Media OS pipeline) and a *second* pipeline defect found in
+this pulse — a ~5% random `validate` failure in church-media-os — is closed on the same branch.
+Items 1, 2, 4 and 5 still need a human decision, and item 1's implementation is complete on unmerged
+PR #813. Under directive section F the highest-ranked *eligible* move is item 7, which pulse 05 began
+for Media OS; the Farm OS half is untouched.
 
 1. **SECURITY / DATA INTEGRITY — narrowed, still open (human authority).** A product can now be
    scoped to a workspace, read back and revoked (PR #811). Still absent: any contract for a
    non-human caller (CONTRACT-02 section 4.2 deliberately selects no credential format), any rate
-   limiting, and idempotency keys for mutating requests. Adapters that run without a human present
-   cannot be built until the owner selects that contract.
+   limiting. Idempotency keys for mutating requests are **implemented on unmerged PR #813** (pulse
+   04), so this item is now blocked on a merge rather than on engineering. Adapters that run without
+   a human present cannot be built until the owner selects a machine-identity contract.
 2. **GOVERNANCE — open, and now sharper (human authority).** CONTRACT-01 and CONTRACT-02 both
    declare "Implementation authority: NONE / HUMAN REVIEW REQUIRED". Three slices (organisation
    workspaces, product registry, identity introspection) are now in `main`, merged under an explicit
@@ -543,6 +583,9 @@ see section 8.
    since at least `73948c6e`. #11 merged as `f53fe438`; `main` now runs `CI` **success** and
    validation **success**, while `a0cc17cc` still shows the original failure. A Media OS branch can
    therefore reach G5 again, which removes the reason pulse 03 deferred the Deliverable 2 work.
+   Pulse 05 found and repaired a second pipeline defect in the same repository: a ~5% random
+   `validate` failure from a base64url tamper test (see §5.5). Closed on PR #12 with a 40-run
+   measurement on both sides.
 4. **ENVIRONMENT — open (human authority).** Vercel **Preview** deployments fail for Media OS
    because the Preview environment has no `DATABASE_URL`; `next build` refuses to collect page data
    for `/api/auth/demo` (`UnsafeDatabaseError`). Reproduced locally by building without the
