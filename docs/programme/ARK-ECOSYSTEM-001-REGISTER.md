@@ -44,9 +44,10 @@ that produced it and nothing else; `UNKNOWN`, `BLOCKED` and `STALE` are never co
 
 **State is measured by the newest pulse record.** Read it, do not read a summary here:
 
-- Newest: [`pulses/PULSE-11.md`](pulses/PULSE-11.md) — 2026-12-27 — the platform slice queue composed
-  into one exact head (08 + 09 + 10).
-- Prior: [`pulses/PULSE-10.md`](pulses/PULSE-10.md),
+- Newest: [`pulses/PULSE-12.md`](pulses/PULSE-12.md) — 2026-12-27 — Media OS domain 4 (editorial
+  calendar), plus a Node-20 timezone defect it exposed and repaired.
+- Prior: [`pulses/PULSE-11.md`](pulses/PULSE-11.md) (the platform slice queue composed into one exact
+  head), [`pulses/PULSE-10.md`](pulses/PULSE-10.md),
   [`pulses/PULSE-09.md`](pulses/PULSE-09.md), [`pulses/PULSE-08.md`](pulses/PULSE-08.md),
   [`pulses/PULSE-07.md`](pulses/PULSE-07.md), [`pulses/PULSE-06.md`](pulses/PULSE-06.md),
   [`pulses/PULSE-05.md`](pulses/PULSE-05.md), [`pulses/PULSE-04.md`](pulses/PULSE-04.md),
@@ -176,6 +177,7 @@ measurements.
 
 | Pulse | Date | Deliverable | Repository | Record | Disposition |
 | --- | --- | --- | --- | --- | --- |
+| 12 | 2026-12-27 | Media OS | church-media-os | [`PULSE-12.md`](pulses/PULSE-12.md) | domain 4 editorial calendar; PR #13; Node-20 midnight defect repaired |
 | 11 | 2026-12-27 | Programme (composition) | Arkadia | [`PULSE-11.md`](pulses/PULSE-11.md) | #819 + #820 + #821 composed into one exact head; one semantic repair; queue disposition |
 | 10 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-10.md`](pulses/PULSE-10.md) | fifteen-capability acceptance suite; PR #821, branched from `main` |
 | 09 | 2026-12-27 | Arkadia One | Arkadia | [`PULSE-09.md`](pulses/PULSE-09.md) | installation `SUSPENDED` lifecycle; PR #820 draft, stacked on #819 |
@@ -230,6 +232,12 @@ branch that owned each. No content was rewritten during the split.
 ---
 
 ## 7. Next eligible bounded move
+
+**Measured at pulse 12: this section's recommendation below is superseded for product work — see
+[`pulses/PULSE-12.md`](pulses/PULSE-12.md) §9.** Pulse 12 took Media OS domain 4 instead, because the
+highest-ranked technical item (the platform-owned project / task / approval projection) cannot be
+built without the contract envelope and idempotency store that exist only on the unmerged #822 tree.
+If #822 merges, the foundation move is again the highest-ranked eligible one.
 
 Blockers 1 and 2 require the owner, and blocker 5's remaining half is architectural. Blockers 3 and
 5 (suspension) now await human merges rather than more code. Under section F the highest-ranked
