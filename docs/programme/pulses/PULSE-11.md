@@ -258,5 +258,35 @@ pulse consolidated the queue precisely so the next pulse does not have to.
 The supersession map and merge order in register §9; the four decisions in blocker 1, 2 and 4; the
 explicit tenant mapping before any adapter; and every deployment, data access or commissioning act.
 
+## 11. CI on the exact head — observed, and bound to that head
+
+Read from `GET /repos/.../commits/<sha>/check-runs` and `gh pr checks`, for head **`da7aa324`**
+(PR **#822**), at 2026-12-27T06:32Z:
+
+| Result | Count | Detail |
+| --- | --- | --- |
+| `success` | **21** | includes `test`, `persistence-contract`, `boundary`, `security-metadata`, `router-composition`, `http-error-contract`, `console-contract`, `posture-currency`, `production-read-only-probe`, `mvp2-validation`, `baseline-fingerprint`, `boot-syntax`, `trigger-coverage`, `identity-governance` and the full-history secret scan |
+| `failure` | 2 | `beta-beta-01-english` and its dependent `bundle-beta-evidence` |
+| `skipping` | 1 | `native-arkadia-golden-workflow` (no matching trigger) |
+
+`persistence-contract` logged **125 passed** against the job's real PostgreSQL 17 service, which is
+the evidence this sandbox could not produce: the union resolution of the gate runs the idempotency,
+installation-lifecycle and foundation-acceptance suites together rather than one replacing another.
+
+**The two failures are classified, not excused.** `beta-beta-01-english` runs a live inference
+against the external N-ATLAS Gradio space; it records `status: FAILED` with the reason
+`external runtime did not return usable inference` and an empty `errors` list, and
+`bundle-beta-evidence` fails only because it asserts that file's status is `PASS`. The same job
+passed on #818, #819 and #821, and the failing code path is entirely outside this diff (no
+`api/n-atlas*` or provider file is touched). This is the external-provider intermittency already
+recorded for `native-arkadia-golden-workflow`, and it is evidence about the provider, never about
+this tree.
+
+**G5 is therefore `CLOSED` for `da7aa324`** in the only sense the programme allows — required,
+repository-side checks green on the exact submitted commit — while the two external-provider checks
+are recorded as `FAILED (external provider)` rather than claimed green. This record names the head it
+measured: the documentation commit that carries it is a later head, and a check-run is evidence
+about the tree that produced it, so it must produce its own.
+
 **STATUS: COMPLETE** for the bounded move (composition, repair, measurement, record). The programme
 is **not** complete, no gate at programme level closed, and nothing was merged, deployed or accepted.
