@@ -26,6 +26,8 @@ try:
     from starlette.middleware.base import BaseHTTPMiddleware
     from starlette.requests import Request
     from starlette.responses import JSONResponse, Response
+
+    from solspire.platform_contract import is_platform_path, rate_limited_response, request_id_for
 except ImportError:  # unit tests of pure helpers without starlette
     BaseHTTPMiddleware = object  # type: ignore
     Request = object  # type: ignore
@@ -186,6 +188,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         allowed, retry_after = check_rate_limit(key, max_req, window)
         if not allowed:
             logger.warning("[RL] 429 key=%s path=%s retry=%s", key[:48], path, retry_after)
+            if is_platform_path(path):
+                return rate_limited_response(path, retry_after, request_id_for(request))
             return JSONResponse(
                 status_code=429,
                 content={
