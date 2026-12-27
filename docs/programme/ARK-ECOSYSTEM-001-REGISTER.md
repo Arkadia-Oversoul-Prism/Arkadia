@@ -3,7 +3,7 @@
 **Programme:** Arkadia Ecosystem Integration Programme (`ARK-ECOSYSTEM-001`)
 **Directive form:** OpenHands × Hourly Weaver × Fresh-Sandbox Closure
 **Register owner:** Arkadia (`Arkadia-Oversoul-Prism/Arkadia`), canonical location `docs/programme/`
-**Last updated:** pulse 05 (Media OS review/approval domain), 2026-12-27
+**Last updated:** pulse 06 (Farm OS domain audit + land/facilities register), 2026-12-27
 **Authority:** this register records state. It grants nothing. Merge, deployment, data mutation,
 credential rotation and commissioning remain human decisions.
 
@@ -15,22 +15,32 @@ commissioning.
 
 ## 1. Repository state at this pulse
 
-Verified against GitHub on 2026-12-27 by pulse 05 (`git ls-remote` + `gh pr list`), not carried over
-from prior checkpoints.
+Verified against GitHub on 2026-12-27 by pulse 05 and re-read at pulse 06 (`git ls-remote` +
+`gh pr list` + `commits/<full sha>/check-runs`); pulse-05 rows are retained only where pulse 06
+re-observed the same value.
 
 | Repository | Branch | Commit | Verification |
 | --- | --- | --- | --- |
 | `Arkadia-Oversoul-Prism/Arkadia` | `main` | `a64b7a9c` | advanced by #814 and a mobile fix after `3f74ac9e` |
 | `Arkadia-Oversoul-Prism/rhema-farm-os` | `main` | `241ae03c` | advanced from `aa422a4b` |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `feat/facilities-land-register` | `3371508` | PR **#11** — draft, **open**, this pulse |
 | `Arkadia-Oversoul-Prism/church-media-os` | `main` | `f53fe438` | #11 merged; `CI` and validation **success** on main |
 | `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-product-registry-01` | `8b42c9ad` | PR **#811** — **MERGED** as `5c549348` |
 | `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-identity-introspection-01` | `8bba4464` | PR **#812** — **MERGED** as `3f74ac9e` (rebased; original head `1d6340b4`) |
 | `Arkadia-Oversoul-Prism/Arkadia` | `feat/platform-idempotency-01` | `39d665cb` | PR **#813** — draft, **open**, 2 commits behind `main` |
 | `Arkadia-Oversoul-Prism/church-media-os` | `feat/mediaos-review-approval-domain` | `fded572` | PR **#12** — draft, **open**, this pulse |
 
-Open PRs at pulse-05 start: Arkadia **1** (draft **#813**), church-media-os **0**, rhema-farm-os
-**1** (draft **#7**). All three facts were re-read from `gh pr list` and `git ls-remote` at pulse
-start; nothing in this section is carried over from a previous sandbox.
+Open PRs at pulse-06 start: Arkadia **2** (draft **#813** idempotency, draft **#816** register),
+church-media-os **1** (draft **#12**), rhema-farm-os **1** (draft **#7**). All three repositories were
+re-read with `gh pr list` and `git ls-remote` at pulse start; nothing is carried over.
+
+**Pulse 06 independent re-verification of pulse 05.** `main` Arkadia `a64b7a9c`, Media `f53fe438`,
+Farm `241ae03c` — all three unchanged from pulse 05's record. **#816** `b291d00f`: `CLEAN` /
+`MERGEABLE`, all 7 check-runs `success`. **#813** `39d665cb`: `MERGEABLE` / `UNSTABLE`, 17 `success`,
+1 `skipped`, 2 `failure` (`beta-beta-01-english`, `bundle-beta-evidence` — both the
+`N-ATLAS external beta validation` provider class, §5.2). Pulse 05's numbers reproduce exactly; its
+classification of those two failures is confirmed, not merely repeated, because the same two jobs are
+the only failures on a commit that touches only `solspire/` and its tests.
 
 **Finding — the register's currency depends on an unmerged PR.** Pulse 04 recorded its own work in
 this document *on the `feat/platform-idempotency-01` branch*, so `main`'s copy still describes pulse
@@ -137,8 +147,20 @@ decision.
   Argon2id, division-scoped capabilities, provenance-aware records.
 - Production Prisma migration pipeline merged (`b6c3a355`, PR #8); recovery/migration alignment
   audit sits in draft PR #7.
-- Domain coverage **not audited** this pulse.
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+- Domain coverage **measured at pulse 06** against the 15 required domains (first measurement in this
+  programme): **6 PRESENT / 8 PARTIAL / 1 ABSENT** at `241ae03c`. Evidence per row is in §5.6; the
+  counts are `PRESENT` for a domain only where a model, a route/service and a test all exist.
+- Domain 2 (land, facilities and infrastructure) was the `ABSENT` one: `Location` carried a free-text
+  `kind`, `facilities`/`infrastructure` matched 0 source files, and there was no hierarchy, extent,
+  condition or maintenance history. Implemented on PR **#11** (`3371508`): typed facility register on
+  the existing `Location`, hierarchy, area/capacity that stay `null` when unrecorded, decommission
+  guards, and a maintenance log that enters `PENDING` and needs a management decision with evidence.
+  State: **IMPLEMENTED + TESTED**, not DELIVERED (unmerged) and not ACCEPTED.
+- Remaining PARTIAL domains and what each is missing are enumerated in §5.6; the largest are
+  procurement (no purchase orders), workforce (no shifts/roster/training), forecasting (no forecast
+  path at all) and AI-assisted capture (no model integration in `src/`, so only the human-verified
+  import half exists).
+- Integration adapter to Arkadia One: **NOT IMPLEMENTED** (unchanged; M6 stays blocked, §8).
 
 ### Cross-product integration
 
@@ -160,8 +182,11 @@ remain wholly open.
 | M6 | Farm OS read-only integration proof | NOT STARTED |
 | M7 | Governed cross-product visibility and orchestration | NOT STARTED |
 | M8 | Media OS domain coverage against the 13 required domains | IN PROGRESS — audited (6 PRESENT / 3 PARTIAL / 3 ABSENT at `f53fe438`); domain 9 implemented on PR #12; domains 4, 10, 12 absent |
+| M9 | Farm OS domain coverage against the 15 required domains | IN PROGRESS — audited at `241ae03c` (6 PRESENT / 8 PARTIAL / 1 ABSENT); domain 2 (land, facilities, infrastructure) implemented on PR #11 |
 
-Dependencies: M4 -> M5, M4 -> M6; M5  and  M6 -> M7. M1 human review gates nothing technically but
+Dependencies: M4 -> M5, M4 -> M6; M5 and M6 -> M7; M8 and M9 are independent of M5/M6 and of
+each other (different repositories), so they are the only eligible product moves while the adapters
+stay blocked. M1 human review gates nothing technically but
 gates any claim of acceptance for M2/M3.
 
 ---
@@ -187,6 +212,130 @@ gates any claim of acceptance for M2/M3.
 
 Newest first. Each pulse begins by re-verifying the previous one against GitHub; a claim this
 document makes is only as good as the evidence cited beside it.
+
+### 5.6 Pulse 06 — Farm OS domain audit + land/facilities register — 2026-12-27
+
+**PROGRAMME:** Arkadia Ecosystem Integration Programme
+**PULSE:** 06
+**SANDBOX:** fresh automation session — all three repositories re-read from GitHub, nothing carried
+over from pulse 05's sandbox
+**DELIVERABLE:** Farm OS (Deliverable 3) — plus this register
+**REPOSITORY:** `Arkadia-Oversoul-Prism/rhema-farm-os`
+**BASE SHA:** `241ae03c` — verified with `git ls-remote` at pulse start
+**FINAL SHA:** `3371508` on `feat/facilities-land-register`
+**PR:** **#11** (draft); this register update rides on **#818**, stacked on **#816**
+
+**WHY THIS MOVE.** Pulse 05's §8 prescribed pulse 06 as the Farm OS audit, and nothing at pulse start
+changed that: Deliverable 3 had zero measured coverage, the repository is independent of the two open
+Arkadia PRs (no stacked-branch anti-pattern), and it needs no credential, entitlement or tenant
+decision. Section F ranks missing universal capabilities above incomplete product workflows, but every
+remaining Deliverable-1 gap is either implemented-and-awaiting-merge (#813) or reserved to the owner
+(entitlement source, non-human identity, contract ratification), so the highest-ranked *eligible* move
+is product-side.
+
+**BOUNDED MOVE:** the first measured audit of the 15 Farm OS domains, then implementation of exactly
+one `ABSENT` domain — the one the audit chose.
+
+**MEASURED AUDIT** (models, routes/services and tests that exist at `241ae03c`; `PRESENT` requires all
+three)
+
+| # | Domain | Status | Evidence |
+| --- | --- | --- | --- |
+| 1 | Farm organisation and divisions | PRESENT | `Organisation`, `Division`, `DivisionAccess`; `api/divisions`, `api/users/access`; `lib/permissions.ts`; `tests/unit/permissions.test.ts` |
+| 2 | Land, facilities, infrastructure | **ABSENT** -> implemented | `facilities` 0 files, `infrastructure` 1 file; `Location` was name + free-text `kind`; PR #11 |
+| 3 | Aquaculture | PRESENT | 14 aqua models; `api/aquaculture/*`; `operations/aquaculture`; e2e "C" and "K"; 4 unit suites |
+| 4 | Rabbitry | PRESENT | `Animal`, `AnimalGroup`, `Breed`, `BreedingEvent`, `Litter`; `api/breedings`, `api/litters`; e2e "A" |
+| 5 | Canine operations | PARTIAL | `operations/canine` + `Species.DOG` + breeding; no pedigree, certification or training records |
+| 6 | Feed mill | PRESENT | `Supplier`, `Ingredient`, `Recipe`, `ProductionBatch`, `QualityRecord`, `FinishedGood`; `api/feed/*`; e2e "B" and "J" |
+| 7 | Inventory and stock | PARTIAL | `StockMovement` + ingredient stock + `Asset`; no general item or warehouse ledger |
+| 8 | Procurement and suppliers | PARTIAL | `Supplier` + `api/feed/suppliers`; `procurement` 0 files; no purchase order, supplier invoice or approval workflow |
+| 9 | Workforce and responsibilities | PARTIAL | `User`, `Role`, `DivisionAccess`, `Task` + `api/tasks`; `training`, `roster`, `competenc` 0 files — no shifts, competencies or training records |
+| 10 | Finance and costing | PRESENT | `FinancialAccount`, `FinancialCategory`, `Transaction`; review + reverse routes; e2e "H"; costing per production unit is absent and not claimed |
+| 11 | Production and harvest records | PARTIAL | cycles, mortality, holdings, RECON harvest fixtures; `harvest` appears only in `lib/historical-import.ts`, so there is no harvest record model |
+| 12 | Historical data and traceability | PRESENT | `HistoricalImportBatch`/`Item`/`ReconstructionRecord`/`ArchiveRecord`; `lib/historical-import.ts`; `tests/atomicity/historical-import.test.ts` |
+| 13 | Reporting and forecasting | PARTIAL | `DailyReport` + `api/summary` + review; `forecast` 0 files |
+| 14 | AI-assisted capture with human verification | PARTIAL | the human-verified import half exists (approve/execute + `VerificationStatus`); `openai`/`anthropic`/`gemini`/`llm` 0 files in `src/`, so AI-assist is ABSENT |
+| 15 | Auditability and provenance | PRESENT | `AuditEvent`, `api/audit`, `tests/unit/audit-coverage.test.ts` action inventory, `tests/atomicity/audit.test.ts` |
+
+**6 PRESENT / 8 PARTIAL / 1 ABSENT.** The audit is a repository measurement, not an acceptance
+claim: no authorised identity has exercised any of these domains in this programme (G7 stays open).
+
+**IMPLEMENTATION (domain 2).** Extending `Location` rather than adding a second register is the
+load-bearing design decision: a pond is both a facility and an aquaculture unit's location, so a
+parallel table would have split the site inventory.
+
+- Migration `20261227011000_facility_land_register` — additive only: `FacilityType`,
+  `FacilityStatus`, `MaintenanceKind`; nullable `areaHectares`, `nominalCapacity`, `capacityUnit`,
+  `parentId`; `status` defaulted `OPERATIONAL`; new `FacilityMaintenance`. Nothing dropped, retyped or
+  back-filled.
+- Hierarchy enforced in the service: same division, no self-parent, no loops, no cross-division parent.
+- Decommissioning refused while the facility holds active aquaculture units, live animals
+  (`AVAILABLE|RESERVED|BREEDING|GROWER|QUARANTINE`) or sub-facilities still in service.
+- **Unknown is not zero** implemented as arithmetic, not prose: a missing area or capacity is `null`,
+  counted separately in the register summary and never aggregated; capacities in different units are
+  reported per unit; a capacity without a unit (or a unit without a capacity) is a `400`.
+- **Provenance**: maintenance enters `PENDING`; only `asset:verify` may decide it; an evidence
+  reference is mandatory; a decided record cannot be re-decided (`409`). The operator who recorded the
+  work cannot confirm it — the directive's "human-confirmed" state is a separate act from "recorded".
+- Surfaces: `lib/services/facilities.ts`, `lib/facility-metrics.ts`, `lib/facility-validation.ts`
+  (pure, unit-testable), 5 API routes, `/operations/facilities` page, operations-index link, 4 server
+  actions. Input parsing is `strict()`, so a smuggled `divisionId` or `verification` is rejected.
+
+**TESTS (observed in this sandbox on `3371508`)**
+
+| Command | Outcome |
+| --- | --- |
+| `npx prisma validate` | schema valid |
+| `npm run typecheck` | clean |
+| `npm run test:unit` | **61 passed / 0 failed** (14 new) |
+| `node --import tsx --test tests/atomicity/facilities.test.ts` (PostgreSQL 17 container) | **8 passed / 0 failed** |
+| `npm run build` | compiled; `/operations/facilities` present in the route table |
+
+Database suite coverage: audited create; unknown extent preserved as `null` with an explicit
+assertion that it is not serialised as `0`; capacity/unit pairing with no partial write; hierarchy
+loop and cross-division rejection; decommission refusal then success; maintenance `PENDING` -> `403`
+for the recorder -> mandatory evidence -> single decision -> `409`; division isolation on read, detail,
+create, update and maintenance; audit-trigger rollback proving the write and its audit row are atomic.
+
+**UPGRADE PATH PROVEN ON A POPULATED DATABASE.** Legacy migrations applied to a fresh database, a
+legacy `Location` row inserted (`name`, `kind='FARM'`, `notes`), then this migration applied: the row
+survived with `status='OPERATIONAL'` and null facility attributes. A migration that has only ever run
+against an empty database is not evidence of a backward-compatible migration.
+
+**TWO FINDINGS RECORDED, NOT REPAIRED.**
+
+1. **Pre-existing migration-history drift.** `prisma migrate diff --from-migrations prisma/migrations
+   --to-schema-datamodel` reports FK re-creation on `AquacultureHolding`/`AquacultureHoldingsSnapshot`/
+   `AquacultureStockCohort` plus four index renames **against the unmodified schema too**, i.e. the
+   committed migration history does not reproduce the committed schema regardless of this change. It
+   was excluded from this migration deliberately; folding it in would have made an unrelated,
+   live-table change ride on a feature PR.
+2. **Farm CI does not run the database or e2e suites.** `ci.yml` and `validate.yml` run `prisma
+   validate`, `generate`, `typecheck` and unit tests only, so the 8 database tests above are local
+   evidence and cannot be CI evidence until the gate gains a PostgreSQL service. That is a bounded,
+   separately-authorisable change and was not made here.
+
+**REGISTER / CHECKPOINT CURRENCY.** This pulse's register update is **stacked on #816** (pulse 05's
+register PR) because both edit this file; merge order is **#816 then #818**. `main`'s copy of this
+register still describes pulse 03b, and #813 carries pulse 04's record, so `main` remains one or more
+pulses behind until those merge. Recording the gap is the honest option; silently "fixing" it by
+rewriting `main`'s file would create a conflicting second register.
+
+**GATES CLOSED:** none at programme level. G2 for Farm OS domain 2 moves ABSENT -> IMPLEMENTED + TESTED.
+G3 gained: unknown-preserving arithmetic, mandatory evidence on a management decision, single-decision
+records, division isolation, audit atomicity. G4 gained 22 nodes (14 unit + 8 database). M9 is
+IN PROGRESS.
+**GATES OPEN:** G5 for `3371508` is **PARTIAL, not closed**: `validate-and-test` (prisma validate,
+generate, typecheck, unit tests) reports **success** in run `52036769767`, and `Vercel` succeeded, but
+the `validate` job was still **pending** when this section was written. A check read while pending is
+not a pass, so G5 stays open until the whole check list on `3371508` is re-read. Also open: G1, G2 (11
+remaining Farm domains, entitlement source, idempotency merge, non-human identity, installation
+`SUSPENDED`, both adapters), G3 (pen-test, rate limiting, machine identity), G6, G7, G8, G9, G10.
+
+**AUTHORITY REQUIRED:** merge of #11 (and #813, #816, #12); everything in §9.
+
+**STATUS: COMPLETE** for the bounded move. No gate was marked closed without evidence, and the
+programme is not complete.
 
 ### 5.5 Pulse 05 — Media OS domain audit + review/approval domain — 2026-12-27
 
@@ -664,13 +813,28 @@ for Media OS; the Farm OS half is untouched.
    operation and request digest, replay returning the original result and a different digest
    returning 409), the installation `SUSPENDED` endpoint, and an entitlement source. Note for the
    next pulse: idempotency is not a per-endpoint decoration — see the design warning in section 8.
-7. **UNAUDITED PRODUCT SCOPE — Media OS now measured, Farm OS still open (technical, eligible).**
-   Pulse 05 audited the 13 Media OS domains against `f53fe438` (section 2): **6 PRESENT, 3 PARTIAL,
-   3 ABSENT**, and implemented domain 9 on PR #12. The three `ABSENT` domains are editorial
-   calendar/scheduling (4), publishing/distribution (10) and operational finance/costing (12); the
-   `PARTIAL` ones are project/brief (3), post-production stages (8), analytics depth (11) and data
-   protection (13). **The 15 Farm OS domains have still never been audited** — the same method
-   applies directly and is the highest-value remaining eligible move.
+7. **UNAUDITED PRODUCT SCOPE — CLOSED as an *audit* defect, open as *coverage* (technical,
+   eligible).** Both products are now measured: Media OS at `f53fe438` (6 PRESENT / 3 PARTIAL /
+   3 ABSENT, §2) and Farm OS at `241ae03c` (6 PRESENT / 8 PARTIAL / 1 ABSENT, §5.6). Nothing in
+   either product is "unaudited" any more, so the blocker stops being "we do not know" and becomes an
+   ordered coverage backlog. Farm OS `ABSENT`/largest `PARTIAL`: procurement (8), workforce (9),
+   harvest records (11), forecasting (13), AI-assisted capture (14), canine depth (5), general
+   inventory (7). Media OS `ABSENT`: editorial calendar (4), publishing/distribution (10),
+   operational finance/costing (12). Each is one bounded move with the method already proven.
+8. **MIGRATION-HISTORY DRIFT — open (technical, recorded not repaired, Farm OS).** The committed
+   `rhema-farm-os` migration history does not reproduce the committed schema: `prisma migrate diff
+   --from-migrations` re-creates six foreign keys on `AquacultureHolding`,
+   `AquacultureHoldingsSnapshot` and `AquacultureStockCohort` and renames four indexes, **on the
+   unmodified schema as well** (§5.6). Any future migration generated mechanically would fold those
+   live-table changes into an unrelated PR. Not repaired because it touches tables a feature PR has no
+   business altering; it needs its own bounded move and a review of what `migrate deploy` has actually
+   applied in each environment — which is a production question, so it also needs authority.
+9. **WEAK PRODUCT GATE — open (technical, Farm OS).** `ci.yml` and `validate.yml` run `prisma
+   validate`, `generate`, `typecheck` and unit tests. The 8 database tests added at `3371508` and the
+   existing `tests/atomicity/*` and `tests/e2e/*` suites run **nowhere in CI**, so every schema claim
+   in Farm OS rests on local evidence. Adding a `postgres:17` service to the existing job is the same
+   repair Media OS needed (`f53fe438`); it is bounded, but it changes what a green Farm OS check
+   means, so it should be agreed before it is done.
 
 Errata on earlier checkpoints: pulse 01 found **no** open PRs in Arkadia (earlier checkpoints
 counted 49–51) and `main` advanced from `fd0a4fdc` to `6bfaa083` with #803–#809 merged. The
@@ -680,42 +844,42 @@ programme state is materially different from the 2026-11/12 checkpoints.
 
 ## 8. Next eligible bounded move
 
-**Pulse 06 — audit the 15 Farm OS domains against `rhema-farm-os` and implement the highest-value
-`ABSENT`/`PARTIAL` one, exactly as pulse 05 did for Media OS.** Rationale, in section-F terms:
+**Pulse 07 — Media OS domain 12 (operational finance and costing), unless the owner prefers Farm OS
+procurement.** The ranking argument, in section-F terms and against the measurements above:
 
-- Deliverable 3 has **zero measured coverage**. Every claim about Farm OS in this register is
-  inherited prose ("production migration pipeline merged", "provenance-aware records") and none of it
-  has been checked against the repository since the programme began. Media OS at least had a CI
-  repair and now a domain audit.
-- The method is now proven end to end and cheap to repeat: enumerate the Prisma models and server
-  paths, classify each required domain `PRESENT`/`PARTIAL`/`ABSENT` with file references, then pick
-  one domain and implement it with tests against real PostgreSQL.
-- It is not blocked. The Farm OS repo is independent, its `main` (`241ae03c`) is green, and no
-  entitlement, credential or tenant-mapping decision is involved.
+- The remaining Deliverable-1 gaps are not eligible work: idempotency is implemented and awaiting a
+  merge (#813), entitlement source and the non-human credential model are the owner's decisions
+  (blockers 1 and 5), and both adapters stay blocked on contract ratification plus an authorised tenant
+  mapping (M5/M6).
+- Between the two product backlogs, Media OS domain 12 is the strongest single move: it is wholly
+  `ABSENT` (nothing to reconcile), needs no external credential, and it is the domain that blocks
+  commercial operation of the product. Farm OS procurement (domain 8) is the credible alternative and
+  would build on the supplier model already present.
+- Do **not** start both. Do not touch blocker 8 (migration drift) opportunistically inside a feature
+  PR, and do not add the Farm OS PostgreSQL service (blocker 9) as a side change to a domain PR.
 
-Farm-specific constraints that the audit must respect (directive section D, Deliverable 3):
-
-1. **Unknown is not zero.** Provenance must distinguish primary source, normalised, photographic,
-   derived, reconstructed, human-confirmed and unknown/unverified records; an AI-reconstructed record
-   must never silently become confirmed operational data.
-2. **The executive and operational authority model is preserved** — the Chief of Operations is not
-   confined to one division.
-3. Church-specific Media OS workflows are irrelevant here; Farm OS divisions (aquaculture, rabbitry,
-   canine operations, feed mill) are the equivalents to keep intact.
-
-Second candidate, if Farm OS turns out to be blocked on something this sandbox cannot resolve:
-**Media OS domain 12 (operational finance and costing)** — entirely absent, no human decision needed,
-and it is the domain most likely to be needed before either product can be operated commercially. Do
-not start both in one pulse.
+Whatever is chosen, the pulse must end with: a measured domain table for the repository it touched,
+one domain implemented behind real tests, the upgrade path of any migration proven on a **populated**
+database, and this register updated — those four are now the programme's minimum bar for a product
+pulse.
 
 **Still blocked, not merely later:** M5 and M6 (the read-only adapters) remain BLOCKED on blocker 2
 (contract ratification) and on the controlled tenant-mapping write (CONTRACT-02 §5.5 and §11 Slice 1),
-which the directive reserves to human authority. Pulse 05 changed nothing about that.
+which the directive reserves to human authority. Pulse 06 changed nothing about that.
+
+**Merge queue the owner holds (unchanged by this pulse, and growing):** #813 (Arkadia, idempotency),
+#816 (Arkadia, register pulse 05), #12 (Media OS, review/approval domain), #7 (Farm OS, docs audit,
+never authorised), and now **#11** (Farm OS, land/facilities register) and **#818** (this register,
+stacked on #816 — merge #816 first).
 
 ## 9. Human approval requirements
 
-- **Merges granted 2026-12-26** for #812, #811, #810 and #11; executed in pulse 03b. Nothing else was
-  authorised: rhema-farm-os #7 is still unmerged, and no deployment or commissioning happened.
+- **Merges granted 2026-12-26** for #812, #811, #810 and #11 (church-media-os); executed in pulse 03b.
+  Nothing else was authorised: rhema-farm-os #7 is still unmerged, and no deployment or commissioning
+  happened. Note for readers: two open PRs are numbered #11 — church-media-os **#11** was merged in
+  pulse 03b, rhema-farm-os **#11** was opened by pulse 06 and is unmerged.
+- **Awaiting the owner after pulse 06:** merge decisions for #813, #816, #12, #818 (in that order for
+  the two register PRs: #816 before #818) and #11 (rhema-farm-os). None is mergeable by an agent.
 - **Newly awaiting a human decision (pulse 05):** merge of church-media-os **#12** (Media OS review /
   approval domain), merge of Arkadia **#813** (idempotency, pulse 04), and merge of this register PR.
   None of the three was merged, marked ready, or auto-merged by an agent.
