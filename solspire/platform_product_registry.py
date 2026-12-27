@@ -119,6 +119,18 @@ class InstallationConflict(WorkspaceConflict):
     code = "PRODUCT_INSTALLATION_CONFLICT"
 
 
+class InstallationSuspended(WorkspaceConflict):
+    """The installation exists but must not be used.
+
+    Distinct from `InstallationNotFound` (absent, revoked or concealed) and from
+    `InstallationConflict` (a transition against the current state). CONTRACT-02
+    section 6 requires `SUSPENDED` to stay distinguishable internally even where
+    an external 404 deliberately conceals existence.
+    """
+
+    code = "PRODUCT_INSTALLATION_SUSPENDED"
+
+
 def _now() -> float:
     return time.time()
 
@@ -221,20 +233,98 @@ class ProductRegistry:
     def get_installation(self, workspace_id: str, product_id: str, actor: str) -> dict[str, Any]:
         """Installation state for one product, visible to active members only.
 
+        A suspended installation is discoverable and reports `state=SUSPENDED`,
+        because an operator has to be able to see why a product stopped serving.
         A revoked, suspended-workspace, non-member or never-installed read is
         concealed identically: the caller cannot distinguish those states.
+
+        Discovery is not use. `active_installation` is the predicate an adapter
+        calls, and it fails closed for a suspended installation.
         """
         product = _declared_product(product_id)
         with self._db() as conn:
             active_workspace_role(conn, workspace_id, actor)
             row = conn.execute(
                 """SELECT * FROM platform_product_installations
-                   WHERE workspace_id=? AND product_id=? AND state='ENABLED'""",
+                   WHERE workspace_id=? AND product_id=? AND state IN ('ENABLED','SUSPENDED')""",
                 (workspace_id, product.product_id),
             ).fetchone()
         if not row:
             raise InstallationNotFound("Product installation not found")
         return _installation(row).to_dict()
+
+    def active_installation(self, workspace_id: str, product_id: str, actor: str) -> dict:
+        """Resolve a usable installation, or fail closed with a distinct reason.
+
+        This is the predicate a product adapter must call before acting on a
+        workspace: only `ENABLED` resolves. A suspended installation raises
+        `InstallationSuspended` rather than resolving as usable or collapsing into
+        the same 404 a never-installed product returns, so an adapter can report
+        "suspended" and an operator can tell the two apart.
+        """
+        installation = self.get_installation(workspace_id, product_id, actor)
+        if installation["state"] != "ENABLED":
+            raise InstallationSuspended("Product installation is suspended")
+        return installation
+
+    def suspend(self, workspace_id: str, installation_id: str, actor: str,
+                request_id: str | None = None) -> dict[str, Any]:
+        """Suspend a live installation. The row survives; the product stops serving."""
+        return self._transition(
+            workspace_id, installation_id, actor, request_id,
+            from_state="ENABLED", to_state="SUSPENDED",
+            event="PRODUCT_SUSPENDED", invalid="Installation is already suspended",
+            stamp="suspended_at",
+        )
+
+    def resume(self, workspace_id: str, installation_id: str, actor: str,
+               request_id: str | None = None) -> dict[str, Any]:
+        """Return a suspended installation to service. Audited, like suspension."""
+        return self._transition(
+            workspace_id, installation_id, actor, request_id,
+            from_state="SUSPENDED", to_state="ENABLED",
+            event="PRODUCT_RESUMED", invalid="Installation is not suspended",
+            stamp="resumed_at",
+        )
+
+    def _transition(self, workspace_id: str, installation_id: str, actor: str,
+                    request_id: str | None, *, from_state: str, to_state: str,
+                    event: str, invalid: str, stamp: str) -> dict[str, Any]:
+        """Move one installation between two named states, or refuse.
+
+        A revoked installation is history and is concealed with the same 404 a
+        nonexistent one returns, so revocation is terminal from the caller's
+        point of view; re-installation is a new audited row.
+        """
+        with self._db() as conn:
+            lock_active_workspace(conn, workspace_id)
+            require_workspace_admin(workspace_membership_role(conn, workspace_id, actor))
+            row = conn.execute(
+                """SELECT * FROM platform_product_installations
+                   WHERE id=? AND workspace_id=? AND state IN ('ENABLED','SUSPENDED')""",
+                (installation_id, workspace_id),
+            ).fetchone()
+            if not row:
+                raise InstallationNotFound("Product installation not found")
+            if row["state"] != from_state:
+                raise InstallationConflict(invalid)
+            now = _now()
+            changed = conn.execute(
+                """UPDATE platform_product_installations
+                   SET state=?,updated_at=?,version=version+1
+                   WHERE id=? AND workspace_id=? AND state=?""",
+                (to_state, now, installation_id, workspace_id, from_state),
+            )
+            if changed.rowcount != 1:
+                raise InstallationConflict("Installation changed concurrently; reload and retry")
+            record_audit_event(
+                conn, workspace_id, actor, event, installation_id,
+                {"product_id": row["product_id"], "contract_version": row["contract_version"],
+                 "previous_state": row["state"]},
+                request_id,
+            )
+        return {"id": installation_id, "workspace_id": workspace_id,
+                "product_id": row["product_id"], "state": to_state, stamp: now}
 
     def revoke(self, workspace_id: str, installation_id: str, actor: str,
                request_id: str | None = None) -> dict[str, Any]:
@@ -278,5 +368,5 @@ def get_product_registry() -> ProductRegistry:
 __all__ = [
     "CONTRACT_VERSION", "PlatformProduct", "ProductInstallation", "ProductRegistry",
     "ProductNotRegistered", "ContractVersionUnsupported", "InstallationNotFound",
-    "InstallationConflict", "get_product_registry",
+    "InstallationConflict", "InstallationSuspended", "get_product_registry",
 ]

@@ -245,6 +245,10 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     # Inventory 386 -> 387: `GET /api/platform/v1/me` is identity introspection
     # under the same `require_auth` guard, named alongside its siblings so the
     # step cannot absorb an unreviewed route.
+    #
+    # Inventory 387 -> 389: the installation suspension lifecycle adds `suspend`
+    # and `resume`. Both are account-authenticated and administrator-authorized
+    # inside the handler, so they carry the same Firebase bearer boundary.
     platform_workspace_ops = {
         ("get", "/api/platform/v1/me"),
         ("get", "/api/platform/v1/me/workspaces"),
@@ -266,6 +270,8 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{product_id}"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/resume"),
     }
     for method, path in platform_workspace_ops:
         op = schema["paths"].get(path, {}).get(method, {})
@@ -277,7 +283,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 387, f"Expected captured 387-operation inventory; got {len(operations)}"
+    assert len(operations) == 389, f"Expected captured 389-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]
