@@ -176,9 +176,25 @@ the real RS256 verifier in its own tests.
 
 ## 7. CI
 
-Not yet read at the time of writing this record: the branch was pushed immediately before it. The
-exact head and its check-runs are recorded on church-media-os **#14**. Per this programme’s rule, a
-check-run list read for a different head is evidence about that head and nothing else.
+Read on the exact head `b822222d56fdfbd30f79127d51dbcb6333e12001` of church-media-os **#14**:
+
+| Check | Result |
+| --- | --- |
+| `Typecheck, lint, tests, build` | **pass** (1m49s) |
+| `validate` | **pass** (1m38s) |
+| `Vercel Preview Comments` | pass |
+| `Vercel` | **fail** |
+
+The `Vercel` failure is **not attributable to this branch**, and that is measured rather than
+assumed: open PRs **#12** and **#13** carry the identical `Vercel` failure on their own heads, while
+church-media-os `main` `f53fe438` reports `Vercel` **success**. A status that fails on three
+independent branches and succeeds on `main` is a Preview-environment configuration gap, which is
+already registered as blocker 4 (the Preview environment has no `DATABASE_URL`). A local
+`next build` with a real database compiled successfully, so the build itself is sound.
+
+Consequence: **G5 is closed for `b822222d`** on the two checks this repository's own workflow
+defines, and the Preview deployment gap stays open as a separate, human-owned blocker. It is not
+reclassified as a pass.
 
 ## 8. Gates
 
