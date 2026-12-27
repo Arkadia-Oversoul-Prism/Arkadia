@@ -204,6 +204,13 @@ of a tree:
 A docs-only commit cannot influence an external inference call. Recorded so the next planner does not
 attribute it to this branch.
 
+**Same-branch control, observed inside this pulse.** The final head of this record PR,
+`c3e9b439c881a32c193b6a8aca7bc6479305af8b`, reports **7/7 checks `success`** — including
+`beta-beta-01-english` and `bundle-beta-evidence`, the two that failed on `503ee961` roughly twenty
+minutes earlier. Two docs-only commits on the same branch, opposite conclusions on the same external
+workflow: the outcome tracks the provider, not the tree. This is the strongest available form of the
+attribution and it is why the failure is not carried forward as an open gate.
+
 ## 7. Gates
 
 **GATES CLOSED — none.** No gate closes on this pulse.
