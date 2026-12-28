@@ -1,0 +1,559 @@
+{
+  "pulse": 27,
+  "platform": {
+    "origin": "http://127.0.0.1:8099 (local, dev-mode auth; not a deployment)",
+    "source_revision": "bbf6e67a480377734d691d0b437d393d975c590b + this branch's repair"
+  },
+  "product": {
+    "repo": "Arkadia-Oversoul-Prism/rhema-farm-os",
+    "adapter_head": "109a8132edc0a4bb02f054f2c8baf77cb802bd10 (PR #13)",
+    "database": "disposable postgres:16 container, 127.0.0.1:5433, farm_test"
+  },
+  "platform_exchange": {
+    "me": {
+      "status": 200,
+      "subject_ref": "pulse27-owner",
+      "email": "ops@rhema.example",
+      "email_verified": true,
+      "contract_version": "1",
+      "cache_control": "no-store"
+    },
+    "me_unverified_claim": {
+      "status": 200,
+      "email_verified": false
+    },
+    "me_no_token": {
+      "status": 401,
+      "envelope": "IDENTITY_REQUIRED",
+      "body_keys": [
+        "error"
+      ]
+    },
+    "create_workspace": {
+      "status": 201,
+      "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc",
+      "workspace_type": null,
+      "lifecycle": "ACTIVE",
+      "role": "OWNER"
+    },
+    "catalogue": {
+      "status": 200,
+      "product_ids": [],
+      "farm_entry": null,
+      "media_entry": null
+    },
+    "installation_before": {
+      "status": 404,
+      "envelope": "PRODUCT_INSTALLATION_NOT_FOUND",
+      "body": "Product installation not found"
+    },
+    "install": {
+      "status": 201,
+      "installation_id": "cb0743ce-cd8d-4838-92c0-b85829eac433",
+      "state": "ENABLED",
+      "product_id": "rhema-farm-os"
+    },
+    "installation_after": {
+      "status": 200,
+      "state": "ENABLED",
+      "id": "cb0743ce-cd8d-4838-92c0-b85829eac433"
+    },
+    "workspaces_owner": {
+      "status": 200,
+      "items": [
+        {
+          "id": "a1bc318e-1506-41d6-8407-85def92a37dc",
+          "type": null,
+          "role": "OWNER"
+        }
+      ]
+    },
+    "workspaces_other": {
+      "status": 200,
+      "count": 0
+    },
+    "other_reads_workspace": {
+      "status": 404,
+      "envelope": "WORKSPACE_NOT_FOUND"
+    },
+    "other_reads_installation": {
+      "status": 404,
+      "envelope": "WORKSPACE_NOT_FOUND"
+    },
+    "revoke": {
+      "status": 200,
+      "state": null
+    },
+    "installation_after_revoke": {
+      "status": 404,
+      "state": null,
+      "envelope": "PRODUCT_INSTALLATION_NOT_FOUND"
+    },
+    "reinstall": {
+      "status": 201,
+      "state": "ENABLED"
+    },
+    "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc"
+  },
+  "adapter_pre_repair": {
+    "health": {
+      "integration": "arkadia-one",
+      "product_id": "rhema-farm-os",
+      "consumed_contract_version": "1",
+      "configured": true,
+      "platform_origin": "http://127.0.0.1:8099",
+      "status": "CONFIGURED",
+      "mode": "READ_ONLY",
+      "projected_universal_entities": [
+        "Organisation",
+        "Workspace",
+        "Person",
+        "Project",
+        "Task",
+        "Asset",
+        "Resource",
+        "Production",
+        "Approval",
+        "Event",
+        "Deliverable"
+      ]
+    },
+    "owner": {
+      "label": "owner",
+      "status": 200,
+      "cacheControl": "no-store, max-age=0",
+      "body": {
+        "integration": {
+          "integration": "arkadia-one",
+          "product_id": "rhema-farm-os",
+          "contract_version": "1",
+          "read_only": true,
+          "request_id": "farm-51cf379b-c418-45ff-ae17-528ccf2d23e7",
+          "organisation": {
+            "universal_entity": "Organisation",
+            "farm_org_id": "org_rhema",
+            "display_name": "Rhema Farms Ltd",
+            "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc"
+          },
+          "identity": {
+            "universal_entity": "Person",
+            "farm_user_id": "usr_ops",
+            "display_name": "Chief of Operations",
+            "email": "ops@rhema.example",
+            "role": "EXECUTIVE",
+            "universal_role": "MEMBER",
+            "capabilities": [
+              "ops:read",
+              "sales:read",
+              "finance:read",
+              "audit:read",
+              "reports:read:all"
+            ],
+            "division_grants": [
+              {
+                "division_id": "div_aqua",
+                "level": "MANAGE"
+              },
+              {
+                "division_id": "div_rabbit",
+                "level": "MANAGE"
+              }
+            ],
+            "binding": "VERIFIED_EMAIL"
+          },
+          "workspace": {
+            "universal_entity": "Workspace",
+            "status": "BOUND",
+            "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc",
+            "display_name": "Rhema Farm Operations",
+            "caller_role": "OWNER",
+            "installation_id": "f4802e90-ce52-479e-a086-34cf9e0374dc",
+            "installation_state": "ENABLED",
+            "examined_workspaces": 1
+          },
+          "divisions": [
+            {
+              "universal_entity": "Resource",
+              "farm_record": {
+                "id": "div_aqua",
+                "code": "AQUA",
+                "name": "Aquaculture",
+                "isActive": true
+              }
+            },
+            {
+              "universal_entity": "Resource",
+              "farm_record": {
+                "id": "div_rabbit",
+                "code": "RABB",
+                "name": "Rabbitry",
+                "isActive": true
+              }
+            }
+          ],
+          "productions": [
+            {
+              "universal_entity": "Production",
+              "farm_record": {
+                "kind": "AQUACULTURE_HOLDING",
+                "id": "hold_measured",
+                "label": "Pond 1 / CAT-2026-A",
+                "divisionId": "div_aqua",
+                "status": "PRESENT",
+                "recordedAt": "2026-12-28T08:13:27.704Z",
+                "startedAt": "2026-12-28T08:13:27.704Z",
+                "quantity": 120,
+                "quantityUnit": "fish",
+                "quantityStatus": "CONFIRMED",
+                "verification": "USER_CONFIRMED",
+                "sourceClass": "primary_source_record",
+                "reconstructed": false,
+                "hasPhotographicEvidence": false
+              },
+              "provenance": {
+                "class": "UNKNOWN",
+                "confirmation": "PENDING_HUMAN_CONFIRMATION",
+                "promotable": false,
+                "basis": [
+                  "unrecognised_declared:primary_source_record"
+                ]
+              }
+            },
+            {
+              "universal_entity": "Production",
+              "farm_record": {
+                "kind": "AQUACULTURE_HOLDING",
+                "id": "hold_unmeasured",
+                "label": "Pond 1",
+                "divisionId": "div_aqua",
+                "status": "UNKNOWN",
+                "recordedAt": "2026-12-28T08:13:27.704Z",
+                "startedAt": "2026-12-28T08:13:27.704Z",
+                "quantity": null,
+                "quantityUnit": "fish",
+                "quantityStatus": "UNKNOWN",
+                "verification": "USER_CONFIRMED",
+                "sourceClass": null,
+                "reconstructed": false,
+                "hasPhotographicEvidence": false
+              },
+              "provenance": {
+                "class": "HUMAN_CONFIRMED",
+                "confirmation": "CONFIRMED",
+                "promotable": true,
+                "basis": [
+                  "verification:USER_CONFIRMED"
+                ]
+              }
+            }
+          ],
+          "tasks": [],
+          "assets": [],
+          "events": [],
+          "deliverables": [],
+          "approvals": [],
+          "counts": {
+            "divisions": 2,
+            "productions": 2,
+            "tasks": 0,
+            "assets": 0,
+            "events": 0,
+            "deliverables": 0,
+            "approvals": 0,
+            "not_promotable": 1
+          },
+          "provenance_policy": {
+            "classes": [
+              "PRIMARY_SOURCE",
+              "NORMALIZED",
+              "PHOTOGRAPHIC_EVIDENCE",
+              "DERIVED",
+              "RECONSTRUCTED",
+              "HUMAN_CONFIRMED",
+              "UNKNOWN"
+            ],
+            "unknown_is_not_zero": true,
+            "promotable_requires_human_confirmation": true
+          }
+        }
+      }
+    },
+    "other": {
+      "label": "other-tenant",
+      "status": 403,
+      "cacheControl": "no-store, max-age=0",
+      "body": {
+        "error": {
+          "code": "IDENTITY_UNMAPPED",
+          "message": "Arkadia workspace discovery is unavailable for this caller.",
+          "request_id": null
+        }
+      }
+    },
+    "no_token": {
+      "label": "no-token",
+      "status": 401,
+      "cacheControl": "no-store, max-age=0",
+      "body": {
+        "error": {
+          "code": "PLATFORM_UNAUTHORIZED",
+          "message": "Arkadia workspace discovery is unavailable for this caller.",
+          "request_id": null
+        }
+      }
+    },
+    "token_len": 156,
+    "direct_status": 200,
+    "direct_body": {
+      "subject": {
+        "subject_ref": "pulse27-owner",
+        "provider": "firebase",
+        "email": "ops@rhema.example",
+        "email_verified": true
+      },
+      "contract_version": "1"
+    }
+  },
+  "adapter_post_repair": {
+    "health": {
+      "integration": "arkadia-one",
+      "product_id": "rhema-farm-os",
+      "consumed_contract_version": "1",
+      "configured": true,
+      "platform_origin": "http://127.0.0.1:8099",
+      "status": "CONFIGURED",
+      "mode": "READ_ONLY",
+      "projected_universal_entities": [
+        "Organisation",
+        "Workspace",
+        "Person",
+        "Project",
+        "Task",
+        "Asset",
+        "Resource",
+        "Production",
+        "Approval",
+        "Event",
+        "Deliverable"
+      ]
+    },
+    "owner": {
+      "label": "owner",
+      "status": 200,
+      "cacheControl": "no-store, max-age=0",
+      "body": {
+        "integration": {
+          "integration": "arkadia-one",
+          "product_id": "rhema-farm-os",
+          "contract_version": "1",
+          "read_only": true,
+          "request_id": "farm-f74cc325-3acd-4735-a4e8-437d2c2e090f",
+          "organisation": {
+            "universal_entity": "Organisation",
+            "farm_org_id": "org_rhema",
+            "display_name": "Rhema Farms Ltd",
+            "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc"
+          },
+          "identity": {
+            "universal_entity": "Person",
+            "farm_user_id": "usr_ops",
+            "display_name": "Chief of Operations",
+            "email": "ops@rhema.example",
+            "role": "EXECUTIVE",
+            "universal_role": "MEMBER",
+            "capabilities": [
+              "ops:read",
+              "sales:read",
+              "finance:read",
+              "audit:read",
+              "reports:read:all"
+            ],
+            "division_grants": [
+              {
+                "division_id": "div_aqua",
+                "level": "MANAGE"
+              },
+              {
+                "division_id": "div_rabbit",
+                "level": "MANAGE"
+              }
+            ],
+            "binding": "VERIFIED_EMAIL"
+          },
+          "workspace": {
+            "universal_entity": "Workspace",
+            "status": "BOUND",
+            "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc",
+            "display_name": "Rhema Farm Operations",
+            "caller_role": "OWNER",
+            "installation_id": "f4802e90-ce52-479e-a086-34cf9e0374dc",
+            "installation_state": "ENABLED",
+            "examined_workspaces": 1
+          },
+          "divisions": [
+            {
+              "universal_entity": "Resource",
+              "farm_record": {
+                "id": "div_aqua",
+                "code": "AQUA",
+                "name": "Aquaculture",
+                "isActive": true
+              }
+            },
+            {
+              "universal_entity": "Resource",
+              "farm_record": {
+                "id": "div_rabbit",
+                "code": "RABB",
+                "name": "Rabbitry",
+                "isActive": true
+              }
+            }
+          ],
+          "productions": [
+            {
+              "universal_entity": "Production",
+              "farm_record": {
+                "kind": "AQUACULTURE_HOLDING",
+                "id": "hold_measured",
+                "label": "Pond 1 / CAT-2026-A",
+                "divisionId": "div_aqua",
+                "status": "PRESENT",
+                "recordedAt": "2026-12-28T08:13:27.704Z",
+                "startedAt": "2026-12-28T08:13:27.704Z",
+                "quantity": 120,
+                "quantityUnit": "fish",
+                "quantityStatus": "CONFIRMED",
+                "verification": "USER_CONFIRMED",
+                "sourceClass": "primary_source_record",
+                "reconstructed": false,
+                "hasPhotographicEvidence": false
+              },
+              "provenance": {
+                "class": "UNKNOWN",
+                "confirmation": "PENDING_HUMAN_CONFIRMATION",
+                "promotable": false,
+                "basis": [
+                  "unrecognised_declared:primary_source_record"
+                ]
+              }
+            },
+            {
+              "universal_entity": "Production",
+              "farm_record": {
+                "kind": "AQUACULTURE_HOLDING",
+                "id": "hold_unmeasured",
+                "label": "Pond 1",
+                "divisionId": "div_aqua",
+                "status": "UNKNOWN",
+                "recordedAt": "2026-12-28T08:13:27.704Z",
+                "startedAt": "2026-12-28T08:13:27.704Z",
+                "quantity": null,
+                "quantityUnit": "fish",
+                "quantityStatus": "UNKNOWN",
+                "verification": "USER_CONFIRMED",
+                "sourceClass": null,
+                "reconstructed": false,
+                "hasPhotographicEvidence": false
+              },
+              "provenance": {
+                "class": "HUMAN_CONFIRMED",
+                "confirmation": "CONFIRMED",
+                "promotable": true,
+                "basis": [
+                  "verification:USER_CONFIRMED"
+                ]
+              }
+            }
+          ],
+          "tasks": [],
+          "assets": [],
+          "events": [],
+          "deliverables": [],
+          "approvals": [],
+          "counts": {
+            "divisions": 2,
+            "productions": 2,
+            "tasks": 0,
+            "assets": 0,
+            "events": 0,
+            "deliverables": 0,
+            "approvals": 0,
+            "not_promotable": 1
+          },
+          "provenance_policy": {
+            "classes": [
+              "PRIMARY_SOURCE",
+              "NORMALIZED",
+              "PHOTOGRAPHIC_EVIDENCE",
+              "DERIVED",
+              "RECONSTRUCTED",
+              "HUMAN_CONFIRMED",
+              "UNKNOWN"
+            ],
+            "unknown_is_not_zero": true,
+            "promotable_requires_human_confirmation": true
+          }
+        }
+      }
+    },
+    "other": {
+      "label": "other-tenant",
+      "status": 403,
+      "cacheControl": "no-store, max-age=0",
+      "body": {
+        "error": {
+          "code": "IDENTITY_UNMAPPED",
+          "message": "Arkadia workspace discovery is unavailable for this caller.",
+          "request_id": null
+        }
+      }
+    },
+    "no_token": {
+      "label": "no-token",
+      "status": 401,
+      "cacheControl": "no-store, max-age=0",
+      "body": {
+        "error": {
+          "code": "PLATFORM_UNAUTHORIZED",
+          "message": "Arkadia workspace discovery is unavailable for this caller.",
+          "request_id": null
+        }
+      }
+    },
+    "token_len": 156,
+    "direct_status": 200,
+    "direct_body": {
+      "subject": {
+        "subject_ref": "pulse27-owner",
+        "provider": "firebase",
+        "email": "ops@rhema.example",
+        "email_verified": true
+      },
+      "contract_version": "1"
+    }
+  },
+  "counterfactual": {
+    "strict_reader_pre_repair": {
+      "ok": false,
+      "code": "WORKSPACE_BINDING_ABSENT",
+      "status": null,
+      "platform_code": null,
+      "request_id": null
+    },
+    "strict_reader_post_repair": {
+      "ok": true,
+      "request_id": null,
+      "data": {
+        "universal_entity": "Workspace",
+        "status": "BOUND",
+        "workspace_id": "a1bc318e-1506-41d6-8407-85def92a37dc",
+        "display_name": "x",
+        "caller_role": "OWNER",
+        "installation_id": "i1",
+        "installation_state": "ENABLED",
+        "examined_workspaces": 1
+      }
+    }
+  }
+}
