@@ -7,7 +7,6 @@ on:
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
       - "tests/test_platform_workspace_router.py"
-      - "tests/test_platform_workspace_payload_contract.py"
       # The Arkadia One foundation acceptance suite judges the platform surface
       # (`solspire/**`) as one composed system: fifteen Deliverable-1 capabilities,
       # tenant concealment, and the CONTRACT-02 section 6 envelope. Measured at
@@ -26,7 +25,6 @@ on:
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
       - "tests/test_platform_workspace_router.py"
-      - "tests/test_platform_workspace_payload_contract.py"
       # The Arkadia One foundation acceptance suite judges the platform surface
       # (`solspire/**`) as one composed system: fifteen Deliverable-1 capabilities,
       # tenant concealment, and the CONTRACT-02 section 6 envelope. Measured at
