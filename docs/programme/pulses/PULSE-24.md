@@ -262,3 +262,53 @@ AUTHORITY REQUIRED: merge of this draft and of the seven sibling drafts; disposi
 STATUS:       COMPLETE for the bounded move. The programme is not complete and nothing is
               DELIVERED or ACCEPTED.
 ```
+
+---
+
+## 13. Addendum — G5 measured, and the repaired gate's first real production observation
+
+Section 8 recorded G5 as `PENDING` because the head had not been pushed. This section is appended
+rather than spliced into section 8, so the pending claim stays visible as the state it was written in.
+
+**Head:** `10d8315c8c3b99131ee29d3a811dc2d79eefca68`. **Twelve** workflow runs exist for that exact
+SHA (queried by the **full** 40-character SHA — an abbreviated SHA returns a silent `total_count: 0`
+here) and **all twelve are `success`**, including `security-secret-scan`, `Boot Syntax Boundary`,
+`CI Gate Trigger Coverage`, `economic-seam-engine` and `Canonical Render Browser Smoke`.
+
+**The smoke was not merely green — it ran against the canonical origin.** This PR touches the
+smoke's own trigger paths, so the repaired decider executed on real production data. Verbatim from the
+job log (`run 52231710197`, job `161520822213`, terminal escape sequences stripped):
+
+```
+CANONICAL BROWSER SMOKE VERDICT
+==================================
+routes 9  passed 9  failed 0  origin https://arkadia-qzu4.onrender.com
+source revision: bbf6e67a480377734d691d0b437d393d975c590b
+  PASS  /
+  PASS  /arkana
+  PASS  /oracle
+  PASS  /solariun
+  PASS  /solariun/engineering-lab
+  PASS  /operator
+  PASS  /n-atlas-lab
+  PASS  /n-atlas-tester
+  PASS  /enterprise
+RESULT: PASS
+```
+
+Three things this observation does and does not establish, stated separately:
+
+1. **No route fell back.** `fell_back` was scored for the first time; nine routes resolved to their
+   expected paths. This is the specificity half of the repair proven on production rather than on a
+   fixture — a fallback detector that fired on healthy routes would have failed here.
+2. **The canonical runtime served `bbf6e67a…`, which is current `main`.** That is an *observation*
+   read from `/api/version`, **not** the revision *requirement* firing: on a `pull_request` event the
+   capture sets `require_revision=0`, so `judge_revision` was correctly vacuous. The requirement is
+   only claimed on a push to `main`. Recording the observed revision as if the check had passed would
+   be exactly the unearned claim this module exists to prevent.
+3. **This is not production acceptance.** One smoke of nine routes from the workflow runner is not
+   operational acceptance (G7), human acceptance (G9) or commissioning (G10), and a green gate is not
+   a delivered capability. It is a verification surface that now reports what it observes.
+
+**Corrected gate state:** G5 for the head above is **success (measured)**, not `PENDING`. G6 is still
+unmoved — no adapter was exercised.
