@@ -3,7 +3,10 @@
 **Programme:** Arkadia Ecosystem Integration Programme (`ARK-ECOSYSTEM-001`)
 **Directive form:** OpenHands × Hourly Weaver × Fresh-Sandbox Closure
 **Register owner:** Arkadia (`Arkadia-Oversoul-Prism/Arkadia`), canonical location `docs/programme/`
-**Last updated:** pulse 04 (platform idempotency), 2026-12-26
+**Last updated:** pulse 17 (Farm OS acceptance suite), 2026-12-27 — see §0.0 for the current
+authoritative state and §10 for the pulse index. The pulse-05/06-era text in §0, §5–§8 is retained as
+history and is superseded where it disagrees; it is not rewritten, because a register that silently
+rewrites another pulse's record destroys provenance.
 **Authority:** this register records state. It grants nothing. Merge, deployment, data mutation,
 credential rotation and commissioning remain human decisions.
 
@@ -14,6 +17,31 @@ commissioning.
 ---
 
 ## 0. How this register is maintained
+
+### 0.0 Current authoritative state — measured by pulse 17, 2026-12-27
+
+| Repository | `main` | Open draft PRs |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `bbf6e67a` | **0** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **5** (#12–#16, a stack: #12 and #13 on `main`, #14 the adapter, #15 stacked on #14, #16 the CI repair) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **2** (#7 outside this programme, #11 facilities register) |
+
+**The Arkadia queue that dominated pulses 04–16 is closed.** Twelve drafts (#813, #816–#823, #826, #827)
+were merged by a human on 2026-12-27 between 13:28 and 14:08 UTC, so the platform slices, the composed
+pulse-04–11 tree, the foundation acceptance suite and the pull-request gate repair are now on `main`.
+That closes pulse 16's blocker 2 and is what made this register repairable.
+
+**Pulse 17 measured the Farm OS domain table from evidence rather than from prose: 7 PRESENT / 7 PARTIAL
+/ 1 ABSENT** at `241ae03c`. Pulse 06's summary line recorded 6/8/1, which contradicts its own table
+(seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
+miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports
+`adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7
+is open for all three deliverables. A merge is not an acceptance.
+
+### 0.1 Historical maintenance note (pulse 05, superseded by §0.0)
 
 Verified against GitHub on 2026-12-27 by pulse 05 (`git ls-remote` + `gh pr list`), not carried over
 from prior checkpoints.
@@ -201,7 +229,15 @@ gates any claim of acceptance for M2/M3.
 
 ## 5. Pulse ledger
 
-Newest first. Each pulse begins by re-verifying the previous one against GitHub; a claim this
+Newest first. **Pulses 05–17 are recorded as append-only files under `docs/programme/pulses/`; the
+entries below stop at pulse 04 and are kept for provenance.** The index for all of them is §10.
+
+### 5.5 Pulse 17 — Farm OS acceptance suite — 2026-12-27
+
+Record: [`pulses/PULSE-17.md`](pulses/PULSE-17.md). The directive's fifteen Farm OS domains and its
+seven provenance rules became executable in `rhema-farm-os` (`tests/acceptance/`, 24 nodes, wired into
+both CI workflows, two live negative controls), and this register's §0/§5/§10 currency was repaired
+after the Arkadia queue landed. No merge, deployment or acceptance. Each pulse begins by re-verifying the previous one against GitHub; a claim this
 document makes is only as good as the evidence cited beside it.
 
 ### 5.0 Pulse 04 — platform idempotency (CONTRACT-02 section 7) — 2026-12-26
@@ -728,9 +764,15 @@ are reconciled by whichever of #819 or a later pulse merges second, not by hand 
 
 | Pulse | Record | Where |
 | --- | --- | --- |
-| 04–08 | `docs/programme/pulses/PULSE-03.md` … `PULSE-08.md` | PR **#819** (open, unmerged) |
-| 09 | `docs/programme/pulses/PULSE-09.md` | PR **#820** (open, stacked on #819) |
-| 10 | `docs/programme/pulses/PULSE-10.md` | PR opened by the pulse-10 branch |
+| 17 | [`pulses/PULSE-17.md`](pulses/PULSE-17.md) | Farm OS acceptance suite; register reconciliation |
+| 16 | [`pulses/PULSE-16.md`](pulses/PULSE-16.md) | five Arkadia pull-request gates did not select stacked PRs |
+| 15 | [`pulses/PULSE-15.md`](pulses/PULSE-15.md) | Media OS pull-request gate repair |
+| 14 | [`pulses/PULSE-14.md`](pulses/PULSE-14.md) | Media OS workspace panel; why M6 is blocked |
+| 13 | [`pulses/PULSE-13.md`](pulses/PULSE-13.md) | Media OS read-only Arkadia adapter (M5) |
+| 12 | `pulses/PULSE-12.md` (on PR #823, merged as `65403304`) | Media OS editorial calendar |
+| 04–11 | `docs/programme/pulses/PULSE-03.md` … `PULSE-11.md` | merged as `cb644565` (#822), `18a450d0`, `266ebf0e` |
+
+This pointer is **current as of pulse 17**. Pulses 01–03b remain inline in §5 above.
 
 Pulse 10 result in one line: the fifteen required deliverable-1 capabilities now have one executable
 acceptance suite (`tests/test_arkadia_one_foundation_acceptance.py`, 50 nodes) that states five of
