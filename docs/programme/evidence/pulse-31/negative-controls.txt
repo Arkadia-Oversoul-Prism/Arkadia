@@ -1,0 +1,64 @@
+Negative controls for scripts/platform_integration_proof.py
+Tree: Arkadia main bbf6e67a (detached worktree), product: church-media-os 9a01f19a
+Command: python scripts/platform_integration_proof.py --product-repo /tmp/cmos
+Baseline expectation: 9/9 passed -> PASS
+
+############ NC-0 baseline ############
+[proof] product  cmos 9a01f19a08f9
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     adapter.discovery                the adapter resolves identity, the workspace and an ENABLED installation
+[proof] PASS     adapter.cross_tenant             a different subject cannot see another tenant's workspace
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     adapter.revoked                  revocation removes the installation from discovery immediately
+[proof] PASS     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 9/9 passed, 0 failed, 0 unproven -> PASS
+
+############ NC-A: remove the membership subject predicate (tenant isolation) ############
+[proof] product  cmos 9a01f19a08f9
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] FAIL     adapter.discovery                the adapter resolves identity, the workspace and an ENABLED installation
+[proof] FAIL     adapter.cross_tenant             a different subject cannot see another tenant's workspace
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] FAIL     adapter.revoked                  revocation removes the installation from discovery immediately
+[proof] FAIL     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 5/9 passed, 4 failed, 0 unproven -> FAIL
+restore: git status -> []
+
+############ NC-B: disable the CONTRACT-02 section 6 envelope on platform paths ############
+[proof] product  cmos 9a01f19a08f9
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     adapter.discovery                the adapter resolves identity, the workspace and an ENABLED installation
+[proof] PASS     adapter.cross_tenant             a different subject cannot see another tenant's workspace
+[proof] FAIL     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] FAIL     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     adapter.revoked                  revocation removes the installation from discovery immediately
+[proof] PASS     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 7/9 passed, 2 failed, 0 unproven -> FAIL
+restore: git status -> []
+
+############ NC-C: drop the installation state filter (ENABLED/SUSPENDED only) ############
+[proof] product  cmos 9a01f19a08f9
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     adapter.discovery                the adapter resolves identity, the workspace and an ENABLED installation
+[proof] PASS     adapter.cross_tenant             a different subject cannot see another tenant's workspace
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] FAIL     adapter.revoked                  revocation removes the installation from discovery immediately
+[proof] FAIL     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 7/9 passed, 2 failed, 0 unproven -> FAIL
+restore: git status -> []
+
+############ NC-0 repeated after all restores ############
+[proof] PASS     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 9/9 passed, 0 failed, 0 unproven -> PASS

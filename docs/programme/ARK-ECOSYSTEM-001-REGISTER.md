@@ -67,6 +67,44 @@ Branch protection / rulesets: `/branches/main/protection` returns 403 to this to
 repositories and each reports **0** rulesets. Required-check configuration therefore cannot be
 asserted from this sandbox; treat it as unknown, not as "none".
 
+### 0.2 Current authoritative state — measured by pulse 31, 2026-12-28
+
+Sections 0 and 0.1 above are the pulse-05 measurement and are left untouched; this section is the
+newer reading and supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `bbf6e67a` | **13** (#828–#839, plus **#840** the pulse-29 composition head `79c8da7a`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **8** (#12–#18, plus **#19** the pulse-30 composition head `9a01f19a`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **4** (#7, #11, #12, #13) |
+
+**Finding — this file on `main` is twenty-five pulses behind the programme.** Section 10 below still
+says "this register stops at pulse 03b" and names PRs #819/#820 as unmerged; those merged on
+2026-12-27, and `docs/programme/pulses/` now carries records through `PULSE-16` on `main`. Pulse
+records 17–30 exist **only** on unmerged branches — `prog/pulse-29-queue-composition-01` (#840) carries
+the newest register copy and `PULSE-17.md`…`PULSE-29.md`; `prog/pulse-30-mediaos-queue-composition-01`
+(#19, `church-media-os`) carries `PULSE-30.md`. Directive section B asks for durable programme memory in
+the canonical repository, so this is a standing defect of the pulse model, not a documentation
+oversight: a register updated on a branch that never merges is volatile memory with extra steps. Pulse
+31 records it here instead of writing a third competing copy.
+
+**What pulse 31 established (detail in [`pulses/PULSE-31.md`](pulses/PULSE-31.md)).** The read-only
+integration is now *exercised*, not merely declared. `scripts/platform_integration_proof.py` boots the
+real `/api/platform/v1` router on loopback with a disposable SQLite store and drives the product's own
+adapter entry point against it over HTTP; **9/9 scenarios pass** against `main` `bbf6e67a` *and* against
+the pulse-29 composition head `79c8da7a`, with `church-media-os` `9a01f19a` as the adapter under test.
+Three planted defects in the platform (tenant predicate, §6 envelope, installation state filter) each
+reddened a distinct subset of scenarios and were restored byte-identically, so the oracle is proved able
+to fail. Evidence: `docs/programme/evidence/pulse-31/`.
+
+**Two corrections to earlier records.** Pulse 30's "each chain's head already contains its parents" is
+true of *content* and false of *ancestry* (the composed head does not contain #12/#13/#14 as commits).
+Pulse 30's "the identical farm-os adapter defect" was **repaired** at `109a813` (2026-12-28T02:13Z); what
+remains there is a *declaration* gap — farm's `contract.ts` does not name `ARKADIA_ERROR_ENVELOPE_PATH`,
+so Arkadia's manifest for it can only be hand-derived. Arkadia's two conformance manifests still record
+`["detail","code"]` and therefore report `NON-CONFORMANT` for adapters that have moved on; regenerating
+them is the next bounded move, not this one.
+
 ---
 
 ## 2. Deliverables
@@ -738,3 +776,17 @@ them as measured gaps with live detectors, plus one drift repair (the contract v
 literal sources) and one workflow wiring change. `main` `a64b7a9c` and the pulse-10 branch have an
 **identical** failing/error node set (15 nodes, `sha256 b52b1192…`). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+### 10.1 Correction and extension, measured by pulse 31 (2026-12-28)
+
+The paragraph above ("this register stops at pulse 03b", #819/#820 "open, unmerged") is **superseded**:
+`gh pr list --state merged` shows #811/#812/#810 (2026-12-26), #814/#815 (2026-12-26) and
+#813, #816–#823, #824–#827 (2026-12-27, the last being `bbf6e67a` = `main`), and
+`docs/programme/pulses/` on `main` carries `PULSE-03.md` … `PULSE-16.md`. Added rows:
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 11–16 | `docs/programme/pulses/PULSE-11.md` … `PULSE-16.md` | on `main` (merged with #822 and later) |
+| 17–29 | `docs/programme/pulses/PULSE-17.md` … `PULSE-29.md` | **unmerged** — `prog/pulse-29-queue-composition-01`, PR #840 |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
+| 31 | [`pulses/PULSE-31.md`](pulses/PULSE-31.md) | this branch |
