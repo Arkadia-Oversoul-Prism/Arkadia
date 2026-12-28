@@ -122,7 +122,16 @@ class OrganisationWorkspace:
     version: int
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        payload = asdict(self)
+        # CONTRACT-02 §5.2 requires every `GET /me/workspaces` item to declare its
+        # workspace class and to expose `workspace_id`. An organisation workspace
+        # that omitted the discriminator was indistinguishable from an unknown
+        # class, so a consumer had to guess (and one product guessed the other way,
+        # reading "not bound" where the product was installed). `id` is retained
+        # because existing consumers read it.
+        payload["workspace_type"] = "ORGANISATION"
+        payload["workspace_id"] = self.id
+        return payload
 
 @dataclass(frozen=True)
 class WorkspaceMembership:

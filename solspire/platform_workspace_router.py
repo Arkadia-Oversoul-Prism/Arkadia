@@ -123,6 +123,7 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
         if personal:
             items.insert(0, {
                 "id": personal.id,
+                "workspace_id": personal.id,
                 "workspace_type": "PERSONAL",
                 "display_name": personal.display_name,
                 "lifecycle": personal.lifecycle.upper(),

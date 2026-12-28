@@ -7,6 +7,7 @@ on:
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
       - "tests/test_platform_workspace_router.py"
+      - "tests/test_platform_workspace_payload_contract.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   push:
@@ -16,6 +17,7 @@ on:
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
       - "tests/test_platform_workspace_router.py"
+      - "tests/test_platform_workspace_payload_contract.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   # The gate is path-filtered, so a revision that does not touch `solspire/**` never
@@ -46,6 +48,13 @@ jobs:
       - run: python -m pip install pytest
       - name: Verify composed EDEN-OPS-02 routes
         run: python -m pytest tests/test_solspire_route_composition.py -q
+      - name: Platform workspace payload contract (CONTRACT-02 §5.2)
+        # The /me/workspaces payload is what a product adapter reads to decide which
+        # workspace it talks to and whether the product is installed there. An absent
+        # discriminator made an organisation workspace indistinguishable from an
+        # unknown class; a strict consumer reads "not bound" where the product is
+        # installed. Guard: tests/test_platform_workspace_payload_contract.py.
+        run: python -m pytest tests/test_platform_workspace_payload_contract.py -q
       - name: Route-composition CI-wiring guard
         # Judges the gate's own trigger: the contract must be dispatchable and its
         # `paths` filter must select the contract and `solspire/**`. A rewrite of this
