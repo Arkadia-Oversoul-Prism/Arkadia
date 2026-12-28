@@ -46,6 +46,26 @@ def make_client():
         app.dependency_overrides.pop(auth_mod.require_auth, None)
 
 
+def _refusal(response) -> dict:
+    """The published failure envelope, asserted rather than assumed.
+
+    CONTRACT-02 section 6 fixes ``{"error": {"code", "message", "request_id"}}``
+    for every failure on ``/api/platform/v1``. These tests used to read the
+    pre-contract ``{"detail": {"code": ...}}`` body, so when the envelope landed
+    they raised ``KeyError`` instead of checking the refusal code — a red node
+    that verified nothing. Reading only the contract shape, and refusing the
+    retired one, makes a regression back to it a failure here.
+    """
+    body = response.json()
+    assert "detail" not in body, f"legacy failure shape on a platform path: {body}"
+    error = body.get("error")
+    assert isinstance(error, dict), f"no contract envelope in failure body: {body}"
+    assert error.get("request_id"), f"failure envelope without a correlation id: {body}"
+    assert response.headers.get("X-Request-Id") == error["request_id"], (
+        "the correlation id must be the same value the response header carries")
+    return error
+
+
 def _org_workspaces(uid: str) -> list:
     from solspire.organisation_workspace_manager import get_organisation_workspace_manager
 
@@ -106,7 +126,7 @@ def test_same_key_different_digest_is_a_conflict(make_client):
 
     conflict = client.post(CREATE, json={"display_name": "Different"}, headers={KEY_HEADER: key})
     assert conflict.status_code == 409, conflict.text
-    assert conflict.json()["detail"]["code"] == "idempotency_key_conflict"
+    assert _refusal(conflict)["code"] == "idempotency_key_conflict"
     assert len(_org_workspaces(identity["uid"])) == 1
 
 
@@ -156,7 +176,7 @@ def test_in_progress_claim_is_rejected_then_retryable(make_client, monkeypatch):
 
     again = client.post(CREATE, json={"display_name": "Stuck org"}, headers={KEY_HEADER: key})
     assert again.status_code == 409, again.text
-    assert again.json()["detail"]["code"] == "idempotency_in_progress"
+    assert _refusal(again)["code"] == "idempotency_in_progress"
     assert len(_org_workspaces(identity["uid"])) == 1
 
 
@@ -200,7 +220,7 @@ def test_key_without_resolvable_subject_is_rejected(monkeypatch):
     finally:
         app.dependency_overrides.pop(auth_mod.require_auth, None)
     assert response.status_code == 401, response.text
-    assert response.json()["detail"]["code"] == "subject_unresolved"
+    assert _refusal(response)["code"] == "subject_unresolved"
 
 
 # --- store state machine (unit) --------------------------------------------
