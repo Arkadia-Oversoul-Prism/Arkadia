@@ -573,7 +573,14 @@ def test_personal_workspace_survives_the_creation_of_an_organisation_workspace(l
     organisation = lab.create_workspace("Congregation")
 
     after = lab.ok(lab.client.get(f"{PLATFORM}/me/workspaces"))["items"]
-    assert [item.get("workspace_type") for item in after] == ["PERSONAL", None]
+    # The organisation item must declare its class. This assertion used to read
+    # `["PERSONAL", None]`, pinning a payload that omitted `workspace_type` on
+    # organisation workspaces - the non-conformance CONTRACT-02 §5.2 forbids and
+    # which left every adapter guessing the tenancy class of the workspace it was
+    # bound to. The journey's subject (the personal workspace is preserved, never
+    # migrated) is unchanged; only the payload shape is now asserted correctly.
+    assert [item["workspace_type"] for item in after] == ["PERSONAL", "ORGANISATION"]
+    assert after[1]["workspace_id"] == organisation["id"]
     assert after[0]["id"] == personal.id
     assert after[0]["display_name"] == "Personal workspace"
     assert after[0]["lifecycle"] == "ACTIVE"
