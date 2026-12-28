@@ -615,6 +615,12 @@ branch that owned each. No content was rewritten during the split.
 
 ## 7. Next eligible bounded move
 
+> **Superseded by pulse 18 (2026-12-27).** The pulse-09/pulse-10 ordering recorded below was executed
+> and is history; the current recommendation is in [`pulses/PULSE-18.md`](pulses/PULSE-18.md) §9: an
+> Arkadia-side read-only conformance harness a *product* can run against a *deployed* platform, plus
+> the explicit identity-link design record. Retained rather than rewritten, so the decision trail
+> stays readable.
+
 Blockers 1, 2 and 5 (entitlement) require the owner. Blocker 3 is closed by this pulse pending the
 human merge. Under section F the highest-ranked *eligible* item is a technical Deliverable-1 gap,
 and the two candidates do not overlap, so the order matters more than the choice:
