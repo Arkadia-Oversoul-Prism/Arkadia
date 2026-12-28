@@ -110,7 +110,8 @@ jobs:
           // This smoke is unauthenticated by design: the console's anonymous session
           // probe is refused with 401 on every route, including the public ones. That
           // refusal is the accepted condition, not a fault -- but it is counted and
-          // recorded rather than silenced, and *any other* console error still fails.
+          // recorded as a fact rather than silenced, and every other console error is
+          // recorded too so the judge can tell the two apart.
           const ANONYMOUS_401 = /Failed to load resource: the server responded with a status of 401\b/;
           (async () => {
             const browser = await chromium.launch({ headless: true });
@@ -153,7 +154,6 @@ jobs:
                 const bodyText = await page.locator('body').innerText().catch(() => '');
                 const finalPath = new URL(page.url()).pathname;
                 const anonymous401 = errors.filter(e => ANONYMOUS_401.test(e));
-                const unexpected = errors.filter(e => !ANONYMOUS_401.test(e));
                 const record = {
                   path: route.path, surface: route.surface, status: response?.status() ?? null,
                   final_url: page.url(), title: await page.title().catch(() => ''),
@@ -161,17 +161,17 @@ jobs:
                   console_errors: errors, page_errors: pageErrors, navigation_error: navigationError,
                   // The address bar is the only proof of resolution: the SPA rewrite
                   // serves index.html for a path it cannot resolve, so a 200 with a
-                  // full body can still be the fallback. Scored below via `ok`.
+                  // full body can still be the fallback. Recorded here as a fact and
+                  // scored by scripts/canonical_browser_report.py, which is the only
+                  // deciding authority -- a verdict computed here would be written
+                  // into the artifact and never enforced by the gate.
                   fell_back: finalPath !== route.resolvesTo,
+                  // Counted as provenance, not excused: the judge re-derives which of
+                  // these are the expected authentication boundary.
+                  anonymous_auth_errors: anonymous401.length,
                   failed_responses: failedResponses,
                   screenshot: 'artifacts/canonical-render-browser-smoke/' + route.path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') + '.png'
                 };
-                record.ok = Boolean(record.status) && record.status < 400
-                  && record.body_characters > 0
-                  && !record.fell_back
-                  && unexpected.length === 0
-                  && pageErrors.length === 0
-                  && !navigationError;
                 await page.screenshot({ path: record.screenshot, fullPage: true }).catch(() => {});
                 report.routes.push(record);
                 await page.close();
@@ -179,13 +179,11 @@ jobs:
             } finally {
               await browser.close();
             }
-            // Defence in depth: the readiness step already refuses a mismatched
-            // revision on a main push, but the artifact must never label an
-            // observation with a revision the deployment did not report.
-            if (report.require_revision === '1' && report.deployed_revision !== report.repository_sha) {
-              report.result = 'FAIL';
-              report.revision_mismatch = true;
-            }
+            // `require_revision`, `deployed_revision` and `repository_sha` are captured
+            // above as facts. The revision requirement is judged by
+            // scripts/canonical_browser_report.py, not here: an inline FAIL was written
+            // into the artifact and never reached the gate's exit code, so the record
+            // could contradict the check that published it.
             fs.writeFileSync('artifacts/canonical-render-browser-smoke/browser-route-report.json', JSON.stringify(report, null, 2));
             console.log(JSON.stringify({ captured: report.routes.length, source_revision: report.source_revision }, null, 2));
           })().catch(error => { console.error(error); process.exit(1); });
