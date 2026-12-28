@@ -3,8 +3,8 @@
 **Programme:** Arkadia Ecosystem Integration Programme (`ARK-ECOSYSTEM-001`)
 **Directive form:** OpenHands × Hourly Weaver × Fresh-Sandbox Closure
 **Register owner:** Arkadia (`Arkadia-Oversoul-Prism/Arkadia`), canonical location `docs/programme/`
-**Last updated:** pulse 17 (Farm OS acceptance suite), 2026-12-27 — see §0.0 for the current
-authoritative state and §10 for the pulse index. The pulse-05/06-era text in §0, §5–§8 is retained as
+**Last updated:** pulse 18 (Farm OS read-only Arkadia adapter), 2026-12-27 — see §0.0 for the
+authoritative queue measured at pulse 17, §5.6 for pulse 18 and §10 for the pulse index. The pulse-05/06-era text in §0, §5–§8 is retained as
 history and is superseded where it disagrees; it is not rewritten, because a register that silently
 rewrites another pulse's record destroys provenance.
 **Authority:** this register records state. It grants nothing. Merge, deployment, data mutation,
@@ -231,6 +231,17 @@ gates any claim of acceptance for M2/M3.
 
 Newest first. **Pulses 05–17 are recorded as append-only files under `docs/programme/pulses/`; the
 entries below stop at pulse 04 and are kept for provenance.** The index for all of them is §10.
+
+### 5.6 Pulse 18 — Farm OS read-only Arkadia One adapter (M6) — 2026-12-27
+
+Record: [`pulses/PULSE-18.md`](pulses/PULSE-18.md). `rhema-farm-os` gained a read-only adapter that
+consumes `/api/platform/v1` (`me`, `me/workspaces`, product installation) and projects its own
+records into the universal vocabulary with provenance preserved and no write path
+(`PR #13`, draft). 84 new test nodes (74 unit, 10 against real PostgreSQL 16) and three live negative
+controls; one control exists because the PostgreSQL suite caught a real defect in the pulse's own
+first draft. G6 is **half closed** (product side proven against its own data source); the live
+exchange with a deployed platform is **NOT CLAIMED** and needs an authorised identity. No merge,
+deployment or acceptance.
 
 ### 5.5 Pulse 17 — Farm OS acceptance suite — 2026-12-27
 
@@ -615,6 +626,12 @@ branch that owned each. No content was rewritten during the split.
 
 ## 7. Next eligible bounded move
 
+> **Superseded by pulse 18 (2026-12-27).** The pulse-09/pulse-10 ordering recorded below was executed
+> and is history; the current recommendation is in [`pulses/PULSE-18.md`](pulses/PULSE-18.md) §9: an
+> Arkadia-side read-only conformance harness a *product* can run against a *deployed* platform, plus
+> the explicit identity-link design record. Retained rather than rewritten, so the decision trail
+> stays readable.
+
 Blockers 1, 2 and 5 (entitlement) require the owner. Blocker 3 is closed by this pulse pending the
 human merge. Under section F the highest-ranked *eligible* item is a technical Deliverable-1 gap,
 and the two candidates do not overlap, so the order matters more than the choice:
@@ -764,6 +781,7 @@ are reconciled by whichever of #819 or a later pulse merges second, not by hand 
 
 | Pulse | Record | Where |
 | --- | --- | --- |
+| 18 | [`pulses/PULSE-18.md`](pulses/PULSE-18.md) | Farm OS read-only Arkadia One adapter (M6) |
 | 17 | [`pulses/PULSE-17.md`](pulses/PULSE-17.md) | Farm OS acceptance suite; register reconciliation |
 | 16 | [`pulses/PULSE-16.md`](pulses/PULSE-16.md) | five Arkadia pull-request gates did not select stacked PRs |
 | 15 | [`pulses/PULSE-15.md`](pulses/PULSE-15.md) | Media OS pull-request gate repair |
@@ -772,7 +790,7 @@ are reconciled by whichever of #819 or a later pulse merges second, not by hand 
 | 12 | `pulses/PULSE-12.md` (on PR #823, merged as `65403304`) | Media OS editorial calendar |
 | 04–11 | `docs/programme/pulses/PULSE-03.md` … `PULSE-11.md` | merged as `cb644565` (#822), `18a450d0`, `266ebf0e` |
 
-This pointer is **current as of pulse 17**. Pulses 01–03b remain inline in §5 above.
+This pointer is **current as of pulse 18**. Pulses 01–03b remain inline in §5 above.
 
 Pulse 10 result in one line: the fifteen required deliverable-1 capabilities now have one executable
 acceptance suite (`tests/test_arkadia_one_foundation_acceptance.py`, 50 nodes) that states five of
