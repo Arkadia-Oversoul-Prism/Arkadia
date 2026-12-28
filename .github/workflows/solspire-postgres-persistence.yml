@@ -15,8 +15,14 @@ on:
       - "requirements.txt"
       - ".github/workflows/solspire-postgres-persistence.yml"
   push:
+    # `main`, not the feature branch this gate was introduced with. A `push` filter that
+    # omits the default branch leaves the merged result unverified: on 2026-12-27 pull
+    # request #818 (`dec672b4`) replaced the platform failure envelope with its own
+    # `persistence-contract` check already red, merged regardless, and no run of this
+    # workflow existed on `main` afterwards. `tests/test_workflow_default_branch_monitoring.py`
+    # states the invariant over the whole workflow corpus.
     branches:
-      - feat/postgres-project-lifecycle
+      - main
     paths:
       - "solspire/**"
       - "tests/test_solspire_postgres_persistence_contract.py"
