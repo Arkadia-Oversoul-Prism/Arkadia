@@ -183,6 +183,26 @@ guard — the two halves of the same boundary.
 The node-set delta is the regression claim; the counts are not. The `+5 passed` is the three new nodes,
 the repaired node, and one test that skipped on `main` and ran here.
 
+### CI on the pushed head `67ef86d7`
+
+Read from `commits/67ef86d7…/check-runs` (full SHA; an abbreviated SHA silently returns
+`total_count: 0`):
+
+| Conclusion | Checks |
+| --- | --- |
+| `success` | **`security-metadata`** (the gate this pulse wired, now executing the guard), `test`, `posture-currency`, `boot-syntax`, `root-doc-deployment-host`, `Full-history secret scan`, `stellar-contract`, `provider-forensics`, `trigger-coverage`, `verdict-step-integrity`, `beta-beta-01-english` |
+| `failure` | `beta-beta-02-hausa`, `bundle-beta-evidence` |
+| `skipped` | `native-arkadia-golden-workflow` |
+| still running at the read | `console-contract` (`in_progress`) — **not claimed** as green in this record |
+
+The two failures are the **N-ATLAS external beta validation**, and they are a property of the live
+external provider, not of this tree: the job log reads `"status": "FAILED"`, `"event": "RUN_FAILED"`,
+`"errors": []` — the run never reached the repository's own code path, and this diff touches no model,
+gateway or adapter file. `beta-beta-01-english` **passed** in the same workflow on the same commit,
+which is why the class is recorded as provider/intermittent rather than as a red gate (register §5.2).
+G5 is therefore stated as: **every check this change can affect is green on `67ef86d7`; the two red
+checks are the external-provider surface and are unchanged by this diff.**
+
 The browser-report node is **unchanged and still red** on this branch. It is out of scope for this
 move and is named as the next move; this pulse does not claim it. The other red nodes on `main` belong
 to open drafts (#830 repairs the `test_platform_idempotency` three and the foundation-concealment
