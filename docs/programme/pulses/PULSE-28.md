@@ -279,3 +279,7 @@ Recorded after the two pull requests existed, because both are measurements rath
 
 The distinction worth keeping: `MERGEABLE` is a textual fact about a base, and a green `Vercel Preview
 Comments` check is a comment-poster, not a test suite. Neither is gate evidence for Media OS.
+
+Re-read at the end of the pulse: all **seven** check-runs on `e45adecd` are `completed/success`,
+including `native-arkadia-golden-workflow`, which was still in progress in the row above. The earlier
+row is kept verbatim rather than edited: it records what was true when it was read.
