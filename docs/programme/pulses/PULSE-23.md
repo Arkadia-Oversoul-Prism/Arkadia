@@ -195,6 +195,12 @@ Read from `commits/67ef86d7…/check-runs` (full SHA; an abbreviated SHA silentl
 | `skipped` | `native-arkadia-golden-workflow` |
 | still running at the read | `console-contract` (`in_progress`) — **not claimed** as green in this record |
 
+Re-read on the follow-up head `9cf1c691` (which changes only this record): **`security-metadata` =
+`completed/success`** again. A `pull_request` `paths` filter is evaluated against the **whole PR diff**,
+not the tip commit, so the gate re-runs on every push to this branch — a documentation-only follow-up
+does not escape it. That correction replaces this record's first draft, which claimed the gate would
+not re-run for a `docs/programme/**` commit.
+
 The two failures are the **N-ATLAS external beta validation**, and they are a property of the live
 external provider, not of this tree: the job log reads `"status": "FAILED"`, `"event": "RUN_FAILED"`,
 `"errors": []` — the run never reached the repository's own code path, and this diff touches no model,
