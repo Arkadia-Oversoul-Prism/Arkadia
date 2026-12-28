@@ -26,6 +26,13 @@ name: CI Gate Trigger Coverage
 # pull request ran nothing and GitHub reported nothing. Five Arkadia gates carried it
 # on `main` @ `a64b7a9c`, two of them security surfaces. Same reason for living here:
 # this gate's domain is the workflow corpus that guard reads.
+#
+# `tests/test_workflow_default_branch_monitoring.py` judges the fourth: a gate that
+# declares `pull_request` but pins `push.branches` away from the default branch verifies
+# changes before they land and never the merged result. `solspire-postgres-persistence.yml`
+# carried it, pull request #818 merged with its own `persistence-contract` check red, and
+# `main` has been red on `tests/test_platform_idempotency.py` since. Same reason for
+# living here: this gate's domain is the workflow corpus that guard reads.
 on:
   pull_request:
     paths:
@@ -34,6 +41,7 @@ on:
       - "tests/test_ci_gate_trigger_coverage_ci_wiring.py"
       - "tests/test_gate_filter_selection.py"
       - "tests/test_workflow_pr_base_selection.py"
+      - "tests/test_workflow_default_branch_monitoring.py"
       - ".github/workflows/**"
   push:
     branches: [main]
@@ -43,6 +51,7 @@ on:
       - "tests/test_ci_gate_trigger_coverage_ci_wiring.py"
       - "tests/test_gate_filter_selection.py"
       - "tests/test_workflow_pr_base_selection.py"
+      - "tests/test_workflow_default_branch_monitoring.py"
       - ".github/workflows/**"
   workflow_dispatch:
 
@@ -64,4 +73,4 @@ jobs:
           # The guards read workflow YAML and the tracked file list only, so they
           # need no application dependency and cannot misreport a dependency gap
           # as a filter defect.
-          python -m pytest tests/test_ci_gate_trigger_coverage.py tests/test_ci_gate_trigger_coverage_ci_wiring.py tests/test_gate_filter_selection.py tests/test_workflow_pr_base_selection.py -q
+          python -m pytest tests/test_ci_gate_trigger_coverage.py tests/test_ci_gate_trigger_coverage_ci_wiring.py tests/test_gate_filter_selection.py tests/test_workflow_pr_base_selection.py tests/test_workflow_default_branch_monitoring.py -q
