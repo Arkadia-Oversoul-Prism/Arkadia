@@ -223,7 +223,7 @@ TESTS:      python -m pytest tests/test_platform_integration_proof.py -q
             -> 9/9 passed on main bbf6e67a AND on composition 79c8da7a
             NC-A 4 failed / NC-B 2 failed / NC-C 2 failed / restores byte-identical / NC-0' 9/9
 CI:         recorded against the PR's exact head (section 9)
-PR:         prog/pulse-31-operational-integration-proof-01 (draft)
+PR:         prog/pulse-31-operational-integration-proof-01 (draft), PR #841
 EVIDENCE:   docs/programme/evidence/pulse-31/*
 GATES CLOSED:  none
 GATES OPEN:    G1, G2, G3 (pen-test, rate limiting, machine identity), G6 (deployed leg),
@@ -250,3 +250,22 @@ STATUS:     COMPLETE for the bounded move. The programme is not complete: no del
 - It does not regenerate Arkadia's conformance manifests, and it leaves the pin that expects them
   non-conformant truthful (§2.2).
 - It does not claim acceptance, commissioning, or parity between any branch and any deployment.
+
+## 10. CI, read at the pushed head
+
+Checks were read on **`f786989da581c18c7f033a829df1f4bc6280db4c`** (PR #841's first head) via
+`commits/<full sha>/check-runs` — the abbreviated form returns zero runs silently, so the full SHA is
+used.
+
+| Check | Conclusion |
+| --- | --- |
+| `test` (full suite) | **success** |
+| `boot-syntax` | **success** |
+| `Full-history secret scan` | **success** |
+| `console-contract` | **success** |
+| `posture-currency`, `stellar-contract`, `provider-forensics`, `root-doc-deployment-host`, `beta-beta-02-hausa` | **success** |
+| `beta-beta-01-english` | **in progress** when this record was written — the N-ATLAS external beta workflow, which drives a live external provider and is classified in §0 of the register as a property of that provider, not of the tree. `main` `bbf6e67a` carries **no** check-run for it (the workflow is path-filtered), so there is no base-tree comparison at this revision. **Not claimed as green, not claimed as red.** |
+
+The commit carrying this section is documentation and evidence only — no test, script or workflow
+path changes — so the code under test at that head is byte-identical to the head whose checks are
+tabulated above.
