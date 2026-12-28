@@ -227,28 +227,56 @@ nodes; control 2 reddens node 5 alone. Both restores are byte-identical.
 
 ---
 
-## 6. CI on the pushed head
+## 6. CI on the pushed head — read from the run, not the conclusion
 
-`#17` head `173dc44b00660397c7568c487bf0a85edb2572e1`, `mergeable = MERGEABLE`,
-`mergeStateStatus = UNSTABLE` (Vercel Preview deploy pending/failing — see below).
+`#17` head `173dc44b00660397c7568c487bf0a85edb2572e1`, `mergeable = MERGEABLE`.
 
 | Check | Result |
 | --- | --- |
-| `Typecheck, lint, tests, build` (`ci.yml`) | see §6.1 |
-| `validate` (`validate.yml`) | see §6.1 |
-| `Vercel Preview Comments` | pass (a comment bot; not a build gate) |
-| `Vercel` (Preview deployment) | **pre-existing environment failure** — the Preview environment has no `DATABASE_URL`, the register's blocker 5; reproduces on `main` and is not attributable to this head |
+| `Typecheck, lint, tests, build` (`ci.yml`, run `52245933279`) | **success** (1m52s) |
+| `validate` (`validate.yml`, run `52245933268`) | **success** (1m43s) |
+| `Vercel Preview Comments` | pass (comment bot, not a build gate) |
+| `Vercel` (Preview deployment) | failure — **environmental**, controls below |
 
-§6.1 is appended by the pulse that read the checks; a green job conclusion alone is not treated as
-evidence, the step log is.
+```
+$ gh run view 52245933279 --repo Arkadia-Oversoul-Prism/church-media-os --log | ...
+Apply migrations to the isolated PostgreSQL service
+  Applying migration `20261227120000_editorial_calendar`
+  All migrations have been successfully applied.
+Unit and integration tests
+  ✓ tests/integration/editorial-calendar.test.ts (16 tests)
+  ✓ tests/integration/composed-review-calendar.test.ts (5 tests)
+  Test Files  16 passed (16)
+      Tests  113 passed (113)
+Production build
+  ✓ Compiled successfully in 8.5s
+  ├ ƒ /calendar   1.56 kB   108 kB
+```
 
----
+The runner reproduced the local result exactly (`113 passed`), so the PostgreSQL proof is a property
+of the tree rather than of this sandbox. The migration step ran on GitHub's own `postgres:17` service,
+as did the build that emitted the `/calendar` route.
 
-## 6.1 Check results, read from the run logs
+### 6.1 The Vercel Preview failure, and why it is not this head's
 
-See the pulse record's §7. The load-bearing step is `npm test` inside `ci.yml`, which must report
-`16 files / 113 passed` on GitHub's runner as it did locally; a job-level `success` without that line
-is not accepted as evidence.
+```
+$ gh api .../commits/<head>/status --jq '[.statuses[] | select(.context=="Vercel") | .state]'
+#13 9c3ebb36 :: failure
+#14 3f74ea7c :: failure
+#15 d022f1b8 :: failure
+#16 15d323d5 :: failure      <- changes only .github/workflows/
+#17 173dc44b :: failure
+
+$ gh api .../commits/f53fe438.../status --jq '.state, (.statuses[] | "\(.context) :: \(.state)")'
+success
+Vercel :: success          <- Production deployment of main
+```
+
+A failure that is present on a workflow-only pull request and absent from `main` cannot be a property
+of the diff. `main` only ever deploys the Production environment, which has `DATABASE_URL`; Preview
+does not, so `next build` refuses to collect page data. That is register blocker 5 and it is
+**unrepaired here** — Preview configuration requires project-settings access the programme does not
+hold. Recorded as environmental; not claimed as a pass.
 
 ---
 

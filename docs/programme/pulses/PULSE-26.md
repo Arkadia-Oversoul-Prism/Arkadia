@@ -152,13 +152,46 @@ and only on the nodes that name it.
 
 ---
 
-## 7. CI
+## 7. CI — measured on the pushed head, from the step logs
 
-`#17` head at the time of writing: `173dc44b00660397c7568c487bf0a85edb2572e1`. Its check-runs are
-read after this record is pushed; G5 is claimed **only** for the exact head whose checks were read,
-and only if those checks are green. The `CI` workflow typechecks, lints, migrates the isolated
-PostgreSQL service, runs `npm test` and builds — i.e. every command this pulse ran locally, on
-GitHub's own runner.
+`#17` head `173dc44b00660397c7568c487bf0a85edb2572e1`, `mergeable = MERGEABLE`.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| `Typecheck, lint, tests, build` (`ci.yml`, run `52245933279`) | **success** (1m52s) | step log below |
+| `validate` (`validate.yml`, run `52245933268`) | **success** (1m43s) | job conclusion |
+| `Vercel Preview Comments` | pass | comment bot, not a build gate |
+| `Vercel` (Preview deployment) | failure | **environmental, not attributable** — see below |
+
+The job conclusion alone is not the evidence; the step log is. Read from run `52245933279`:
+
+```
+Apply migrations to the isolated PostgreSQL service
+  Applying migration `20261227120000_editorial_calendar`
+  All migrations have been successfully applied.
+Unit and integration tests
+  ✓ tests/integration/editorial-calendar.test.ts (16 tests)
+  ✓ tests/integration/composed-review-calendar.test.ts (5 tests)
+  Test Files  16 passed (16)
+  Tests  113 passed (113)
+Production build
+  ✓ Compiled successfully in 8.5s
+  ├ ƒ /calendar   1.56 kB   108 kB
+```
+
+`113 passed` on GitHub's runner is byte-identical to the local measurement (§5), so the local
+PostgreSQL proof transfers to CI rather than being a sandbox artefact.
+
+**Why the Vercel failure is not this head's.** The control is the other open heads: `Vercel` is
+`failure` on **#13** `9c3ebb36`, **#14** `3f74ea7c`, **#15** `d022f1b8` and **#16** `15d323d5` — and
+#16 changes only `.github/workflows/`. Meanwhile `Vercel` on `main` `f53fe438` is `success`, because
+`main` only ever deploys the Production environment (which has `DATABASE_URL`) while Preview does not.
+A failure present on a workflow-only pull request and absent from `main` is a property of the Preview
+environment, i.e. register blocker 5, not of any diff. It is recorded, not dismissed, and it is not
+repaired here: Preview configuration needs project-settings access the programme does not have.
+
+The `CI` workflow typechecks, lints, migrates an isolated PostgreSQL service, runs `npm test` and
+builds — every command this pulse ran locally, on a runner the programme does not control.
 
 ---
 
@@ -170,7 +203,7 @@ GitHub's own runner.
 | G2 Implementation | **PASS** for both domains in one composed application; no church-specific workflow altered |
 | G3 Security | **Advanced, not closed** — server-enforced per-domain permissions, forbidden-path and cross-tenant negatives in both suites; no pen test; platform machine identity / entitlement source remain owner decisions |
 | G4 Testing | **PASS** — real PostgreSQL 17, 113 nodes, two live negative controls |
-| G5 CI | **MEASURED for the pushed head only** (§7); not claimed as programme-wide |
+| G5 CI | **PASS for the pushed head** `173dc44b`: `ci.yml` and `validate` success, and the `ci.yml` step log reports `Tests 113 passed (113)` and the `/calendar` route in the build. The Vercel Preview failure is environmental and is proven so by four control heads (§7). Not claimed as programme-wide |
 | G6 Integration | no movement — the Media OS→Arkadia One adapter is #14 and does not contain these domains |
 | G7 Operational acceptance | **OPEN** — no real identity, no representative production data, no deployed workflow exercised |
 | G8 Documentation | this record + evidence; adapter runbook, platform recovery procedure and retention statement still owed |
@@ -266,7 +299,10 @@ TESTS:        main f53fe438 -> 11 files / 67 passed
               typecheck clean; lint clean; build exit 0 with the /calendar route
               negative controls: migration removed -> 3 failed/2 passed (exactly nodes 3-5);
                 model stripped -> 1 failed/4 passed (exactly node 5); both restored sha256-verified
-CI:           measured on the pushed head only; G5 not claimed beyond that head
+CI:           run 52245933279 (ci.yml) success - step log "Tests 113 passed (113)", 16 files,
+              migrations applied, build compiled with /calendar; run 52245933268 (validate) success;
+              Vercel Preview failure environmental (control: #13/#14/#15/#16 all fail, #16 is
+              workflow-only; main's Production Vercel status success)
 PR:           church-media-os #17 (draft). Supersedes the content of #12 and #13 without merging
               either
 EVIDENCE:     docs/control-plane/evidence/prog-pulse-26-mediaos-domain-composition-01/EVIDENCE.md
