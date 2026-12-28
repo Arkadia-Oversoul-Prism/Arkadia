@@ -193,6 +193,13 @@ repaired here: Preview configuration needs project-settings access the programme
 The `CI` workflow typechecks, lints, migrates an isolated PostgreSQL service, runs `npm test` and
 builds — every command this pulse ran locally, on a runner the programme does not control.
 
+**The record's own pull request** (`#837`, docs-only) carried **7/7** check-runs `success` at head
+`1e7eaa6f` (`Full-history secret scan`, `beta-beta-01-english`, `beta-beta-02-hausa`,
+`bundle-beta-evidence`, `native-arkadia-golden-workflow`, `provider-forensics`,
+`root-doc-deployment-host`). A later docs-only append to this file moves the tip; that claim is scoped
+to the head named, and a documentation append does not change the class of change — an equality
+assertion against the *current* tip would be unsatisfiable for the commit that records it.
+
 ---
 
 ## 8. Gates
