@@ -7,7 +7,15 @@ on:
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
       - "tests/test_platform_workspace_router.py"
-      - "tests/test_platform_workspace_payload_contract.py"
+      # The Arkadia One foundation acceptance suite judges the platform surface
+      # (`solspire/**`) as one composed system: fifteen Deliverable-1 capabilities,
+      # tenant concealment, and the CONTRACT-02 section 6 envelope. Measured at
+      # `bbf6e67a` it was executed by two whole-suite steps and selected by no
+      # filter, so a revision editing only the suite triggered no gate at all.
+      # `tests/test_arkadia_one_foundation_ci_wiring.py` derives this requirement
+      # from the wiring itself, so removing either line fails CI.
+      - "tests/test_arkadia_one_foundation_acceptance.py"
+      - "tests/test_arkadia_one_foundation_ci_wiring.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   push:
@@ -17,7 +25,15 @@ on:
       - "tests/test_solspire_route_composition.py"
       - "tests/test_solspire_route_composition_ci_wiring.py"
       - "tests/test_platform_workspace_router.py"
-      - "tests/test_platform_workspace_payload_contract.py"
+      # The Arkadia One foundation acceptance suite judges the platform surface
+      # (`solspire/**`) as one composed system: fifteen Deliverable-1 capabilities,
+      # tenant concealment, and the CONTRACT-02 section 6 envelope. Measured at
+      # `bbf6e67a` it was executed by two whole-suite steps and selected by no
+      # filter, so a revision editing only the suite triggered no gate at all.
+      # `tests/test_arkadia_one_foundation_ci_wiring.py` derives this requirement
+      # from the wiring itself, so removing either line fails CI.
+      - "tests/test_arkadia_one_foundation_acceptance.py"
+      - "tests/test_arkadia_one_foundation_ci_wiring.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   # The gate is path-filtered, so a revision that does not touch `solspire/**` never
@@ -60,3 +76,11 @@ jobs:
         # `paths` filter must select the contract and `solspire/**`. A rewrite of this
         # file is judged by itself, or the gate is self-exempt.
         run: python -m pytest tests/test_solspire_route_composition_ci_wiring.py -q
+      - name: Arkadia One universal foundation acceptance
+        # The composed-platform contract: the fifteen Deliverable-1 capabilities driven
+        # through the real router with real authorization, plus the capability matrix.
+        run: python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
+      - name: Arkadia One foundation CI-wiring guard
+        # Judges this gate's own trigger: the suite must be executed here *and*
+        # selected by both event filters. A rewrite of this file is judged by itself.
+        run: python -m pytest tests/test_arkadia_one_foundation_ci_wiring.py -q

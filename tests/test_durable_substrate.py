@@ -7,6 +7,7 @@ claim to detect: a blind ``str.replace`` and an unskipped ``PRAGMA`` both fail.
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 
 import pytest
@@ -92,6 +93,101 @@ def test_negative_control_untranslated_real_is_rejected_by_assertion():
     """
     sql = "CREATE TABLE IF NOT EXISTS t (created_at REAL NOT NULL)"
     assert "REAL" not in to_postgres_ddl(sql)
+
+
+# ── Rowid parity: SQLite generates the key, so PostgreSQL must too ──────────
+
+_ROWID_DDL = "CREATE TABLE IF NOT EXISTS parity (id INTEGER PRIMARY KEY, note TEXT NOT NULL)"
+
+
+def test_integer_primary_key_renders_with_a_generator():
+    """SQLite supplies a rowid when the insert omits ``id``; PostgreSQL must too.
+
+    Left as ``INTEGER PRIMARY KEY`` the PostgreSQL column is NOT NULL with no
+    default, so the insert SQLite accepts raises NotNullViolation.
+    """
+    assert to_postgres_ddl(_ROWID_DDL) == (
+        "CREATE TABLE IF NOT EXISTS parity (id BIGSERIAL PRIMARY KEY, note TEXT NOT NULL)"
+    )
+
+
+def test_rowid_and_autoincrement_render_identically():
+    auto = "CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY AUTOINCREMENT)"
+    plain = "CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY)"
+    assert to_postgres_ddl(auto) == to_postgres_ddl(plain)
+    assert to_postgres_ddl(plain) == "CREATE TABLE IF NOT EXISTS t (id BIGSERIAL PRIMARY KEY)"
+
+
+def test_rowid_render_is_idempotent():
+    once = to_postgres_ddl(_ROWID_DDL)
+    assert to_postgres_ddl(once) == once
+
+
+def test_rowid_with_a_check_constraint_keeps_the_constraint():
+    """The singleton-row shape (``id INTEGER PRIMARY KEY CHECK (id = 1)``).
+
+    An explicit-``id`` write must stay legal, so the constraint has to survive the
+    render rather than being swallowed by the generator.
+    """
+    sql = "CREATE TABLE IF NOT EXISTS probe (id INTEGER PRIMARY KEY CHECK (id = 1), touched REAL NOT NULL)"
+    assert to_postgres_ddl(sql) == (
+        "CREATE TABLE IF NOT EXISTS probe (id BIGSERIAL PRIMARY KEY CHECK (id = 1), touched DOUBLE PRECISION NOT NULL)"
+    )
+
+
+def test_negative_control_untranslated_rowid_primary_key_is_not_a_translation():
+    """A no-op translator leaves the statement PostgreSQL cannot accept additions on.
+
+    Against the pre-repair render this fails, so the guard above cannot be
+    satisfied by an inert implementation.
+    """
+    translated = to_postgres_ddl(_ROWID_DDL)
+    assert "INTEGER PRIMARY KEY" not in translated
+    assert "BIGSERIAL PRIMARY KEY" in translated
+
+
+def test_postgres_and_sqlite_accept_the_same_idless_insert():
+    """The defect end to end: one DDL, one id-less insert, both dialects.
+
+    Skipped unless a disposable PostgreSQL is configured, following
+    ``tests/test_solspire_postgres_persistence_contract.py``. The negative control
+    inside this node executes the *untranslated* SQLite DDL on the same server, so
+    the assertion distinguishes a working render from a server that accepts
+    anything.
+    """
+    url = os.environ.get("ARKADIA_TEST_DATABASE_URL", "").strip()
+    if not url:
+        pytest.skip("Set ARKADIA_TEST_DATABASE_URL to a disposable PostgreSQL test database")
+    psycopg = pytest.importorskip("psycopg")
+
+    table = "durable_parity_probe"
+    sq = sqlite3.connect(":memory:")
+    sq.execute(_ROWID_DDL.replace("parity", table))
+    sq.execute(f"INSERT INTO {table} (note) VALUES ('x')")
+    assert sq.execute(f"SELECT id FROM {table}").fetchall() == [(1,)]
+
+    with psycopg.connect(url, autocommit=True) as conn:
+        try:
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+            conn.execute(to_postgres_ddl(_ROWID_DDL.replace("parity", table)))
+            conn.execute(f"INSERT INTO {table} (note) VALUES ('x')")
+            assert conn.execute(f"SELECT id FROM {table}").fetchall() == [(1,)]
+
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+            conn.execute(_ROWID_DDL.replace("parity", table))
+            with pytest.raises(Exception) as rejected:
+                conn.execute(f"INSERT INTO {table} (note) VALUES ('x')")
+            assert type(rejected.value).__name__ == "NotNullViolation"
+
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS durable_singleton_probe "
+                "(id BIGSERIAL PRIMARY KEY CHECK (id = 1), touched DOUBLE PRECISION NOT NULL)"
+            )
+            conn.execute("INSERT INTO durable_singleton_probe (id, touched) VALUES (1, 1.0)")
+        finally:
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+            conn.execute("DROP TABLE IF EXISTS durable_singleton_probe")
 
 
 # ── Placeholder rewriting ────────────────────────────────────────────────────

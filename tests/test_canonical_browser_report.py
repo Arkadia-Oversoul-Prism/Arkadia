@@ -149,6 +149,136 @@ def test_an_empty_capture_is_not_a_pass():
     assert verdict["summary"]["empty_capture"] is True
 
 
+# --- the SPA fallback, which the capture records and the verdict must score ---
+
+
+def test_a_route_that_fell_back_to_the_spa_shell_fails():
+    """A 200 with a full body is not evidence the route resolved.
+
+    The SPA rewrite answers an unresolvable path with index.html, so the smoke's
+    own reason for existing is the case this scores. Measured before the repair:
+    a record with `fell_back: true` scored PASS and the gate exited 0.
+    """
+    record = route("/solariun/engineering-lab", fell_back=True, final_url=f"{ORIGIN}/solariun")
+    reasons = judge_route(record, ORIGIN)
+    assert any("fell back" in reason for reason in reasons)
+    assert judge(report(record))["result"] == "FAIL"
+
+
+def test_a_route_that_resolved_is_not_reported_as_a_fallback():
+    """Negative control: the fallback detector must not fire on a healthy route.
+
+    Without this, a detector that always reported a fallback would satisfy the
+    test above and fail every real run.
+    """
+    record = route("/solariun/engineering-lab", fell_back=False, final_url=f"{ORIGIN}/solariun/engineering-lab")
+    assert not any("fell back" in reason for reason in judge_route(record, ORIGIN))
+    assert judge(report(record))["result"] == "PASS"
+
+
+def test_the_fallback_verdict_survives_a_capture_that_omits_the_field():
+    """An absent `fell_back` is not a fallback claim, and must not be invented.
+
+    The field is written by every capture; a report that predates it has no
+    resolution fact, so the verdict stays silent rather than fabricating one.
+    """
+    record = route("/")
+    record.pop("fell_back", None)
+    assert not any("fell back" in reason for reason in judge_route(record, ORIGIN))
+
+
+# --- the revision requirement, which the workflow declared and the judge ignored ---
+
+REPOSITORY = "a" * 40
+DEPLOYED = "b" * 40
+
+
+def revision_report(**claims):
+    """A clean capture that also carries the workflow's revision facts."""
+    payload = report(route())
+    payload.update(claims)
+    return payload
+
+
+def test_a_required_revision_that_the_runtime_did_not_serve_fails():
+    """Measured before the repair: this report scored PASS and the gate exited 0.
+
+    The workflow wrote `report.result = 'FAIL'` for exactly this shape, but the
+    judge recomputed from routes alone, so the artifact said FAIL beside a green
+    check.
+    """
+    verdict = judge(
+        revision_report(
+            require_revision="1", deployed_revision=DEPLOYED, repository_sha=REPOSITORY
+        )
+    )
+    assert verdict["result"] == "FAIL"
+    assert verdict["summary"]["revision_mismatch"] is True
+    assert any("not attributable" in reason for reason in verdict["revision"]["reasons"])
+
+
+def test_a_required_revision_that_matches_passes():
+    """Negative control: a matching revision must not fail the report."""
+    verdict = judge(
+        revision_report(
+            require_revision="1", deployed_revision=REPOSITORY, repository_sha=REPOSITORY
+        )
+    )
+    assert verdict["result"] == "PASS"
+    assert verdict["summary"]["revision_required"] is True
+    assert verdict["revision"]["reasons"] == []
+
+
+@pytest.mark.parametrize("field", ["deployed_revision", "repository_sha"])
+def test_a_required_revision_with_missing_evidence_fails(field):
+    """A declared requirement whose evidence is absent is unproven, not satisfied."""
+    claims = {"require_revision": "1", "deployed_revision": REPOSITORY, "repository_sha": REPOSITORY}
+    claims[field] = ""
+    verdict = judge(revision_report(**claims))
+    assert verdict["result"] == "FAIL"
+    assert any("is not a commit id" in reason for reason in verdict["revision"]["reasons"])
+
+
+def test_a_revision_that_is_not_a_commit_id_is_not_evidence():
+    """The Render hibernation wake page answers 200 with no revision.
+
+    A non-empty string is not a revision; accepting one would let a wake page
+    satisfy a revision requirement it never observed.
+    """
+    verdict = judge(
+        revision_report(
+            require_revision="1", deployed_revision="waking", repository_sha="waking"
+        )
+    )
+    assert verdict["result"] == "FAIL"
+
+
+def test_an_unrequired_revision_is_vacuous():
+    """A pull_request run requires no revision, and must not be failed for it."""
+    verdict = judge(
+        revision_report(
+            require_revision="0", deployed_revision=DEPLOYED, repository_sha=REPOSITORY
+        )
+    )
+    assert verdict["result"] == "PASS"
+    assert verdict["summary"]["revision_required"] is False
+    assert verdict["revision"]["reasons"] == []
+
+
+def test_the_cli_exit_code_reflects_a_revision_mismatch(tmp_path):
+    """The gate exits on `main()`'s code, so the mismatch must reach it."""
+    path = tmp_path / "mismatch.json"
+    path.write_text(
+        json.dumps(
+            revision_report(
+                require_revision="1", deployed_revision=DEPLOYED, repository_sha=REPOSITORY
+            )
+        ),
+        encoding="utf-8",
+    )
+    assert main([str(path)]) == 1
+
+
 def test_only_the_authentication_boundary_is_expected():
     assert EXPECTED_AUTH_STATUSES == frozenset({401})
 
@@ -218,10 +348,23 @@ def test_the_workflow_executes_the_judge():
 
 
 def test_the_workflow_does_not_decide_the_verdict_itself():
-    """The inline pass condition is what drifted; it must not come back."""
+    """Every verdict must be derived by this module, which the gate exits on.
+
+    Two inline verdicts were measured here and are now scored by `judge`: an
+    inline `report.result = 'FAIL'` for a revision mismatch (which the judge
+    ignored, so the artifact could say FAIL while the check was green) and an
+    inline `record.ok` (which folded in the SPA fallback the judge also ignored).
+    A field that names a verdict, and that the gate does not read, is a record
+    contradicting its own gate.
+    """
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "errors.length" not in text
     assert "report.result" not in text
+    assert "report.revision_mismatch" not in text
+    assert "record.ok" not in text
+    # The capture must still record the facts the verdicts are derived from.
+    assert "fell_back: finalPath !== route.resolvesTo" in text
+    assert "require_revision: process.env.REQUIRE_REVISION" in text
 
 
 def test_the_workflow_selects_the_judge_inputs():
