@@ -77,20 +77,22 @@ def _published_routes() -> list[tuple[str, str]]:
 
 
 def _error_code(response) -> str | None:
-    """The machine-readable code of a failure, under either published shape.
+    """The machine-readable code of a failure, in the one published envelope.
 
-    ``main`` still emits the older ``{"detail": {"code": ...}}`` body while
-    CONTRACT-02 section 6 fixes ``{"error": {"code": ...}}`` on an unmerged
-    branch. Reading both keeps this suite a guard on *distinctness* - a missing
-    installation must not be reported as a missing workspace - rather than a pin
-    on a body shape that is in flight.
+    CONTRACT-02 section 6 fixes ``{"error": {"code", "message", "request_id"}}``
+    for every failure on ``/api/platform/v1``, and ``solspire.platform_contract``
+    enforces it through the router's route class. This helper used to tolerate
+    the legacy ``{"detail": {"code": ...}}`` body as well, because the envelope
+    lived on an unmerged branch; reading a retired shape now would let a
+    regression back to the pre-contract payload pass unnoticed, so the legacy
+    shape is a failure here rather than an alternative.
     """
     body = response.json()
-    for key in ("error", "detail"):
-        value = body.get(key)
-        if isinstance(value, dict) and isinstance(value.get("code"), str):
-            return value["code"]
-    return None
+    assert "detail" not in body, f"legacy failure shape on a platform path: {body}"
+    error = body.get("error")
+    assert isinstance(error, dict), f"no contract envelope in failure body: {body}"
+    code = error.get("code")
+    return code if isinstance(code, str) else None
 
 
 def _subject() -> str:
@@ -744,7 +746,21 @@ def test_a_foreign_organisation_is_indistinguishable_from_an_absent_one(lab):
         assert foreign.status_code == 404
         assert (foreign.status_code, _error_code(foreign)) == (
             missing.status_code, _error_code(missing)), path
-        assert foreign.text == missing.text, path
+        # The two refusals must be indistinguishable in everything but the
+        # correlation id. That id is per-request by contract, so a byte-equality
+        # assertion would forbid the field CONTRACT-02 section 6 requires; the
+        # property is instead that the id is the *only* difference and that it
+        # is genuinely distinct per request (a shared id would let an outsider
+        # correlate a foreign workspace with an absent one).
+        foreign_error, missing_error = foreign.json()["error"], missing.json()["error"]
+        assert set(foreign.json()) == set(missing.json()) == {"error"}, path
+        assert foreign_error["request_id"] != missing_error["request_id"], path
+        assert (foreign.headers.get("X-Request-Id"),
+                missing.headers.get("X-Request-Id")) == (
+                    foreign_error["request_id"],
+                    missing_error["request_id"]), path
+        assert ({k: v for k, v in foreign_error.items() if k != "request_id"}
+                == {k: v for k, v in missing_error.items() if k != "request_id"}), path
 
 
 def test_isolation_holds_for_installations_and_a_refused_mutation_changes_nothing(lab):
