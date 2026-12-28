@@ -133,12 +133,25 @@ second tenant: `pulse27-other`.
 | 12 | Workspace authority (independent of installation state) | workspace `SUSPENDED` → the workspace leaves `/me/workspaces` → `404 WORKSPACE_BINDING_ABSENT`; `RESTORED` → `200 ENABLED` again |
 | 13 | Backward compatibility | `contract_version "1"` unchanged on both sides; `id` retained alongside the new `workspace_id`; the adapter's binding result is unchanged by the repair (see §7) |
 
-## 7. What the repair did **not** change
+## 7. Full-suite regression attribution
 
-The Farm adapter's binding outcome is identical before and after the repair in this configuration:
-`examined_workspaces: 1`, `installation_state: ENABLED`, same workspace id. That is the intended
-result — the adapter defaulted the absent field correctly. The repair removes the ambiguity for every
-consumer that does not default it, and makes the payload match the contract it is judged by.
+Both trees, same interpreter, same dependency set, `PYTHONPATH` including `archive/legacy_python`,
+`-q -rEf --continue-on-collection-errors`:
+
+| Tree | Result | Nodes | Node-set sha256 |
+| --- | --- | --- | --- |
+| pristine `bbf6e67a` worktree | 18 failed / 6079 passed / 32 skipped / 2 xfailed / 1 error | 19 | `ad3c1155a851db3e7117bd8dc7fffc52d0c5882a2dbd6b85c726508873042f49` |
+| branch, before the test-pin correction | 19 failed / 6086 passed / 31 skipped / 2 xfailed / 1 error | 20 | `7af2065d6113a89db79718b0cdeb9aae5e939b18dcf70b97309a1504eba64943` |
+| branch, after the test-pin correction | 18 failed / 6087 passed / 31 skipped / 2 xfailed / 1 error | 19 | `ad3c1155…` — identical to `main` |
+
+The single node that differed was the platform's **own acceptance journey**,
+`tests/test_arkadia_one_foundation_acceptance.py::test_personal_workspace_survives_the_creation_of_an_organisation_workspace`,
+asserting `["PERSONAL", None]` — i.e. pinning the non-conformance this pulse repairs. It was corrected
+to the stronger assertion (`["PERSONAL", "ORGANISATION"]` plus `workspace_id == organisation["id"]`),
+with the superseded expectation preserved verbatim in a comment; the journey's subject is unchanged.
+
+The 19 shared nodes are pre-existing `main` debt and are **not** repaired here. Rule applied: attribute
+by node identity, never by totals.
 
 ## 8. Not claimed
 

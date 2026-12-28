@@ -144,22 +144,39 @@ against the running platform (full detail and raw payloads in the evidence file)
 | Workspace authority | `SUSPENDED` → workspace leaves the list → `404 WORKSPACE_BINDING_ABSENT`; `RESTORED` → `200 ENABLED` |
 | Backward compatibility | `contract_version "1"` unchanged; `id` retained beside `workspace_id`; the adapter's binding is unchanged by the repair |
 
-**Full-suite regression attribution by node identity** — measured in this sandbox; see section 7 for
-the exact figures and the one residual difference.
+**Full-suite regression attribution by node identity** — section 7 has the figures and the one
+residual difference, which was a test that pinned the defect.
 
 ## 7. Full-suite comparison
 
-Both trees were run with the same interpreter, the same dependency set, `PYTHONPATH` including
+Both trees ran with the same interpreter, the same dependency set, `PYTHONPATH` including
 `archive/legacy_python`, and `-q -rEf --continue-on-collection-errors`:
 
-| Tree | Result |
-| --- | --- |
-| branch | see `docs/control-plane/evidence/prog-pulse-27-farmos-live-integration-proof-01/EVIDENCE.md` §7 |
-| pristine `bbf6e67a` worktree | same file |
+| Tree | Result | Failing/error nodes | Node-set sha256 |
+| --- | --- | --- | --- |
+| pristine `bbf6e67a` worktree | **18 failed / 6079 passed / 32 skipped / 2 xfailed / 1 error** | 19 | `ad3c1155a851db3e7117bd8dc7fffc52d0c5882a2dbd6b85c726508873042f49` |
+| this branch, before the test-pin correction | **19 failed / 6086 passed / 31 skipped / 2 xfailed / 1 error** | 20 | `7af2065d6113a89db79718b0cdeb9aae5e939b18dcf70b97309a1504eba64943` |
+| this branch, after the test-pin correction | **18 failed / 6087 passed / 31 skipped / 2 xfailed / 1 error** | 19 | `ad3c1155a851db3e7117bd8dc7fffc52d0c5882a2dbd6b85c726508873042f49` — **identical to `main`** |
 
-The comparison is on the sorted `FAILED`/`ERROR` node set, never on totals: the branch adds 7 passing
-nodes and the generic workflow-scanning suites gain nodes by construction from one edited workflow
-file, so a count delta is not an attribution.
+One node differed, and it is the finding of the pulse in miniature:
+
+```
+tests/test_arkadia_one_foundation_acceptance.py::test_personal_workspace_survives_the_creation_of_an_organisation_workspace
+E  assert ['PERSONAL', 'ORGANISATION'] == ['PERSONAL', None]
+```
+
+The platform's **own acceptance journey** asserted that an organisation workspace carries **no**
+`workspace_type` — it pinned the non-conformance. A test that freezes a shape it has never
+cross-checked against the contract freezes the defect: the repair is what turns it red.
+
+The pin was corrected to the stronger assertion (`["PERSONAL", "ORGANISATION"]`, plus
+`workspace_id == organisation["id"]`), with the superseded expectation kept verbatim in a comment. The
+journey's subject — the personal workspace is preserved and never migrated, one personal workspace per
+subject — is unchanged; only the payload shape is now asserted correctly.
+
+Attribution is by node identity, never by totals. One full-suite pass per tree is this programme's
+convention; a second pass on the branch was run anyway after the pin correction, because "zero
+regression" is the load-bearing claim of this section and it is not inferable from counts.
 
 ## 8. Gates
 
