@@ -201,6 +201,12 @@ not the tip commit, so the gate re-runs on every push to this branch — a docum
 does not escape it. That correction replaces this record's first draft, which claimed the gate would
 not re-run for a `docs/programme/**` commit.
 
+**Final read, on `daf49843` (the head at the time of this measurement): all 15 check-runs
+`completed/success`**, including `beta-beta-02-hausa` and `bundle-beta-evidence`. The same code that
+failed those two checks earlier passed them on a later run, which is the empirical form of the
+classification below — the red was the live external provider, not the tree. This record's own commit
+is a later revision than `daf49843`; its checks are not claimed here.
+
 The two failures are the **N-ATLAS external beta validation**, and they are a property of the live
 external provider, not of this tree: the job log reads `"status": "FAILED"`, `"event": "RUN_FAILED"`,
 `"errors": []` — the run never reached the repository's own code path, and this diff touches no model,
