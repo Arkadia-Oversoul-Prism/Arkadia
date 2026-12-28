@@ -266,3 +266,16 @@ AUTHORITY REQUIRED: merges of #16, #17, #18, #830 and the rest of the queue; bra
 STATUS:       COMPLETE for the bounded move. The programme is not complete; nothing is DELIVERED,
               ACCEPTED or COMMISSIONED.
 ```
+
+## 12. Post-push observations (append-only)
+
+Recorded after the two pull requests existed, because both are measurements rather than intentions.
+
+| Observation | Measurement | Result |
+| --- | --- | --- |
+| `#18`'s head is not gate-selected | `GET /commits/53b6ad7d/check-runs` | **one** check-run, `Vercel Preview Comments` (success). No `CI`, no `validate`. Section 6 predicted this from the workflow filters; this is the observation that confirms it, so **G5 for `#18` is `NOT SELECTED`** on evidence, not only on reading |
+| `#18` is mergeable against its stacked base | `gh pr view 18 --json mergeable,baseRefName` | `MERGEABLE`, base `feat/mediaos-review-and-calendar-composed-01` |
+| This record's own pull request | `GET /commits/46080c91/check-runs` | `Full-history secret scan`, `root-doc-deployment-host`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence`, `provider-forensics` **success**; `native-arkadia-golden-workflow` in progress (the workflow this register already classifies as a property of the live external provider, §5.2) |
+
+The distinction worth keeping: `MERGEABLE` is a textual fact about a base, and a green `Vercel Preview
+Comments` check is a comment-poster, not a test suite. Neither is gate evidence for Media OS.
