@@ -335,3 +335,48 @@ fourth editor. The debt, stated so whoever lands the stack applies it mechanical
   `scripts/arkadia_adapter_conformance.py`."
 - **§5 index** — a row for pulse 20.
 - **§9 queue** — the 12-draft inventory in section 8 above.
+
+---
+
+## 13. CI measured on the pushed head, and one red that is not this branch's
+
+Read at head `a0775eb809aa481f46126bda18b152728e0e804c` (PR **#831**, draft):
+**21 checks — 19 `pass`, 1 `fail`, 1 `pending`.**
+
+The new gate executed and passed: `adapter-conformance` **pass** (38 s). That is the only evidence
+that matters for G5 on this change — a green job is not a pass, a green *execution of the new gate*
+is.
+
+The single red is `persistence-contract` (`tests/test_platform_idempotency.py`, 3 failed / 59 passed),
+and its cause is `KeyError: 'detail'` on:
+
+```
+test_same_key_different_digest_is_a_conflict
+test_in_progress_claim_is_rejected_then_retryable
+test_key_without_resolvable_subject_is_rejected
+```
+
+Those are **exactly** the nodes pulse 19 measured on `main` and repaired on unmerged **#830**: the
+CONTRACT-02 section 6 envelope replaced `detail`, and those assertions still read it. This branch
+touches no file in that suite.
+
+Re-measured to be certain, in the same environment, on a pristine `origin/main` worktree and on this
+branch:
+
+| Tree | `tests/test_platform_idempotency.py` |
+| --- | --- |
+| pristine `origin/main` `bbf6e67a` | 1 failed / 4 passed / 1 skipped / 7 errors |
+| this branch | 1 failed / 4 passed / 1 skipped / 7 errors |
+
+Identical. The red is `main` debt owned by #830, not attributable to this change, and it is **not**
+repaired here: doing so would duplicate #830 and turn this branch into a competing repair of the same
+defect.
+
+`console-contract` was still pending when this was read. It is recorded in this repository as
+intermittent on `main` itself, so a red there would also need attribution by node identity before
+being attributed to this branch.
+
+This is the lesson the repository has already recorded for a red on an unrelated pull request: read the
+failing **node**, resolve the check to its workflow, and compare against the base tree before calling
+it yours.
+
