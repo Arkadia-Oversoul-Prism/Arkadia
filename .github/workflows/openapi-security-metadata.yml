@@ -15,6 +15,7 @@ on:
       - "api/**"
       - "solspire/**"
       - "tests/test_openapi_security_*.py"
+      - "tests/test_github_webhook_surface_inventory.py"
       - "tests/test_forge_openapi_security_boundary.py"
       - ".github/workflows/openapi-security-metadata.yml"
   push:
@@ -28,6 +29,7 @@ on:
       - "api/**"
       - "solspire/**"
       - "tests/test_openapi_security_*.py"
+      - "tests/test_github_webhook_surface_inventory.py"
       - "tests/test_forge_openapi_security_boundary.py"
       - ".github/workflows/openapi-security-metadata.yml"
 
@@ -52,4 +54,4 @@ jobs:
       - name: Focused metadata unit tests
         run: python -m pytest tests/test_openapi_security_metadata.py tests/test_forge_openapi_security_boundary.py -q
       - name: Reconcile the full composed OpenAPI schema
-        run: python -m pytest tests/test_openapi_security_production_contract.py -q -rA
+        run: python -m pytest tests/test_openapi_security_production_contract.py tests/test_github_webhook_surface_inventory.py -q -rA
