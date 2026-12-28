@@ -41,6 +41,37 @@ miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 `adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7
 is open for all three deliverables. A merge is not an acceptance.
 
+### 0.0a Queue state — measured by pulse 29, 2026-12-28, and the composed head
+
+§0.0's per-repository counts are superseded by this table; its narrative and its gate statements are
+not, and its text is left untouched because rewriting another pulse's measurement destroys provenance.
+
+| Repository | `main` | Open drafts at pulse 29 | §0.0 said |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `bbf6e67a` | **12** (#828–#839) | 0 |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **7** (#12–#18) | 5 |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **4** (#7, #11, #12, #13) | 2 |
+
+The Arkadia drafts are composed into **one exact head** on
+`prog/pulse-29-queue-composition-01` (`pulses/PULSE-29.md`). Measured in one sandbox, same dependency
+set, both trees:
+
+| Tree | Failing/error nodes | sha256 |
+| --- | --- | --- |
+| `main` `bbf6e67a` | **19** | `211296302d77305d6e27098c2fd181ea6ecf479e419ea427219c19abee6e9a95` |
+| composed head | **12** | `ecabb0fd2952b81a6ccc60bb96fcbd60fa0bcd713a4adb2d111de36273170c8d` |
+
+**Seven of `main`'s failing/error nodes are guards that are already green in the queue** (#830 × 4,
+#833, #834, #835), and the composition adds **none**. The surviving twelve are ten environment nodes
+(`test_mission_lifecycle_adapter_contract.py` needs `web/arkadia_console/node_modules/typescript`), the
+sovereign-reserved CE-01 `tests/test_autonomy.py` collision, and the F-01
+`test_no_firebase_persistence_in_gate` node awaiting a sovereign decision.
+
+The composition is a **candidate**, not a delivery. Pending its merge the Arkadia Open-draft count above
+is a queue, not a backlog of independent decisions: it is one review. The eleven implementation drafts
+(#830–#839, #828, #829) are superseded by that head once it lands, and are not withdrawn by it — only a
+human can close them, and closing them first would delete the only copies of the work.
+
 ### 0.1 Historical maintenance note (pulse 05, superseded by §0.0)
 
 Verified against GitHub on 2026-12-27 by pulse 05 (`git ls-remote` + `gh pr list`), not carried over
