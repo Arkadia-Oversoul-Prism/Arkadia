@@ -45,6 +45,14 @@ _TYPE_MAP: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b", re.IGNORECASE),
         "BIGSERIAL PRIMARY KEY",
     ),
+    # SQLite assigns a rowid to an ``INTEGER PRIMARY KEY`` column when the insert
+    # omits it. PostgreSQL declares that column NOT NULL with no default, so the
+    # same insert raises NotNullViolation. The render must carry the generator on
+    # both spellings, or the derived schema is not a dialect translation at all.
+    (
+        re.compile(r"\bINTEGER\s+PRIMARY\s+KEY\b", re.IGNORECASE),
+        "BIGSERIAL PRIMARY KEY",
+    ),
     (re.compile(r"\bdatetime\s*\(\s*'now'\s*\)", re.IGNORECASE), "CURRENT_TIMESTAMP"),
     (re.compile(r"\bDOUBLE\s+PRECISION\b", re.IGNORECASE), "DOUBLE PRECISION"),
     (re.compile(r"\bBLOB\b", re.IGNORECASE), "BYTEA"),

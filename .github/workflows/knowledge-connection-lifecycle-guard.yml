@@ -20,30 +20,42 @@ name: Knowledge Connection Lifecycle Guard
 # by a session that runs both. That is why this gate executes the guard and the
 # busy-timeout test together, and why the guard is named explicitly rather than reached
 # through a directory argument.
+#
+# `tests/test_durable_substrate.py` is the other contract this gate owns, and it was
+# executed by no workflow either: the filter selected `persistence/durable.py` while
+# the step ran only the lifecycle files, so a change to the SQLite->PostgreSQL
+# translator triggered a gate that never judged the translator. `persistence/**`
+# replaces the single-file entry because the suite imports `persistence/__init__.py`
+# as well as `persistence/durable.py`; a filter that selects one input and not the
+# other is the same masking hole one level down.
 on:
   pull_request:
     paths:
       - ".github/workflows/knowledge-connection-lifecycle-guard.yml"
       - "knowledge/**"
-      - "persistence/durable.py"
+      - "persistence/**"
       - "tests/test_knowledge_connection_recovery.py"
       - "tests/test_knowledge_shared_connection_lifecycle.py"
       - "tests/test_knowledge_graph_health_read_boundary.py"
       - "tests/test_knowledge_graph_health_ci_wiring.py"
       - "tests/test_knowledge_shared_connection_lifecycle_ci_wiring.py"
       - "tests/test_sqlite_busy_timeout.py"
+      - "tests/test_durable_substrate.py"
+      - "tests/test_durable_substrate_ci_wiring.py"
   push:
     branches: [main]
     paths:
       - ".github/workflows/knowledge-connection-lifecycle-guard.yml"
       - "knowledge/**"
-      - "persistence/durable.py"
+      - "persistence/**"
       - "tests/test_knowledge_connection_recovery.py"
       - "tests/test_knowledge_shared_connection_lifecycle.py"
       - "tests/test_knowledge_graph_health_read_boundary.py"
       - "tests/test_knowledge_graph_health_ci_wiring.py"
       - "tests/test_knowledge_shared_connection_lifecycle_ci_wiring.py"
       - "tests/test_sqlite_busy_timeout.py"
+      - "tests/test_durable_substrate.py"
+      - "tests/test_durable_substrate_ci_wiring.py"
   workflow_dispatch:
 
 permissions:
@@ -71,6 +83,10 @@ jobs:
           --health-retries 5
     env:
       ARKADIA_TEST_POSTGRES_URL: postgresql://arkadia:arkadia@127.0.0.1:5432/arkadia_guard
+      # The durable substrate contract's strongest node executes the translated DDL on a
+      # real server. Without this the node skips, and a gate whose live assertion never
+      # runs is the disguised absence this repository keeps recording.
+      ARKADIA_TEST_DATABASE_URL: postgresql://arkadia:arkadia@127.0.0.1:5432/arkadia_guard
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -86,4 +102,4 @@ jobs:
       - run: pip install pytest pyyaml "psycopg[binary]"
       - name: Shared connection lifecycle guard
         run: |
-          python -m pytest tests/test_knowledge_shared_connection_lifecycle.py tests/test_sqlite_busy_timeout.py tests/test_knowledge_shared_connection_lifecycle_ci_wiring.py tests/test_knowledge_graph_health_read_boundary.py tests/test_knowledge_graph_health_ci_wiring.py tests/test_knowledge_connection_recovery.py -q
+          python -m pytest tests/test_knowledge_shared_connection_lifecycle.py tests/test_sqlite_busy_timeout.py tests/test_knowledge_shared_connection_lifecycle_ci_wiring.py tests/test_knowledge_graph_health_read_boundary.py tests/test_knowledge_graph_health_ci_wiring.py tests/test_knowledge_connection_recovery.py tests/test_durable_substrate.py tests/test_durable_substrate_ci_wiring.py -q
