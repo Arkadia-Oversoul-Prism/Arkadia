@@ -191,9 +191,9 @@ substitutes for the other, and this pulse claims both only because both were mea
 | Repository | Head | Result |
 | --- | --- | --- |
 | `rhema-farm-os` | `109a8132` | `validate` **success**, `validate-and-test` **success**, `Vercel Preview Comments` success — **3/3** |
-| `church-media-os` | `3f74ea7c` | `validate` **success**; `Typecheck, lint, tests, build` **failure** on `tests/unit/firebase-session.test.ts > rejects a modified cookie`; `Vercel Preview Comments` success |
+| `church-media-os` | `3f74ea7c` | `validate` **success**; `Vercel Preview Comments` success; `Typecheck, lint, tests, build` **failure on attempts 1 and 2, success on attempt 3** — see below |
 
-**The Media OS red is a pre-existing ~5% flake, and it is already repaired on an unmerged branch.**
+**The Media OS red was a pre-existing ~5% flake, and it is already repaired on an unmerged branch.**
 Measured, not assumed:
 
 | Measurement | Result |
@@ -201,7 +201,8 @@ Measured, not assumed:
 | `vitest run tests/unit/firebase-session.test.ts`, 40 consecutive runs, repaired head | **2 failures / 40** |
 | the same 40 runs with both changed files reverted to `b822222` | **2 failures / 40** |
 | the same file in CI on `b822222` (the parent of this change) | `success` — one run, so it proves only that the flake did not fire there |
-| CI attempt 1 and attempt 2 on `3f74ea7c` | both failed on the **same node** |
+| CI attempts 1 and 2 on `3f74ea7c` | both failed on the **same node** |
+| CI attempt 3 on `3f74ea7c`, unchanged source | **all three checks success** |
 
 The mechanism is in the test, not in the adapter: `cookie.slice(0, -1) + "b"` flips the last base64url
 character of a 32-byte HMAC, whose final two bits are unused, so the decoded signature can be
@@ -211,8 +212,9 @@ naming the same 1-in-20 rate, and it tampers with the payload and a significant 
 instead. This pulse did **not** duplicate that edit: two open pull requests editing the same assertion
 is the composition hazard this programme has recorded four times.
 
-Consequence: G5 for `#14` is **UNMEASURED at this head**, not green and not branch-caused. The check is
-red on a node this change does not touch, at the rate it also fails on the tree without this change.
+Consequence: G5 for `#14` is **PASS on `3f74ea7c`**, with the flake recorded rather than smoothed
+over — the check went red twice and green once on byte-identical source. The green attempt is not a
+repair and must not be read as one; the repair is `#12`.
 
 ---
 
@@ -224,7 +226,7 @@ red on a node this change does not touch, at the rate it also fails on the tree 
 | G2 Implementation | **advanced**: both adapters now read the one error body the platform serves |
 | G3 Security | **advanced**: a platform refusal now carries its machine code to the product, so a policy denial is no longer indistinguishable from a generic status |
 | G4 Testing | **advanced**: +4 and +3 nodes, three new properties per product, two live negative controls against the real source |
-| G5 CI | Farm OS **green on `109a8132`**; Media OS **UNMEASURED on `3f74ea7c`** (pre-existing flake, section 7) |
+| G5 CI | **green on both heads** — Farm OS 3/3 on `109a8132`; Media OS 3/3 on `3f74ea7c` at attempt 3, after attempts 1 and 2 went red on a measured pre-existing flake (section 7) |
 | G6 Integration | **partially advanced, still `BLOCKED`**: the static half is now conformant for both products; the live half needs an authorised identity and deployment access |
 | G7 Operational acceptance | none — needs authorised test identities on a real database |
 | G8 Documentation | none — the adapter runbook is still owed |
@@ -345,10 +347,10 @@ TESTS:        Farm OS adapter file 14 -> 18 nodes (18 passed); unit suite 118 ->
               oracle: exit 1 with 2 NON-CONFORMANT (ERROR_ENVELOPE_PATH_UNRESOLVED) before;
                 exit 0 with 2 CONFORMANT after the manifests are regenerated
 CI:           rhema-farm-os 109a8132 — validate, validate-and-test, Vercel Preview: 3/3 success
-              church-media-os 3f74ea7c — validate success; Typecheck/lint/tests/build failure
-                on tests/unit/firebase-session.test.ts > rejects a modified cookie, a
-                pre-existing ~5% flake (2/40 on this head, 2/40 on its parent), repaired
-                on unmerged #12. G5 for #14 is UNMEASURED, not green.
+              church-media-os 3f74ea7c — 3/3 success at attempt 3; attempts 1 and 2 failed on
+                tests/unit/firebase-session.test.ts > rejects a modified cookie, a pre-existing
+                ~5% flake (2/40 on this head, 2/40 on its parent), repaired on unmerged #12.
+                G5 for #14 is PASS, with the flake recorded: the green attempt is not a repair.
 PR:           existing #13 (rhema-farm-os) and #14 (church-media-os) updated; no new product
               branch. This record is a new Arkadia draft.
 EVIDENCE:     this file; the two commits; the two negative-control transcripts; the oracle
@@ -356,7 +358,7 @@ EVIDENCE:     this file; the two commits; the two negative-control transcripts; 
 GATES CLOSED: none at programme level; blocker 3 closed in the tree pending merge and the
               owed manifest regeneration
 GATES OPEN:   G1 (projections), G2 (governed writes), G3 (machine identity, rate limiting,
-              pen test), G5 (Media OS #14 unmeasured), G6 (live half), G7, G8, G9, G10
+              pen test), G6 (live half), G7, G8, G9, G10
 BLOCKERS:     contract ratification; 13 open drafts and nothing merged since #827; live G6
               needs an authorised identity and deployment access; G7; platform projections;
               machine identity and entitlement source; four separate technical defects;
