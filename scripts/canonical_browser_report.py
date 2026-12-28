@@ -25,6 +25,23 @@ errors, navigation errors, a non-200 document, and an empty body all fail. So
 the gate keeps its teeth and stops reporting a healthy anonymous visit as a
 defect.
 
+This module is the *only* deciding authority. The capture records facts -- the
+document status, the console entries, the failed responses, whether the address
+bar resolved, which revision the runtime reported and which revision the
+repository is at -- and every verdict is derived here. A verdict computed in the
+workflow heredoc and merely written into the artifact is a verdict the gate never
+enforces: the gate exits on this module's code, so an inline `FAIL` beside a
+green check is a record contradicting its own gate. Two such verdicts were
+measured and are now scored here instead:
+
+- the **single-page-app fallback**. The SPA rewrite answers an unresolvable path
+  with `index.html`, a 200 and a full body, so a route that fell back is
+  indistinguishable from one that resolved unless the capture's resolution fact
+  is scored. It is: `fell_back` fails the route.
+- the **revision requirement**. When a run declares that the deployment must
+  serve the repository revision (`require_revision == "1"`, set only for a push
+  to `main`), a mismatch -- or missing evidence for the claim -- fails the report.
+
 Read-only: consumes a JSON file, performs no network or repository access.
 """
 
@@ -32,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from typing import Any, Iterable, Mapping
 
@@ -40,6 +58,11 @@ from typing import Any, Iterable, Mapping
 # deliberately absent: it means a *known* identity was refused, which an
 # anonymous visit must never produce.
 EXPECTED_AUTH_STATUSES = frozenset({401})
+
+# A commit id. Used to decide whether a revision claim is a revision at all: the
+# Render hibernation wake page answers /api/version with 200 and no revision, so a
+# value that merely exists is not evidence of a deployment.
+COMMIT_ID_RE = r"^[0-9a-f]{40}$"
 
 # Chrome's own wording for a resource the browser could not load. Anchored, so a
 # `console.error()` that merely mentions the phrase is not mistaken for one.
@@ -64,8 +87,6 @@ def _resource_status(text: str) -> int | None:
     ``None`` means "this is not a resource-load entry", which makes it an
     application console error and therefore a failure.
     """
-    import re
-
     match = re.match(RESOURCE_LOAD_RE, text.strip())
     if not match:
         return None
@@ -97,6 +118,17 @@ def judge_route(record: Mapping[str, Any], origin: str) -> list[str]:
         elif code not in EXPECTED_AUTH_STATUSES:
             reasons.append(f"resource failed with status {code}: {message}")
 
+    # The capture knows the alias table that maps a requested path to the path the
+    # address bar should end at, so it is the only component that can record a
+    # fallback. The SPA rewrite answers an unresolvable path with index.html and a
+    # 200 plus a full body, so without this the smoke cannot tell a resolved route
+    # from the fallback it exists to detect.
+    if record.get("fell_back"):
+        reasons.append(
+            "route fell back to the single-page-app shell: the address bar did not"
+            f" resolve to the expected path (final_url {record.get('final_url')!r})"
+        )
+
     expected_origin = _origin_of(origin)
     for failed in record.get("failed_responses") or []:
         if not isinstance(failed, Mapping):
@@ -113,12 +145,50 @@ def judge_route(record: Mapping[str, Any], origin: str) -> list[str]:
     return reasons
 
 
+def judge_revision(report: Mapping[str, Any]) -> list[str]:
+    """Reasons the report cannot attribute its observation to a deployment.
+
+    Vacuous unless the capture recorded that the run *required* the canonical
+    runtime to serve the repository revision. The workflow sets that only for a
+    push to `main`, where the readiness step already waits for the deployment; the
+    verdict is re-derived here so the published artifact cannot certify a
+    deployment it was unable to attribute.
+
+    A declared requirement whose evidence is missing fails. An unprovable match is
+    not a match, and a revision field that carries something other than a commit id
+    is not evidence -- the hibernation wake page answers 200 with no revision.
+    """
+    if str(report.get("require_revision") or "0") != "1":
+        return []
+
+    deployed = str(report.get("deployed_revision") or "")
+    repository = str(report.get("repository_sha") or "")
+
+    reasons: list[str] = []
+    if not re.match(COMMIT_ID_RE, deployed):
+        reasons.append(
+            f"a matching revision was required, but the served revision {deployed!r}"
+            " is not a commit id"
+        )
+    if not re.match(COMMIT_ID_RE, repository):
+        reasons.append(
+            f"a matching revision was required, but the repository revision {repository!r}"
+            " is not a commit id"
+        )
+    if not reasons and deployed != repository:
+        reasons.append(
+            f"canonical runtime served {deployed}, but the repository revision is"
+            f" {repository}: the observation is not attributable to this deployment"
+        )
+    return reasons
+
+
 def judge(report: Mapping[str, Any]) -> dict[str, Any]:
     """Verdict for a whole report.
 
-    Returns ``{"result", "routes", "summary"}``; ``result`` is ``PASS`` only
-    when every route passed *and* at least one route was captured, so an empty
-    capture cannot pass by vacuity.
+    Returns ``{"result", "routes", "revision", "summary"}``; ``result`` is ``PASS``
+    only when every route passed, the revision requirement (if any) was met, and at
+    least one route was captured, so an empty capture cannot pass by vacuity.
     """
     origin = str(report.get("origin") or "")
     routes = report.get("routes") or []
@@ -138,20 +208,24 @@ def judge(report: Mapping[str, Any]) -> dict[str, Any]:
         )
 
     failed = [v for v in verdicts if v["verdict"] == _FAIL]
+    revision_reasons = judge_revision(report)
     if not verdicts:
         result = _FAIL
     else:
-        result = _FAIL if failed else _PASS
+        result = _FAIL if failed or revision_reasons else _PASS
 
     return {
         "result": result,
         "routes": verdicts,
+        "revision": {"verdict": _FAIL if revision_reasons else _PASS, "reasons": revision_reasons},
         "summary": {
             "routes": len(verdicts),
             "passed": len(verdicts) - len(failed),
             "failed": len(failed),
             "origin": origin,
             "source_revision": report.get("source_revision"),
+            "revision_required": str(report.get("require_revision") or "0") == "1",
+            "revision_mismatch": bool(revision_reasons),
             "empty_capture": not verdicts,
         },
     }
@@ -170,6 +244,11 @@ def render(verdict: Mapping[str, Any]) -> str:
     for route in verdict["routes"]:
         lines.append(f"  {route['verdict']:4}  {route.get('path')}")
         for reason in route["reasons"]:
+            lines.append(f"        - {reason}")
+    revision = verdict["revision"]
+    if revision["reasons"]:
+        lines.append(f"  {revision['verdict']:4}  (revision attribution)")
+        for reason in revision["reasons"]:
             lines.append(f"        - {reason}")
     lines.append(f"RESULT: {verdict['result']}")
     return "\n".join(lines)

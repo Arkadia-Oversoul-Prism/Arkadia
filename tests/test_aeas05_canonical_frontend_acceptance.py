@@ -265,7 +265,30 @@ def test_smoke_scores_the_fallback_and_names_the_deployed_revision():
     """A 200 with a full body is not evidence a route resolved, and the artifact
     must name the revision the deployment reported rather than the repository's."""
     assert "fell_back: finalPath !== route.resolvesTo" in SMOKE
-    assert "!record.fell_back" in SMOKE, "the fallback is recorded but not scored"
+    # The capture records the fallback; the *decider* must fail on it. Pinning a
+    # string inside the workflow was a false witness: `!record.fell_back` was
+    # computed into a field the gate never read, so a route that fell back to the
+    # SPA shell still produced PASS and exit 0. Assert the property instead.
+    from scripts.canonical_browser_report import judge_route
+
+    origin = "https://arkadia-qzu4.onrender.com"
+    resolved = {
+        "path": "/solariun/engineering-lab",
+        "status": 200,
+        "body_characters": 2366,
+        "console_errors": [],
+        "page_errors": [],
+        "navigation_error": None,
+        "failed_responses": [],
+        "fell_back": False,
+    }
+    fallen_back = dict(resolved, fell_back=True)
+    assert not any("fell back" in r for r in judge_route(resolved, origin)), (
+        "the fallback detector fires on a route that resolved -- it would fail every healthy run"
+    )
+    assert any("fell back" in r for r in judge_route(fallen_back, origin)), (
+        "the fallback is recorded but not scored"
+    )
     assert "deployed_revision: process.env.DEPLOYED_REVISION" in SMOKE
     assert "source_revision: process.env.GITHUB_SHA" not in SMOKE, (
         "the artifact must not label the observation with the repository SHA"
