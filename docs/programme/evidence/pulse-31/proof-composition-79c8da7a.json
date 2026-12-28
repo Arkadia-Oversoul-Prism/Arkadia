@@ -1,0 +1,202 @@
+{
+  "programme": "ARK-ECOSYSTEM-001",
+  "platform": {
+    "surface": "/api/platform/v1",
+    "base_url": "http://127.0.0.1:44389",
+    "auth_mode": "dev-mode (token signature NOT verified)",
+    "store": "disposable SQLite at /tmp/arkadia-platform-proof-_97bmryl",
+    "revision": "79c8da7aa293bc375e8158b3de274dd35e6e9eae"
+  },
+  "product": {
+    "repository": "cmos",
+    "adapter_entrypoint": "scripts/arkadia-integration-proof.ts",
+    "revision": "9a01f19a08f964335f32b6b2d2493a6791ce7162"
+  },
+  "scenarios": [
+    {
+      "scenario": "platform.setup",
+      "verdict": "PASS",
+      "assertion": "a workspace owner can create an organisation workspace",
+      "observed": {
+        "status": 201,
+        "workspace_id": "4d74c186-9d4c-4290-bfa0-7560550156da",
+        "contract_version": "1"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.install",
+      "verdict": "PASS",
+      "assertion": "the workspace owner can install the product",
+      "observed": {
+        "status": 201,
+        "installation_id": "1cde287c-0f97-487d-b4bf-da5a18ab76eb"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "adapter.discovery",
+      "verdict": "PASS",
+      "assertion": "the adapter resolves identity, the workspace and an ENABLED installation",
+      "observed": {
+        "exit_code": 0,
+        "identity": {
+          "subject_ref": "proof-owner-01096f94",
+          "provider": "firebase",
+          "email": "proof-owner-01096f94@proof.invalid",
+          "email_verified": true
+        },
+        "organisation_workspace": {
+          "workspace_id": "4d74c186-9d4c-4290-bfa0-7560550156da",
+          "workspace_type": "ORGANISATION",
+          "display_name": "Proof Congregation",
+          "lifecycle": "ACTIVE",
+          "caller_role": "OWNER",
+          "caller_status": "ACTIVE",
+          "installation": {
+            "installation_id": "1cde287c-0f97-487d-b4bf-da5a18ab76eb",
+            "state": "ENABLED"
+          },
+          "integrated": true
+        },
+        "personal_workspace": null,
+        "request_id": "cmo-994b93b1-a894-4a08-a888-9cf7fd2068c6",
+        "truncated": false,
+        "stderr_tail": [
+          "npm notice run church-media-os@0.1.0 npx",
+          "npm notice run 'tsx' scripts/arkadia-integration-proof.ts --json",
+          "[proof] WARNING: signature verification disabled for this run (development only)."
+        ]
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "adapter.cross_tenant",
+      "verdict": "PASS",
+      "assertion": "a different subject cannot see another tenant's workspace",
+      "observed": {
+        "exit_code": 0,
+        "visible_organisation_workspaces": [],
+        "subject": "proof-other-bc65427b"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.foreign_workspace",
+      "verdict": "PASS",
+      "assertion": "a non-member's workspace read is an enveloped 404, not a 403 oracle",
+      "observed": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "WORKSPACE_NOT_FOUND",
+            "message": "Organisation workspace not found",
+            "request_id": "REQ-1c6ebd843aff48cb"
+          }
+        },
+        "request_id_header": "REQ-1c6ebd843aff48cb"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.unauthenticated",
+      "verdict": "PASS",
+      "assertion": "an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope",
+      "observed": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "IDENTITY_REQUIRED",
+            "message": "Authentication required",
+            "request_id": "REQ-8b080aa5f23a4c05"
+          }
+        },
+        "request_id_header": "REQ-8b080aa5f23a4c05"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "adapter.revoked",
+      "verdict": "PASS",
+      "assertion": "revocation removes the installation from discovery immediately",
+      "observed": {
+        "revoke_status": 200,
+        "revoke_body": null,
+        "workspace_after_revoke": {
+          "workspace_id": "4d74c186-9d4c-4290-bfa0-7560550156da",
+          "workspace_type": "ORGANISATION",
+          "display_name": "Proof Congregation",
+          "lifecycle": "ACTIVE",
+          "caller_role": "OWNER",
+          "caller_status": "ACTIVE",
+          "installation": null,
+          "integrated": false
+        }
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "adapter.suspended",
+      "verdict": "PASS",
+      "assertion": "a suspended installation reads SUSPENDED and not integrated, and resumes",
+      "observed": {
+        "suspend_status": 200,
+        "workspace_while_suspended": {
+          "workspace_id": "4d74c186-9d4c-4290-bfa0-7560550156da",
+          "workspace_type": "ORGANISATION",
+          "display_name": "Proof Congregation",
+          "lifecycle": "ACTIVE",
+          "caller_role": "OWNER",
+          "caller_status": "ACTIVE",
+          "installation": {
+            "installation_id": "dd331520-cc2e-4e9b-8bae-78e01dd59c50",
+            "state": "SUSPENDED"
+          },
+          "integrated": false
+        },
+        "resume_status": 200,
+        "workspace_after_resume": {
+          "workspace_id": "4d74c186-9d4c-4290-bfa0-7560550156da",
+          "workspace_type": "ORGANISATION",
+          "display_name": "Proof Congregation",
+          "lifecycle": "ACTIVE",
+          "caller_role": "OWNER",
+          "caller_status": "ACTIVE",
+          "installation": {
+            "installation_id": "dd331520-cc2e-4e9b-8bae-78e01dd59c50",
+            "state": "ENABLED"
+          },
+          "integrated": true
+        }
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "adapter.fail_closed",
+      "verdict": "PASS",
+      "assertion": "the adapter refuses to run without an explicitly accepted unverified mode",
+      "observed": {
+        "exit_code": 1,
+        "stdout_tail": [],
+        "stderr_tail": [
+          "npm notice run church-media-os@0.1.0 npx",
+          "npm notice run 'tsx' scripts/arkadia-integration-proof.ts --json",
+          "[proof] FAILED: TOKEN_INVALID (surface status 401)"
+        ]
+      },
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "unproven": 0,
+    "total": 9
+  },
+  "verdict": "PASS",
+  "not_claimed": [
+    "Firebase token signature verification (needs a Firebase project credential).",
+    "Product-side membership resolution: the proof entry point declares a stand-in membership and states so.",
+    "Any deployed environment, any production data, any acceptance."
+  ]
+}
