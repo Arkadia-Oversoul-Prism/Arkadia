@@ -1,0 +1,31 @@
+{
+  "manifest_version": "1",
+  "product_id": "church-media-os",
+  "product_repo": "Arkadia-Oversoul-Prism/church-media-os",
+  "product_commit": "b822222d56fdfbd30f79127d51dbcb6333e12001",
+  "product_pull_request": 14,
+  "derived_from": [
+    "src/lib/integration/arkadia/contract.ts",
+    "src/lib/integration/arkadia/client.ts"
+  ],
+  "derived_at": "2026-12-28",
+  "platform_path": "/api/platform/v1",
+  "contract_version": "1",
+  "request_headers": [
+    "Authorization",
+    "Accept",
+    "X-Arkadia-Contract-Version",
+    "X-Request-Id"
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/me" },
+    { "method": "GET", "path": "/me/workspaces" },
+    {
+      "method": "GET",
+      "path": "/organisation-workspaces/{workspace_id}/product-installations/{product_id}"
+    }
+  ],
+  "error_envelope_path": ["detail", "code"],
+  "installation_states": ["ENABLED", "SUSPENDED", "REVOKED"],
+  "read_only": true
+}

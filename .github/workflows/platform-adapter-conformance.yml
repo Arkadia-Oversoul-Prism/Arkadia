@@ -1,0 +1,58 @@
+name: Platform adapter conformance
+
+# A product adapter declares the platform facts it depends on, in its own
+# repository. Nothing checked that the declaration still matched the platform,
+# so an adapter could read the failure code at a path the platform stopped
+# emitting and still report a clean integration. This gate executes the oracle
+# that compares the two, and the guard that proves this gate selects itself.
+
+on:
+  pull_request:
+    paths:
+      - "solspire/platform_adapter_conformance.py"
+      - "solspire/platform_contract.py"
+      - "solspire/platform_product_registry.py"
+      - "solspire/platform_workspace_router.py"
+      - "scripts/arkadia_adapter_conformance.py"
+      - "tests/test_platform_adapter_conformance.py"
+      - "tests/test_platform_adapter_conformance_ci_wiring.py"
+      - "tests/fixtures/adapter_conformance/**"
+      - ".github/workflows/platform-adapter-conformance.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "solspire/platform_adapter_conformance.py"
+      - "solspire/platform_contract.py"
+      - "solspire/platform_product_registry.py"
+      - "solspire/platform_workspace_router.py"
+      - "scripts/arkadia_adapter_conformance.py"
+      - "tests/test_platform_adapter_conformance.py"
+      - "tests/test_platform_adapter_conformance_ci_wiring.py"
+      - "tests/fixtures/adapter_conformance/**"
+      - ".github/workflows/platform-adapter-conformance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install pytest
+      - name: Execute the conformance oracle and its controls
+        # This is the gate. It pins the measured verdict for each committed
+        # manifest, so a repaired product (verdict improves) and a platform
+        # drift (verdict worsens) both redden it and force a fixture update.
+        run: python -m pytest -q tests/test_platform_adapter_conformance.py
+      - name: Execute the gate's own wiring guard
+        run: python -m pytest -q tests/test_platform_adapter_conformance_ci_wiring.py
