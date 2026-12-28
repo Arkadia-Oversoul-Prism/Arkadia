@@ -142,6 +142,19 @@ executing step, which are kept identical (verified: `pull_request.paths == push.
 The control reddens only its own nodes: the seven detector controls and the specificity nodes stay
 green in the same run, so the guard is not "reports everything".
 
+### 3.1 CI at head `f66eb7f77145a876f2f262a33eb8ec187f10d61a`
+
+| Check | Conclusion |
+| --- | --- |
+| `trigger-coverage` | **success** — step log: `409 passed in 4.35s` over the five workflow-corpus guards, i.e. the new guard executed inside the gate |
+| `test`, `boot-syntax`, `console-contract`, `posture-currency`, `provider-forensics`, `stellar-contract`, `verdict-step-integrity`, `root-doc-deployment-host`, `Full-history secret scan`, `beta-beta-01-english` | success (11 total) |
+| `persistence-contract` | **failure** — `main`'s inherited defect, not this change: failing nodes `tests/test_platform_idempotency.py:109,159,203` (`KeyError: 'detail'`), byte-identical to a local run on `main` `bbf6e67a` and to #831's run `52201648552`, and green on #830's head |
+| `beta-beta-02-hausa`, `bundle-beta-evidence` | **failure** — `N-ATLAS external beta validation`, provider-driven |
+| `native-arkadia-golden-workflow` | skipped |
+
+Reading the step log rather than the job conclusion is the point: a green `trigger-coverage` would
+be satisfied by a step that never ran the guard.
+
 ---
 
 ## 4. Composition requirement — measured, not assumed
