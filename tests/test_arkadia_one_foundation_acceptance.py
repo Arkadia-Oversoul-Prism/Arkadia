@@ -260,8 +260,8 @@ REQUIRED_CAPABILITIES = (
 )
 
 #: Helpers a gap detector must call. Taken together they read the published
-#: route table, the implementation source, or a live error body - never memory.
-TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources", "_error_envelope_is_absent")
+#: route table or the implementation source - never memory.
+TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources")
 
 
 def _platform_sources() -> str:
@@ -280,18 +280,6 @@ def _platform_sources() -> str:
 
 def _no_platform_route(fragment: str) -> bool:
     return not any(fragment in path for _, path in _published_routes())
-
-
-def _error_envelope_is_absent() -> bool:
-    """True while platform failures are not yet in the CONTRACT-02 section 6 shape."""
-    app = FastAPI()
-    app.include_router(router)
-    app.dependency_overrides[require_auth] = lambda: {
-        "uid": "envelope-probe", "email": None, "email_verified": False,
-    }
-    with TestClient(app) as client:
-        body = client.get(f"{WORKSPACES}/not-a-workspace").json()
-    return "error" not in body
 
 
 def _reads_the_tree(detector: Callable[[], bool]) -> bool:
@@ -402,10 +390,15 @@ CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         "Error handling, observability and recovery", PARTIAL,
         ("test_a_failure_is_distinguishable_by_its_code_not_only_its_status",
-         "test_a_request_identifier_survives_into_the_audit_trail"),
-        gap="Request correlation and typed failures work. The CONTRACT-02 section 6 "
-            "error envelope is specified and unimplemented on this tree.",
-        gap_detector=_error_envelope_is_absent,
+         "test_a_request_identifier_survives_into_the_audit_trail",
+         "test_a_documented_recovery_procedure_is_executed"),
+        gap="Typed failures, request correlation and the CONTRACT-02 section 6 "
+            "envelope are implemented and proven. Recovery is procedural, not a "
+            "platform capability: there is no platform-native restore for a "
+            "SUSPENDED membership (recovery is re-invitation, which yields a new "
+            "membership row), and no unattended caller can recover a session "
+            "because no machine identity exists.",
+        gap_detector=lambda: _no_platform_route("/members/{membership_id}/restore"),
     ),
     Capability(
         "Backward-compatible migrations", PRESENT,
@@ -461,22 +454,32 @@ def test_every_gap_detector_reads_the_tree():
     assert _reads_the_tree(lambda: _no_platform_route("/projects")) is True
 
 
-def test_declared_gaps_are_still_real(lab):
-    """Fail closed on an overstated gap; report a closed one for promotion.
+@pytest.mark.parametrize(
+    "capability",
+    [row for row in CAPABILITIES if row.state != PRESENT],
+    ids=[row.required for row in CAPABILITIES if row.state != PRESENT],
+)
+def test_declared_gaps_are_still_real(capability):
+    """A row may claim a gap only while its own detector still observes that gap.
 
-    A gap another branch has closed is not a failure of this tree: it is a row
-    to promote, so it skips with that instruction rather than reddening a gate
-    it does not own. PARTIAL rows are judged here too - they carry working
-    evidence, so nothing else would notice their missing half arriving.
+    Each row is judged on its own. The previous shape collected every closed row
+    and called ``pytest.skip`` for the **whole** audit, so one stale gap silently
+    disabled the overstated-gap check for all the others: on ``main`` the
+    error-envelope gap had been closed by ``solspire/platform_contract.py`` and
+    promoted nowhere, and the audit had abstained ever since. A guard that
+    abstains is not a guard.
+
+    A closed gap is therefore a **failure of that row**, not a skip. The
+    composition concern that motivated the skip does not apply: a branch that
+    closes a gap also promotes its row to ``PRESENT``, which removes it from this
+    parametrisation entirely. The failure fires only for a gap that was closed
+    without the row being promoted - the defect itself.
     """
-    gap_rows = [row for row in CAPABILITIES if row.state != PRESENT]
-    closed = [row.required for row in gap_rows if row.gap_detector() is False]
-    if closed:
-        pytest.skip("gap closed on this tree; promote to PRESENT with evidence: "
-                    + "; ".join(closed))
-
-    overstated = [row.required for row in gap_rows if row.gap_detector() is not True]
-    assert overstated == [], f"a row overstates a gap that no longer holds: {overstated}"
+    assert capability.gap_detector is not None, capability.required
+    assert capability.gap_detector() is True, (
+        f"{capability.required!r} claims a gap its detector no longer observes; "
+        "promote the row to PRESENT with evidence instead of leaving a stale gap"
+    )
 
 
 # ---------------------------------------------------------------------------
