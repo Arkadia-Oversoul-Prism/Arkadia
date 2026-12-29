@@ -106,6 +106,24 @@ not because this pulse changed them:
 | The proof's own guards | `pytest tests/test_platform_integration_proof.py -q` | **22 passed, 1 skipped** |
 | Gate wiring + selection | `pytest tests/test_platform_adapter_conformance_ci_wiring.py tests/test_gate_filter_selection.py tests/test_ci_gate_trigger_coverage.py -q` | **305 passed** |
 
+**Full-suite regression, attributed by node identity** (`evidence/pulse-46/regression.txt`). Both
+trees were run in this sandbox with the same command and dependency set:
+
+| Tree | Result | Failing/error nodes |
+| --- | --- | --- |
+| `main` `accd44b8` (detached worktree) | 11 failed, **6345** passed, 35 skipped, 2 xfailed, 1 error | **12**, `sha256 267d9933…` |
+| this branch `f2e08409` | 11 failed, **6366** passed, 34 skipped, 2 xfailed, 1 error | **12**, `sha256 267d9933…` |
+
+`comm -3` between the two sorted node lists is **empty**: no node failed on the branch that passed
+on `main`, and no pre-existing failure was masked. The `+21` is attributed by `--collect-only`
+rather than by inference — **6392 → 6412** collected nodes, exactly the new guard's 20 — leaving one
+pre-existing node that *skipped* on the main run and executed on the branch run. That node is in
+neither failing set; this pulse does not claim to have identified which it was. The twelve
+pre-existing nodes are `tests/test_autonomy.py` (the CE-01 collection error, sovereign-reserved),
+`test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate`, and ten from
+`tests/test_mission_lifecycle_adapter_contract.py` (they need `web/arkadia_console/node_modules`,
+an environment-only condition).
+
 The two operational runs are the point: each booted the **real** `/api/platform/v1` router on a
 loopback port with a disposable SQLite store and drove the product's **own** adapter entry point
 (`scripts/arkadia-integration-proof.ts` via `tsx`) over HTTP, at product revisions
