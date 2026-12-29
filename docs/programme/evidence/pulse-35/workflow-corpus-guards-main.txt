@@ -1,0 +1,79 @@
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+x..x.................................................................... [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+................F....................................................... [ 43%]
+...F.................................................................... [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+________________ test_no_workflow_omits_a_test_file_it_executes ________________
+
+    def test_no_workflow_omits_a_test_file_it_executes():
+        """The invariant over the live corpus: execution implies selection."""
+        breaches = _omissions()
+        by_workflow: dict[str, list[str]] = {}
+        for name, event, guard in breaches:
+            by_workflow.setdefault(f"{name} [{event}]", []).append(guard)
+        detail = "\n".join(
+            f"  {key}: {len(guards)} omitted\n" + "\n".join(f"      {g}" for g in guards)
+            for key, guards in sorted(by_workflow.items())
+        )
+>       assert not breaches, (
+            "a workflow executes a test file that its paths filter does not select, so a "
+            "change to that file is never judged by the gate that runs it:\n" + detail
+        )
+E       AssertionError: a workflow executes a test file that its paths filter does not select, so a change to that file is never judged by the gate that runs it:
+E           solspire-route-composition.yml [pull_request]: 1 omitted
+E               tests/test_platform_workspace_payload_contract.py
+E           solspire-route-composition.yml [push]: 1 omitted
+E               tests/test_platform_workspace_payload_contract.py
+E       assert not [('solspire-route-composition.yml', 'pull_request', 'tests/test_platform_workspace_payload_contract.py'), ('solspire-route-composition.yml', 'push', 'tests/test_platform_workspace_payload_contract.py')]
+
+tests/test_gate_filter_selection.py:272: AssertionError
+_ test_executed_files_are_selected_or_the_workflow_is_unfiltered[solspire-route-composition.yml] _
+
+name = 'solspire-route-composition.yml'
+
+    @pytest.mark.parametrize("name", [p.name for p in _workflow_paths()])
+    def test_executed_files_are_selected_or_the_workflow_is_unfiltered(name: str):
+        """Per-workflow view, so a regression names the offending gate."""
+        tracked = _tracked_test_paths()
+        workflow = _load(WORKFLOWS / name)
+        executed = _executed_named_tests(workflow, tracked)
+        if not executed:
+            return
+        for event in _TRIGGER_EVENTS:
+            paths = _path_filter(_trigger_block(workflow), event)
+            if paths is None:
+                continue
+            omitted = sorted(g for g in executed if not _selects_path(paths, g))
+>           assert not omitted, (
+                f"{name} runs {len(omitted)} test file(s) on {event} that its paths filter "
+                f"does not select, e.g. {omitted[:5]}"
+            )
+E           AssertionError: solspire-route-composition.yml runs 1 test file(s) on pull_request that its paths filter does not select, e.g. ['tests/test_platform_workspace_payload_contract.py']
+E           assert not ['tests/test_platform_workspace_payload_contract.py']
+
+tests/test_gate_filter_selection.py:291: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_gate_filter_selection.py::test_no_workflow_omits_a_test_file_it_executes
+FAILED tests/test_gate_filter_selection.py::test_executed_files_are_selected_or_the_workflow_is_unfiltered[solspire-route-composition.yml]
+2 failed, 1479 passed, 2 xfailed in 76.40s (0:01:16)

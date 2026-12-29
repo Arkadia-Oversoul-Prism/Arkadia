@@ -1,0 +1,9 @@
+### NC-1 restore — the file was restored from the pre-edit copy
+sha before control: 357dddab1caafe3668479c3176bbe5cc37fbc401d886c32a8c90d57c7351f026
+sha after  restore: 357dddab1caafe3668479c3176bbe5cc37fbc401d886c32a8c90d57c7351f026
+byte_identical=YES
+
+### control suite after restore
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.....................................................................    [100%]
+69 passed in 1.14s

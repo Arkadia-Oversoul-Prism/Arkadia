@@ -16,6 +16,13 @@ on:
       # from the wiring itself, so removing either line fails CI.
       - "tests/test_arkadia_one_foundation_acceptance.py"
       - "tests/test_arkadia_one_foundation_ci_wiring.py"
+      # This gate executes the payload contract in its own step, so a change to it
+      # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
+      # selected by neither filter, so `trigger-coverage` was red on `main` and a
+      # change to the contract was judged nowhere. Guard:
+      # `tests/test_gate_filter_selection.py` (executed by `ci-gate-trigger-coverage.yml`)
+      # states execution-implies-selection over the whole workflow corpus.
+      - "tests/test_platform_workspace_payload_contract.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   push:
@@ -34,6 +41,9 @@ on:
       # from the wiring itself, so removing either line fails CI.
       - "tests/test_arkadia_one_foundation_acceptance.py"
       - "tests/test_arkadia_one_foundation_ci_wiring.py"
+      # See the `pull_request` filter above: this gate executes the payload
+      # contract, so it must select it on both events.
+      - "tests/test_platform_workspace_payload_contract.py"
       - "scripts/production_runtime_probe.py"
       - ".github/workflows/solspire-route-composition.yml"
   # The gate is path-filtered, so a revision that does not touch `solspire/**` never
