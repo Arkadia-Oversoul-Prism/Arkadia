@@ -1119,7 +1119,7 @@ gate at programme level was closed; no merge, deployment, data mutation or accep
 | 36 | `docs/programme/pulses/PULSE-36.md` | **unmerged** — `security/credential-route-authorization-01`, PR #852 |
 | 37 | `docs/programme/pulses/PULSE-37.md` | **unmerged** — `prog/pulse-37-mediaos-merge-loss-restoration-01`, PR #853 |
 | 38 | `docs/programme/pulses/PULSE-38.md` | **unmerged** — `prog/pulse-38-farmos-build-recovery-01`, PR #854 |
-| 39 | [`pulses/PULSE-39.md`](pulses/PULSE-39.md) | this branch |
+| 39 | [`pulses/PULSE-39.md`](pulses/PULSE-39.md) | **unmerged** — `feat/platform-audit-trail-read-01`, PR #855 |
 
 Pulse 39 result in one line: the platform audit trail was write-only, so it gained a
 tenant-scoped OWNER/ADMIN read surface and a hash chain written on the single audit write path

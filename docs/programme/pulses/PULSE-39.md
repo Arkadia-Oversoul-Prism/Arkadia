@@ -143,8 +143,17 @@ has no PostgreSQL, so "the chain works on PostgreSQL" is **not claimed** by this
 
 ## 5. CI
 
-Branch `feat/platform-audit-trail-read-01` from `accd44b8`. Check-runs at the exact head are
-recorded in the PR body once the push completes; this record does not assert a green branch.
+PR **#855**, head `b92180b2bf9f3ee3b67fc2932e39c8ee2df29196`, base `main` `accd44b8`:
+**20/20 check-runs `success`** — `evidence/pulse-39/ci-at-head.txt`.
+
+The three checks that judge this change directly all passed: `router-composition` (executes
+`tests/test_arkadia_one_foundation_acceptance.py`, where the new nodes live), `boundary` (the
+OpenAPI auth-boundary determinism pin, which is what forced the 390 -> 392 re-adjudication) and
+`persistence-contract` (the durable store's dialect contract). `console-contract` — the longest
+run — is also `success`, so the change was judged by the console gate as well.
+
+This is evidence about **the branch**, not about `main`: the capability is not on `main` until a
+human merges #855.
 
 ## 6. Gates
 
@@ -157,7 +166,7 @@ recorded in the PR body once the push completes; this record does not assert a g
   (workspace-scoped query, foreign-workspace chain entry is a break), concealment (403/404) and
   tamper evidence are each asserted, with three negative controls proving the assertions bite.
 - **G4 testing** — closed locally and in the targeted sweep; PostgreSQL path **open** (not run).
-- **G5 CI** — **open** until the branch's checks are read at the exact head.
+- **G5 CI** — closed for the branch (20/20 `success` at `b92180b2`); **open for `main`** until merge.
 - **G6 integration** — **open.** No deployed platform was contacted; this is a repository
   change.
 - **G7 operational acceptance** — **open.** No authorised identity has exercised a product
@@ -187,7 +196,7 @@ recorded in the PR body once the push completes; this record does not assert a g
 - **DELIVERABLE:** Arkadia One (Deliverable 1)
 - **REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
 - **BASE SHA:** `accd44b8a0afc6b77dcfea59171c41251bb1ce29`
-- **FINAL SHA:** `feat/platform-audit-trail-read-01` head (recorded in the PR)
+- **FINAL SHA:** `b92180b2bf9f3ee3b67fc2932e39c8ee2df29196` (`feat/platform-audit-trail-read-01`)
 - **BOUNDED MOVE:** make the platform audit trail readable through the API and tamper-evident
 - **IMPLEMENTATION:** hash-chained audit writes on the single write path; `GET .../audit` and
   `GET .../audit/verification` with OWNER/ADMIN authorization, sequence-cursor pagination and
@@ -195,11 +204,11 @@ recorded in the PR body once the push completes; this record does not assert a g
   with four new evidence nodes; OpenAPI boundary inventory re-adjudicated 390 -> 392
 - **TESTS:** §4 — 57 passed / 1 skipped in the acceptance module, 275 passed / 6 skipped across
   the platform sweep, architecture 11 passed, three negative controls
-- **CI:** §5 — read at the exact head in the PR, not asserted here
-- **PR:** new draft on `feat/platform-audit-trail-read-01`
+- **CI:** §5 — 20/20 `success` at `b92180b2`, including `router-composition`, `boundary` and `persistence-contract`
+- **PR:** **#855** (draft) — `feat/platform-audit-trail-read-01`
 - **EVIDENCE:** `docs/programme/evidence/pulse-39/`
 - **GATES CLOSED:** G1, G2, G3, G4 (locally; PostgreSQL leg open), G8
-- **GATES OPEN:** G4 PostgreSQL leg, G5 (branch CI), G6, G7, G9, G10
+- **GATES OPEN:** G4 PostgreSQL leg, G5 on `main` (pending merge), G6, G7, G9, G10
 - **BLOCKERS:** §7
 - **NEXT PULSE:** compose the programme-record queue (#852/#853/#854) into one exact head and
   prove the composed tree, so `main`'s register stops being four pulses behind — unless a
