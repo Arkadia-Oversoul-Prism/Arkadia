@@ -139,3 +139,68 @@ describe("conversation canvas", () => {
     expect(screen.getByText("Projects are unavailable.")).toBeTruthy();
   });
 });
+
+describe("conversation lifecycle controls", () => {
+  const userTurn: WorkspaceTurn = { id: "turn-user", role: "user", content: "What changed today?" };
+  const answerTurn: WorkspaceTurn = { id: "turn-answer", role: "assistant", content: "Three things changed." };
+
+  it("offers regenerate on the latest answer only, and re-runs it when chosen", () => {
+    const regenerate = vi.fn(async () => undefined);
+    render(<ConversationCanvas workspace={makeWorkspace({ messages: [userTurn, answerTurn], regenerate })} />);
+    const buttons = screen.getAllByTestId("turn-regenerate");
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].getAttribute("aria-label")).toContain("Regenerate");
+    fireEvent.click(buttons[0]);
+    expect(regenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides regenerate while a turn is streaming", () => {
+    render(
+      <ConversationCanvas
+        workspace={makeWorkspace({ messages: [userTurn, answerTurn], sending: true, regenerate: vi.fn(async () => undefined) })}
+      />,
+    );
+    expect(screen.queryByTestId("turn-regenerate")).toBeNull();
+  });
+
+  it("deletes a general conversation only after confirmation", () => {
+    const deleteCurrent = vi.fn(async () => undefined);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<ConversationCanvas workspace={makeWorkspace({ messages: [userTurn, answerTurn], deleteCurrent })} />);
+
+    fireEvent.click(screen.getByLabelText("Conversation actions"));
+    fireEvent.click(screen.getByTestId("conversation-delete"));
+    expect(deleteCurrent).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("conversation-delete"));
+    expect(deleteCurrent).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
+
+  it("does not offer delete for a project conversation, whose record is archived instead", () => {
+    render(
+      <ConversationCanvas
+        workspace={makeWorkspace({
+          projectId: "42",
+          projectName: "Aurora",
+          conversation: { id: "conv-1", title: "Project conversation", projectId: "42", source: "project", updatedAt: 1 },
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Conversation actions"));
+    expect(screen.queryByTestId("conversation-delete")).toBeNull();
+    expect(screen.getByText("Archive conversation")).toBeTruthy();
+  });
+
+  it("shares a transcript with real line breaks, not literal escape sequences", async () => {
+    const share = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, share });
+    render(<ConversationCanvas workspace={makeWorkspace({ messages: [userTurn, answerTurn] })} />);
+    fireEvent.click(screen.getByTestId("conversation-share"));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const shared = (share.mock.calls[0] as unknown[])[0] as { text: string };
+    expect(shared.text).toContain("You:\nWhat changed today?");
+    expect(shared.text).toContain("Arkana:\nThree things changed.");
+    expect(shared.text).not.toContain("\\n");
+  });
+});

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  deleteConversation,
   ensureConversation,
   listConversations,
   loadMessages,
@@ -9,7 +10,7 @@ import {
   sendTurn,
   type ConversationSummary,
 } from "./conversation";
-import { createMemoryStorage, rememberConversation } from "./sessionStore";
+import { createMemoryStorage, readConversations, rememberConversation } from "./sessionStore";
 
 function sse(events: unknown[]): Response {
   const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
@@ -219,5 +220,91 @@ describe("turn dispatch", () => {
     expect(appends).toHaveLength(2);
     expect(appends[0].body.role).toBe("user");
     expect(appends[1].body.role).toBe("arkana");
+  });
+});
+
+describe("conversation deletion", () => {
+  it("deletes the canonical thread and forgets the local identity", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), method: String(init?.method ?? "GET") });
+        return json({ deleted: true, deleted_notes: 2 });
+      }),
+    );
+    const storage = createMemoryStorage();
+    rememberConversation({ sessionId: "sess-1", title: "One", projectId: null, createdAt: 1, updatedAt: 1 }, storage);
+    const conversation: ConversationSummary = {
+      id: "sess-1",
+      title: "One",
+      projectId: null,
+      source: "knowledge",
+      updatedAt: 1,
+    };
+
+    await deleteConversation(conversation, storage);
+
+    expect(calls).toEqual([{ url: expect.stringContaining("/api/commune/threads/sess-1"), method: "DELETE" }]);
+    expect(readConversations(storage)).toEqual([]);
+  });
+
+  it("treats an already-deleted thread as deleted", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ detail: "Thread not found" }, 404)),
+    );
+    const conversation: ConversationSummary = {
+      id: "sess-gone",
+      title: "Gone",
+      projectId: null,
+      source: "knowledge",
+      updatedAt: 1,
+    };
+    await expect(deleteConversation(conversation, createMemoryStorage())).resolves.toBeUndefined();
+  });
+
+  it("surfaces a refusal instead of reporting success", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ detail: "This conversation is part of the Knowledge OS." }, 409)),
+    );
+    const conversation: ConversationSummary = {
+      id: "sess-knowledge",
+      title: "Knowledge",
+      projectId: null,
+      source: "knowledge",
+      updatedAt: 1,
+    };
+    await expect(deleteConversation(conversation, createMemoryStorage())).rejects.toThrow(/Knowledge OS/);
+  });
+
+  it("never deletes a conversation it does not own the record for", async () => {
+    const fetchSpy = vi.fn(async () => json({}));
+    vi.stubGlobal("fetch", fetchSpy);
+    const projectConversation: ConversationSummary = {
+      id: "conv-1",
+      title: "Project",
+      projectId: "42",
+      source: "project",
+      updatedAt: 1,
+    };
+    await expect(deleteConversation(projectConversation, createMemoryStorage())).rejects.toThrow(/archived/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not call the server for a conversation that never had a thread", async () => {
+    const fetchSpy = vi.fn(async () => json({}));
+    vi.stubGlobal("fetch", fetchSpy);
+    const fresh: ConversationSummary = {
+      id: "sess-new",
+      title: "New conversation",
+      projectId: null,
+      source: "knowledge",
+      updatedAt: 1,
+      isNew: true,
+    };
+    await deleteConversation(fresh, createMemoryStorage());
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

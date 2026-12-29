@@ -161,3 +161,26 @@ async def list_arkana_thread_messages(
         for role, body in _turn_messages(row.get("content") or ""):
             messages.append({"role": role, "content": body, "created_at": created_at})
     return {"messages": messages}
+
+
+@router.delete("/{thread_uuid}")
+async def delete_arkana_thread(
+    thread_uuid: str, request: Request, user: dict = Depends(require_auth)
+) -> dict[str, Any]:
+    """Delete one owned conversation and its turns.
+
+    A thread that holds derived knowledge is refused with 409: clearing a chat
+    must never delete a knowledge object. A foreign or unknown thread is 404
+    with the same body, so ownership cannot be probed.
+    """
+    from knowledge.vault import delete_thread
+    uid = _user_id(user)
+    result = delete_thread(thread_uuid, user_id=uid)
+    if result.get("reason") == "not_found":
+        raise HTTPException(status_code=404, detail="Thread not found")
+    if not result.get("deleted"):
+        raise HTTPException(
+            status_code=409,
+            detail="This conversation is part of the Knowledge OS. Archive it instead of deleting it.",
+        )
+    return {"deleted": True, "deleted_notes": int(result.get("deleted_notes") or 0)}

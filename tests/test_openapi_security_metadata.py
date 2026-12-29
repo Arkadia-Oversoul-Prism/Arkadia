@@ -146,6 +146,7 @@ def test_commune_thread_routes_declare_the_identity_they_enforce():
         ("get", "/api/commune/threads/{thread_uuid}"),
         ("patch", "/api/commune/threads/{thread_uuid}"),
         ("get", "/api/commune/threads/{thread_uuid}/messages"),
+        ("delete", "/api/commune/threads/{thread_uuid}"),
     }
     declared = {
         (method, path)

@@ -64,7 +64,17 @@ function Sources({ turn }: { turn: WorkspaceTurn }) {
   );
 }
 
-function AssistantTurn({ turn, streaming, onCopy }: { turn: WorkspaceTurn; streaming: boolean; onCopy: (content: string) => void }) {
+function AssistantTurn({
+  turn,
+  streaming,
+  onCopy,
+  onRegenerate,
+}: {
+  turn: WorkspaceTurn;
+  streaming: boolean;
+  onCopy: (content: string) => void;
+  onRegenerate?: () => void;
+}) {
   const parsed = useMemo(() => parseArtifacts(turn.id, turn.content), [turn.id, turn.content]);
   return (
     <article className="turn turn-assistant" data-testid="conversation-turn-assistant">
@@ -74,7 +84,24 @@ function AssistantTurn({ turn, streaming, onCopy }: { turn: WorkspaceTurn; strea
         </span>
         <span className="turn-role">Arkana</span>
         {turn.status ? <span className="turn-status">{turn.status}</span> : null}
-        {!streaming ? <button type="button" className="turn-copy" onClick={() => onCopy(turn.content)} aria-label="Copy Arkana response">Copy</button> : null}
+        {!streaming ? (
+          <div className="turn-head-actions">
+            {onRegenerate ? (
+              <button
+                type="button"
+                className="turn-copy"
+                onClick={onRegenerate}
+                aria-label="Regenerate this Arkana response"
+                data-testid="turn-regenerate"
+              >
+                Regenerate
+              </button>
+            ) : null}
+            <button type="button" className="turn-copy" onClick={() => onCopy(turn.content)} aria-label="Copy Arkana response">
+              Copy
+            </button>
+          </div>
+        ) : null}
       </header>
       <div className="turn-body">
         {parsed.prose ? (
@@ -128,7 +155,9 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
   };
 
   const shareConversation = async () => {
-    const transcript = messages.map((turn) => `${turn.role === "user" ? "You" : "Arkana"}:\\n${turn.content}`).join("\\n\\n");
+    const transcript = messages
+      .map((turn) => `${turn.role === "user" ? "You" : "Arkana"}:\n${turn.content}`)
+      .join("\n\n");
     const text = transcript || "An Arkadia conversation";
     try {
       if (navigator.share) {
@@ -230,6 +259,21 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                     }
                   }}>Archive conversation</button>
                 </> : null}
+                {conversation.source !== "project" ? (
+                  <button
+                    type="button"
+                    data-testid="conversation-delete"
+                    onClick={() => {
+                      if (window.confirm("Delete this conversation and its messages? This cannot be undone.")) {
+                        void Promise.resolve(workspace.deleteCurrent?.()).catch((e) =>
+                          setManagementError(e instanceof Error ? e.message : "Delete failed"),
+                        );
+                      }
+                    }}
+                  >
+                    Delete conversation
+                  </button>
+                ) : null}
               </div>
             </details>
             </>
@@ -345,6 +389,11 @@ export function ConversationCanvas({ workspace }: { workspace: WorkspaceState })
                 turn={turn}
                 streaming={sending && index === messages.length - 1}
                 onCopy={(content) => void copyText(content)}
+                onRegenerate={
+                  !sending && index === messages.length - 1 && workspace.regenerate
+                    ? () => void workspace.regenerate?.()
+                    : undefined
+                }
               />
             ),
           )}

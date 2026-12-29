@@ -15,6 +15,7 @@ Verified contract (``api/commune_threads.py``):
   | GET    | /api/commune/threads/{uuid}             | 401  | ``{"thread": {...}}``    |
   | PATCH  | /api/commune/threads/{uuid}             | 401  | thread (not read here)   |
   | GET    | /api/commune/threads/{uuid}/messages    | 401  | ``{"messages": [...]}``  |
+  | DELETE | /api/commune/threads/{uuid}             | 401  | ``{"deleted": true}``    |
 
 ``_public_thread`` deliberately omits ``user_id``: ownership is enforced
 server-side, so the client never receives it. ``list_threads`` returns ``[]``
@@ -60,6 +61,7 @@ READ_ROUTES = [
 ALL_ROUTES = READ_ROUTES + [
     ("POST", "/api/commune/threads"),
     ("PATCH", "/api/commune/threads/{uuid}"),
+    ("DELETE", "/api/commune/threads/{uuid}"),
 ]
 
 
@@ -121,7 +123,7 @@ def test_declared_routes_and_methods(app):
         "/api/commune/threads/{thread_uuid}/messages",
     }
     assert set(paths["/api/commune/threads"]) == {"get", "post"}
-    assert set(paths["/api/commune/threads/{thread_uuid}"]) == {"get", "patch"}
+    assert set(paths["/api/commune/threads/{thread_uuid}"]) == {"get", "patch", "delete"}
     assert set(paths["/api/commune/threads/{thread_uuid}/messages"]) == {"get"}
 
 

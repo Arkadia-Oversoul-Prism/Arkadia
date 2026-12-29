@@ -78,10 +78,13 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     The 387 -> 389 step is the installation suspension lifecycle
     (`.../{installation_id}/suspend` and `/resume`), also `require_auth`;
     additions only.
+
+    The 389 -> 390 step is `DELETE /api/commune/threads/{thread_uuid}` (Arkana
+    conversation deletion), `require_auth`; additions only.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 389, f"expected the 389-operation inventory, got {len(live)}"
+    assert len(live) == 390, f"expected the 390-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

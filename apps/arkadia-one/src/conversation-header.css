@@ -178,3 +178,6 @@
 
 .turn-copy { margin-left: auto; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; padding: 3px 7px; border-radius: var(--radius-sm); }
 .turn-copy:hover { background: var(--surface-2); color: var(--text); }
+
+.turn-head-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
+.turn-head-actions .turn-copy { margin-left: 0; }

@@ -1,4 +1,12 @@
 {
+  "DELETE /api/commune/threads/{thread_uuid}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "DELETE /api/goals/{goal_id}": {
     "classification": "firebase_bearer",
     "security": [
