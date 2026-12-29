@@ -1,0 +1,22 @@
+# PR #856, head eda7ea42ec5475a9463bb8e57d684e09021111ab, base security/credential-route-authorization-01 (a4870a0a)
+# 17 check-runs, all completed/success
+success	Full-history secret scan
+success	architecture-budget
+success	baseline-fingerprint
+success	beta-beta-01-english
+success	beta-beta-02-hausa
+success	boot-syntax
+success	bundle-beta-evidence
+success	console-contract
+success	http-error-contract
+success	native-arkadia-golden-workflow
+success	posture-currency
+success	production-read-only-probe
+success	provider-forensics
+success	root-doc-deployment-host
+success	security-metadata
+success	stellar-contract
+success	test
+
+# PR state
+{"baseRefName":"security/credential-route-authorization-01","headRefOid":"eda7ea42ec5475a9463bb8e57d684e09021111ab","isDraft":true,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE"}

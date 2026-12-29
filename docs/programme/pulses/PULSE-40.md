@@ -145,7 +145,24 @@ code change is a claim about when it was measured, not a flake.
 
 ## 5. CI
 
-Recorded in §9 against the exact head.
+PR **#856**, head `eda7ea42ec5475a9463bb8e57d684e09021111ab` (base
+`security/credential-route-authorization-01` `a4870a0a`): **17/17 check-runs
+`completed/success`** — `evidence/pulse-40/ci-at-head.txt`.
+
+| Check | Result |
+| --- | --- |
+| `security-metadata` | **success** — the gate that runs the OpenAPI boundary pin this pulse re-pinned |
+| `test` | **success** — the CP10 broader-regression job, which executes `test_m02a_ci_gate_integrity.py` |
+| `boot-syntax`, `architecture-budget`, `console-contract`, `baseline-fingerprint` | success |
+| `Full-history secret scan`, `root-doc-deployment-host`, `posture-currency`, `provider-forensics` | success |
+| `native-arkadia-golden-workflow`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence` | success |
+| `stellar-contract`, `http-error-contract`, `production-read-only-probe` | success |
+
+PR state at that head: `MERGEABLE` / `CLEAN`, **draft**. It is opened against #852's
+branch, not `main`, because it rewrites the same module and fixture.
+
+This section describes head `eda7ea42`. The commit that adds this record is a later
+head; its own checks are read separately and are not claimed here.
 
 ## 6. Gates
 
@@ -191,8 +208,8 @@ an acceptance and this record does not claim one.
   `GET /api/keys` removed, the unused optional-auth import removed, the recorded
   OpenAPI boundary re-pinned, and a new 13-node regression module
 - **TESTS:** §4 — 13 / 68 / 150+2 / 62+1 / 364 passed, plus a 10-of-13 negative control
-- **CI:** §9
-- **PR:** draft — `security/credential-read-authorization-01`, opened against #852
+- **CI:** §5 — 17/17 `success` at `eda7ea42`, including `security-metadata` and `test`
+- **PR:** **#856** (draft) — `security/credential-read-authorization-01`, opened against #852
 - **EVIDENCE:** `docs/programme/evidence/pulse-40/`
 - **GATES CLOSED:** none in the programme's vocabulary (F-1b is a finding, not a gate)
 - **GATES OPEN:** G3 (F-2, coverage), G6 deployed leg, G7, G8, G9, G10;
