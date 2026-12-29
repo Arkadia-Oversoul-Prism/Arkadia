@@ -1,0 +1,112 @@
+{
+  "generated_at": "2026-12-29T03:49:17Z",
+  "protocol": "AO1-EXEC-AUTH-v1",
+  "algorithm": "Ed25519",
+  "workdir": "/tmp/ao-exec-auth-demo-n3d1os1f",
+  "cases": [
+    {
+      "case": "valid envelope",
+      "outcome": "accepted",
+      "jti": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "case": "forged signature",
+      "outcome": "refused",
+      "code": "BAD_SIGNATURE"
+    },
+    {
+      "case": "signed by a different key",
+      "outcome": "refused",
+      "code": "BAD_SIGNATURE"
+    },
+    {
+      "case": "altered body",
+      "outcome": "refused",
+      "code": "BODY_MISMATCH"
+    },
+    {
+      "case": "operation edited after signing",
+      "outcome": "refused",
+      "code": "BAD_SIGNATURE"
+    },
+    {
+      "case": "wrong operation",
+      "outcome": "refused",
+      "code": "OPERATION_MISMATCH"
+    },
+    {
+      "case": "wrong resource",
+      "outcome": "refused",
+      "code": "RESOURCE_MISMATCH"
+    },
+    {
+      "case": "wrong tenant",
+      "outcome": "refused",
+      "code": "TENANT_MISMATCH"
+    },
+    {
+      "case": "wrong environment",
+      "outcome": "refused",
+      "code": "ENVIRONMENT_MISMATCH"
+    },
+    {
+      "case": "expired",
+      "outcome": "refused",
+      "code": "EXPIRED"
+    },
+    {
+      "case": "lifetime over 300s",
+      "outcome": "refused",
+      "code": "LIFETIME_TOO_LONG"
+    },
+    {
+      "case": "issued in the future",
+      "outcome": "refused",
+      "code": "NOT_YET_VALID"
+    },
+    {
+      "case": "first use of replay target",
+      "outcome": "accepted",
+      "jti": "pppppppppppppppppppppppppppppppp"
+    },
+    {
+      "case": "replay of an accepted envelope",
+      "outcome": "refused",
+      "code": "REPLAY"
+    },
+    {
+      "case": "no envelope at all",
+      "outcome": "refused",
+      "code": "ENVELOPE_REQUIRED"
+    },
+    {
+      "case": "revoked key",
+      "outcome": "refused",
+      "code": "KEY_REVOKED"
+    }
+  ],
+  "accepted": [
+    "valid envelope",
+    "first use of replay target"
+  ],
+  "refused": {
+    "forged signature": "BAD_SIGNATURE",
+    "signed by a different key": "BAD_SIGNATURE",
+    "altered body": "BODY_MISMATCH",
+    "operation edited after signing": "BAD_SIGNATURE",
+    "wrong operation": "OPERATION_MISMATCH",
+    "wrong resource": "RESOURCE_MISMATCH",
+    "wrong tenant": "TENANT_MISMATCH",
+    "wrong environment": "ENVIRONMENT_MISMATCH",
+    "expired": "EXPIRED",
+    "lifetime over 300s": "LIFETIME_TOO_LONG",
+    "issued in the future": "NOT_YET_VALID",
+    "replay of an accepted envelope": "REPLAY",
+    "no envelope at all": "ENVELOPE_REQUIRED",
+    "revoked key": "KEY_REVOKED"
+  },
+  "audit_chain": {
+    "ok": true,
+    "detail": "16 records"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "data_dir": "/tmp/ao-auth-probe-6e650lf0",
+  "probes": [
+    {
+      "label": "store an LLM provider API key",
+      "method": "POST",
+      "path": "/api/provider-keys",
+      "expectation": "mutation",
+      "status": 200,
+      "accepted_without_credentials": true,
+      "detail": "{\"provider\":\"openai\",\"label\":\"probe\",\"masked\":\"prob****-key\"}"
+    },
+    {
+      "label": "delete that provider key",
+      "method": "DELETE",
+      "path": "/api/provider-keys/openai",
+      "expectation": "mutation",
+      "status": 200,
+      "accepted_without_credentials": true,
+      "detail": "{\"removed\":\"openai\"}"
+    },
+    {
+      "label": "store a TTS key",
+      "method": "POST",
+      "path": "/api/tts/keys",
+      "expectation": "mutation",
+      "status": 200,
+      "accepted_without_credentials": true,
+      "detail": "{\"id\":\"3f0b4739\",\"label\":\"probe\",\"masked\":\"prob****-key\"}"
+    },
+    {
+      "label": "delete a scroll that does not exist",
+      "method": "DELETE",
+      "path": "/api/scrolls/does-not-exist",
+      "expectation": "mutation",
+      "status": 404,
+      "accepted_without_credentials": false,
+      "detail": "{\"detail\":\"Scroll not found.\"}"
+    },
+    {
+      "label": "control: create a goal (router requires auth)",
+      "method": "POST",
+      "path": "/api/goals",
+      "expectation": "control",
+      "status": 401,
+      "accepted_without_credentials": false,
+      "detail": "{\"detail\":\"Authentication required\"}"
+    },
+    {
+      "label": "control: lab mutation (router requires lab auth)",
+      "method": "POST",
+      "path": "/api/lab/probe",
+      "expectation": "control",
+      "status": 404,
+      "accepted_without_credentials": false,
+      "detail": "{\"detail\":\"Not Found\"}"
+    }
+  ],
+  "unauthenticated_mutations_accepted": [
+    "/api/provider-keys",
+    "/api/provider-keys/openai",
+    "/api/tts/keys"
+  ],
+  "controls_rejected": [
+    "/api/goals"
+  ]
+}

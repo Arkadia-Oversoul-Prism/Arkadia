@@ -1,0 +1,1763 @@
+{
+  "repository": "Arkadia-Oversoul-Prism/Arkadia",
+  "generated_by": "scripts/ao_mutation_surface_inventory.py",
+  "mutation_routes": 110,
+  "routes_with_no_auth_token_in_handler": 41,
+  "routes_by_file": {
+    "api/lab_routes.py": 17,
+    "api/main.py": 15,
+    "api/knowledge_routes.py": 13,
+    "api/key_routes.py": 12,
+    "api/ims_products.py": 6,
+    "api/transmissions.py": 6,
+    "api/executive_routes.py": 5,
+    "api/google_workspace_routes.py": 5,
+    "api/loop_routes.py": 4,
+    "api/ais_profile.py": 3,
+    "api/approval_routes.py": 3,
+    "api/authorization_routes.py": 3,
+    "api/distribution.py": 3,
+    "api/source_routes.py": 3,
+    "api/arkana_signal_routes.py": 2,
+    "api/economic_seam_routes.py": 2,
+    "api/nodes.py": 2,
+    "api/arkana_stream_routes.py": 1,
+    "api/ceo_chat_routes.py": 1,
+    "api/commune_threads.py": 1,
+    "api/messages.py": 1,
+    "api/plan_routes.py": 1,
+    "api/pulse.py": 1
+  },
+  "routes": [
+    {
+      "method": "PATCH",
+      "path": "/api/me/ais-profile",
+      "handler": "patch_ais_profile",
+      "file": "api/ais_profile.py",
+      "line": 44,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/identity-spine/development",
+      "handler": "add_development_event",
+      "file": "api/ais_profile.py",
+      "line": 56,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/identity-spine/relational-observation",
+      "handler": "add_relational_observation",
+      "file": "api/ais_profile.py",
+      "line": 64,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/request",
+      "handler": "api_request_approval",
+      "file": "api/approval_routes.py",
+      "line": 179,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/{approval_id}/approve",
+      "handler": "api_approve",
+      "file": "api/approval_routes.py",
+      "line": 217,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/{approval_id}/reject",
+      "handler": "api_reject",
+      "file": "api/approval_routes.py",
+      "line": 254,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/arkana/signal/ingest",
+      "handler": "arkana_signal_ingest",
+      "file": "api/arkana_signal_routes.py",
+      "line": 160,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/arkana/signal/respond",
+      "handler": "arkana_signal_respond",
+      "file": "api/arkana_signal_routes.py",
+      "line": 287,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/commune/resonance/stream",
+      "handler": "commune_resonance_stream",
+      "file": "api/arkana_stream_routes.py",
+      "line": 102,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/weaver/approvals",
+      "handler": "api_request_approval",
+      "file": "api/authorization_routes.py",
+      "line": 76,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/weaver/approvals/{request_id}/approve",
+      "handler": "api_approve",
+      "file": "api/authorization_routes.py",
+      "line": 124,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/weaver/approvals/{request_id}/decline",
+      "handler": "api_decline",
+      "file": "api/authorization_routes.py",
+      "line": 169,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ceo/chat",
+      "handler": "ceo_chat",
+      "file": "api/ceo_chat_routes.py",
+      "line": 38,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "PATCH",
+      "path": "/{thread_uuid}",
+      "handler": "rename_arkana_thread",
+      "file": "api/commune_threads.py",
+      "line": 112,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/upload",
+      "handler": "upload_release",
+      "file": "api/distribution.py",
+      "line": 173,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/covenant/sign",
+      "handler": "sign_covenant",
+      "file": "api/distribution.py",
+      "line": 259,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/submit",
+      "handler": "submit_release",
+      "file": "api/distribution.py",
+      "line": 304,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/scan",
+      "handler": "scan",
+      "file": "api/economic_seam_routes.py",
+      "line": 25,
+      "auth_mechanisms": [
+        "dependency-guard",
+        "sovereign-access-level>=3"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/assess",
+      "handler": "assess",
+      "file": "api/economic_seam_routes.py",
+      "line": 34,
+      "auth_mechanisms": [
+        "dependency-guard",
+        "sovereign-access-level>=3"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/delegations",
+      "handler": "grant_delegation",
+      "file": "api/executive_routes.py",
+      "line": 105,
+      "auth_mechanisms": [
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/delegations/{delegation_id}/suspend",
+      "handler": "suspend_delegation",
+      "file": "api/executive_routes.py",
+      "line": 152,
+      "auth_mechanisms": [
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/delegations/{delegation_id}/revoke",
+      "handler": "revoke_delegation",
+      "file": "api/executive_routes.py",
+      "line": 168,
+      "auth_mechanisms": [
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/delegations/{delegation_id}/reactivate",
+      "handler": "reactivate_delegation",
+      "file": "api/executive_routes.py",
+      "line": 194,
+      "auth_mechanisms": [
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/token",
+      "handler": "issue_token",
+      "file": "api/executive_routes.py",
+      "line": 230,
+      "auth_mechanisms": [
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/push/device",
+      "handler": "register_push",
+      "file": "api/google_workspace_routes.py",
+      "line": 78,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "DELETE",
+      "path": "/push/device",
+      "handler": "unregister_push",
+      "file": "api/google_workspace_routes.py",
+      "line": 85,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/studio/manage",
+      "handler": "studio_manage",
+      "file": "api/google_workspace_routes.py",
+      "line": 91,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/internal/deliver",
+      "handler": "internal_deliver",
+      "file": "api/google_workspace_routes.py",
+      "line": 228,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/deliver",
+      "handler": "deliver",
+      "file": "api/google_workspace_routes.py",
+      "line": 239,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/archetypal-analyze",
+      "handler": "archetypal_analyze",
+      "file": "api/ims_products.py",
+      "line": 188,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/diagnostic",
+      "handler": "run_ims_diagnostic",
+      "file": "api/ims_products.py",
+      "line": 267,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/recommendations",
+      "handler": "get_recommendations",
+      "file": "api/ims_products.py",
+      "line": 375,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/products/purchase",
+      "handler": "create_purchase",
+      "file": "api/ims_products.py",
+      "line": 410,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/paystack/initialize",
+      "handler": "initialize_paystack",
+      "file": "api/ims_products.py",
+      "line": 538,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/products/deliver/{product_id}",
+      "handler": "deliver_product",
+      "file": "api/ims_products.py",
+      "line": 586,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keys",
+      "handler": "api_add_key",
+      "file": "api/key_routes.py",
+      "line": 37,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/keys/{key_id}",
+      "handler": "api_remove_key",
+      "file": "api/key_routes.py",
+      "line": 63,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/keys/{key_id}/activate",
+      "handler": "api_activate_key",
+      "file": "api/key_routes.py",
+      "line": 81,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/keys/{key_id}/reset-quota",
+      "handler": "api_reset_quota",
+      "file": "api/key_routes.py",
+      "line": 99,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/provider-keys",
+      "handler": "api_set_provider_key",
+      "file": "api/key_routes.py",
+      "line": 116,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/provider-keys/{provider}",
+      "handler": "api_remove_provider_key",
+      "file": "api/key_routes.py",
+      "line": 137,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/provider-keys/{provider}/reset-quota",
+      "handler": "api_reset_provider_quota",
+      "file": "api/key_routes.py",
+      "line": 146,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keys/pool/reset",
+      "handler": "api_key_pool_reset",
+      "file": "api/key_routes.py",
+      "line": 163,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tts/keys",
+      "handler": "api_add_tts_key",
+      "file": "api/key_routes.py",
+      "line": 177,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/tts/keys/{key_id}",
+      "handler": "api_remove_tts_key",
+      "file": "api/key_routes.py",
+      "line": 194,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/tts/keys/{key_id}/activate",
+      "handler": "api_activate_tts_key",
+      "file": "api/key_routes.py",
+      "line": 203,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/tts/keys/{key_id}/reset-quota",
+      "handler": "api_reset_tts_quota",
+      "file": "api/key_routes.py",
+      "line": 212,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/ingest",
+      "handler": "ingest_note",
+      "file": "api/knowledge_routes.py",
+      "line": 126,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/ingest/conversation",
+      "handler": "ingest_conversation",
+      "file": "api/knowledge_routes.py",
+      "line": 150,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "PATCH",
+      "path": "/notes/{note_uuid}",
+      "handler": "patch_note",
+      "file": "api/knowledge_routes.py",
+      "line": 201,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "DELETE",
+      "path": "/notes/{note_uuid}",
+      "handler": "remove_note",
+      "file": "api/knowledge_routes.py",
+      "line": 220,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/search",
+      "handler": "search",
+      "file": "api/knowledge_routes.py",
+      "line": 237,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/context",
+      "handler": "assemble_context",
+      "file": "api/knowledge_routes.py",
+      "line": 275,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/graph/edge",
+      "handler": "add_edge",
+      "file": "api/knowledge_routes.py",
+      "line": 328,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/projects",
+      "handler": "create_project",
+      "file": "api/knowledge_routes.py",
+      "line": 383,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/providers/send",
+      "handler": "send_with_context",
+      "file": "api/knowledge_routes.py",
+      "line": 416,
+      "auth_mechanisms": [
+        "optional-bearer"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/enrich/{note_id}",
+      "handler": "enrich_note",
+      "file": "api/knowledge_routes.py",
+      "line": 862,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/enrich/orphans",
+      "handler": "enrich_orphans",
+      "file": "api/knowledge_routes.py",
+      "line": 876,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/migrate/edges/apply",
+      "handler": "migration_apply",
+      "file": "api/knowledge_routes.py",
+      "line": 906,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/embeddings/process",
+      "handler": "process_embeddings",
+      "file": "api/knowledge_routes.py",
+      "line": 934,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/agents",
+      "handler": "create_agent",
+      "file": "api/lab_routes.py",
+      "line": 182,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions",
+      "handler": "open_session",
+      "file": "api/lab_routes.py",
+      "line": 213,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/evidence/{evidence_id}/review",
+      "handler": "review_session_evidence",
+      "file": "api/lab_routes.py",
+      "line": 259,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/authorize",
+      "handler": "authorize_session",
+      "file": "api/lab_routes.py",
+      "line": 286,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/execute",
+      "handler": "execute_bounded",
+      "file": "api/lab_routes.py",
+      "line": 319,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/transition",
+      "handler": "transition_session",
+      "file": "api/lab_routes.py",
+      "line": 482,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/automations",
+      "handler": "create_automation",
+      "file": "api/lab_routes.py",
+      "line": 526,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/automations/{automation_id}/state",
+      "handler": "set_automation_state",
+      "file": "api/lab_routes.py",
+      "line": 560,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/n-atlas/test-session",
+      "handler": "n_atlas_test_session",
+      "file": "api/lab_routes.py",
+      "line": 588,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/n-atlas/run",
+      "handler": "n_atlas_run",
+      "file": "api/lab_routes.py",
+      "line": 662,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/voice/resolve",
+      "handler": "voice_resolve",
+      "file": "api/lab_routes.py",
+      "line": 811,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/run-agent",
+      "handler": "run_agent_loop",
+      "file": "api/lab_routes.py",
+      "line": 947,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/request",
+      "handler": "pr_review_request",
+      "file": "api/lab_routes.py",
+      "line": 1292,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/jobs/{job_id}/run",
+      "handler": "pr_review_run_job",
+      "file": "api/lab_routes.py",
+      "line": 1350,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/jobs/{job_id}/grant",
+      "handler": "pr_review_grant",
+      "file": "api/lab_routes.py",
+      "line": 1391,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/jobs/{job_id}/publish",
+      "handler": "pr_review_publish",
+      "file": "api/lab_routes.py",
+      "line": 1459,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/webhook",
+      "handler": "pr_review_webhook",
+      "file": "api/lab_routes.py",
+      "line": 1595,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/job/create",
+      "handler": "create_job",
+      "file": "api/loop_routes.py",
+      "line": 40,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/goals",
+      "handler": "create_goal",
+      "file": "api/loop_routes.py",
+      "line": 83,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/goals/{goal_id}",
+      "handler": "update_goal",
+      "file": "api/loop_routes.py",
+      "line": 104,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/goals/{goal_id}",
+      "handler": "delete_goal",
+      "file": "api/loop_routes.py",
+      "line": 123,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/corpus/refresh",
+      "handler": "corpus_refresh",
+      "file": "api/main.py",
+      "line": 914,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/github/webhook",
+      "handler": "github_webhook",
+      "file": "api/main.py",
+      "line": 933,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/scrolls",
+      "handler": "create_scroll",
+      "file": "api/main.py",
+      "line": 989,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/scrolls/{scroll_id}",
+      "handler": "delete_scroll",
+      "file": "api/main.py",
+      "line": 1029,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/commune/resonance",
+      "handler": "commune_resonance",
+      "file": "api/main.py",
+      "line": 1155,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/forge",
+      "handler": "forge",
+      "file": "api/main.py",
+      "line": 1381,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhook/github",
+      "handler": "github_webhook_corpus_resync",
+      "file": "api/main.py",
+      "line": 1737,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/codex/upload",
+      "handler": "upload_file",
+      "file": "api/main.py",
+      "line": 1789,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personal/ingest-file",
+      "handler": "personal_ingest_file",
+      "file": "api/main.py",
+      "line": 1923,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personal/ingest-note",
+      "handler": "personal_ingest_note",
+      "file": "api/main.py",
+      "line": 1984,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/orders",
+      "handler": "create_order",
+      "file": "api/main.py",
+      "line": 2042,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/inquiry",
+      "handler": "create_ims_inquiry",
+      "file": "api/main.py",
+      "line": 2081,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tts",
+      "handler": "text_to_speech",
+      "file": "api/main.py",
+      "line": 2150,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/{tool_name}/run",
+      "handler": "run_tool_endpoint",
+      "file": "api/main.py",
+      "line": 2354,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/spawn",
+      "handler": "agent_spawn",
+      "file": "api/main.py",
+      "line": 2440,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/messages",
+      "handler": "send_message",
+      "file": "api/messages.py",
+      "line": 64,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/me",
+      "handler": "patch_me",
+      "file": "api/nodes.py",
+      "line": 181,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nodes/{node_key}/codex",
+      "handler": "upsert_node_codex",
+      "file": "api/nodes.py",
+      "line": 262,
+      "auth_mechanisms": [
+        "dependency-guard",
+        "sovereign-access-level>=3"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/plan/run",
+      "handler": "run_plan",
+      "file": "api/plan_routes.py",
+      "line": 26,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/pulse/analyze",
+      "handler": "analyze_pulse",
+      "file": "api/pulse.py",
+      "line": 268,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/{source}/connect",
+      "handler": "connect_source",
+      "file": "api/source_routes.py",
+      "line": 21,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "DELETE",
+      "path": "/{source}",
+      "handler": "disconnect_source",
+      "file": "api/source_routes.py",
+      "line": 36,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/{source}/sync",
+      "handler": "sync_source",
+      "file": "api/source_routes.py",
+      "line": 42,
+      "auth_mechanisms": [
+        "bearer-auth",
+        "dependency-guard"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/transmissions",
+      "handler": "create_transmission",
+      "file": "api/transmissions.py",
+      "line": 125,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/transmissions/{post_id}",
+      "handler": "edit_transmission",
+      "file": "api/transmissions.py",
+      "line": 151,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "POST",
+      "path": "/api/transmissions/{post_id}/react",
+      "handler": "react_to_transmission",
+      "file": "api/transmissions.py",
+      "line": 178,
+      "auth_mechanisms": [],
+      "enforcement": "NONE-DETECTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/transmissions/{post_id}/comment",
+      "handler": "comment_on_transmission",
+      "file": "api/transmissions.py",
+      "line": 195,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/transmissions/{post_id}",
+      "handler": "delete_transmission",
+      "file": "api/transmissions.py",
+      "line": 216,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me",
+      "handler": "delete_my_server_profile",
+      "file": "api/transmissions.py",
+      "line": 232,
+      "auth_mechanisms": [
+        "bearer-auth"
+      ],
+      "enforcement": "handler-local"
+    }
+  ],
+  "non_http_surfaces": [
+    {
+      "kind": "db-gateway",
+      "file": "persistence/durable.py",
+      "line": 174,
+      "text": "def execute(self, sql: str, params: Sequence[Any] = ()) -> _CursorAdapter:"
+    },
+    {
+      "kind": "db-gateway",
+      "file": "knowledge/db.py",
+      "line": 230,
+      "text": "def execute(sql: str, params: tuple = ()) -> list[dict]:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/ais_profile.py",
+      "line": 13,
+      "text": "with open(_profile_path(uid),'w',encoding='utf-8') as handle: json.dump(stored,handle,indent=2,ensure_ascii=False)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/auth.py",
+      "line": 265,
+      "text": "json.dump(index, f, indent=2, sort_keys=True)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/auth.py",
+      "line": 356,
+      "text": "json.dump(current, f, indent=2)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/distribution.py",
+      "line": 78,
+      "text": "json.dump({\"releases\": releases}, f, ensure_ascii=False, indent=2)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/distribution.py",
+      "line": 96,
+      "text": "json.dump({\"covenants\": covenants}, f, ensure_ascii=False, indent=2)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/google_workspace_store.py",
+      "line": 20,
+      "text": "def _save(v):"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/ims_products.py",
+      "line": 50,
+      "text": "def _save(path: str, data: list) -> None:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/ims_products.py",
+      "line": 52,
+      "text": "json.dump(data, f, indent=2, default=str)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/key_manager.py",
+      "line": 58,
+      "text": "def _save(store: dict[str, Any]) -> None:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/key_manager.py",
+      "line": 61,
+      "text": "json.dump(store, f, indent=2)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/main.py",
+      "line": 436,
+      "text": "json.dump({\"scrolls\": scrolls}, f, ensure_ascii=False, indent=2)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/main.py",
+      "line": 2033,
+      "text": "json.dump(items, f, indent=2, ensure_ascii=False)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/nodes.py",
+      "line": 281,
+      "text": "json.dump(existing, f, indent=2, ensure_ascii=False)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/provider_key_store.py",
+      "line": 49,
+      "text": "def _save(store: dict[str, Any]) -> None:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/provider_key_store.py",
+      "line": 52,
+      "text": "json.dump(store, f, indent=2)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/source_connections.py",
+      "line": 81,
+      "text": "def _save(store: dict[str, dict]) -> None:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/transmissions.py",
+      "line": 37,
+      "text": "def _save(posts: list[dict]) -> None:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/transmissions.py",
+      "line": 40,
+      "text": "json.dump(posts, f, indent=2, ensure_ascii=False)"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/tts_key_manager.py",
+      "line": 50,
+      "text": "def _save(store: dict[str, Any]) -> None:"
+    },
+    {
+      "kind": "json-store-write",
+      "file": "api/tts_key_manager.py",
+      "line": 53,
+      "text": "json.dump(store, f, indent=2)"
+    },
+    {
+      "kind": "github-write",
+      "file": "scripts/ao_mutation_surface_inventory.py",
+      "line": 44,
+      "text": "(\"github-write\", r\"api\\.github\\.com[^\\n]*(POST|PUT|PATCH|DELETE)|\\\"method\\\":\\s*\\\"(POST|PUT|PATCH|DELETE)\\\"|create_pull_request|gh\\s+pr\\s+create\", [\"lab\", \"weave"
+    },
+    {
+      "kind": "github-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 11,
+      "text": "`solspire.github_publication.create_pull_request` \u2014 against a disposable git"
+    },
+    {
+      "kind": "github-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 306,
+      "text": "from solspire.github_publication import PublicationError, create_pull_request"
+    },
+    {
+      "kind": "github-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 311,
+      "text": "create_pull_request("
+    },
+    {
+      "kind": "git-write",
+      "file": "lab/engineering_lab/sandbox.py",
+      "line": 562,
+      "text": "if \"merge\" in argv or \"--force\" in argv or \"-f\" in argv or \"push\" in argv and \"main\" in argv:"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/attention_bus.py",
+      "line": 23,
+      "text": "CHANNELS = (\"tasks\", \"keep\", \"push\", \"workspace_studio\")"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/attention_bus.py",
+      "line": 68,
+      "text": "channels.append(\"push\")"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/execution.py",
+      "line": 95,
+      "text": "r = subprocess.run([\"git\", \"status\", \"--short\"], cwd=repo_root, capture_output=True, text=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/execution_authorization.py",
+      "line": 62,
+      "text": "KNOWN_OPERATIONS: frozenset[str] = frozenset({\"patch\", \"commit\", \"push\"})"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/execution_authorization.py",
+      "line": 99,
+      "text": "ops.add(\"push\")"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/git_ops.py",
+      "line": 85,
+      "text": "staged = subprocess.run([\"git\", \"diff\", \"--staged\", \"--name-only\"], capture_output=True, text=True, check=True, cwd=repo_root)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/git_ops.py",
+      "line": 139,
+      "text": "run([\"git\", \"push\"], cwd=repo_root)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/git_ops.py",
+      "line": 153,
+      "text": "kwargs[\"push\"] = False"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/git_ops.py",
+      "line": 159,
+      "text": "res = subprocess.run([\"git\", \"log\", f\"-n\", str(n), \"--pretty=%B\"], capture_output=True, text=True, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/git_ops.py",
+      "line": 176,
+      "text": "res = subprocess.run([\"git\", \"diff\", \"--name-only\", f\"HEAD~{n}\", \"HEAD\"], capture_output=True, text=True, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/orchestration.py",
+      "line": 44,
+      "text": "\"push\": False,"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/session_kernel.py",
+      "line": 146,
+      "text": "subprocess.run([\"git\", \"diff\", \"--check\"], cwd=repo_root, check=False)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/session_kernel.py",
+      "line": 397,
+      "text": "subprocess.run([\"git\", \"fetch\", \"origin\"], cwd=repo_root, capture_output=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "weaver/workbench_view.py",
+      "line": 49,
+      "text": "r = subprocess.run([\"git\", \"status\", \"--short\"], cwd=repo_root, capture_output=True, text=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/ao_mutation_surface_inventory.py",
+      "line": 45,
+      "text": "(\"git-write\", r\"subprocess[^\\n]*git|git\\s+push|\\\"push\\\"\", [\"lab\", \"weaver\", \"scripts\", \"solspire\"]),"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d11_model_generation.py",
+      "line": 41,
+      "text": "return subprocess.check_output([\"git\", *args], cwd=cwd, text=True).rstrip(\"\\n\")"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d11_model_generation.py",
+      "line": 63,
+      "text": "subprocess.run([\"git\", \"init\", \"-q\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d11_model_generation.py",
+      "line": 64,
+      "text": "subprocess.run([\"git\", \"config\", \"user.email\", \"d11@example.invalid\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d11_model_generation.py",
+      "line": 65,
+      "text": "subprocess.run([\"git\", \"config\", \"user.name\", \"D11\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d11_model_generation.py",
+      "line": 67,
+      "text": "subprocess.run([\"git\", \"add\", \".\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d11_model_generation.py",
+      "line": 68,
+      "text": "subprocess.run([\"git\", \"commit\", \"-qm\", \"seed\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 30,
+      "text": "return subprocess.check_output([\"git\", *args], cwd=cwd, text=True).strip()"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 95,
+      "text": "subprocess.run([\"git\", \"init\", \"-q\", \"--bare\", str(origin)], check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 105,
+      "text": "subprocess.run([\"git\", \"add\", \".\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 106,
+      "text": "subprocess.run([\"git\", \"commit\", \"-qm\", \"init\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 108,
+      "text": "subprocess.run([\"git\", \"update-ref\", \"refs/remotes/origin/main\", head], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/d9_offline_demonstration.py",
+      "line": 109,
+      "text": "subprocess.run([\"git\", \"push\", \"-q\", \"origin\", \"HEAD:refs/heads/main\"], cwd=work, check=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/gate2_backend_observation.py",
+      "line": 324,
+      "text": "subprocess.run([\"git\", \"worktree\", \"remove\", \"--force\", wt],"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/platform_integration_proof.py",
+      "line": 410,
+      "text": "completed = subprocess.run([\"git\", \"rev-parse\", \"HEAD\"], cwd=str(path),"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/pr_wave_dry_run.py",
+      "line": 58,
+      "text": "return subprocess.run((\"git\", \"-C\", repo, *args), capture_output=True, text=True)"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/pr_wave_dry_run.py",
+      "line": 144,
+      "text": "subprocess.run((\"git\", \"-C\", repo, \"worktree\", \"remove\", \"--force\", worktree),"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/pr_wave_dry_run.py",
+      "line": 193,
+      "text": "subprocess.run((\"git\", \"-C\", repo, \"worktree\", \"remove\", \"--force\", worktree),"
+    },
+    {
+      "kind": "git-write",
+      "file": "scripts/production_runtime_probe.py",
+      "line": 165,
+      "text": "EXPECTED_REVISION = os.environ.get(\"GITHUB_SHA\", \"\") if os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" else \"\""
+    },
+    {
+      "kind": "git-write",
+      "file": "solspire/repository_access.py",
+      "line": 162,
+      "text": "can_write = bool(perms.get(\"push\")) or bool(perms.get(\"admin\"))"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/ao_mutation_surface_inventory.py",
+      "line": 46,
+      "text": "(\"deploy-action\", r\"render\\.com|vercel|flyctl|kubectl|docker\\s+push|ssh\\s\", [\"scripts\", \"deploy\", \"ops\", \"Dockerfile\", \"render.yaml\"]),"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/cp10_mutation_boundary_policy.py",
+      "line": 54,
+      "text": "# its own Vercel project from apps/arkadia-one/vercel.json. Enumerated in the"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/cp10_mutation_boundary_policy.py",
+      "line": 209,
+      "text": "r\"|railway\\.json$|vercel\\.json$|\\.replit$|\\.env\\.example$\""
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_alias_app_binding.py",
+      "line": 8,
+      "text": "The repository-root ``vercel.json`` decides which frontend the *root* Vercel"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_alias_app_binding.py",
+      "line": 49,
+      "text": "\"\"\"The output directory the repository root ``vercel.json`` declares."
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_alias_app_binding.py",
+      "line": 55,
+      "text": "path = os.path.join(root or repo_root(), \"vercel.json\")"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_backend_observation.py",
+      "line": 50,
+      "text": "# the service host are probed; Render's onrender.com hosts are not SSO-gated the"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_backend_observation.py",
+      "line": 53,
+      "text": "\"https://arkadia-qzu4.onrender.com\","
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_browser_observation.py",
+      "line": 67,
+      "text": "ALIAS = \"https://arkadia-qzu4.onrender.com\""
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_production_observation.py",
+      "line": 23,
+      "text": "root ``vercel.json`` was repointed to ``web/console`` (commit 404452e0), so the"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_production_observation.py",
+      "line": 62,
+      "text": "ALIAS = \"https://arkadia-qzu4.onrender.com/\""
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_production_observation.py",
+      "line": 82,
+      "text": "# Every frontend the root ``vercel.json`` can be repointed at. A Production"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_production_observation.py",
+      "line": 769,
+      "text": "report[\"deployment_url_ssologin\"] = \"vercel.com/sso\" in loc or \"/sso-api\" in loc"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/gate2_production_observation.py",
+      "line": 787,
+      "text": "for k in (\"age\", \"last-modified\", \"x-vercel-cache\", \"x-vercel-id\", \"etag\")"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/production_runtime_probe.py",
+      "line": 24,
+      "text": "BASE = os.environ.get(\"ARKADIA_PRODUCTION_ORIGIN\", \"https://arkadia-qzu4.onrender.com\").rstrip(\"/\")"
+    },
+    {
+      "kind": "deploy-action",
+      "file": "scripts/served_asset_manifest.py",
+      "line": 111,
+      "text": "print(json.dumps(observe(os.environ.get(\"ARKADIA_PRODUCTION_ORIGIN\", \"https://arkadia-qzu4.onrender.com\")), indent=2))"
+    },
+    {
+      "kind": "external-integration",
+      "file": "api/lab_routes.py",
+      "line": 827,
+      "text": "with urllib.request.urlopen(req, timeout=timeout) as resp:"
+    },
+    {
+      "kind": "external-integration",
+      "file": "api/lab_routes.py",
+      "line": 1577,
+      "text": "with urllib.request.urlopen(request, timeout=20) as response:"
+    },
+    {
+      "kind": "external-integration",
+      "file": "corpus/gdrive.py",
+      "line": 89,
+      "text": "resp = requests.post("
+    },
+    {
+      "kind": "background-loop",
+      "file": "api/distribution.py",
+      "line": 342,
+      "text": "asyncio.create_task(_simulate_processing(body.releaseId))"
+    },
+    {
+      "kind": "background-loop",
+      "file": "api/main.py",
+      "line": 153,
+      "text": "while True:"
+    },
+    {
+      "kind": "background-loop",
+      "file": "api/main.py",
+      "line": 172,
+      "text": "task = asyncio.create_task(_background_corpus_sync())"
+    },
+    {
+      "kind": "background-loop",
+      "file": "api/main.py",
+      "line": 712,
+      "text": "_refresh_task = asyncio.create_task(_refresh_scrolls())"
+    },
+    {
+      "kind": "background-loop",
+      "file": "api/main.py",
+      "line": 728,
+      "text": "_refresh_task = asyncio.create_task(_refresh_scrolls())"
+    },
+    {
+      "kind": "background-loop",
+      "file": "lab/engineering_lab/adapters.py",
+      "line": 62,
+      "text": "def create_task(self, *, title: str, notes: str = \"\") -> dict[str, Any]: ..."
+    },
+    {
+      "kind": "background-loop",
+      "file": "lab/engineering_lab/adapters.py",
+      "line": 155,
+      "text": "def create_task(self, *, title: str, notes: str = \"\", tasklist: str = \"@default\") -> dict[str, Any]:"
+    },
+    {
+      "kind": "background-loop",
+      "file": "lab/engineering_lab/natlas.py",
+      "line": 105,
+      "text": "while True:"
+    },
+    {
+      "kind": "background-loop",
+      "file": "solspire/console_router.py",
+      "line": 1314,
+      "text": "async def project_create_task(project_id: str, body: CreateTaskRequest,"
+    },
+    {
+      "kind": "background-loop",
+      "file": "solspire/console_router.py",
+      "line": 1317,
+      "text": "return create_task(project_id, body.title, body.description, body.assigned_to, body.priority)"
+    },
+    {
+      "kind": "background-loop",
+      "file": "solspire/eden_seed.py",
+      "line": 131,
+      "text": "create_task(project_id, title, description, assigned_to=\"WEAVER\", priority=priority); counts[\"tasks\"] += 1"
+    },
+    {
+      "kind": "background-loop",
+      "file": "solspire/project_store.py",
+      "line": 676,
+      "text": "def create_task(project_id: str, title: str, description: str = \"\","
+    }
+  ],
+  "non_http_counts": {
+    "background-loop": 12,
+    "db-gateway": 2,
+    "deploy-action": 16,
+    "external-integration": 3,
+    "git-write": 35,
+    "github-write": 4,
+    "json-store-write": 20
+  }
+}
