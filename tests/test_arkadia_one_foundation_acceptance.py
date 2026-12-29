@@ -326,6 +326,31 @@ def test_completion_is_refused_until_a_human_decision_is_recorded(lab):
     assert read["version"] == task["version"] + 2, "a refusal must not advance the row"
 
 
+def test_a_documented_recovery_procedure_is_executed():
+    """The recovery third of this capability, delegated to the module that owns it.
+
+    The matrix requires a row's evidence to be executable *here*, and pulse 44 bound
+    the runbook to the service in `tests/test_platform_recovery_drill.py`. Restating
+    that binding would create a second copy free to drift, so this node loads that
+    module and drives its own extractors. If either artifact moves, this fails.
+    """
+    import importlib.util
+
+    path = REPO_ROOT / "tests" / "test_platform_recovery_drill.py"
+    spec = importlib.util.spec_from_file_location("_pulse44_recovery_drill", path)
+    drill_tests = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drill_tests)
+
+    assert drill_tests.RUNBOOK.exists(), f"the runbook is missing: {drill_tests.RUNBOOK}"
+    documented = set(drill_tests._documented_procedures(
+        drill_tests.RUNBOOK.read_text(encoding="utf-8")))
+    executed = set(drill_tests._drill_procedures())
+    assert documented, "the runbook documents no procedure; the extractor is broken"
+    assert documented <= executed, (
+        f"documented but not executed by the drill: {sorted(documented - executed)}"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Capability matrix (directive section D, deliverable 1)
 # ---------------------------------------------------------------------------

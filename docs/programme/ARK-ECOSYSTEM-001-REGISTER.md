@@ -36,12 +36,18 @@ That closes pulse 16's blocker 2 and is what made this register repairable.
 (seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
 miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 
-**Two more pre-existing defects were measured and left alone.** The OpenAPI boundary inventory
-(`tests/test_openapi_security_production_contract.py`) pins **392** operations while `main` serves
-**399** (411 on this branch), so it is red on `main` before this change and stays red; regenerating it
-would absorb seven operations merged by other lanes and mark boundaries this pulse did not review.
-Each new operation does carry its own adjudicated boundary (`firebase_bearer`, `require_auth`,
-`FirebaseBearer`), so what is stale is the pinned count, not the annotation.
+**One pre-existing defect was repaired, one was recorded.** The OpenAPI boundary inventory pinned
+**392** operations while the fixture already carried **399** and `main` serves 399, so
+`tests/test_openapi_boundary_determinism.py` and `test_openapi_security_production_contract.py` were
+red on `main` before this change. It was repaired here because this pulse adds twelve operations the
+pin exists to adjudicate: **12 entries added, 0 changed, 0 removed** (all `firebase_bearer`), the
+literal moved `392 → 411`, and the fixture diff is additions-only. Both suites pass, and the
+`security-metadata` check is no longer red on that surface. The matrix's evidence-name defect was
+also repaired, by delegation rather than restatement: one node in the foundation module drives
+`tests/test_platform_recovery_drill.py`'s own extractors, with a live negative control (an invented
+`R-99` procedure in the runbook reddens exactly that node; the runbook restored byte-identically).
+The reason was the gate, not tidiness — on the first CI run the failing matrix step left the new task
+step `skipped`, so the checkpoint had no CI evidence at all.
 
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports

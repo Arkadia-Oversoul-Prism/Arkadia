@@ -158,18 +158,32 @@ one `test_ais_w2_living_gate_grove_handoff.py` assertion, eleven `test_mission_l
 nodes that need `web/arkadia_console/node_modules` (environment-only), and two OpenAPI
 boundary-inventory pins.
 
-**The two OpenAPI pins are stale on `main` and stay stale here — recorded, not regenerated.**
-`test_openapi_security_production_contract.py` asserts a captured **392-operation** inventory; `main`
-serves **399** and this branch **411** (399 + this pulse's 12). Both trees fail with the same message
-(`Expected captured 392-operation inventory; got 411` / `… got 399`). Regenerating that fixture would
-absorb **seven operations merged by other lanes** into this commit and would silently mark boundaries
-nobody in this pulse reviewed, so it is a separate bounded repair. Every new operation does carry an
-adjudicated boundary of its own — `classification: firebase_bearer`, `runtime_guard: ["require_auth"]`,
-`security: [{"FirebaseBearer": []}]` — inherited from the platform router's `PlatformContractRoute`,
-which is the same annotation the other fourteen platform operations carry. What is missing is the
-*pinned count*, not the annotation.
+**The two OpenAPI boundary pins were stale on `main`, and were repaired here because this change
+had to adjudicate its own twelve operations.** `test_openapi_security_production_contract.py` and
+`test_openapi_boundary_determinism.py` assert a captured inventory; the fixture
+(`tests/fixtures/openapi_auth_boundaries.json`) carried **399** entries while the count literal in
+both files still read **392**, because the seven universal-Project operations were added to the
+fixture without moving the literal. Both nodes were therefore red on `main` `3716ef77` before this
+change, and a red pin cannot detect the next silent reclassification.
 
-## 6. A pre-existing defect this pulse found and did **not** repair
+The repair is measured, not blind:
+
+| Measurement | Value |
+| --- | --- |
+| live operations | **411** |
+| fixture entries before | **399** |
+| entries added | **12** (this pulse's task/approval operations) |
+| existing entries changed | **0** |
+| entries removed | **0** |
+| classification of every added operation | `firebase_bearer`, `security: [{"FirebaseBearer": []}]` |
+| fixture diff | **96 insertions, 0 deletions** |
+
+Because no existing entry changed, the fixture diff is additions-only — the shape the file's own
+docstring demands. The count literal moved `392 → 411` in both files and each gained a note naming
+the step and the stale literal. Both suites are now **5 passed**, which also clears the
+`security-metadata` check that had been failing on this surface.
+
+## 6. A pre-existing defect that blocked this pulse's own gate — repaired by delegation
 
 `tests/test_arkadia_one_foundation_acceptance.py` names
 `test_a_documented_recovery_procedure_is_executed` as the evidence for the *Error handling,
@@ -186,10 +200,30 @@ FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progr
 
 The property is not missing — pulse 44's runbook and `scripts/platform_recovery_drill.py` exist and
 are bound by `tests/test_platform_recovery_drill.py` — but the *evidence reference* points at a name
-that suite never carried. This is recorded as its own bounded repair, not fixed here: directive §3
-and the execution contract forbid expanding scope to repair an adjacent failure, and the node fails
-identically on both trees, so it is not attributable to this branch. The repair is one of: define the
-binding assertion in the foundation module, or point the row at a name that module defines.
+that suite never carried. This one was repaired here, and the reason is the gate, not tidiness. The first CI run of this
+branch (`router-composition`, run `52562823434`) showed the consequence: the job stopped at the
+foundation-acceptance step, so the **new task step was `skipped`**, not failing. A suite wired into a
+gate that never reaches it has no CI evidence at all, and shipping an approval checkpoint whose gate
+step never executes is exactly the "a guard no workflow executes is decoration" class this repository
+keeps paying for.
+
+The repair adds **one node** to the foundation module and delegates rather than restates: it loads
+`tests/test_platform_recovery_drill.py` by path, drives that module's own extractors
+(`_documented_procedures`, `_drill_procedures`), and asserts every documented procedure is one the
+drill executes. A second hand-written copy of that binding would be free to drift from the original;
+a delegation cannot drift without one of them breaking.
+
+**Live negative control.** Appending `### R-99 — a procedure the drill never runs` to
+`docs/operations/PLATFORM-ADAPTER-RUNBOOK.md` reddens exactly this node
+(`1 failed`); the runbook was restored byte-identically
+(`sha256 4b0b372a…` before and after, `git diff --stat` empty).
+
+The foundation acceptance suite is now **84 passed, 0 failed**, so the `router-composition` gate runs
+past it and reaches the new task step.
+
+The OpenAPI pin (§5) was the other pre-existing defect, and it too was repaired — because this change
+adds twelve operations that the pin exists to adjudicate, so leaving it stale would have shipped
+operations the security gate could not see.
 
 ## 7. Gates
 
@@ -198,7 +232,7 @@ binding assertion in the foundation module, or point the row at a name that modu
 | G1 Architecture | two required capabilities had no contract, entity or surface | **bound** — the entity's docstring states the platform/product split and the guard asserts the column set |
 | G2 Implementation | ABSENT | **IMPLEMENTED** — 12 operations on `/api/platform/v1` |
 | G3 Security | separation of duties unproven anywhere on the platform | **advanced** — self-approval refused, tenant concealment on tasks and approvals, role boundary for every mutation. **F-2 still caps production strength**: dev-mode tokens are unsigned without a Firebase service account |
-| G4 Testing | no task or approval test anywhere | **+37 nodes**, plus two foundation journeys; one pre-existing matrix node still red (§6) |
+| G4 Testing | no task or approval test anywhere | **+37 nodes**, two foundation journeys, and the matrix node that blocked the gate repaired (§6); the foundation suite is **84 passed, 0 failed** |
 | G5 CI | — | **UNKNOWN at this head** until its checks are read. The suite is wired into a gate that selects it |
 | G6 Integration | read-only discovery proven per product | unchanged — nothing here is a product integration |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity, no representative data |
