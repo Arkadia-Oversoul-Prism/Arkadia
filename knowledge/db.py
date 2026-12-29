@@ -117,38 +117,80 @@ def _strip_leading_comments(statement: str) -> str:
     return "\n".join(lines).strip()
 
 
+#: PostgreSQL advisory-lock key that serialises schema materialisation across
+#: processes. Arbitrary but stable; the value spells "ARKDIA".
+SCHEMA_ADVISORY_LOCK_KEY = 0x41524B444941
+
+_schema_lock = threading.Lock()
+_materialised_for: set[str] = set()
+
+
 def _postgres_connection():
-    """Open one PostgreSQL connection and materialise the Knowledge schema.
+    """Open one PostgreSQL connection; materialise the schema once per process.
 
     The schema is materialised into :data:`KNOWLEDGE_SCHEMA`, never into
     ``public``: the shared database already carries other stores' tables, and
     two of their names (``projects``) collide with this schema's own.
+
+    Materialisation used to run on *every* connection. Each pass issues
+    ``ALTER TABLE … ADD COLUMN`` and ``CREATE INDEX``, which need ACCESS
+    EXCLUSIVE locks, so the API threadpool, the embedding queue and the
+    enrichment pass queued behind each other and every new session blocked for
+    as long as the queue took — measured as a 90 s first-request hang on
+    ``/api/knowledge/graph`` and ``/api/canvas``. Schema state is a property of
+    the database, not of a connection, so one successful pass per process per
+    database is sufficient. ``pg_advisory_lock`` keeps a second *process*
+    starting at the same time from racing the first.
     """
     import psycopg
     from psycopg.rows import dict_row
 
     from persistence.durable import PgConnection, rewrite_upsert, to_postgres_ddl
 
-    raw = psycopg.connect(os.environ["DATABASE_URL"].strip(), row_factory=dict_row)
-    # Search path first: every name below, and every unqualified name in the
-    # Knowledge queries that later run on this connection, must resolve here.
-    raw.execute(f'CREATE SCHEMA IF NOT EXISTS "{KNOWLEDGE_SCHEMA}"')
-    raw.execute(f'SET search_path TO "{KNOWLEDGE_SCHEMA}"')
+    dsn = os.environ["DATABASE_URL"].strip()
+    # Autocommit: every statement is its own transaction. This is what keeps a
+    # read from parking the session in "idle in transaction" with ACCESS SHARE
+    # locks held (see ``execute``), without paying an extra COMMIT round-trip
+    # per statement — measured: /api/knowledge/graph 37 ms vs 57 ms.
+    raw = psycopg.connect(dsn, row_factory=dict_row, autocommit=True)
     conn = PgConnection(raw)
-    schema = _SCHEMA_PATH.read_text()
-    for statement in [s.strip() for s in schema.split(";") if s.strip()]:
-        translated = to_postgres_ddl(_strip_leading_comments(statement))
-        if translated:
-            # ``schema.sql`` seeds rows with SQLite's ``INSERT OR IGNORE``; the
-            # bootstrap executes through psycopg directly, so it needs the same
-            # rewrite the stores get from ``PgConnection.execute``.
-            raw.execute(rewrite_upsert(translated, {}))
-    for alteration in _ALTERATIONS:
-        translated = to_postgres_ddl(alteration)
-        if translated:
-            raw.execute(translated)
+    _materialise_schema_once(raw, dsn, rewrite_upsert, to_postgres_ddl)
+    # Session-scoped and required on every connection: every unqualified name in
+    # the Knowledge queries that later run here must resolve to this schema.
+    # Committed immediately because ``SET`` is transactional — a later ROLLBACK
+    # that ends a read transaction would otherwise revert it.
+    raw.execute(f'SET search_path TO "{KNOWLEDGE_SCHEMA}"')
     raw.commit()
     return conn
+
+
+def _materialise_schema_once(raw, dsn: str, rewrite_upsert, to_postgres_ddl) -> None:
+    if dsn in _materialised_for:
+        return
+    with _schema_lock:
+        if dsn in _materialised_for:
+            return
+        raw.execute(f'CREATE SCHEMA IF NOT EXISTS "{KNOWLEDGE_SCHEMA}"')
+        raw.execute(f'SET search_path TO "{KNOWLEDGE_SCHEMA}"')
+        raw.execute("SELECT pg_advisory_lock(%s)", (SCHEMA_ADVISORY_LOCK_KEY,))
+        try:
+            schema = _SCHEMA_PATH.read_text()
+            for statement in [s.strip() for s in schema.split(";") if s.strip()]:
+                translated = to_postgres_ddl(_strip_leading_comments(statement))
+                if translated:
+                    # ``schema.sql`` seeds rows with SQLite's ``INSERT OR IGNORE``;
+                    # the bootstrap executes through psycopg directly, so it needs
+                    # the same rewrite the stores get from ``PgConnection.execute``.
+                    raw.execute(rewrite_upsert(translated, {}))
+            for alteration in _ALTERATIONS:
+                translated = to_postgres_ddl(alteration)
+                if translated:
+                    raw.execute(translated)
+            raw.commit()
+        finally:
+            raw.execute("SELECT pg_advisory_unlock(%s)", (SCHEMA_ADVISORY_LOCK_KEY,))
+            raw.commit()
+        _materialised_for.add(dsn)
 
 
 def _apply_schema(conn: sqlite3.Connection) -> None:
@@ -188,7 +230,8 @@ def _looks_like_connection_loss(exc: BaseException) -> bool:
 def execute(sql: str, params: tuple = ()) -> list[dict]:
     """
     Execute a query on this thread's connection and return rows as dicts.
-    Commits automatically for DML statements (INSERT/UPDATE/DELETE).
+    Every statement is committed, including reads, so no session is left
+    holding locks between calls.
 
     A session lost mid-statement is replaced and the statement is retried once.
     The retry is confined to the statement itself — a failure while committing
@@ -203,17 +246,21 @@ def execute(sql: str, params: tuple = ()) -> list[dict]:
         _discard_connection()
         conn = get_connection()
         cur = conn.execute(sql, params)
-    # Only commit for write operations
-    sql_upper = sql.strip().upper()
-    if any(sql_upper.startswith(kw) for kw in ("INSERT", "UPDATE", "DELETE", "REPLACE")):
-        conn.commit()
+    # ``conn.commit()`` is a no-op on the PostgreSQL path (the session is
+    # autocommit) and ends the implicit transaction on the SQLite path. Either
+    # way no session is left "idle in transaction": such a session keeps ACCESS
+    # SHARE locks on everything it read, and those block schema changes and
+    # autovacuum — measured as the Knowledge bootstrap's ``ALTER TABLE`` waiting
+    # indefinitely behind a parked read session.
     if cur.description:
         rows = cur.fetchall()
+        conn.commit()
         # psycopg's dict_row already yields dicts; SQLite yields Row/sequences.
         if rows and isinstance(rows[0], dict):
             return [dict(row) for row in rows]
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, row)) for row in rows]
+    conn.commit()
     return []
 
 
