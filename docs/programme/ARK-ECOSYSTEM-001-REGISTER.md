@@ -1063,3 +1063,52 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+---
+
+## 11. Current authoritative state — measured by pulse 37, 2026-12-29
+
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section is the
+newer reading and supersedes them where they disagree. It is appended at end-of-file deliberately:
+open `#852` (pulse 36) inserts a single section at line 305, so an end-of-file record is textually
+disjoint from it and the two can merge in either order.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **2** (#851 register record, #852 pulse-36 F-1 credential authorization) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, pulse 37 merge-loss restoration) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **0** |
+
+**Both product queues are empty — and both product `main` branches went red at the merge.**
+`church-media-os` #12–#19 merged; `rhema-farm-os` #7, #11, #12, #13 merged. At `df3dd60d` the
+`CI` and `Church Media OS validation` checks are **failure**; at `f8e10472` `Rhema Farm OS CI` and
+`validate` are **failure**. An empty queue is not a closed milestone.
+
+**Finding — a green head is not the head that merges.** `church-media-os` PR #19's earlier head
+`9a01f19a` was green; its final head `2bacf2b3` — a *merge commit* — was red on both checks and was
+merged anyway, and the squash `df3dd60d` carries the identical tree (`a62d3aff`). The merge
+resolution took the `main` side for 6 of the 7 files it touched, so:
+- `prisma/schema.prisma` declares **0** of the 5 objects its own migration
+  `20261228090000_distribution_records` creates — the schema and the migration in the same tree
+  disagree, and the distribution domain does not typecheck (41 errors);
+- the CONTRACT-02 §6 envelope repair that #19 existed to deliver was discarded.
+
+**What pulse 37 established (detail in [`pulses/PULSE-37.md`](pulses/PULSE-37.md)).** The repair is
+restoration, not design: each of the seven files is restored to the merge's own discarded parent
+blob, and for five of them the branch parent is a strict superset of `main` (+74/−0, +35/−0, +10/−0,
++35/−0, +2/−0). Measured on the branch: `prisma generate` OK, `prisma validate` valid, `tsc --noEmit`
+**0 errors** (negative control: revert only the schema to `df3dd60d` → **41 errors**), lint clean,
+`vitest tests/unit` **100 passed**, and the repository's own `CI` check — migrations against isolated
+PostgreSQL, unit and integration tests, production build — **success** at `c7b34c56`. Evidence:
+`docs/programme/evidence/pulse-37/`.
+
+**Farm OS is diagnosed and left for the next pulse** (one bounded move per pulse):
+`scripts/arkadia-integration-proof.ts` fails `tsc` at lines 211 and 286 — a `select` shape and
+`MappedIdentity` field names that disagree with the types the file imports.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; no adapter runbook or platform
+recovery procedure exists (G8); Vercel Preview still cannot serve (register blocker 4). F-1 is owned
+by open `#852` and was not touched here. A buildable branch is not a capability, a merge is not an
+acceptance, and neither product `main` is green until a human merges the repairs.
