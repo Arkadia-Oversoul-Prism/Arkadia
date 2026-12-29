@@ -256,13 +256,6 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
         ("patch", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/members"),
-        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects"),
-        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects"),
-        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}"),
-        ("patch", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}"),
-        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend"),
-        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/restore"),
-        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/archive"),
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/audit"),
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/audit/verification"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/invitations"),
@@ -292,7 +285,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 399, f"Expected captured 399-operation inventory; got {len(operations)}"
+    assert len(operations) == 392, f"Expected captured 392-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

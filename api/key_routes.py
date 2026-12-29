@@ -25,15 +25,6 @@ all: an unauthenticated caller could store, replace and delete the provider and
 TTS credentials the system itself uses. `scripts/ao_mutation_auth_probe.py`
 records the pre-repair behaviour; `tests/test_credential_route_authorization.py`
 holds the repaired boundary.
-
-Reads follow the same ownership rule, because a masked credential is still a
-disclosure: it carries a prefix, a suffix and the presence of every provider.
-`GET /api/keys` served the *process-global* store to an anonymous caller and is
-now the caller's own rows; the three global reads
-(`/api/provider-keys`, `/api/tts/keys`, `/api/keys/pool`) require `require_sovereign`.
-The reads were left anonymous in the write repair deliberately, so that change
-could be reviewed on its own; `tests/test_credential_read_authorization.py` holds
-this one.
 """
 import json
 import logging
@@ -43,9 +34,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 logger = logging.getLogger("arkadia")
 
 try:
+    from api.auth import get_current_user as _get_current_user
     from api.auth import require_auth as _require_auth
     from api.auth import require_sovereign as _require_sovereign
 except Exception:  # pragma: no cover - api.auth is a core module; fail closed
+    async def _get_current_user(request):  # type: ignore
+        return None
+
     async def _require_auth(request):  # type: ignore
         raise HTTPException(status_code=401, detail="Authentication required")
 
