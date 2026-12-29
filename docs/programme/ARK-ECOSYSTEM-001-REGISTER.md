@@ -36,6 +36,13 @@ That closes pulse 16's blocker 2 and is what made this register repairable.
 (seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
 miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 
+**Two more pre-existing defects were measured and left alone.** The OpenAPI boundary inventory
+(`tests/test_openapi_security_production_contract.py`) pins **392** operations while `main` serves
+**399** (411 on this branch), so it is red on `main` before this change and stays red; regenerating it
+would absorb seven operations merged by other lanes and mark boundaries this pulse did not review.
+Each new operation does carry its own adjudicated boundary (`firebase_bearer`, `require_auth`,
+`FirebaseBearer`), so what is stale is the pinned count, not the annotation.
+
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports
 `adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7

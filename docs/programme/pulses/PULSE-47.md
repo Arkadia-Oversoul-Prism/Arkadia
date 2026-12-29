@@ -138,10 +138,36 @@ trees were run in this sandbox, same interpreter, same dependency set, `-q -rEf
 
 | Tree | Result | Failing/error nodes |
 | --- | --- | --- |
-| `main` `3716ef77` (detached worktree) | see `regression.txt` | see `regression.txt` |
-| this branch | see `regression.txt` | see `regression.txt` |
+| `main` `3716ef77` (detached worktree) | 14 failed, **6451** passed, 33 skipped, 2 xfailed, 1 error | **15**, `sha256 551609b6…` |
+| this branch `7a3a7cd0` | 14 failed, **6500** passed, 33 skipped, 2 xfailed, 1 error | **15**, `sha256 551609b6…` |
 
-The comparison is by sorted `FAILED`/`ERROR` node list, never by count.
+`comm -3` between the two sorted node lists is **empty**: no node failed on the branch that passed on
+`main`, and no pre-existing failure was masked. The `+49` is attributed by `--collect-only` rather
+than by inference:
+
+| Component | Nodes |
+| --- | --- |
+| `tests/test_platform_task_entity.py` (new file) | **+37** |
+| `test_every_published_route_refuses_an_anonymous_caller` — one parametrization per new route | **+12** (31 → 43) |
+| two new foundation journeys | **+2** |
+| two capability rows leave the `test_declared_gaps_are_still_real` parametrization | **−2** |
+| **total** | **+49** |
+
+The fifteen pre-existing nodes are the sovereign-reserved CE-01 collection error (`tests/test_autonomy.py`),
+one `test_ais_w2_living_gate_grove_handoff.py` assertion, eleven `test_mission_lifecycle_adapter_contract.py`
+nodes that need `web/arkadia_console/node_modules` (environment-only), and two OpenAPI
+boundary-inventory pins.
+
+**The two OpenAPI pins are stale on `main` and stay stale here — recorded, not regenerated.**
+`test_openapi_security_production_contract.py` asserts a captured **392-operation** inventory; `main`
+serves **399** and this branch **411** (399 + this pulse's 12). Both trees fail with the same message
+(`Expected captured 392-operation inventory; got 411` / `… got 399`). Regenerating that fixture would
+absorb **seven operations merged by other lanes** into this commit and would silently mark boundaries
+nobody in this pulse reviewed, so it is a separate bounded repair. Every new operation does carry an
+adjudicated boundary of its own — `classification: firebase_bearer`, `runtime_guard: ["require_auth"]`,
+`security: [{"FirebaseBearer": []}]` — inherited from the platform router's `PlatformContractRoute`,
+which is the same annotation the other fourteen platform operations carry. What is missing is the
+*pinned count*, not the annotation.
 
 ## 6. A pre-existing defect this pulse found and did **not** repair
 
@@ -190,6 +216,13 @@ executable evidence; that is not delivery and it is not acceptance.
 - **Approvals gate task completion only.** Project archive, installation revoke and membership
   revoke still require no approval record. There is also no pending-approval inbox; a requester
   reads the task's approval list.
+- **A task surface and an approval surface already existed elsewhere in the repository.**
+  `POST /api/approvals/request` and `/api/approvals/{id}/{approve,reject}` (`api/approval_routes.py`)
+  and `GET|POST /solspire/projects/{project_id}/tasks` predate this pulse. They are not the platform's:
+  the first is a legacy request/decision flow outside `/api/platform/v1`, the second is project-scoped
+  SolSpire work. The capability matrix's gap was scoped to "this foundation" and said so; the new
+  entity is the platform-level one, with workspace scope, tenant concealment, audit attribution and a
+  completion gate. Neither legacy surface was changed, and neither is claimed as evidence here.
 - **Every task mutation is ADMIN/OWNER.** A MEMBER cannot start or submit their own assigned task.
   That is a deliberate narrowing for this slice, not a finished authorization model.
 - **The approval is recorded, not verified as human.** In dev-mode (`F-2`) a hand-made token naming
