@@ -1,0 +1,27 @@
+# Canonical Render Runtime Probe — run history (captured 2026-12-29)
+# conclusion  event  head  duration  created
+success	pull_request	aded31ad	45s	2026-12-29T08:32:32Z
+success	pull_request	9ccaf7e2	51s	2026-12-29T08:23:47Z
+success	pull_request	eda7ea42	102s	2026-12-29T08:15:28Z
+success	pull_request	a4870a0a	66s	2026-12-29T04:31:13Z
+success	pull_request	dea0efab	48s	2026-12-29T04:21:55Z
+cancelled	push	accd44b8	629s	2026-12-29T04:09:32Z
+cancelled	push	769242cb	621s	2026-12-29T03:59:32Z
+success	pull_request	e93a1f2f	41s	2026-12-29T03:50:43Z
+success	pull_request	2b7be634	48s	2026-12-29T03:49:29Z
+success	pull_request	81a7fa9e	56s	2026-12-29T03:45:09Z
+success	pull_request	b570c635	47s	2026-12-29T03:38:13Z
+success	push	89ee2c7c	287s	2026-12-29T02:57:38Z
+success	pull_request	12f25d25	47s	2026-12-29T02:43:40Z
+success	pull_request	d99fff56	126s	2026-12-29T02:35:34Z
+success	push	f7c63a99	287s	2026-12-29T00:44:14Z
+success	pull_request	69c53008	104s	2026-12-29T00:11:20Z
+success	push	dec672b4	153s	2026-12-27T13:57:25Z
+success	pull_request	4257214a	114s	2026-12-27T13:57:12Z
+success	pull_request	10ad774b	55s	2026-12-27T06:35:56Z
+success	pull_request	b1cd882a	50s	2026-12-27T06:28:54Z
+success	pull_request	da7aa324	65s	2026-12-27T06:22:05Z
+success	pull_request	3d774507	56s	2026-12-27T03:18:36Z
+success	pull_request	57ab1e05	91s	2026-12-27T03:11:38Z
+success	pull_request	9c1a747a	59s	2026-12-27T02:19:09Z
+success	push	a64b7a9c	170s	2026-12-26T17:11:06Z

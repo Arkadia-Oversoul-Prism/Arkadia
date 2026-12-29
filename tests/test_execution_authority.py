@@ -343,9 +343,25 @@ def _app_client(monkeypatch, tmp_path: Path, mode: str):
 
     import api.execution_authority as binding
     import api.main as main_module
+    from api.key_routes import _require_sovereign
 
     binding.reset_cache()
+    # These tests are about the execution-authority gate, so the identity gate in
+    # front of the same route is satisfied through FastAPI's own override seam
+    # rather than by minting a token (which needs the auth layer's dev-mode).
+    main_module.app.dependency_overrides[_require_sovereign] = lambda: {
+        "uid": "ea-http-test", "access_level": 3
+    }
     return TestClient(main_module.app, raise_server_exceptions=False)
+
+
+@pytest.fixture(autouse=True)
+def _clear_dependency_overrides():
+    """The app is process-global; an override left behind would judge another module."""
+    yield
+    from api.main import app
+
+    app.dependency_overrides.clear()
 
 
 def _write_api_registry(tmp_path: Path, private_key: Ed25519PrivateKey) -> str:

@@ -1,0 +1,31 @@
+# Live negative control — pulse 42
+# The control reverts the *script* to its pre-repair shape (git stash of one file) while
+# leaving the repaired workflow in place, so the wiring nodes stay silent and only the
+# behaviour nodes should redden.
+
+sha256 of the repaired files before the control:
+a6e014a2b1df35223c08cbcb6e20d30d277837372cd965298ae62a19a5884a53  scripts/production_runtime_probe.py
+e82be7471b1007b69d1c6fec65322fcc1b60439b36d38ea7b4253b3dd1f3795e  .github/workflows/canonical-render-runtime-probe.yml
+
+== control: pre-repair script (contains `deadline = time.monotonic() + 420`) ==
+$ python -m pytest tests/test_production_runtime_probe_budget.py -q
+FAILED tests/test_production_runtime_probe_budget.py::test_an_exhausted_budget_still_emits_a_verdict_and_an_artifact
+FAILED tests/test_production_runtime_probe_budget.py::test_a_cold_origin_during_the_deploy_wait_still_leaves_an_artifact
+FAILED tests/test_production_runtime_probe_budget.py::test_the_deploy_wait_is_bounded_by_its_own_budget
+FAILED tests/test_production_runtime_probe_budget.py::test_a_matched_deployment_is_reported_as_matched
+4 failed, 2 passed in 126.82s (0:02:06)
+
+The two nodes that stayed green are the wiring nodes, which read the workflow rather than
+the script: the workflow was already repaired, so silence there is correct.
+`test_the_deploy_wait_is_bounded_by_its_own_budget` consumed its 60s wall cap — that IS the
+measured defect (the pre-repair wait is a fixed 420s).
+
+== restore ==
+$ git stash pop && sha256sum -c pre-control.sha
+scripts/production_runtime_probe.py: OK
+.github/workflows/canonical-render-runtime-probe.yml: OK
+
+== positive control: repaired tree ==
+$ python -m pytest tests/test_production_runtime_probe_budget.py -q
+......                                                                   [100%]
+6 passed in 16.16s

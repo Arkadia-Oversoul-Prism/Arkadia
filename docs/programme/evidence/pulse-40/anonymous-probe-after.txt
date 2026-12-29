@@ -1,0 +1,4 @@
+GET /api/keys -> 401 {"detail":"Authentication required"}
+GET /api/provider-keys -> 401 {"detail":"Authentication required"}
+GET /api/tts/keys -> 401 {"detail":"Authentication required"}
+GET /api/keys/pool -> 401 {"detail":"Authentication required"}

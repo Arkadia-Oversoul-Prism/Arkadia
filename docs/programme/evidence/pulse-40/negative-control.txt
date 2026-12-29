@@ -1,0 +1,19 @@
+# Negative control: revert ONLY api/key_routes.py to the pre-repair blob,
+# re-run the F-1b gate, then restore the repaired file byte-identically.
+tests/test_credential_read_authorization.py:239: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_credential_read_authorization.py::test_a_credential_read_refuses_an_anonymous_caller[GET /api/keys]
+FAILED tests/test_credential_read_authorization.py::test_a_credential_read_refuses_an_anonymous_caller[GET /api/provider-keys]
+FAILED tests/test_credential_read_authorization.py::test_a_credential_read_refuses_an_anonymous_caller[GET /api/tts/keys]
+FAILED tests/test_credential_read_authorization.py::test_a_credential_read_refuses_an_anonymous_caller[GET /api/keys/pool]
+FAILED tests/test_credential_read_authorization.py::test_the_anonymous_probe_reads_no_credential_metadata
+FAILED tests/test_credential_read_authorization.py::test_a_member_cannot_read_a_process_global_credential_store[GET /api/provider-keys]
+FAILED tests/test_credential_read_authorization.py::test_a_member_cannot_read_a_process_global_credential_store[GET /api/tts/keys]
+FAILED tests/test_credential_read_authorization.py::test_a_member_cannot_read_a_process_global_credential_store[GET /api/keys/pool]
+FAILED tests/test_credential_read_authorization.py::test_no_credential_read_is_classified_as_anonymous
+FAILED tests/test_credential_read_authorization.py::test_every_named_read_carries_its_adjudicated_classification
+10 failed, 3 passed in 1.80s
+
+# Restored:
+.............                                                            [100%]
+13 passed in 1.70s

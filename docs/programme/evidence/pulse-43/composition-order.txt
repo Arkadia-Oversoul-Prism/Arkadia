@@ -1,0 +1,31 @@
+*   f6b863b9 Merge commit '84df8e28' into prog/pulse-43-queue-composition-01
+|\  
+| * 84df8e28 Record the node-set regression evidence for pulse 42
+| * 24ed7cee Install the guard's dependency in the gate that executes it
+| * 462c009c Pulse 42 — the runtime-observation gate could not reach a verdict
+*   6fde2a8e Merge commit 'eb9a1fdd' into prog/pulse-43-queue-composition-01
+|\  
+| * eb9a1fdd docs(programme): pulse 38 — Farm OS build recovery
+*   14bd29aa Merge commit 'f16a686c' into prog/pulse-43-queue-composition-01
+|\  
+| * f16a686c prog(pulse-37): record the Media OS merge-loss restoration and the red product mains
+*   76b1b851 Merge commit 'c8ce1c91' into prog/pulse-43-queue-composition-01
+|\  
+| * c8ce1c91 docs(programme): pulse 41 record, register 0.7 and the evidence bundle
+| * 25c74f10 feat(platform): the universal Project entity, with its lifecycle and audit trail
+* | c5d92c3b Merge commit '7f6f8195' into prog/pulse-43-queue-composition-01
+|\| 
+| * 7f6f8195 docs(programme): pulse 39 CI at the exact head — 20/20 success
+| * b92180b2 feat(platform): make the audit trail readable and tamper-evident
+*   b8edcff9 Merge commit 'aded31ad' into prog/pulse-43-queue-composition-01
+|\  
+| * aded31ad Record the provider-side CI failure and its successful re-run at the record head
+| * 9ccaf7e2 Record the CI result for pulse 40 at its exact head
+| * eda7ea42 Record pulse 40: the credential reads still answered anonymously
+| * f9274580 Close F-1b: no credential read answers an anonymous caller
+* | 4c02f57a Merge commit 'a4870a0a' into prog/pulse-43-queue-composition-01
+|\| 
+| * a4870a0a Wire the boundary pin into the gate that selects the routes it judges
+| * dea0efab Record pulse 36: F-1 closed, both product adapters now on main
+| * efa39a49 Close F-1: authenticate credential-mutating routes, sovereign-gate global stores
+* 8770f94c docs(register): record CI closure for the execution-authority pulse
