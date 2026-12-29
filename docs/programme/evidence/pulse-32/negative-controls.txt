@@ -1,0 +1,34 @@
+# Negative controls - the derivation oracle was proved able to fail
+
+Measured 2026-12-29T00:25:49Z. Each defect was planted in the real
+artifact, the affected suite run, and the artifact restored byte-identically.
+
+## NC-1 - the committed Media manifest reverted to ["detail","code"]
+$ python -m pytest -q tests/test_platform_adapter_conformance.py
+tests/test_platform_adapter_conformance.py:225: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_adapter_conformance.py::test_the_media_adapter_declares_the_envelope_the_platform_serves
+1 failed, 30 passed in 0.33s
+restored byte-identically: yes
+restored suite: 31 passed in 0.31s
+
+## NC-2 - the derivation tool invents a value for an undeclared fact
+$ python -m pytest -q tests/test_derive_adapter_manifest.py
+wrote /tmp/pytest-of-openhands/pytest-15/test_cli_exits_three_and_write0/manifest.json from 584950ac65ea81a3b0a7492154c226d8eb756c29
+=========================== short test summary info ============================
+FAILED tests/test_derive_adapter_manifest.py::test_an_undeclared_envelope_path_is_a_gap_and_never_a_guess
+FAILED tests/test_derive_adapter_manifest.py::test_cli_exits_three_and_writes_nothing_when_the_adapter_undeclares_a_fact
+2 failed, 15 passed in 0.57s
+restored byte-identically: yes
+restored suite: 17 passed in 0.54s
+
+## NC-3 - the gate stops selecting and executing its derivation inputs
+$ python -m pytest -q tests/test_platform_adapter_conformance_ci_wiring.py
+tests/test_platform_adapter_conformance_ci_wiring.py:195: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_derivation_suite_its_manifest_depends_on
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[pull_request]
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[push]
+3 failed, 16 passed in 0.38s
+restored byte-identically: yes
+restored suite: 19 passed in 0.35s

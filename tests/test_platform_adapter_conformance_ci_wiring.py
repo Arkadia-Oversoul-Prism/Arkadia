@@ -23,6 +23,7 @@ WORKFLOW_DIR = REPO_ROOT / ".github" / "workflows"
 GATE_WORKFLOW = WORKFLOW_DIR / "platform-adapter-conformance.yml"
 
 ORACLE_SUITE = "tests/test_platform_adapter_conformance.py"
+DERIVATION_SUITE = "tests/test_derive_adapter_manifest.py"
 WIRING_GUARD = "tests/test_platform_adapter_conformance_ci_wiring.py"
 FIXTURE_GLOB = "tests/fixtures/adapter_conformance/**"
 
@@ -34,8 +35,10 @@ GUARD_INPUTS: tuple[str, ...] = (
     "solspire/platform_product_registry.py",
     "solspire/platform_workspace_router.py",
     "scripts/arkadia_adapter_conformance.py",
+    "scripts/derive_adapter_manifest.py",
     ORACLE_SUITE,
     WIRING_GUARD,
+    DERIVATION_SUITE,
     FIXTURE_GLOB,
 )
 
@@ -162,6 +165,11 @@ def test_the_gate_is_the_workflow_that_executes_the_oracle():
 
 def test_the_gate_executes_the_wiring_guard_it_is_judged_by(gate):
     assert any(_invokes_pytest_on(step, WIRING_GUARD) for _, _, step in _all_steps(gate))
+
+
+def test_the_gate_executes_the_derivation_suite_its_manifest_depends_on(gate):
+    """The manifest is a derived artifact, so its derivation is part of the gate."""
+    assert any(_invokes_pytest_on(step, DERIVATION_SUITE) for _, _, step in _all_steps(gate))
 
 
 def test_the_gate_is_dispatchable(gate):

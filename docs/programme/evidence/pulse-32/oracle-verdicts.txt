@@ -1,0 +1,18 @@
+# Oracle verdicts after regenerating the Media manifest (pulse 32)
+
+Measured 2026-12-29T00:25:49Z.
+
+$ python scripts/arkadia_adapter_conformance.py
+platform /api/platform/v1 contract 1
+catalogue: church-media-os, rhema-farm-os
+installation states: ENABLED, REVOKED, SUSPENDED
+served GET routes: 7
+
+/workspace/project/Arkadia/tests/fixtures/adapter_conformance/church-media-os.json: CONFORMANT
+
+/workspace/project/Arkadia/tests/fixtures/adapter_conformance/rhema-farm-os.json: NON-CONFORMANT
+  ERROR_ENVELOPE_PATH_UNRESOLVED: reads the failure code at ['detail', 'code'], which does not resolve in the platform's error envelope {"error": {"code": "PROBE", "message": "probe", "request_id": "REQ-PROBE"}}
+
+Before this pulse the same command reported BOTH manifests NON-CONFORMANT on
+ERROR_ENVELOPE_PATH_UNRESOLVED, because both fixtures recorded ["detail","code"].
+Media now declares the CONTRACT-02 section 6 envelope, derived from its source.

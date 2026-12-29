@@ -1,0 +1,69 @@
+# Pulse 32 evidence — derivation of the adapter conformance manifest
+
+Measured 2026-12-29T00:25:27Z in this sandbox.
+
+## 1. Media OS adapter derived from its own source
+
+$ python scripts/derive_adapter_manifest.py --product-repo /tmp/mediaos --json
+{
+  "contract_version": "1",
+  "derived_at": "2026-12-29",
+  "derived_by": "scripts/derive_adapter_manifest.py",
+  "derived_from": [
+    "src/lib/integration/arkadia/contract.ts",
+    "src/lib/integration/arkadia/client.ts"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/me"
+    },
+    {
+      "method": "GET",
+      "path": "/me/workspaces"
+    },
+    {
+      "method": "GET",
+      "path": "/organisation-workspaces/{workspaceId}/product-installations/{productId}"
+    }
+  ],
+  "error_envelope_path": [
+    "error",
+    "code"
+  ],
+  "error_request_id_path": [
+    "error",
+    "request_id"
+  ],
+  "installation_states": [
+    "ENABLED",
+    "SUSPENDED",
+    "REVOKED"
+  ],
+  "manifest_version": "1",
+  "platform_path": "/api/platform/v1",
+  "product_commit": "9a01f19a08f964335f32b6b2d2493a6791ce7162",
+  "product_id": "church-media-os",
+  "product_repo": "Arkadia-Oversoul-Prism/church-media-os",
+  "read_only": true,
+  "request_headers": [
+    "authorization",
+    "accept",
+    "X-Arkadia-Contract-Version",
+    "X-Request-Id"
+  ]
+}
+
+$ git -C /tmp/mediaos rev-parse HEAD
+9a01f19a08f964335f32b6b2d2493a6791ce7162
+
+## 2. Farm OS adapter refuses derivation (declaration gap, no invented value)
+
+$ python scripts/derive_adapter_manifest.py --product-repo /tmp/farmos
+UNDERIVABLE — the adapter does not declare every fact a manifest records:
+  ERROR_ENVELOPE_PATH_UNDECLARED: contract.ts declares no ARKADIA_ERROR_ENVELOPE_PATH; the dependency is read by the client but never stated, so a manifest cannot record it without guessing
+No manifest was written. A guessed value would hide the defect this tool exists to find.
+exit=3
+
+$ git -C /tmp/farmos rev-parse HEAD
+109a8132edc0a4bb02f054f2c8baf77cb802bd10

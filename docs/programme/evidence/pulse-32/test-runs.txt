@@ -1,0 +1,40 @@
+# Test runs (pulse 32)
+
+Measured 2026-12-29T00:25:55Z.
+
+## The three suites this pulse touches
+$ python -m pytest -q tests/test_derive_adapter_manifest.py tests/test_platform_adapter_conformance.py tests/test_platform_adapter_conformance_ci_wiring.py
+67 passed in 0.91s
+
+## Collected nodes, attributed per file (--collect-only, same environment)
+branch tests/test_platform_adapter_conformance.py: 31 tests collected in 0.06s
+branch tests/test_platform_adapter_conformance_ci_wiring.py: 19 tests collected in 0.07s
+branch tests/test_derive_adapter_manifest.py: 17 tests collected in 0.06s
+
+## Full suite, branch vs main (identical command, same environment)
+branch: 13 failed, 6277 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 382.87s (0:06:22)
+main:   13 failed, 6258 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 388.32s (0:06:28)
+
+$ python scripts/baseline_fingerprint.py /tmp/branch.log --json
+{
+  "log": "/tmp/branch.log",
+  "nodes": 14,
+  "failed": 13,
+  "errors": 1,
+  "outcomes_fingerprint": "edc8d6bbec4218e43981f0f18bdf5302b43ba4d227f36ad45e6e256824a90250",
+  "ids_fingerprint": "91a195dfe91a9b6f23a6f61076850d5ee3c7021c64f6a1108b768c64f26cb8d6"
+}
+$ python scripts/baseline_fingerprint.py /tmp/main.log --json
+{
+  "log": "/tmp/main.log",
+  "nodes": 14,
+  "failed": 13,
+  "errors": 1,
+  "outcomes_fingerprint": "edc8d6bbec4218e43981f0f18bdf5302b43ba4d227f36ad45e6e256824a90250",
+  "ids_fingerprint": "91a195dfe91a9b6f23a6f61076850d5ee3c7021c64f6a1108b768c64f26cb8d6"
+}
+
+$ diff of the sorted FAILED/ERROR node sets
+main nodes: 14 branch nodes: 14
+only in main:   []
+only in branch: []
