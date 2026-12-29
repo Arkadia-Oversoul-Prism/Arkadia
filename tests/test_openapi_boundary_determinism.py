@@ -57,7 +57,7 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 387 operations, each with its recorded boundary.
+    """The whole-app pin: 399 operations, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
@@ -81,10 +81,29 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
 
     The 389 -> 390 step is `DELETE /api/commune/threads/{thread_uuid}` (Arkana
     conversation deletion), `require_auth`; additions only.
+
+    The F-1b repair (credential *reads*) adds no operation and changes four
+    boundaries in place: `GET /api/keys` moves from `optional_firebase_bearer` to
+    `firebase_bearer`, and `GET /api/provider-keys`, `GET /api/tts/keys` and
+    `GET /api/keys/pool` move from `anonymous_no_auth_guard` to
+    `firebase_bearer_sovereign`. The fixture diff for that step is reclassifications
+    only, which is why it is stated here rather than as a step in the count.
+
+    The 390 -> 392 step is the platform audit-trail read surface
+    (`.../{workspace_id}/audit` and `.../audit/verification`), `require_auth`
+    plus an in-handler OWNER/ADMIN check; additions only, both
+    `firebase_bearer`. The in-handler role check is authorization, not
+    authentication, so the recorded boundary is unchanged in kind.
+
+    The 392 -> 399 step is the universal Project entity (directive section D):
+    create, list, read, rename, suspend, restore and archive under
+    `/organisation-workspaces/{workspace_id}/projects`. All seven are
+    account-authenticated through `require_auth`, so each is pinned as
+    `firebase_bearer`; additions only, with no existing boundary reclassified.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 390, f"expected the 390-operation inventory, got {len(live)}"
+    assert len(live) == 399, f"expected the 399-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

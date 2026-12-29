@@ -1,0 +1,67 @@
+{
+  "result": "CAPTURED",
+  "origin": "https://arkadia-qzu4.onrender.com",
+  "deployment_identity": {
+    "expected_revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29",
+    "observed_revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29",
+    "status": "matched",
+    "version_payload": {
+      "schema": "arkadia.version/v1",
+      "service": "arkadia",
+      "read_only": true,
+      "canonical_deployment": "one_reconciled_deployment",
+      "source_revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29",
+      "revision_source": "RENDER_GIT_COMMIT",
+      "revision_conflict": false,
+      "revision_sources": {
+        "ARKADIA_SOURCE_REVISION": {
+          "status": "absent",
+          "value": null
+        },
+        "RENDER_GIT_COMMIT": {
+          "status": "revision",
+          "value": "accd44b8a0afc6b77dcfea59171c41251bb1ce29"
+        }
+      },
+      "build_time": "unknown",
+      "metadata_present": true,
+      "verification_note": "Revision metadata is necessary evidence of source-to-runtime consistency; it is not proof of correct application behaviour and is not deployment acceptance."
+    }
+  },
+  "budget": {
+    "declared_seconds": 600,
+    "deploy_wait_seconds": 420,
+    "inventory_reserve_seconds": 180,
+    "elapsed_seconds": 33.7,
+    "remaining_seconds": 566.3,
+    "exhausted": false,
+    "exhausted_phase": null,
+    "sequential_retries": 0
+  },
+  "main_openapi_path_count": 339,
+  "openapi_operation_count": 390,
+  "get_routes_probed": 173,
+  "source_inventory": {
+    "static_route_declarations": 390,
+    "unique_method_paths": 390,
+    "exact_method_path_matches": 368,
+    "runtime_unmatched_count": 22,
+    "source_unmatched_count": 22,
+    "status": "router_aware_nested_and_dynamic_registration_composition"
+  },
+  "classifications": {
+    "reachable": 40,
+    "protected": 118,
+    "resource_not_found_route_present": 6,
+    "route_reachable_request_shape_rejected": 9
+  },
+  "auth_matrix": {
+    "anonymous_no_authorization_header": "protected",
+    "malformed_bearer_token": "protected",
+    "valid_low_privilege_identity": "not_tested"
+  },
+  "artifact": "/tmp/probe-live/production-route-inventory.json",
+  "limitations": [
+    "Unauthorized (valid identity with insufficient privileges) is NOT TESTED; only anonymous and malformed-bearer behavior can be observed without a valid low-privilege identity token."
+  ]
+}

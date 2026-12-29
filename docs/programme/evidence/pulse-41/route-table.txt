@@ -1,0 +1,10 @@
+# Published project operations on the platform router (measured, not typed)
+total platform routes: 31
+project operations:    7
+  GET    /api/platform/v1/organisation-workspaces/{workspace_id}/projects  idempotent=False
+  POST   /api/platform/v1/organisation-workspaces/{workspace_id}/projects  idempotent=True
+  GET    /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}  idempotent=False
+  PATCH  /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}  idempotent=True
+  POST   /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend  idempotent=True
+  POST   /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/restore  idempotent=True
+  POST   /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/archive  idempotent=True

@@ -1,0 +1,4 @@
+GET /api/keys -> 200 {"keys":[]}
+GET /api/provider-keys -> 200 {"keys":[{"provider":"gemini","label":null,"masked":null,"added_at":null,"source":"none","quota_hit":false},{"provider":"openai","label":"probe","mask
+GET /api/tts/keys -> 200 {"keys":[{"id":"6b74a54e","label":"probe","masked":"tts-****alue","added_at":"2026-12-29T08:13:40.839142+00:00","last_used":null,"quota_hit":false,"ac
+GET /api/keys/pool -> 200 {"size":0,"available":0,"cooled":[],"strategy":"round-robin (load-balanced) — concurrent callers spread across the pool"}

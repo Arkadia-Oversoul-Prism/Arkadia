@@ -1,0 +1,51 @@
+Pulse 38 — local suites and the negative controls
+Environment: this sandbox, fresh clone of rhema-farm-os, node v24.22.3, npm 12.2.2.
+The clone's own CI pins node 22; the local runs are a pre-check, and CI at the exact
+head is the authoritative evidence (see ci-at-head.txt).
+
+LOCAL RUNS ON THE REPAIR BRANCH (5aafa0ce)
+
+  $ npm run typecheck          -> 0 errors            (base: 4 errors, exit 2)
+  $ npm run test:unit          -> 144 pass, 0 fail
+  $ npm run test:acceptance    -> 24 pass, 0 fail     (base: 1 fail)
+  $ npm run build              -> exit 0 (next build completes; middleware 87.2 kB)
+
+NOT RUN LOCALLY — and not claimed
+  test:atomic, test:e2e, test:backup need PostgreSQL. `which psql pg_ctl postgres`
+  in this sandbox returns nothing. CI provisions postgres:16, and its validate job
+  ran all three successfully at the exact head (ci-at-head.txt). This pulse claims
+  them only on CI's evidence.
+
+NEGATIVE CONTROLS (each run, then the file restored byte-identically)
+
+1. The claim guard is live. Remove `claim: subject` from discovery.ts:
+     $ node --import tsx --test tests/unit/arkadia-integration-discovery.test.ts
+     ℹ tests 20   ℹ pass 19   ℹ fail 1
+     ✖ an org-wide caller sees the whole org, mapped into the universal vocabulary
+   Restore:
+     ℹ tests 20   ℹ pass 20   ℹ fail 0
+   So the new assertions fail for the missing field, not for an unrelated reason.
+
+2. The repaired acceptance assertion is live. Give the synthetic no-evidence claim
+   one resolvable model ("FacilityMaintenance"):
+     ✖ a PRESENT domain resolves every declared item; a domain with no evidence resolves none
+     ℹ tests 9   ℹ pass 7   ℹ fail 2
+   (the second failure is the pre-existing negative control, which the same edit also
+   perturbed; the target assertion is the first.)
+   Restore:
+     ℹ tests 9   ℹ pass 9   ℹ fail 0
+   So "resolves none" is asserted against `measure`, not vacuously true.
+
+3. The pre-repair tree is its own control for the acceptance defect: on clean
+   f8e10472 the file reports 8 pass / 1 fail, measured before any edit
+   (domain-tally.txt).
+
+WHAT THE CONTROLS DO NOT PROVE
+  The proof script's stand-in port has no unit test of its own — it is a script with
+  a top-level `main()`, and importing it would execute that entrypoint. The
+  division-scoping repair is therefore held by (a) the type system, and (b) mirroring
+  `repository.ts::readDivisions`, whose behaviour is covered against a real database
+  by tests/atomicity/arkadia-integration-readers.test.ts (real divisions, a
+  division-granted actor and a no-grant actor), which CI ran at the exact head.
+  A behavioural test of the stand-in would need the script to expose its port, which
+  is a refactor this bounded move deliberately does not make.

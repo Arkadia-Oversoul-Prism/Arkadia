@@ -445,9 +445,61 @@ sites checked, and it is a separate bounded move. It is the recommended immediat
 Closed: G1 (architecture: extends the existing spine, no second authority framework), G2 (functionality
 exists and runs), G3 for the one wired boundary (authorization verified by tests, fail-closed paths
 proven), G4 (adversarial + regression), G8 for the specification and threat model.
-Open: G5 (CI on the submitted commit), G6 (no real product adapter involved), G9 human acceptance.
+G5 **closed on `2b7be634`**: all **17** checks pass (secret scan, `test`, `validate`,
+`console-contract`, `architecture-budget`, `boot-syntax`, `http-error-contract`, `posture-currency`,
+`provider-forensics`, `production-read-only-probe`, `security-metadata`, `stellar-contract`,
+`native-arkadia-golden-workflow`, the two beta-language jobs, `bundle-beta-evidence`,
+`root-doc-deployment-host`). Two CI failures were diagnosed and fixed rather than rerun: the CP10
+allowlist rejected the new `execution_authority/` top-level surface (added with justification), and
+gitleaks flagged a test parameter named `key` plus high-entropy placeholder literals (`generic-api-key`
+false positive) — renamed to `signer` and replaced with zero-entropy placeholders. The secret scan now
+passes.
+**Merged as `769242cb`** on 2026-12-29T03:59:30Z (PR #849), on top of `2b7be634`. The merge is the
+owner's acceptance of the *code landing*; it is **not** authorization to switch any operation to
+`enforce`, to deploy, or to commission the control. Those remain open and require explicit instruction.
+Open: G6 (no real product adapter involved), G9 for operational acceptance, G10 commissioning.
 **Not claimed:** system-wide protection. 107 of 110 boundaries remain ungated, and the honest number is
 in `execution_authority_coverage.json`.
 
 **Next pulse:** fix F-1 (authenticate the provider-key and TTS-key routes) as a standalone hotfix with
 its own acceptance test, then extend coverage to the knowledge write paths.
+
+---
+
+## Pulse AO-EXEC-AUTH-02 — F-1 remediated: every credential write now needs an identity (2026-12-29)
+
+**Bounded move:** the "Next pulse" line of `AO-EXEC-AUTH-01` — fix F-1 as a standalone change with
+its own acceptance test. Detail and full evidence: `docs/programme/pulses/PULSE-36.md`.
+
+**F-1 re-measured, and it was larger than three routes.** `#849` recorded three unauthenticated
+credential writes. Measured against the whole credential surface of `api/key_routes.py` there are
+**12** mutating operations, in two shapes: nine with no guard at all, and three where the *optional*
+auth dependency's `if not user_id:` branch wrote the **process-global** Gemini store. Seven of the
+twelve returned 404 anonymously — the handler ran and only the identifier lookup failed, which is the
+same defect once an identifier exists.
+
+**Repair.** Authorization now follows store ownership, as FastAPI dependencies so
+`api/openapi_security` classifies them from `route.dependant`:
+process-global stores (`key_manager`, `key_pool`, `provider_key_store`, `tts_key_manager`) →
+`require_sovereign`; the per-user store (`user_key_store`) → `require_auth`, with the anonymous
+fallthrough removed rather than left unreachable. Fixture diff: 12 reclassifications, **no operation
+added or removed** (389 → 389).
+
+**Evidence.** `tests/test_credential_route_authorization.py` — 24 nodes, including a norm derived
+from the live route table ("no mutating operation on a `keys` path may serve an anonymous caller")
+and a negative control that feeds it both pre-repair shapes. Live negative control: restoring the old
+guards on two routes reddens 6 of 24; file restored to `sha256 45be6ad9…`. Same probe before/after:
+`unauthenticated_mutations_accepted` `3 → 0`, with the authenticated control still 401. Full suite:
+12-node failing set identical to `main` `769242cb` (`comm -3` empty).
+
+**Gates.** G3 closed for the credential-*write* surface. **Not claimed:** system-wide protection.
+`execution_authority` still gates 3 of 110 routes (2.7%) — this pulse added an identity guard, not
+envelope coverage, and the coverage number is unchanged. **Opened and recorded, not repaired:** F-1b
+(anonymous credential *reads* still disclose masked prefixes) and F-2 (dev-mode JWT signatures are not
+verified, which caps the new guards' production strength). No merge, deployment, production data,
+credential rotation or acceptance.
+
+**Next pulse:** F-1b is the smallest remaining credential-surface defect and is a two-dependency
+change on four read operations; the alternative is extending `execution_authority` envelope coverage
+to the knowledge write paths, which is larger and needs an operator decision on key distribution.
+Prefer F-1b unless an entitlement decision on member-visible credential metadata is available.

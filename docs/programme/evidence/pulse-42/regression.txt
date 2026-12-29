@@ -1,0 +1,35 @@
+# Regression attribution — attribute by failing/error NODE SET, never by counts
+
+branch full suite (fix/runtime-probe-verdict-budget-01 @ 24ed7cee, same sandbox):
+$ PYTHONPATH=$PWD/archive/legacy_python python -m pytest tests/ -q -rEf --continue-on-collection-errors
+11 failed, 6352 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 392.36s (0:06:32)
+
+failing/error node set: 12 nodes
+  sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+
+main baseline (origin/main accd44b8) — TARGETED re-run of the same three files in a
+detached worktree, not a second full-suite pass (the contract allows one per pulse):
+$ git worktree add --detach /tmp/main-wt origin/main
+$ PYTHONPATH=/tmp/main-wt/archive/legacy_python python -m pytest \
+      tests/test_mission_lifecycle_adapter_contract.py \
+      tests/test_ais_w2_living_gate_grove_handoff.py \
+      tests/test_autonomy.py -q -rEf --continue-on-collection-errors
+11 failed, 9 passed, 1 error in 0.26s
+
+failing/error node set: 12 nodes
+  sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+
+$ comm -3 nodes-main.txt nodes-branch.txt
+(empty)
+
+CONCLUSION: the failing/error node set is IDENTICAL on main and on the branch. Zero nodes
+are introduced by this change and zero are repaired by it. The 12 nodes are pre-existing:
+  * 10 x tests/test_mission_lifecycle_adapter_contract.py  — environment-only (needs
+    web/arkadia_console/node_modules/typescript, absent in this sandbox)
+  *  1 x tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+  *  1 ERROR tests/test_autonomy.py — the sovereign-reserved CE-01 weaver.autonomy
+    module-vs-package collision
+
+CI at the exact head is the authoritative G5 evidence, not this local run:
+commit 24ed7cee — all checks green, including `production-read-only-probe` whose steps
+4 (guard), 5 (live capture) and 6 (artifact upload) all completed `success`.
