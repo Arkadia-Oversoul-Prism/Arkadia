@@ -1,0 +1,35 @@
+=== BEFORE: oracle judging the manifest committed on main (derived at 109a813) ===
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+platform /api/platform/v1 contract 1
+catalogue: church-media-os, rhema-farm-os
+installation states: ENABLED, REVOKED, SUSPENDED
+served GET routes: 7
+
+/tmp/farm-manifest-main.json: NON-CONFORMANT
+  ERROR_ENVELOPE_PATH_UNRESOLVED: reads the failure code at ['detail', 'code'], which does not resolve in the platform's error envelope {"error": {"code": "PROBE", "message": "probe", "request_id": "REQ-PROBE"}}
+exit=1
+
+=== AFTER: oracle judging the manifest derived at 01cefe36 ===
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+platform /api/platform/v1 contract 1
+catalogue: church-media-os, rhema-farm-os
+installation states: ENABLED, REVOKED, SUSPENDED
+served GET routes: 7
+
+/workspace/project/Arkadia/tests/fixtures/adapter_conformance/church-media-os.json: CONFORMANT
+
+/workspace/project/Arkadia/tests/fixtures/adapter_conformance/rhema-farm-os.json: CONFORMANT
+exit=0
+
+=== the stale-block defect this pulse found and repaired ===
+-- the manifest on main carries a failed-attempt record beside hand-typed values:
+derivation.status = UNDERIVABLE
+error_envelope_path = ['detail', 'code']
+-- a successful --write now drops that block (it cannot describe the result):
+derivation present = False
+product_pull_request preserved = 13
+error_envelope_path = ['error', 'code']
+-- and --verify refuses a manifest that still claims it was underivable:
+DRIFT — the committed manifest does not match the adapter source:
+  derivation.status: derived 'DERIVED', committed 'UNDERIVABLE'
+exit=1

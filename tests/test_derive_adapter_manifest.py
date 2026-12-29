@@ -292,24 +292,70 @@ def test_the_media_manifest_is_conformant():
     assert check_declaration(load_manifest(MEDIA), platform_facts()) == []
 
 
-def test_the_farm_manifest_records_that_it_could_not_be_derived():
-    """Its verdict is right; its recorded error path is a hand-derived stand-in.
+def test_the_farm_manifest_records_the_revision_it_was_derived_from():
+    """Measured at ``rhema-farm-os`` ``01cefe36``, the revision the fixture names.
 
-    Farm's contract module declares no envelope path, so a regenerated manifest
-    cannot be produced from the product (see the gap control above). The record
-    says so, rather than letting a hand-written path read as a declaration.
+    Farm's contract module now declares ``ARKADIA_ERROR_ENVELOPE_PATH``, so the
+    manifest is regenerated from the product by the same tool that derives the
+    media one rather than repaired by hand.
     """
     manifest = load_manifest(FARM)
-    derivation = manifest["derivation"]
 
-    assert derivation["status"] == "UNDERIVABLE"
-    assert "ERROR_ENVELOPE_PATH_UNDECLARED" in [gap["code"] for gap in derivation["gaps"]]
+    assert manifest["derived_by"] == tool.TOOL_NAME
+    assert manifest["product_commit"] == "01cefe36446aa07548da8bed894be293c2e2919a"
+    assert manifest["error_envelope_path"] == ["error", "code"]
+    assert manifest["error_request_id_path"] == ["error", "request_id"]
+    assert "derivation" not in manifest, "a derived manifest must not carry a failed attempt"
+
+
+def test_the_farm_manifest_is_conformant():
+    assert check_declaration(load_manifest(FARM), platform_facts()) == []
 
 
 def test_a_provenance_block_does_not_change_the_verdict(facts):
     """Recording provenance must not become a way to edit the judgement."""
-    manifest = load_manifest(FARM)
-    without = dict(manifest)
-    without.pop("derivation")
+    manifest = load_manifest(MEDIA)
+    with_block = dict(manifest)
+    with_block["derivation"] = {"status": "DERIVED", "tool": tool.TOOL_NAME}
 
-    assert check_declaration(manifest, facts) == check_declaration(without, facts)
+    assert check_declaration(with_block, facts) == check_declaration(manifest, facts)
+
+
+# --------------------------------------------------------------------------
+# A successful derivation supersedes a recorded failed attempt.
+# --------------------------------------------------------------------------
+
+STALE_BLOCK = {
+    "status": "UNDERIVABLE",
+    "tool": "scripts/derive_adapter_manifest.py",
+    "gaps": [{"code": "ERROR_ENVELOPE_PATH_UNDECLARED", "detail": "stale"}],
+}
+
+
+def test_write_drops_a_stale_underivable_block_and_keeps_the_pr_number(adapter_repo, tmp_path, capsys):
+    target = tmp_path / "manifest.json"
+    target.write_text(
+        json.dumps({"derivation": STALE_BLOCK, "product_pull_request": 13}), encoding="utf-8"
+    )
+    capsys.readouterr()
+
+    assert tool.main(["--product-repo", str(adapter_repo), "--write", str(target)]) == 0
+    written = json.loads(target.read_text(encoding="utf-8"))
+
+    assert "derivation" not in written
+    assert written["product_pull_request"] == 13
+    assert written["error_envelope_path"] == ["error", "code"]
+
+
+def test_verify_rejects_a_manifest_that_claims_it_was_underivable(adapter_repo, tmp_path, capsys):
+    target = tmp_path / "manifest.json"
+    assert tool.main(["--product-repo", str(adapter_repo), "--write", str(target)]) == 0
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    committed["derivation"] = STALE_BLOCK
+    target.write_text(json.dumps(committed), encoding="utf-8")
+    capsys.readouterr()
+
+    assert tool.main(["--product-repo", str(adapter_repo), "--verify", str(target)]) == 1
+    out = capsys.readouterr().out
+    assert "DRIFT" in out
+    assert "derivation.status" in out

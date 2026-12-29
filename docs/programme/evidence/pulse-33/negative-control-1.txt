@@ -1,0 +1,7 @@
+=== NC-1: committed farm manifest reverted to the pre-envelope path ===
+FAILED tests/test_platform_adapter_conformance.py::test_cli_exits_zero_and_reports_json_on_a_conformant_manifest
+FAILED tests/test_platform_adapter_conformance.py::test_cli_without_a_manifest_judges_every_fixture
+13 failed, 18 passed in 0.37s
+restored byte-identically
+...............................                                          [100%]
+31 passed in 0.28s
