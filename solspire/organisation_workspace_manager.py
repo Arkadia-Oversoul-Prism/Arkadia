@@ -94,6 +94,16 @@ _SCHEMA: tuple[str, ...] = (
     )""",
     """CREATE INDEX IF NOT EXISTS idx_workspace_audit_workspace
         ON workspace_audit_events(workspace_id, created_at)""",
+    """CREATE TABLE IF NOT EXISTS workspace_audit_chain (
+        workspace_id TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        event_id TEXT NOT NULL,
+        prev_hash TEXT,
+        entry_hash TEXT NOT NULL,
+        PRIMARY KEY (workspace_id, seq)
+    )""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_audit_chain_event
+        ON workspace_audit_chain(event_id)""",
 )
 
 class WorkspaceError(Exception):
@@ -163,18 +173,200 @@ def _hash_token(token: str) -> str:
 def record_audit_event(conn: Any, workspace_id: str, actor: str, event: str,
                        target: str | None = None, details: dict[str, Any] | None = None,
                        request_id: str | None = None) -> None:
-    """Append one workspace audit event.
+    """Append one workspace audit event and its tamper-evident chain entry.
 
     Module-level so every platform store writes the shared audit table through a
-    single implementation instead of duplicating the insert.
+    single implementation instead of duplicating the insert. The chain entry is
+    written here rather than by each caller for the same reason: a writer that
+    could opt out of chaining would make the chain's coverage unprovable.
     """
+    event_id = str(uuid.uuid4())
+    created_at = _now()
+    details_json = json.dumps(details or {}, sort_keys=True)
     conn.execute(
         """INSERT INTO workspace_audit_events
            (id,workspace_id,actor_subject_ref,event_type,target_ref,details_json,request_id,created_at)
            VALUES (?,?,?,?,?,?,?,?)""",
-        (str(uuid.uuid4()), workspace_id, actor, event, target,
-         json.dumps(details or {}, sort_keys=True), request_id, _now()),
+        (event_id, workspace_id, actor, event, target, details_json, request_id, created_at),
     )
+    _append_audit_chain(conn, workspace_id, event_id, actor, event, target,
+                        details_json, request_id, created_at)
+
+
+def _audit_entry_hash(prev_hash: str | None, workspace_id: str, seq: int, event_id: str,
+                      actor: str, event: str, target: str | None, details_json: str,
+                      request_id: str | None, created_at: float) -> str:
+    """Digest of one event plus its predecessor, so any edit breaks the chain."""
+    material = json.dumps({
+        "prev_hash": prev_hash,
+        "workspace_id": workspace_id,
+        "seq": seq,
+        "event_id": event_id,
+        "actor": actor,
+        "event": event,
+        "target": target,
+        "details": details_json,
+        "request_id": request_id,
+        "created_at": created_at,
+    }, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _append_audit_chain(conn: Any, workspace_id: str, event_id: str, actor: str, event: str,
+                        target: str | None, details_json: str, request_id: str | None,
+                        created_at: float) -> None:
+    previous = conn.execute(
+        """SELECT seq, entry_hash FROM workspace_audit_chain
+           WHERE workspace_id=? ORDER BY seq DESC LIMIT 1""",
+        (workspace_id,),
+    ).fetchone()
+    prev_hash = previous["entry_hash"] if previous else None
+    seq = int(previous["seq"]) + 1 if previous else 1
+    conn.execute(
+        """INSERT INTO workspace_audit_chain
+           (workspace_id,seq,event_id,prev_hash,entry_hash) VALUES (?,?,?,?,?)""",
+        (workspace_id, seq, event_id, prev_hash,
+         _audit_entry_hash(prev_hash, workspace_id, seq, event_id, actor, event,
+                           target, details_json, request_id, created_at)),
+    )
+
+
+def read_audit_trail(conn: Any, workspace_id: str, *, limit: int = 50,
+                     before_seq: int | None = None, event_type: str | None = None) -> dict[str, Any]:
+    """One page of the chained trail, newest first.
+
+    ``before_seq`` is a sequence cursor rather than an offset so a concurrent
+    append cannot make a reader skip or repeat an event. Events written before
+    the chain existed carry no sequence and are counted, never silently merged
+    into the chained page: an operator must be able to see how much of the
+    trail is provable.
+    """
+    clauses = ["c.workspace_id=?"]
+    params: list[Any] = [workspace_id]
+    if before_seq is not None:
+        clauses.append("c.seq<?")
+        params.append(int(before_seq))
+    if event_type:
+        clauses.append("e.event_type=?")
+        params.append(event_type)
+    params.append(int(limit))
+    rows = conn.execute(
+        f"""SELECT c.seq, c.event_id, c.prev_hash, c.entry_hash, e.actor_subject_ref,
+                   e.event_type, e.target_ref, e.details_json, e.request_id, e.created_at
+            FROM workspace_audit_chain c
+            JOIN workspace_audit_events e ON e.id=c.event_id
+            WHERE {' AND '.join(clauses)}
+            ORDER BY c.seq DESC LIMIT ?""",
+        tuple(params),
+    ).fetchall()
+    events = []
+    for row in rows:
+        try:
+            details = json.loads(row["details_json"])
+        except (TypeError, ValueError):
+            details = {"unparsed": True}
+        events.append({
+            "seq": int(row["seq"]),
+            "event_id": row["event_id"],
+            "event_type": row["event_type"],
+            "actor_subject_ref": row["actor_subject_ref"],
+            "target_ref": row["target_ref"],
+            "request_id": row["request_id"],
+            "details": details,
+            "created_at": row["created_at"],
+            "prev_hash": row["prev_hash"],
+            "entry_hash": row["entry_hash"],
+        })
+    return {
+        "workspace_id": workspace_id,
+        "events": events,
+        # A full page starting above seq 1 has older entries; a full page that
+        # reaches seq 1 does not, so the cursor is exhausted rather than
+        # forcing one more empty round trip.
+        "next_before_seq": (events[-1]["seq"]
+                            if len(events) == int(limit) and events[-1]["seq"] > 1
+                            else None),
+        "unchained_events": _unchained_event_count(conn, workspace_id),
+    }
+
+
+def _unchained_event_count(conn: Any, workspace_id: str) -> int:
+    row = conn.execute(
+        """SELECT COUNT(*) AS n FROM workspace_audit_events e
+           WHERE e.workspace_id=?
+             AND NOT EXISTS (SELECT 1 FROM workspace_audit_chain c WHERE c.event_id=e.id)""",
+        (workspace_id,),
+    ).fetchone()
+    return int(row["n"])
+
+
+def verify_audit_chain(conn: Any, workspace_id: str) -> dict[str, Any]:
+    """Walk the chain and report the first inconsistency.
+
+    Four failure modes are distinguished because they mean different things to
+    an operator: a chain entry whose event row is gone (deletion), a recomputed
+    digest that disagrees with the stored one (edit), a ``prev_hash`` that does
+    not match its predecessor (reordering or a removed link), and a sequence gap
+    (an entry removed from the middle).
+    """
+    rows = conn.execute(
+        """SELECT c.seq, c.event_id, c.prev_hash, c.entry_hash, e.workspace_id AS event_workspace,
+                  e.actor_subject_ref, e.event_type, e.target_ref, e.details_json,
+                  e.request_id, e.created_at
+           FROM workspace_audit_chain c
+           LEFT JOIN workspace_audit_events e ON e.id=c.event_id
+           WHERE c.workspace_id=? ORDER BY c.seq ASC""",
+        (workspace_id,),
+    ).fetchall()
+    expected_seq = 1
+    prev_hash: str | None = None
+    for row in rows:
+        seq = int(row["seq"])
+        if seq != expected_seq:
+            return _chain_verdict(workspace_id, expected_seq - 1, {
+                "seq": seq, "reason": "SEQUENCE_GAP", "expected_seq": expected_seq,
+            }, conn)
+        if row["event_workspace"] is None:
+            return _chain_verdict(workspace_id, seq - 1, {
+                "seq": seq, "reason": "EVENT_MISSING", "event_id": row["event_id"],
+            }, conn)
+        if row["event_workspace"] != workspace_id:
+            return _chain_verdict(workspace_id, seq - 1, {
+                "seq": seq, "reason": "EVENT_FOREIGN_WORKSPACE", "event_id": row["event_id"],
+            }, conn)
+        if (row["prev_hash"] or None) != prev_hash:
+            return _chain_verdict(workspace_id, seq - 1, {
+                "seq": seq, "reason": "LINK_MISMATCH", "event_id": row["event_id"],
+            }, conn)
+        recomputed = _audit_entry_hash(
+            row["prev_hash"], workspace_id, seq, row["event_id"], row["actor_subject_ref"],
+            row["event_type"], row["target_ref"], row["details_json"], row["request_id"],
+            row["created_at"],
+        )
+        if recomputed != row["entry_hash"]:
+            return _chain_verdict(workspace_id, seq - 1, {
+                "seq": seq, "reason": "ENTRY_MISMATCH", "event_id": row["event_id"],
+            }, conn)
+        prev_hash = row["entry_hash"]
+        expected_seq += 1
+    return _chain_verdict(workspace_id, len(rows), None, conn)
+
+
+def _chain_verdict(workspace_id: str, verified: int, first_break: dict | None,
+                   conn: Any) -> dict[str, Any]:
+    if first_break is not None:
+        status = "BROKEN"
+    elif verified == 0:
+        status = "EMPTY"
+    else:
+        status = "INTACT"
+    return {
+        "workspace_id": workspace_id,
+        "status": status,
+        "verified_entries": verified,
+        "first_break": first_break,
+        "unchained_events": _unchained_event_count(conn, workspace_id),
+    }
 
 
 def lock_workspace(conn: Any, workspace_id: str) -> None:
@@ -376,6 +568,29 @@ class OrganisationWorkspaceManager:
                 (workspace_id,),
             ).fetchall()
         return [_membership(row).to_dict() for row in rows]
+
+    def audit_trail(self, workspace_id: str, actor: str, *, limit: int = 50,
+                    before_seq: int | None = None,
+                    event_type: str | None = None) -> dict[str, Any]:
+        """One page of the workspace's chained audit trail.
+
+        Reading the trail is an administrative capability: the records name
+        other members' subjects and the details of their changes. A plain
+        member is refused (403), and a non-member or a suspended workspace is
+        concealed (404) exactly as every other read path conceals it.
+        """
+        with self._db() as conn:
+            role = active_workspace_role(conn, workspace_id, canonical_subject_ref(actor))
+            require_workspace_admin(role)
+            return read_audit_trail(conn, workspace_id, limit=limit,
+                                    before_seq=before_seq, event_type=event_type)
+
+    def audit_verification(self, workspace_id: str, actor: str) -> dict[str, Any]:
+        """Integrity verdict for the workspace's audit chain."""
+        with self._db() as conn:
+            role = active_workspace_role(conn, workspace_id, canonical_subject_ref(actor))
+            require_workspace_admin(role)
+            return verify_audit_chain(conn, workspace_id)
 
     def invite(self, workspace_id: str, actor: str, email: str, role_to_grant: str,
                request_id: str | None = None, expires_in_seconds: int = 604800) -> dict[str, Any]:
@@ -709,4 +924,5 @@ __all__ = [
     "WorkspaceInvalid", "get_organisation_workspace_manager",
     "record_audit_event", "lock_workspace", "lock_active_workspace",
     "workspace_membership_role", "active_workspace_role", "require_workspace_admin",
+    "read_audit_trail", "verify_audit_chain",
 ]

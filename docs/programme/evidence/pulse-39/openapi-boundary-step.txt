@@ -1,0 +1,26 @@
+# Pulse 39 — OpenAPI auth-boundary step (390 -> 392)
+
+The whole-app boundary pin refuses an unadjudicated operation, so the two new operations had
+to be adjudicated rather than absorbed.
+
+Live inventory at this working tree: 392 operations (base `accd44b8`: 390).
+
+added:
+  GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit
+  GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit/verification
+
+removed: none
+reclassified: none
+
+both added operations:
+  security:       [{"FirebaseBearer": []}]
+  classification: firebase_bearer
+
+The in-handler OWNER/ADMIN role check is authorization, not authentication, so it does not
+change the recorded authentication boundary. It is asserted separately by the acceptance
+suite's 403/404 nodes.
+
+Fixture regenerated: tests/fixtures/openapi_auth_boundaries.json (additions only).
+Pins updated: tests/test_openapi_boundary_determinism.py (390 -> 392 plus the step note),
+tests/test_openapi_security_production_contract.py (390 -> 392 and the two operations added
+to the platform bearer list).

@@ -370,7 +370,7 @@ this table records only what the evidence establishes.
 | Organisation workspace | CONTRACT-01 (PROPOSED) | IMPLEMENTED (`solspire/organisation_workspace_manager.py`, 642 lines) | TESTED (`tests/test_organisation_workspace_manager.py`) | create / read / rename / suspend / restore |
 | Memberships, roles, invitations | CONTRACT-01 | IMPLEMENTED | TESTED | ADMIN / MEMBER / GUEST; hashed one-time tokens; expiry |
 | Membership lifecycle | CONTRACT-01 | IMPLEMENTED | TESTED | suspend, revoke, ownership transfer + accept |
-| Audit trail | CONTRACT-01 | IMPLEMENTED (`workspace_audit_events`) | TESTED | per-workspace actor/event/request-id records |
+| Audit trail | CONTRACT-01 / CONTRACT-02 §5.6 (amendment, unratified) | IMPLEMENTED (`workspace_audit_events` + `workspace_audit_chain`); read/verify surface on the platform router (pulse 39) | TESTED (`tests/test_arkadia_one_foundation_acceptance.py`: 6 nodes) | per-workspace actor/event/request-id records, **plus** an OWNER/ADMIN read surface with a sequence cursor and a sha256 hash chain that reports the first break; pre-chain rows are counted as `unchained_events`, never as tampering |
 | Versioned platform API | CONTRACT-02 (PROPOSED) | IMPLEMENTED `solspire/platform_workspace_router.py` at `/api/platform/v1` | TESTED (`tests/test_platform_workspace_router.py`) | router owns schema materialisation via lifespan |
 | `GET /api/platform/v1/me` | CONTRACT-02 section 5.1 | IMPLEMENTED + TESTED (`solspire/platform_workspace_router.py`, `1d6340b4`, PR #812) | TESTED (13 new nodes) | canonical serialization frozen to `canonical_subject_ref()` — the key `workspace_memberships` uses — so introspection cannot hand out an unresolvable reference |
 | Product registration / installation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (`solspire/platform_product_registry.py`, `8b42c9ad`, PR #811) | TESTED (15 new nodes) | catalogue is code-defined; installations are org-scoped durable rows; entitlement source unresolved, so entitlement is catalogue-wide |
@@ -1105,6 +1105,25 @@ gate at programme level was closed; no merge, deployment, data mutation or accep
 | 17–34 | `docs/programme/pulses/PULSE-17.md` … `PULSE-34.md` | **on `main`** (merged via #828–#846) |
 | 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
 | 35 | [`pulses/PULSE-35.md`](pulses/PULSE-35.md) | this branch |
+
+### 10.5 Correction and extension, measured by pulse 39 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 36 | `docs/programme/pulses/PULSE-36.md` | **unmerged** — `security/credential-route-authorization-01`, PR #852 |
+| 37 | `docs/programme/pulses/PULSE-37.md` | **unmerged** — `prog/pulse-37-mediaos-merge-loss-restoration-01`, PR #853 |
+| 38 | `docs/programme/pulses/PULSE-38.md` | **unmerged** — `prog/pulse-38-farmos-build-recovery-01`, PR #854 |
+| 39 | [`pulses/PULSE-39.md`](pulses/PULSE-39.md) | **unmerged** — `feat/platform-audit-trail-read-01`, PR #855 |
+
+Pulse 39 result in one line: the platform audit trail was write-only, so it gained a
+tenant-scoped OWNER/ADMIN read surface and a hash chain written on the single audit write path
+(five distinguishable break reasons, pre-chain rows counted rather than called tampering); the
+"Audit trails and provenance" capability moved `PARTIAL` → `PRESENT` with four new evidence nodes,
+the OpenAPI auth-boundary inventory was re-adjudicated 390 → 392 (additions only), and CONTRACT-02
+gained §5.6 with implementation authority NONE. Three negative controls reddened exactly the nodes
+they should. No gate at programme level was closed; no merge, deployment, data mutation or
+acceptance occurred.
 
 Pulse 35 result in one line: `solspire-route-composition.yml` executed
 `tests/test_platform_workspace_payload_contract.py` and selected it in neither `paths` filter, so
