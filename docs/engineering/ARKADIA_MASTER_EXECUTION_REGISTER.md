@@ -183,3 +183,83 @@ nothing:
 
 No stage is complete: G1, G2, G3 and G5 each retain at least one open gate above, and G9/G10 remain
 human.
+
+## Pulse AO-PERFORMANCE-01 — measured route performance and the schema-lock defect (2026-12-29)
+
+**Scope:** performance only. No conversation-experience, project-coordination or module-acceptance work
+was started. Base `f3c4a438` (`main`), branch `perf/arkadia-one-schema-lock-and-session-hygiene`.
+
+### Baseline, measured over real HTTP
+
+Stack: `uvicorn api.main:app` against a **disposable local PostgreSQL container** (never the ambient
+managed URL), `SOLSPIRE_DATA_DIR` pointing at a seeded feed of **2,000 transmissions / 50 owner
+profiles**, rate limits raised for measurement only. Harness: `scripts/ao_perf_probe.py` (warm,
+p50/p95 over 15 requests after 2 warm-ups) and `scripts/ao_perf_cold_start_probe.py` (first request
+after process start, fresh server per route).
+
+| Route | warm p50 before | warm p50 after | cold (first request) before | after |
+| --- | --- | --- | --- | --- |
+| `/api/knowledge/graph` | 29.1 ms | 27.8 ms | **90 s timeout** | 95 ms |
+| `/api/canvas` | 38.5 ms | 36.4 ms | **90 s timeout** | 93 ms |
+| `/api/lab/engineering/overview` | 240.2 ms (p95 572) | 27.2 ms (p95 29) | 37 ms | 62 ms |
+| `/api/transmissions?limit=50` | 67.8 ms | 64.2 ms | 101 ms | 304 ms |
+| `/api/me`, `/api/version`, `/api/approvals` | < 1 ms | < 1 ms | < 5 ms | < 5 ms |
+
+Payload sizes are unchanged by this pulse (the correction changes when work happens, not what is
+returned): `/api/transmissions?limit=50` 28.7 KB, `/api/knowledge/graph` 40.5 KB,
+`/api/lab/engineering/overview` 5.9 KB.
+
+### Root cause
+
+`knowledge/db.py::_postgres_connection` **materialised the entire schema on every new connection** —
+`CREATE TABLE`, `ALTER TABLE … ADD COLUMN`, `CREATE INDEX`. The alterations need ACCESS EXCLUSIVE
+locks, so the API threadpool, the embedding queue and the enrichment pass queued behind one another:
+
+```
+$ psql -c "select state, wait_event, left(query,60) from pg_stat_activity where datname='perf'"
+active | Lock | ALTER TABLE threads ADD COLUMN IF NOT EXISTS user_id TEXT
+active | Lock | CREATE INDEX IF NOT EXISTS idx_threads_user ON threads(user_id)
+active | Lock | CREATE INDEX IF NOT EXISTS idx_threads_user ON threads(user_id)   (× 8 more)
+```
+
+A second, coupled defect kept the queue alive: `execute()` committed only DML, so every read left the
+session **`idle in transaction`** holding ACCESS SHARE locks — which is also why the repository's own
+PostgreSQL integration test hung for 900 s instead of finishing in 0.3 s.
+
+### Correction
+
+1. Schema materialisation runs **once per process per database**, guarded by a module lock and, across
+   processes, by `pg_advisory_lock`. `SET search_path` still runs on every connection and is committed
+   immediately, because `SET` is transactional and a later rollback would otherwise revert it.
+2. PostgreSQL connections use **`autocommit=True`**, so no session is ever left in a transaction.
+   Commit-per-statement was measured first and rejected: it cost +19 ms p50 on `/api/knowledge/graph`
+   (extra round-trip per statement) for the same lock release. ROLLBACK-based closing was also
+   measured and rejected — it reverted `search_path` and returned 500s until the `SET` was committed.
+
+### Tests
+
+| Command | Result |
+| --- | --- |
+| `pytest tests/ -k "knowledge or durable or commune or canvas"` | **425 passed, 6 skipped** |
+| `ARKADIA_TEST_POSTGRES_URL=… pytest tests/test_knowledge_postgres_namespace.py` | **12 passed** (was: hung 900 s) |
+
+New regression coverage in `tests/test_knowledge_postgres_namespace.py`: DDL runs once per database;
+a different database is materialised separately; the advisory lock brackets the DDL; a read leaves the
+session `idle` (integration, real server) and `in_transaction is False` (SQLite).
+
+**Negative controls, both verified by running them:** disabling the materialisation guard reddens
+`test_schema_ddl_runs_once_per_database_and_not_on_every_connection`; restoring the pre-fix
+commit-only-DML shape reddens `test_a_read_leaves_the_session_idle_and_still_resolves_its_schema` with
+`assert 'idle in transaction' == 'idle'`.
+
+### Remaining performance blockers (measured, not fixed)
+
+1. **`/api/transmissions` is O(total posts), not O(page).** `list_transmissions` hydrates *every* post
+   (one profile-store file read each) and then slices to `limit`: `limit=10` costs the same 62–70 ms as
+   `limit=50` at 2,000 posts. It grows without bound as the feed accumulates. Fix is bounded
+   (slice first, then hydrate; memoise profile reads per request) and is the recommended next pulse.
+2. **`/api/codex/categories` returns 404** — a console call site points at a route that does not exist.
+3. **No response compression.** No `GZipMiddleware` is mounted; the 40 KB graph and 28 KB feed are sent
+   uncompressed. Not measured as a client-side win yet, so not changed.
+4. **Cold start still pays ~90–300 ms** on DB-backed routes (connection + first query). Acceptable, but
+   unmeasured against a real network.

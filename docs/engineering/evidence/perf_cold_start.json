@@ -1,0 +1,68 @@
+{
+  "programme": "AO-PERFORMANCE-01",
+  "measured_at": "2026-12-29",
+  "harness": "scripts/ao_perf_cold_start_probe.py",
+  "before": {
+    "note": "first request after process start; each route measured on its own fresh server",
+    "server": "uvicorn api.main:app, DATABASE_URL=local postgres container, 2000 seeded transmissions",
+    "/health": {
+      "first_request_ms": 0.9,
+      "status": 200
+    },
+    "/api/me": {
+      "first_request_ms": 1.7,
+      "status": 200
+    },
+    "/api/version": {
+      "first_request_ms": 1.8,
+      "status": 200
+    },
+    "/api/transmissions?limit=50": {
+      "first_request_ms": 101.0,
+      "status": 200
+    },
+    "/api/knowledge/graph": {
+      "error": "TimeoutError after 90 s \u2014 never returned",
+      "elapsed_ms": 90100.3
+    },
+    "/api/canvas": {
+      "error": "TimeoutError after 90 s \u2014 never returned",
+      "elapsed_ms": 90100.0
+    },
+    "/api/lab/engineering/overview": {
+      "first_request_ms": 37.3,
+      "status": 200
+    }
+  },
+  "after": {
+    "/health": {
+      "first_request_ms": 1.1,
+      "status": 200
+    },
+    "/api/me": {
+      "first_request_ms": 4.1,
+      "status": 200
+    },
+    "/api/version": {
+      "first_request_ms": 3.8,
+      "status": 200
+    },
+    "/api/transmissions?limit=50": {
+      "first_request_ms": 304.3,
+      "status": 200
+    },
+    "/api/knowledge/graph": {
+      "first_request_ms": 95.3,
+      "status": 200
+    },
+    "/api/canvas": {
+      "first_request_ms": 93.4,
+      "status": 200
+    },
+    "/api/lab/engineering/overview": {
+      "first_request_ms": 61.7,
+      "status": 200
+    }
+  },
+  "caveat": "single sample per route (cold start is not repeatable in-process); transmissions is dominated by the O(total posts) hydration defect recorded in the register"
+}
