@@ -24,6 +24,12 @@ tests/_spine_test.db*
 # `tests/test_repo_hygiene_gitignore.py` pins the whole family.
 data/solspire_projects.db*
 
+# Per-user product profiles (`api/auth.py::_profiles_dir`) resolve under the repo
+# regardless of `SOLSPIRE_DATA_DIR`, so any run of the perf probes that touches a
+# token leaves one JSON per synthetic user here. They are runtime user data: a
+# `git add -A` must never sweep them into a lane commit.
+data/user_profiles/
+
 # The economic seam engine resolves its store under `SOLSPIRE_DATA_DIR`
 # (`economic_seams/engine.py`), so a session that reaches it leaves the same
 # family. A `git add -A` in a hygiene pass swept a 357 KB rollback journal into a

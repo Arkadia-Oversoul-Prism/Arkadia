@@ -1,0 +1,152 @@
+{
+  "programme": "AO-PERFORMANCE-01",
+  "base_url": "http://127.0.0.1:8000",
+  "repetitions": 20,
+  "warmup": 2,
+  "measured_at": "2026-12-29T02:30:23Z",
+  "results": [
+    {
+      "name": "transmissions_p50",
+      "path": "/api/transmissions?limit=50",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 9.85,
+      "p95_ms": 51.19,
+      "bytes": 28749,
+      "errors": []
+    },
+    {
+      "name": "transmissions_p10",
+      "path": "/api/transmissions?limit=10",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 8.58,
+      "p95_ms": 49.03,
+      "bytes": 5709,
+      "errors": []
+    },
+    {
+      "name": "transmissions_offset_deep",
+      "path": "/api/transmissions?limit=50&offset=1500",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 9.6,
+      "p95_ms": 10.03,
+      "bytes": 28969,
+      "errors": []
+    },
+    {
+      "name": "me",
+      "path": "/api/me",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 0.7,
+      "p95_ms": 0.85,
+      "bytes": 317,
+      "errors": []
+    },
+    {
+      "name": "codex_categories",
+      "path": "/api/codex/categories",
+      "status_codes": [
+        404
+      ],
+      "samples": 20,
+      "successful": 0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "bytes": null,
+      "errors": []
+    },
+    {
+      "name": "knowledge_graph",
+      "path": "/api/knowledge/graph",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 5.52,
+      "p95_ms": 34.7,
+      "bytes": 49421,
+      "errors": []
+    },
+    {
+      "name": "canvas",
+      "path": "/api/canvas",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 4.06,
+      "p95_ms": 5.09,
+      "bytes": 1199,
+      "errors": []
+    },
+    {
+      "name": "approvals",
+      "path": "/api/approvals",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 0.72,
+      "p95_ms": 0.76,
+      "bytes": 16,
+      "errors": []
+    },
+    {
+      "name": "version",
+      "path": "/api/version",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 0.66,
+      "p95_ms": 0.84,
+      "bytes": 558,
+      "errors": []
+    },
+    {
+      "name": "commune_threads",
+      "path": "/api/commune/threads",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 0.75,
+      "p95_ms": 2.39,
+      "bytes": 14,
+      "errors": []
+    },
+    {
+      "name": "lab_overview",
+      "path": "/api/lab/engineering/overview",
+      "status_codes": [
+        200
+      ],
+      "samples": 20,
+      "successful": 20,
+      "p50_ms": 3.58,
+      "p95_ms": 22.32,
+      "bytes": 5939,
+      "errors": []
+    }
+  ]
+}

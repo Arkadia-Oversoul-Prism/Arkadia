@@ -1,0 +1,28 @@
+{
+  "feed_posts": 2000,
+  "distinct_owners": 50,
+  "cases": {
+    "limit=10": {
+      "status": 200,
+      "returned": 10,
+      "total": 2000,
+      "profile_reads": 2000,
+      "posts_parsed": 2000
+    },
+    "limit=50": {
+      "status": 200,
+      "returned": 50,
+      "total": 2000,
+      "profile_reads": 2000,
+      "posts_parsed": 2000
+    },
+    "limit=10 offset=1900": {
+      "status": 200,
+      "returned": 10,
+      "total": 2000,
+      "profile_reads": 2000,
+      "posts_parsed": 2000
+    }
+  },
+  "note": "profile_reads and posts_parsed are per request; a correct page-bounded implementation reads one profile per distinct owner on the page and parses the feed file once"
+}
