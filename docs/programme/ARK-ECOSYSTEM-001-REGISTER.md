@@ -406,6 +406,59 @@ product workflow (G7 open for all three); G9 and G10 remain human-only. The Post
 chain was not exercised in this sandbox, so it is not claimed. A capability that exists on a branch is
 not a capability `main` has, and a merge is not an acceptance.
 
+## 0.7 Current authoritative state — measured by pulse 41, 2026-12-29
+
+Sections 0.1–0.6 are left untouched as the pulse-05/31/32/34/35/39 measurements; this section
+supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | #852, #853, #854, #855 (pulse 39), #856 (credential read authorization) + this pulse's PR |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | #20 (the pulse-37 repair) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | #14 (the pulse-38 repair) |
+
+**What pulse 41 established (detail in [`pulses/PULSE-41.md`](pulses/PULSE-41.md)).** The
+universal **Project** entity exists on the versioned platform API. Seven operations under
+`/api/platform/v1/organisation-workspaces/{workspace_id}/projects`: create, list, read, rename
+(`If-Match` required), suspend, restore and archive. The platform owns identity and lifecycle; the
+product keeps the work. A row has no brief, media, cost or harvest field, and
+`test_the_universal_entity_stores_no_product_domain_data` asserts that against the live table, so
+directive §E's boundary is a schema fact rather than a convention. A product may declare
+`source_product` + `external_ref`, which requires a *registered* product *installed* and not
+suspended in *that* workspace — a declaration is not an integration. Concealment matches the
+workspace read path: another workspace's project is the same `404 WORKSPACE_NOT_FOUND` as an
+absent one, a suspended workspace fails closed for its own administrator, and a suspended
+*project* stays readable because members are the ones who restore it. Every mutation is audited
+through the single `record_audit_event` path, so the pulse-39 read surface and its hash chain
+cover these operations, and a refused mutation writes nothing.
+
+Capability 6 "Workspace and project lifecycle" moved `PARTIAL` → **`PRESENT`** with two
+executable journeys as evidence; its old evidence was an absence assertion
+(`_no_platform_route("/projects")`), which is the weakest form available. Capability 8 "Universal
+entity contracts" moved `ABSENT` → **`PARTIAL`**: eight of the ten entities the directive names
+(Person, Task, Asset, Resource, Production, Approval, Deliverable) plus a shared entity envelope
+still have no contract. The OpenAPI auth-boundary inventory was re-adjudicated **392 → 399**
+(additions only, all seven `firebase_bearer`; `git diff --numstat` on the fixture is 56
+insertions, 0 deletions).
+
+**Measured, not repaired.** (a) A nested `include_router` publishes **nothing** on this FastAPI
+version — `len([r for r in app.routes if "/projects" in r.path])` was `0` while the routes existed
+on the sub-router — so the entity's routes are declared on the existing platform router. Any
+future platform surface composed the same way would be invisible to the anonymous-caller and
+idempotency gates while looking implemented. (b) The "Error handling, observability and recovery"
+row still declares a gap its own detector reports closed, so `test_declared_gaps_are_still_real`
+**skips**; this is unchanged from pulse 39 and still a separate bounded move. (c) The register's
+append-only convention collides on every pulse: composing the whole Arkadia queue at `25c74f10`
+conflicts on this file and on one count docstring, and nowhere in code. The composed tree, with
+those two documentation lines resolved, is **170 passed, 2 skipped** across the platform,
+credential and OpenAPI guards.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; G6's deployed leg is unmeasured for both products; no authorised identity has
+exercised a product workflow (G7 open for all three); G9 and G10 remain human-only. The PostgreSQL
+leg of the new store was not exercised in this sandbox, so it is not claimed. A capability that
+exists on a branch is not a capability `main` has, and a merge is not an acceptance.
+
 ---
 
 ## 0.7 Current authoritative state — measured by pulse 40, 2026-12-29
@@ -539,6 +592,7 @@ this table records only what the evidence establishes.
 | `GET /api/platform/v1/me` | CONTRACT-02 section 5.1 | IMPLEMENTED + TESTED (`solspire/platform_workspace_router.py`, `1d6340b4`, PR #812) | TESTED (13 new nodes) | canonical serialization frozen to `canonical_subject_ref()` — the key `workspace_memberships` uses — so introspection cannot hand out an unresolvable reference |
 | Product registration / installation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (`solspire/platform_product_registry.py`, `8b42c9ad`, PR #811) | TESTED (15 new nodes) | catalogue is code-defined; installations are org-scoped durable rows; entitlement source unresolved, so entitlement is catalogue-wide |
 | Installation revocation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (same branch) | TESTED | immediate, audited with request id; re-installation is a new audited row |
+| Universal Project entity | CONTRACT-02 (amendment, unratified) | IMPLEMENTED (`solspire/platform_project_entity.py` + 7 operations on the platform router, pulse 41) | TESTED (`tests/test_platform_project_entity.py`: 15 nodes; foundation acceptance: 2 journeys + 7 anonymous-caller parametrizations) | create / list / read / rename / suspend / restore / archive; ADMIN-or-OWNER for every mutation; another workspace's project is the same 404 as an absent one; a `source_product` declaration needs a registered product installed and enabled in that workspace; the row carries **no** product domain data |
 | Idempotency keys for mutations | CONTRACT-02 section 7 | IMPLEMENTED + TESTED (`solspire/platform_idempotency.py`, PR #813) | TESTED (12 SQLite + 1 PostgreSQL-parity node) | optional header; binds subject + operation + canonical digest; replay / `409 idempotency_key_conflict` / `409 idempotency_in_progress`; scoped by subject so tenants cannot cross-replay; all 13 mutating routes |
 | Integration authentication for non-human callers | CONTRACT-02 section 4.2 | **NOT IMPLEMENTED** | — | contract deliberately selects no machine credential; user-delegated forwarding exists only as a design |
 | Tenant isolation proof across products | CONTRACT-02 | **PARTIAL** | TESTED inside the platform | cross-organisation read/write/revoke are the same 404 as a nonexistent workspace; no adapter exists to prove it end to end |

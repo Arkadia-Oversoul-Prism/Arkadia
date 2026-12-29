@@ -34,14 +34,19 @@ def test_platform_schema_initialization_is_owned_by_platform_router(monkeypatch)
         def ensure_schema(self):
             calls.append("installations-ready")
 
+    class FakeProjects:
+        def ensure_schema(self):
+            calls.append("projects-ready")
+
     monkeypatch.setattr(
         platform_router, "get_organisation_workspace_manager", lambda: FakeManager()
     )
     monkeypatch.setattr(platform_router, "get_product_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(platform_router, "get_project_manager", lambda: FakeProjects())
 
     async def exercise_lifespan():
         async with router.lifespan_context(None):
-            assert calls == ["workspaces-ready", "installations-ready"]
+            assert calls == ["workspaces-ready", "installations-ready", "projects-ready"]
 
     asyncio.run(exercise_lifespan())
-    assert calls == ["workspaces-ready", "installations-ready"]
+    assert calls == ["workspaces-ready", "installations-ready", "projects-ready"]

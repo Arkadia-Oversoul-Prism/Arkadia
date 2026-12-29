@@ -1,0 +1,81 @@
+diff --git a/tests/fixtures/openapi_auth_boundaries.json b/tests/fixtures/openapi_auth_boundaries.json
+index 22b5c893..ee017bed 100644
+--- a/tests/fixtures/openapi_auth_boundaries.json
++++ b/tests/fixtures/openapi_auth_boundaries.json
+@@ -763,6 +763,22 @@
+       }
+     ]
+   },
++  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/projects": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
++  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
+   "GET /api/platform/v1/products": {
+     "classification": "firebase_bearer",
+     "security": [
+@@ -1384,6 +1400,14 @@
+       }
+     ]
+   },
++  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
+   "PATCH /api/provider-keys/{provider}/reset-quota": {
+     "classification": "anonymous_no_auth_guard",
+     "security": []
+@@ -1986,6 +2010,38 @@
+       }
+     ]
+   },
++  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
++  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/archive": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
++  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/restore": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
++  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend": {
++    "classification": "firebase_bearer",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
++  },
+   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/restore": {
+     "classification": "firebase_bearer",
+     "security": [

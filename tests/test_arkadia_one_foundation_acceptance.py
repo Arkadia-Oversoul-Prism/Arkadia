@@ -334,13 +334,11 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_isolation_holds_for_installations_and_a_refused_mutation_changes_nothing"),
     ),
     Capability(
-        "Workspace and project lifecycle", PARTIAL,
+        "Workspace and project lifecycle", PRESENT,
         ("test_workspace_lifecycle_renames_suspends_and_restores",
-         "test_a_suspended_workspace_is_concealed_from_every_member"),
-        gap="The workspace half exists. There is no platform-level project entity: "
-            "projects stay product-owned, so none can be created, suspended or "
-            "restored through the platform API.",
-        gap_detector=lambda: _no_platform_route("/projects"),
+         "test_a_suspended_workspace_is_concealed_from_every_member",
+         "test_a_project_is_created_and_moves_through_its_own_lifecycle",
+         "test_a_project_is_concealed_from_a_foreign_organisation"),
     ),
     Capability(
         "Product installation and registration", PRESENT,
@@ -350,11 +348,14 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_installation_rejects_unregistered_products_unsupported_versions_and_smuggled_scope"),
     ),
     Capability(
-        "Universal entity contracts", ABSENT,
-        gap="Only Organisation, Workspace and Membership have platform entities. "
-            "Person, Project, Task, Asset, Resource, Production, Approval, Event and "
-            "Deliverable have no universal contract; product domain data is not "
-            "represented at all.",
+        "Universal entity contracts", PARTIAL,
+        ("test_a_project_is_created_and_moves_through_its_own_lifecycle",),
+        gap="Project now has a platform entity: an identity, a lifecycle, a "
+            "workspace scope and a product reference the platform never "
+            "dereferences. The other eight the directive names - Person, Task, "
+            "Asset, Resource, Production, Approval, Event, Deliverable - still "
+            "have no universal contract, and there is no shared entity envelope "
+            "binding the ones that exist.",
         gap_detector=lambda: (_no_platform_route("/entities")
                               and "universal_entity" not in _platform_sources().lower()),
     ),
@@ -852,6 +853,56 @@ def test_a_suspended_workspace_is_concealed_from_every_member(lab):
     lab.act_as(owner)
     lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/restore"))
     assert lab.workspace(workspace["id"])["lifecycle"] == "ACTIVE"
+
+
+def test_a_project_is_created_and_moves_through_its_own_lifecycle(lab):
+    """The project half of "workspace and project lifecycle".
+
+    This half used to be a stated gap: projects were product-owned, so the
+    platform could neither enumerate nor lifecycle one. It is a platform entity
+    now, so the row's evidence has to be an executable journey rather than the
+    absence of a route.
+    """
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Productions")
+
+    created = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/projects",
+        json={"display_name": "Easter series"}), 201)["project"]
+    assert created["entity_type"] == "PROJECT"
+    assert created["workspace_id"] == workspace["id"]
+    assert created["lifecycle"] == "ACTIVE"
+
+    base = f"{WORKSPACES}/{workspace['id']}/projects/{created['id']}"
+    assert lab.ok(lab.client.post(f"{base}/suspend"))["project"]["lifecycle"] == "SUSPENDED"
+    assert lab.ok(lab.client.post(f"{base}/restore"))["project"]["lifecycle"] == "ACTIVE"
+    assert lab.ok(lab.client.post(f"{base}/archive"))["project"]["lifecycle"] == "ARCHIVED"
+
+    listed = lab.ok(lab.client.get(f"{WORKSPACES}/{workspace['id']}/projects"))["items"]
+    assert [item["id"] for item in listed] == [created["id"]]
+    assert listed[0]["lifecycle"] == "ARCHIVED"
+
+
+def test_a_project_is_concealed_from_a_foreign_organisation(lab):
+    """A project id is scoped by its workspace, not by the caller's guess."""
+    lab.act_as(_subject())
+    home = lab.create_workspace("Home")
+    project = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{home['id']}/projects",
+        json={"display_name": "Home project"}), 201)["project"]
+
+    lab.admit(home["id"], "reader@example.com", "MEMBER")
+    lab.act_as("outsider", "outsider@example.com")
+    other = lab.create_workspace("Other")
+
+    foreign = lab.client.get(f"{WORKSPACES}/{other['id']}/projects/{project['id']}")
+    absent = lab.client.get(f"{WORKSPACES}/{other['id']}/projects/{uuid.uuid4()}")
+    assert foreign.status_code == absent.status_code == 404
+    assert _error_code(foreign) == _error_code(absent) == "WORKSPACE_NOT_FOUND"
+
+    lab.act_as("reader", "reader@example.com")
+    assert [item["id"] for item in lab.ok(
+        lab.client.get(f"{WORKSPACES}/{home['id']}/projects"))["items"]] == [project["id"]]
 
 
 def test_the_catalogue_is_published_without_claiming_integration(lab):
