@@ -1,0 +1,24 @@
+# Artifact written by the repaired probe, push mode, expected_revision = origin/main accd44b8
+{
+  "deployment_identity": {
+    "expected_revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29",
+    "observed_revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29",
+    "status": "matched"
+  },
+  "budget": {
+    "declared_seconds": 600,
+    "deploy_wait_seconds": 420,
+    "inventory_reserve_seconds": 180,
+    "elapsed_seconds": 33.7,
+    "remaining_seconds": 566.3,
+    "exhausted": false,
+    "exhausted_phase": null,
+    "sequential_retries": 0
+  },
+  "endpoint_inventory_entries": 390,
+  "not_probed_budget_exhausted": 0,
+  "probed_get": 173,
+  "limitations": [
+    "Unauthorized (valid identity with insufficient privileges) is NOT TESTED; only anonymous and malformed-bearer behavior can be observed without a valid low-privilege identity token."
+  ]
+}
