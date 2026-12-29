@@ -132,6 +132,37 @@ Live negative control (the pre-repair script restored, workflow unchanged): **4 
 was already repaired. Restored byte-identically (`sha256` recorded in `evidence/pulse-42/`) and the
 guard returns **6 passed**. Full matrix: `evidence/pulse-42/negative-controls.txt`.
 
+### 4.1 A defect CI found in this change, and its repair
+
+The gate could not execute the guard added by this pulse. Run `52499662305` at head `462c009c` failed
+step 4 (`Judge the served-asset manifest detector`) with a **collection error**, not an assertion
+failure:
+
+```text
+tests/test_production_runtime_probe_budget.py:30: in <module>
+    import yaml
+E   ModuleNotFoundError: No module named 'yaml'
+Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!
+```
+
+The guard reads the workflow to assert the wiring invariants and uses `PyYAML`, as the repository's
+other wiring guards do; the probe job's step installed **only** `pytest`. So the step that was
+supposed to judge the gate aborted before running a single node — the same "a guard no gate executes
+is decoration" class this pulse is about, in its dependency form, and caught by CI rather than by the
+local sandbox (which has `pyyaml` installed for other guards).
+
+The repair adds `pyyaml` to that install line. It fails **closed**: an absent dependency is a
+collection error and a red step, never a silent pass. Reproduced faithfully in a clean virtualenv
+with only the two declared packages:
+
+```text
+$ /tmp/venv-ci/bin/python -m pytest tests/test_served_asset_manifest.py       tests/test_production_runtime_probe_budget.py -q
+23 passed in 16.24s
+```
+
+This is why G5 is recorded as open until the exact head is green: a local suite that passes under a
+richer dependency set is not evidence that the gate can run it.
+
 Also run: `tests/test_served_asset_manifest.py`, `test_deployment_guide_truth.py`,
 `tests/architecture` → **46 passed**; `test_gate_filter_selection.py`,
 `test_ci_gate_trigger_coverage.py`, `test_gate2_production_observation.py`,
