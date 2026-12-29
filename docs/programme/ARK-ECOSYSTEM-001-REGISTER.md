@@ -168,6 +168,15 @@ a gap list instead of inventing a value** when the product does not declare a fa
   is marked a hand-derived stand-in rather than a declaration the product makes. Repairing it is a
   change in the farm repository and is the next bounded move.
 
+**Measured but NOT repaired (recorded so the next pulse does not re-derive it).** CI at PR #843's head
+`296f88b6` is 15/17 `success`. The two failures are classified, not fixed: `native-arkadia-golden-workflow`
+drives a live external provider (already classified in §5.2 as a property of that provider), and
+`trigger-coverage` fails because `solspire-route-composition.yml` executes
+`tests/test_platform_workspace_payload_contract.py` without selecting it in its `paths` filters —
+reproduced identically on `main` `f3c4a438` (2 failed, 67 passed on both trees), so it is pre-existing
+debt and a separate bounded repair. `main` carries no `trigger-coverage` run at that revision, which is
+an absence of execution, not a pass.
+
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
 deliverables; G6's deployed leg is unmeasured. A merge is not an acceptance, and a truthful static

@@ -232,5 +232,24 @@ STATUS:     COMPLETE for the bounded move. The programme is not complete: no del
 
 ## 9. CI, read at the pushed head
 
-Filled in after the push; checks are read on the **full 40-character** head SHA via
-`commits/<sha>/check-runs`, because the abbreviated form returns zero runs silently.
+Read on **`296f88b6021ffe3815a873769644afd7033f47d9`** (the PR's only head) via
+`commits/<full 40-char sha>/check-runs` — the abbreviated form returns zero runs silently, so the
+full SHA is used. 17 check-runs, **15 `success`**, 2 `failure`.
+
+| Check | Conclusion |
+| --- | --- |
+| **`adapter-conformance`** | **success** — the gate this pulse edits ran on the exact head and passed, which also proves the new `paths` entries select it |
+| `test` (full suite) | **success** |
+| `boot-syntax`, `console-contract`, `baseline-fingerprint`, `verdict-step-integrity` | **success** |
+| `Full-history secret scan` | **success** |
+| `posture-currency`, `stellar-contract`, `provider-forensics`, `root-doc-deployment-host` | **success** |
+| `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence` | **success** |
+| `trigger-coverage` | **failure — pre-existing, not attributable.** The failing assertions are `tests/test_gate_filter_selection.py::test_no_workflow_omits_a_test_file_it_executes` and `::test_executed_files_are_selected_or_the_workflow_is_unfiltered[solspire-route-composition.yml]`; the defect is `solspire-route-composition.yml` executing `tests/test_platform_workspace_payload_contract.py` without selecting it. Reproduced on `main` `f3c4a438` in a detached worktree: **2 failed, 67 passed** — identical on the branch. `main` carries no `trigger-coverage` run at that revision (the workflow is path-filtered and the merge did not touch its paths), so the base-tree comparison is a local re-measurement, not a CI run. Not repaired here: it is a different workflow and a different guard, and repairing it is separate bounded work |
+| `native-arkadia-golden-workflow` | **failure — live external provider.** The N-ATLAS external beta workflow drives a live provider; the register already classifies its verdicts as a property of that provider rather than of the tree. Not claimed as green, not claimed as red |
+
+`G5` for this PR is therefore **15/17 success with both failures classified pre-existing**. The two
+failing checks are the same class the repository has recorded before (a workflow that executes a test
+file its filter omits), and neither touches a path this pulse changed.
+
+The commit carrying this section is documentation and evidence only, so the code under test at that
+head is byte-identical to the head whose checks are tabulated above.
