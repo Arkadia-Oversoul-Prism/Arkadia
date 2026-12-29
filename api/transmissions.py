@@ -40,24 +40,30 @@ def _save(posts: list[dict]) -> None:
         json.dump(posts, f, indent=2, ensure_ascii=False)
 
 
-def _profile_identity(uid: str | None) -> dict | None:
+def _profile_identity(uid: str | None, cache: dict | None = None) -> dict | None:
     if not uid:
         return None
+    if cache is not None and uid in cache:
+        return cache[uid]
     try:
         from api.auth import load_user_profile_store
         p = load_user_profile_store(uid) or {}
         username = (p.get("username") or "").strip()
         if not username and not p.get("display_name") and not p.get("avatar_url"):
-            return None
-        return {
-            "id": uid,
-            "username": username or None,
-            "handle": f"@{username}" if username else None,
-            "name": (p.get("display_name") or username or "Node").strip(),
-            "avatar_url": (p.get("avatar_url") or "").strip() or None,
-        }
+            identity = None
+        else:
+            identity = {
+                "id": uid,
+                "username": username or None,
+                "handle": f"@{username}" if username else None,
+                "name": (p.get("display_name") or username or "Node").strip(),
+                "avatar_url": (p.get("avatar_url") or "").strip() or None,
+            }
     except Exception:
-        return None
+        identity = None
+    if cache is not None:
+        cache[uid] = identity
+    return identity
 
 
 def _author_block(body_author: dict | None, uid: str | None) -> dict:
@@ -82,9 +88,9 @@ def _author_block(body_author: dict | None, uid: str | None) -> dict:
     }
 
 
-def _hydrate_post(post: dict) -> dict:
+def _hydrate_post(post: dict, cache: dict | None = None) -> dict:
     owner = post.get("owner_uid")
-    current = _profile_identity(owner)
+    current = _profile_identity(owner, cache)
     if not current:
         return post
     author = dict(post.get("author") or {})
@@ -102,11 +108,18 @@ def _hydrate_post(post: dict) -> dict:
 
 @router.get("/api/transmissions")
 async def list_transmissions(limit: int = 50, offset: int = 0):
-    posts = [_hydrate_post(p) for p in _load()]
-    posts.sort(key=lambda p: p.get("timestamp", 0), reverse=True)
     limit = max(1, min(int(limit), 100))
     offset = max(0, int(offset))
-    return {"transmissions": posts[offset:offset + limit], "total": len(posts)}
+    posts = _load()
+    # Order before hydrating: hydration reads one profile file per post, so doing
+    # it first cost a read for every post in the feed (2000) to serve a page of 10.
+    posts.sort(key=lambda p: p.get("timestamp", 0), reverse=True)
+    page = posts[offset:offset + limit]
+    identities: dict = {}
+    return {
+        "transmissions": [_hydrate_post(p, identities) for p in page],
+        "total": len(posts),
+    }
 
 
 @router.post("/api/transmissions")

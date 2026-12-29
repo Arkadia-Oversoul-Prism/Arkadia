@@ -254,7 +254,8 @@ commit-only-DML shape reddens `test_a_read_leaves_the_session_idle_and_still_res
 
 ### Remaining performance blockers (measured, not fixed)
 
-1. **`/api/transmissions` is O(total posts), not O(page).** `list_transmissions` hydrates *every* post
+1. **`/api/transmissions` is O(total posts), not O(page). — CLOSED in AO-PERFORMANCE-02 (below).**
+   `list_transmissions` hydrated *every* post
    (one profile-store file read each) and then slices to `limit`: `limit=10` costs the same 62–70 ms as
    `limit=50` at 2,000 posts. It grows without bound as the feed accumulates. Fix is bounded
    (slice first, then hydrate; memoise profile reads per request) and is the recommended next pulse.
@@ -263,3 +264,73 @@ commit-only-DML shape reddens `test_a_read_leaves_the_session_idle_and_still_res
    uncompressed. Not measured as a client-side win yet, so not changed.
 4. **Cold start still pays ~90–300 ms** on DB-backed routes (connection + first query). Acceptable, but
    unmeasured against a real network.
+
+---
+
+## Pulse AO-PERFORMANCE-02 — page-bounded hydration on the public feed (2026-12-29)
+
+**Bounded move:** close blocker 1 from the previous section — `GET /api/transmissions` hydrated every
+post in the feed (one profile-store file read each) before slicing to the requested page.
+
+**Defect, as measured.** `list_transmissions` ran `[_hydrate_post(p) for p in _load()]` and sliced
+afterwards. `_hydrate_post` → `_profile_identity(owner)` → `load_user_profile_store(uid)`, i.e. one
+`os.path.isfile` + `open` per post, repeated for posts sharing an owner. At 2 000 posts / 50 owners:
+
+| page requested | profile reads before | profile reads after | feed posts parsed (both) |
+|---|---|---|---|
+| `limit=10` | **2 000** | **10** | 2 000 |
+| `limit=50` | **2 000** | **50** (50 distinct owners on that page) | 2 000 |
+| `limit=10&offset=1900` | **2 000** | **10** | 2 000 |
+
+Evidence: `docs/engineering/evidence/perf_transmissions_work_{before,after}.json`
+(`scripts/ao_perf_transmissions_work.py` counts real loader calls in-process; no mocks).
+
+**Implementation.** Sort before hydrating, slice to the page, then hydrate only that page with a
+per-request `uid → identity` cache (`_profile_identity(uid, cache)`, `_hydrate_post(post, cache)`).
+`_author_block` (create/edit) keeps its uncached call, so a write still sees the current profile.
+
+**Equivalence proof, not just speed.** Response bodies for nine page shapes — `limit` 0/1/10/50/100/500,
+`offset` 0/1900/1950/1999/5000 — were dumped under the pre-fix and post-fix code and diffed:
+**identical** (`diff` empty; clamping `limit=0 → 1`, `limit=500 → 100`, offset beyond end → empty page,
+`total` unchanged at 2 000).
+
+**HTTP, isolated (40 sequential requests, same seeded feed, 3 runs):**
+
+| route | before | after |
+|---|---|---|
+| `/api/transmissions?limit=50` | p50 **72.8 ms**, p95 116.0 | p50 **9.8–10.0 ms**, p95 12.3–20.5 |
+| `/api/transmissions?limit=10` | p50 71.3 ms | p50 8.6 ms |
+| `/api/transmissions?limit=10&offset=1900` | p50 72.7 ms | p50 9.6 ms |
+
+Run-to-run spread on the unchanged fixed build was p50 9.8/9.9/10.0 ms with occasional single-request
+spikes to 50–64 ms; those spikes are sandbox CPU, not a systematic tail, and the work counters above
+are the noise-free evidence. Payload bytes are unchanged (28 749 / 5 709), so no client-visible change
+beyond latency.
+
+**Tests.** New `tests/test_transmissions_pagination_hydration.py` (7 tests): a page reads only the
+distinct owners on it; a repeated owner is read once; order/total/offsets preserved; clamping; only
+public identity fields projected (a stored `bio`/`email` never reaches the response); a post whose owner
+has no profile keeps its stored author and is still looked up once; the public feed stays readable
+without authentication. **Negative control run:** reverting `api/transmissions.py` reddens exactly the
+two hydration tests (200 reads for 4 owners; 40 reads for 1 owner) and leaves the five equivalence
+tests green, which is the intended split. Wider suites: **621 passed, 1 skipped**
+(`-k "transmission or novanet or prism"`).
+
+**Other high-volume routes inspected for the same pattern.** `knowledge/vault.list_notes` and
+`knowledge/timeline.query` paginate in SQL (`LIMIT ? OFFSET ?`) — no defect. `api/social.py` and
+`api/nodes.py` sort an in-memory directory listing and slice (O(users) in memory, no per-row file read).
+`api/echofeild.py` bounds each thread to `_MESSAGES_PER_THREAD` and the union to `_MESSAGES_TOTAL`, but
+still reads whole thread files. `api/oracle_spine.py` slices a list it has just built. None repeats the
+per-row I/O-outside-the-page defect; `transmissions` was the outlier.
+
+**Remaining, measured, not fixed.** The feed file is still parsed whole on every request: 6.4 ms p50
+(933 KB, 2 000 posts; `gc.disable()` changes it by <0.3 ms, so allocation churn is not the cost). A
+parse cache is *not* a safe drop-in: `_load()`'s result is mutated by callers (`_hydrate_post` rewrites
+`author`, create inserts at index 0, delete filters and re-saves), so a shared cached list would need a
+deep copy per request — costing about what the parse costs. The real fix is a store change (page the
+feed in SQL alongside the knowledge store, or keep an append-only index), which is a design decision,
+not a bounded perf patch. Recommend that as the next perf pulse.
+
+**Gates.** Closed: G2 (functionality), G4 (unit + equivalence + negative control), G5 pending CI on the
+submitted commit. Open: G9 human acceptance, G10 commissioning. No merge, no deploy, no production data
+touched; all measurement on a disposable seeded data directory with no `DATABASE_URL`.
