@@ -1063,3 +1063,50 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+---
+
+## 11. Current authoritative state — measured by pulse 46 (2026-12-29)
+
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements. This section
+supersedes them where they disagree, and it is deliberately **purely additive** so that the register
+appends on open heads #859, #860 and #861 resolve by union of the appended blocks rather than by a
+hand-merged conflict.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **12** (#851–#861) | 14 `success`, 2 `skipped`, 1 `cancelled` (`production-read-only-probe`, repaired on #858) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14) | `validate` **failure**, `validate-and-test` **failure** |
+
+**Two corrections to §0.5.** The Arkadia draft queue is **not** empty — it is twelve heads deep
+(#851–#861), and #861 is a composition of the other ten whose head `e8494a5d` carries **25/25**
+`success`. And both product repositories have moved *and stayed red*: their repairs (#20, #14) are
+green on their own heads and **unmerged**, so the pipelines stay broken until a human merges them.
+A green repair is not a repaired pipeline.
+
+**What pulse 46 established (detail in [`pulses/PULSE-46.md`](pulses/PULSE-46.md)).** Directive §E
+items 4, 5, 8 and completion criterion §I item 5 require "cross-product authorization and isolation
+are proven". Nothing measured it: the operational harness drives one product per run and every
+platform suite installed one product, so the two-installation configuration had never been built.
+It now has. `tests/test_platform_cross_product_isolation.py` (20 nodes) binds CONTRACT-02 §9 on a
+workspace with two live installations, and `scripts/platform_integration_proof.py` records a
+`platform.cross_product_isolation` scenario on **both** product paths. Measured live: Media OS
+**11/11 PASS**, Farm OS **13/13 PASS**, each driving the product's own adapter over HTTP against a
+loopback platform with a disposable store.
+
+**The property held; no defect was found and this pulse repaired nothing.** Every independence,
+non-grant, refusal, authorization and attribution case passed first time — suspending, resuming,
+revoking and reinstalling one product leaves the other's row byte-identical; a refused operation
+leaves no partial state; an `Idempotency-Key` reused across products is a `409`, never a replay of
+the wrong installation's result. Two behaviours are recorded as **contract questions for the owner**,
+not defects and not repaired here: a GUEST may read installation metadata for every product in the
+workspace while every mutation is refused, and workspace suspension conceals at the *workspace* level
+(`WORKSPACE_NOT_FOUND`), so the installation endpoint alone cannot distinguish "workspace suspended"
+from "product never installed".
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `P`'s role and `P`'s resource policy are product-owned and are proven nowhere here;
+G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
+remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
+a merge is not an acceptance.

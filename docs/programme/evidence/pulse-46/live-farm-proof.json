@@ -1,0 +1,78 @@
+{
+  "programme": "ARK-ECOSYSTEM-001",
+  "platform": {
+    "surface": "/api/platform/v1",
+    "base_url": "http://127.0.0.1:56017",
+    "auth_mode": "dev-mode (token signature NOT verified)",
+    "store": "disposable SQLite at /tmp/arkadia-platform-proof-rjdvg5yu",
+    "revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29"
+  },
+  "product": {
+    "product_id": "rhema-farm-os",
+    "repository": "rhema-farm-os",
+    "adapter_entrypoint": "scripts/arkadia-integration-proof.ts",
+    "payload_shape": "farm discovery (organisation + workspace binding + projected records)",
+    "revision": "f8e10472aac93a4034943d80fb5c46d3fa7bae21"
+  },
+  "summary": {
+    "passed": 13,
+    "failed": 0,
+    "unproven": 0,
+    "total": 13
+  },
+  "verdict": "PASS",
+  "scenarios": [
+    {
+      "scenario": "platform.setup",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.install",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.tenant_isolation",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.cross_product_isolation",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.discovery",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.provenance",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.cross_tenant",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.unmapped_identity",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.foreign_workspace",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.unauthenticated",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.revoked",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.suspended",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "farm.unauthenticated",
+      "verdict": "PASS"
+    }
+  ]
+}

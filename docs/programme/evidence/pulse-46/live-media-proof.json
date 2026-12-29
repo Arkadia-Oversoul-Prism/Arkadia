@@ -1,0 +1,70 @@
+{
+  "programme": "ARK-ECOSYSTEM-001",
+  "platform": {
+    "surface": "/api/platform/v1",
+    "base_url": "http://127.0.0.1:57561",
+    "auth_mode": "dev-mode (token signature NOT verified)",
+    "store": "disposable SQLite at /tmp/arkadia-platform-proof-lxmkd7vr",
+    "revision": "accd44b8a0afc6b77dcfea59171c41251bb1ce29"
+  },
+  "product": {
+    "product_id": "church-media-os",
+    "repository": "church-media-os",
+    "adapter_entrypoint": "scripts/arkadia-integration-proof.ts",
+    "payload_shape": "workspace list (workspaces[] with installation + integrated)",
+    "revision": "df3dd60db075ccec4069420115932a6929fb193e"
+  },
+  "summary": {
+    "passed": 11,
+    "failed": 0,
+    "unproven": 0,
+    "total": 11
+  },
+  "verdict": "PASS",
+  "scenarios": [
+    {
+      "scenario": "platform.setup",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.install",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.tenant_isolation",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.cross_product_isolation",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "adapter.discovery",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "adapter.cross_tenant",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.foreign_workspace",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "platform.unauthenticated",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "adapter.revoked",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "adapter.suspended",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "adapter.fail_closed",
+      "verdict": "PASS"
+    }
+  ]
+}
