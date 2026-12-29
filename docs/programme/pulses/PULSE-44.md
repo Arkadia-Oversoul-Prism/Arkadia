@@ -189,15 +189,46 @@ wording. The same defect that produced a silent `skip` now produces a named fail
 | `pytest tests/test_platform_recovery_drill.py -q -rEf` | **10 passed** |
 | `pytest tests/test_platform_recovery_drill.py tests/test_arkadia_one_foundation_acceptance.py -q` | **69 passed** |
 | `python scripts/platform_recovery_drill.py` | **7/7 PASS**, exit `0` |
-| full suite, `-rEf --continue-on-collection-errors` | see §7 and `evidence/pulse-44/` |
+| full suite, `-rEf --continue-on-collection-errors` | **11F / 6364P / 33S / 1E**, node set identical to `main` (§7) |
 | `printf … \| python scripts/cp10_mutation_boundary_policy.py --judge` | `PASS` — every touched path admitted |
 
 ## 7. Regression
 
-Measured by failing/error **node identity**, never by count. The full-suite node set on this
-branch is compared against the same-environment set pulse 43 recorded at the same `main`
-(`12` nodes, `sha256 650b48ac…`). Result and the exact commands are in
-`docs/programme/evidence/pulse-44/`.
+Measured by failing/error **node identity**, never by count, with both trees run in this same
+sandbox, same interpreter, same dependency set, `-q -rEf --continue-on-collection-errors`.
+
+| Tree | Result |
+| --- | --- |
+| `main` `accd44b8` (detached worktree) | `11 failed, 6345 passed, 35 skipped, 2 xfailed, 1 error in 388.70s` |
+| this branch `523816a7` | `11 failed, 6364 passed, 33 skipped, 2 xfailed, 1 error in 385.02s` |
+
+**Failing/error node set — identical:**
+
+```text
+main   : 12 nodes  sha256 267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+branch : 12 nodes  sha256 267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+comm -3 on the two sets: EMPTY
+```
+
+The twelve are pre-existing on `main` and none is in a file this branch touches: the CE-01
+`weaver.autonomy` collection error (reserved to the sovereign), one living-gate node, and ten
+`test_mission_lifecycle_adapter_contract` nodes that need `web/arkadia_console/node_modules/typescript`
+(environment-only).
+
+**The `+17` collected nodes are enumerated, not inferred** (`--collect-only` on both trees):
+18 added — the 7 per-row audit nodes, `test_a_documented_recovery_procedure_is_executed`, and the
+10 binding-suite nodes — and 1 removed, the single all-or-nothing audit node. The executed delta is
+`+19 passed / −2 skipped`; the residual `+2` executed rather than skipped between the two runs, and
+the suite skips on environment-dependent conditions at two different instants, so that residual is
+skip-condition variance and is **not** attributed to this change. The node-set identity above is
+the claim that carries the regression verdict.
+
+Convention note: the hash above is over the sorted `FAILED`/`ERROR` node list. It is not comparable
+with the `650b48ac…` value pulse 43 recorded at this same base, which was derived from an
+outcomes/ids pair — both describe the same twelve nodes.
+
+Evidence: `docs/programme/evidence/pulse-44/regression.txt`, `full-suite-main.txt`,
+`full-suite-branch.txt`.
 
 ## 8. Gates
 
