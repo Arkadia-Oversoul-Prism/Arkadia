@@ -305,57 +305,52 @@ A repaired CI filter is not a capability, and a merge is not an acceptance.
 
 ---
 
-## 0.6 Current authoritative state — measured by pulse 39, 2026-12-29
+## 0.6 Current authoritative state — measured by pulse 36, 2026-12-29
 
 Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section
 supersedes them where they disagree.
 
 | Repository | `main` | Open drafts |
 | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **4** (#851, #852, #853, #854) + this pulse's PR |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, the pulse-37 repair) |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, the pulse-38 repair) |
+| `Arkadia-Oversoul-Prism/Arkadia` | `769242cb` | **0** in this programme (**#850** open outside it, Arkana conversation) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **0** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **0** |
 
-Both product `main`s are **red** (`check-runs` → 2 `failure` each) and both repairs are open as
-drafts; Arkadia `main` is green (14 `success`, 1 `skipped`, 1 `cancelled`). The Media and Farm queues
-have collapsed from eight and four drafts to one repair each, which is the useful outcome of pulses 37
-and 38: a stack of unreviewed feature branches was replaced by one branch that restores the pipeline.
+**Both product queues are empty and both adapters are on `main`.** Pulse 35 measured Media OS
+`f53fe438` with 8 open drafts and Farm OS `241ae03c` with 4. Between that reading and this one a
+human merged them: Media OS advanced through **#19** ("compose the seven Media OS drafts into one
+head, and repair the adapter's failure-envelope read"), Farm OS through **#13** (the Arkadia
+read-only integration adapter). This contradicts two standing claims in earlier sections:
 
-**Finding — the durable-memory queue is now three competing register edits.** `docs/programme/pulses/`
-on `main` stops at `PULSE-35.md`. `PULSE-36.md` lives only on `security/credential-route-authorization-01`
-(#852), `PULSE-37.md` only on #853, `PULSE-38.md` only on #854, and each of those branches appends its
-own section to **this** file. Pulse 31 and pulse 32 recorded the same structural risk; it is recorded
-again rather than repaired here, because composing three branches into one exact head is its own
-bounded move and every merge is human-only.
+- §0.0's *"no adapter exists for Farm OS (the catalogue still reports `adapter_state:
+  NOT_IMPLEMENTED`)"* is **superseded**. `rhema-farm-os@f8e10472` carries
+  `src/lib/integration/arkadia/{client,contract,mapping,discovery,handler,port,repository,failures}.ts`
+  plus `src/app/api/integration/arkadia/{discovery,health}` and five unit/atomicity test files.
+  `church-media-os@df3dd60d` carries the same shape plus
+  `src/components/integration/arkadia-integration-panel.tsx`. Both ship
+  `scripts/arkadia-integration-proof.ts`.
+- **F-1 is closed as a source-level defect by pulse 36** (this branch): 12 credential-mutating
+  operations in `api/key_routes.py` refused an anonymous caller, 9 of them now additionally require
+  `require_sovereign`. Detail in [`pulses/PULSE-36.md`](pulses/PULSE-36.md). `main` still carries the
+  defect until a human merges the branch.
 
-**What pulse 39 established (detail in [`pulses/PULSE-39.md`](pulses/PULSE-39.md)).** The audit trail
-was **write-only**: `workspace_audit_events` recorded actor, event, target, details and request id, and
-no caller could read it through the API, and nothing distinguished a record that was written from one
-that was written and later edited. Two operations now exist on the versioned router —
-`GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit` and `.../audit/verification` — with
-OWNER/ADMIN authorization over an ACTIVE workspace, a sequence cursor instead of an offset, and a
-sha256 chain written on the single `record_audit_event` path so a writer cannot opt out. A break names
-its sequence and one of five reasons (`SEQUENCE_GAP`, `EVENT_MISSING`, `EVENT_FOREIGN_WORKSPACE`,
-`LINK_MISMATCH`, `ENTRY_MISMATCH`). Rows written before the chain existed are counted as
-`unchained_events` — unknown is not zero, and not tampering either.
+**What this does *not* close.** The adapters existing in `main` is repository evidence, not an
+operational integration. G6 requires the adapter to talk to the **actual** target API with an
+authorised identity; both products' adapters were exercised only against the platform's own
+in-process/sandbox route (pulses 31–34), and no deployed leg has been observed. G7 is open for all
+three deliverables. CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`. `execution_authority`
+still gates **3 of 110** mutation routes (2.7%) — unchanged by pulse 36, which added an *identity*
+guard, not envelope coverage. F-1b (anonymous credential reads) and F-2 (dev-mode JWT verification)
+remain open.
 
-The capability row "Audit trails and provenance" moved `PARTIAL` → **`PRESENT`** with six evidence
-nodes, four of them new, because the acceptance matrix refuses progress without an executable
-assertion in the same module. The OpenAPI auth-boundary inventory was re-adjudicated **390 → 392**
-(additions only, both `firebase_bearer`) rather than letting two unadjudicated operations through, and
-CONTRACT-02 gained §5.6 recording the surface with **Implementation authority: NONE / HUMAN REVIEW
-REQUIRED**.
-
-**Measured, not repaired.** The "Error handling, observability and recovery" row still declares a
-`PARTIAL` gap for the CONTRACT-02 §6 envelope, but its own detector now reports that gap closed, so
-`test_declared_gaps_are_still_real` **skips** with "promote to PRESENT with evidence". The envelope is
-implemented in `solspire/platform_contract.py`. Promoting that row is a separate bounded move.
-
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; G6's deployed leg is unmeasured for both products; no authorised identity has exercised a
-product workflow (G7 open for all three); G9 and G10 remain human-only. The PostgreSQL leg of the new
-chain was not exercised in this sandbox, so it is not claimed. A capability that exists on a branch is
-not a capability `main` has, and a merge is not an acceptance.
+**Measured at pulse 36, not inherited:** full suite on the branch is **11 failed / 6364 passed / 34
+skipped / 2 xfailed / 1 error**, failing-or-error node set **12** nodes,
+`sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c` — identical to
+`origin/main` `769242cb` measured in a detached worktree in the same environment (`comm -3` empty).
+Ten of the twelve are `test_mission_lifecycle_adapter_contract.py` (needs
+`web/arkadia_console/node_modules/typescript`), one is the sovereign-reserved CE-01 collection error
+(`tests/test_autonomy.py`), one is a Gate source assertion. **A fingerprint is environment-scoped:**
+this one is mine, measured here, and supersedes older figures for this revision.
 
 ---
 
@@ -1136,3 +1131,52 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+---
+
+## 11. Current authoritative state — measured by pulse 37, 2026-12-29
+
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section is the
+newer reading and supersedes them where they disagree. It is appended at end-of-file deliberately:
+open `#852` (pulse 36) inserts a single section at line 305, so an end-of-file record is textually
+disjoint from it and the two can merge in either order.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **2** (#851 register record, #852 pulse-36 F-1 credential authorization) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, pulse 37 merge-loss restoration) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **0** |
+
+**Both product queues are empty — and both product `main` branches went red at the merge.**
+`church-media-os` #12–#19 merged; `rhema-farm-os` #7, #11, #12, #13 merged. At `df3dd60d` the
+`CI` and `Church Media OS validation` checks are **failure**; at `f8e10472` `Rhema Farm OS CI` and
+`validate` are **failure**. An empty queue is not a closed milestone.
+
+**Finding — a green head is not the head that merges.** `church-media-os` PR #19's earlier head
+`9a01f19a` was green; its final head `2bacf2b3` — a *merge commit* — was red on both checks and was
+merged anyway, and the squash `df3dd60d` carries the identical tree (`a62d3aff`). The merge
+resolution took the `main` side for 6 of the 7 files it touched, so:
+- `prisma/schema.prisma` declares **0** of the 5 objects its own migration
+  `20261228090000_distribution_records` creates — the schema and the migration in the same tree
+  disagree, and the distribution domain does not typecheck (41 errors);
+- the CONTRACT-02 §6 envelope repair that #19 existed to deliver was discarded.
+
+**What pulse 37 established (detail in [`pulses/PULSE-37.md`](pulses/PULSE-37.md)).** The repair is
+restoration, not design: each of the seven files is restored to the merge's own discarded parent
+blob, and for five of them the branch parent is a strict superset of `main` (+74/−0, +35/−0, +10/−0,
++35/−0, +2/−0). Measured on the branch: `prisma generate` OK, `prisma validate` valid, `tsc --noEmit`
+**0 errors** (negative control: revert only the schema to `df3dd60d` → **41 errors**), lint clean,
+`vitest tests/unit` **100 passed**, and the repository's own `CI` check — migrations against isolated
+PostgreSQL, unit and integration tests, production build — **success** at `c7b34c56`. Evidence:
+`docs/programme/evidence/pulse-37/`.
+
+**Farm OS is diagnosed and left for the next pulse** (one bounded move per pulse):
+`scripts/arkadia-integration-proof.ts` fails `tsc` at lines 211 and 286 — a `select` shape and
+`MappedIdentity` field names that disagree with the types the file imports.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; no adapter runbook or platform
+recovery procedure exists (G8); Vercel Preview still cannot serve (register blocker 4). F-1 is owned
+by open `#852` and was not touched here. A buildable branch is not a capability, a merge is not an
+acceptance, and neither product `main` is green until a human merges the repairs.

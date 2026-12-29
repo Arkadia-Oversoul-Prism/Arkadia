@@ -1,0 +1,93 @@
+Pulse 38 — the domain audit's stale premise
+Measured on a clean detached worktree at main f8e10472, before any edit.
+
+THE FAILURE
+
+  $ node --import tsx --test tests/acceptance/domain-coverage.test.ts
+  ✖ a PRESENT domain resolves every declared item; an ABSENT domain resolves none
+  ℹ tests 9
+  ℹ pass 8
+  ℹ fail 1
+
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  + 'PRESENT'
+  - 'ABSENT'
+      at tests/acceptance/domain-coverage.test.ts:70:10
+
+THE TALLY (declared vs measured, computed from domain-contract.ts)
+
+  declared: {"PRESENT":7,"PARTIAL":7,"ABSENT":1}
+  measured: {"PRESENT":8,"PARTIAL":7,"ABSENT":0}
+  DRIFT id=2 "Land, facilities and infrastructure" declared=ABSENT measured=PRESENT
+
+Only one domain disagrees, and it improved.
+
+WHY IT IMPROVED — the facilities register landed
+  $ git log --oneline -3 main
+  f8e1047 Merge pull request #13 ...
+  12eba0a Merge pull request #12 from .../feat/farmos-directive-acceptance-suite
+  c6b5234 Merge pull request #11 from .../feat/facilities-land-register
+
+The declaration for domain 2 requires models ["FacilityMaintenance"],
+routes ["facilities"], tests ["tests/atomicity/facilities.test.ts"]. All three now
+resolve:
+
+  $ grep -n "model FacilityMaintenance" prisma/schema.prisma
+  354:model FacilityMaintenance {        (kind, performedAt, summary, verification, sourceRef, decidedById, ...)
+  $ find src/app/api -path "*facilit*" -name route.ts
+  src/app/api/facilities/route.ts
+  src/app/api/facilities/[id]/route.ts
+  src/app/api/facilities/[id]/maintenance/route.ts
+  src/app/api/facilities/[id]/maintenance/[maintenanceId]/route.ts
+  src/app/api/divisions/[id]/facilities/route.ts
+  $ ls -la tests/atomicity/facilities.test.ts
+  -rw-r--r-- 12824 tests/atomicity/facilities.test.ts
+
+The declaration's gap prose is also obsolete. It said:
+
+  "No typed facility register, hierarchy, extent, condition or maintenance history"
+  "`Location` carries only a name and a free-text kind"
+
+`Location` now carries exactly those attributes:
+
+  model Location {
+    facilityType    FacilityType?
+    status          FacilityStatus @default(OPERATIONAL)
+    areaHectares    Decimal?       @db.Decimal(12, 4)     // extent; nullable so unknown is not zero
+    nominalCapacity Int?
+    capacityUnit    String?
+    parentId        String?                                // hierarchy
+    parent          Location?  @relation("FacilityHierarchy", ...)
+    children        Location[] @relation("FacilityHierarchy")
+    maintenance     FacilityMaintenance[]
+  }
+
+WHICH SIDE IS THE DEFECT — the contract answers it
+domain-contract.ts documents `state` as:
+
+  "State measured at the base revision. A floor: improvement is allowed, regression
+   is not."
+
+and `findings()` only reports a measurement that ranks BELOW the declared state
+(STATE_RANK[measured] < STATE_RANK[declared]). The passing node "every domain
+measures at or above its declared floor" confirms the audit treats the improvement
+as a pass, and the positive-control node states it in words: "Improvement is a pass:
+the floor is a minimum, not an equality. The stale gap is prose, not a gate."
+
+So the declaration is NOT the defect. The defect is the test's premise: it read the
+live `ABSENT` domain out of `FARM_DOMAINS` and required the corpus to still contain
+a gap. Once the only gap closes, the premise is false — not the property.
+
+THE REPAIR
+The "resolves none" leg is demonstrated on a claim with no evidence, which is what
+the assertion is about (`measure`, not the current corpus). The PRESENT leg still
+runs against the live corpus. The regression direction stays covered by the two
+existing negative controls, which were not touched.
+
+DELIBERATELY NOT DONE
+Domain 2's declared floor was left at ABSENT with its gap prose intact. Raising a
+floor changes the programme's completeness claim for a directive domain (section D
+item 2), which is an audit decision with its own evidence, not part of a
+build-recovery change. The measured state is recorded here instead, so the durable
+record states the truth without the repair asserting it.
