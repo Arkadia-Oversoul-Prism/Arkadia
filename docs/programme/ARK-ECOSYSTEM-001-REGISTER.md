@@ -570,6 +570,50 @@ exists on a branch is not a capability `main` has, and a merge is not an accepta
 
 ---
 
+## 0.8 Current authoritative state — measured by pulse 43, 2026-12-29
+
+Sections 0.1–0.7 are left untouched as the pulse-05/31/32/34/35/36/39/40/41 measurements; this
+section supersedes them where they disagree. It is written **on the composed head**, so for the
+first time since pulse 36 the register it sits in carries the sections of every pulse between it and
+pulse 35.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **8** (#851–#858) + this composition |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, the pulse-37 repair) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, the pulse-38 repair) |
+
+**The durable-memory defect §0.7.2 recorded is repaired on this branch, not on `main`.** Eight
+consecutive pulses recorded that the programme record lives on unmerged branches. Pulse 43 composed
+the whole queue — #851, #852, #856, #855, #857, #853, #854, #858, in the order their stack bases
+impose — and carried every author's section verbatim, in pulse order. `main` remains five-to-seven
+pulses behind until a human merges this branch. That is still the honest statement: a composition is
+not a merge.
+
+**What the composition measured (detail in [`pulses/PULSE-43.md`](pulses/PULSE-43.md)).** Two paths
+conflicted across the eight heads: the adjudication docstring of
+`tests/test_openapi_boundary_determinism.py` (2 additive conflicts, both kept, giving a 390 → 392 →
+399 history with no gap) and this file (resolved by carrying every section verbatim). The OpenAPI
+fixture merged **textually** although four PRs touch it, so it was verified **semantically**: the
+composed app serves 399 operations and the boundary pin reports `drift == {}`. The composed full
+suite is 11 failed / 6419 passed / 1 error, and the failing/error node set (`sha256 650b48ac…`,
+12 nodes) is **identical** to `main` `accd44b8` measured in the same environment — zero regression,
+attributed by node identity, and the same fingerprint pulse 42 recorded independently. Two negative
+controls prove the evidence discriminates: reverting the fixture to `main`'s blob reddens exactly the
+boundary-pin node, and dropping the composed `test_credential_read_authorization.py` into `main`'s
+tree reddens 10 of 13 nodes — i.e. the F-1b repair survives composition instead of merely being
+present in a diff.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; no adapter runbook or platform
+recovery procedure exists (G8). Both product `main`s are still red with their repairs unmerged, and
+`main`'s own `production-read-only-probe` check is still `cancelled` until #858 merges. A composition
+is integration review: it is not an integration proof, a merge is not an acceptance, and no gate at
+programme level was closed by this pulse.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
@@ -1475,3 +1519,32 @@ await human merge; G7 is open for all three deliverables. The runtime observatio
 produces is **source↔runtime consistency**, which is necessary evidence and not acceptance. A repaired
 gate is not a capability, and a merge is not an acceptance.
 
+
+### 10.7 Correction and extension, measured by pulse 43 (2026-12-29)
+
+The rows above are **superseded in status, not in content**. This section is written on a head that
+contains all of them, so it is the first register snapshot since pulse 35 whose own file is current.
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 36–42 | `docs/programme/pulses/PULSE-36.md` … `PULSE-42.md` | **on this branch** — composed from #852/#856, #853, #854, #855/#857, #858 |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
+| 43 | [`pulses/PULSE-43.md`](pulses/PULSE-43.md) | this branch |
+
+Pulse 43 result in one line: the eight open heads (#851–#858) were composed into one exact head in
+the order their stack bases impose; only two paths genuinely conflicted (the boundary test's
+adjudication docstring, unioned in pulse order to a gap-free 390 → 392 → 399 history; and this
+register, where every author's section was carried verbatim); the composed app serves **399**
+operations with `drift == {}`; the composed full suite is **11F / 6419P / 1E** and its failing/error
+node set (`sha256 650b48ac…`, 12 nodes) is **identical** to `main` `accd44b8` in the same
+environment (`comm -3` empty, zero regression); two negative controls show the evidence discriminates
+(the fixture pin reddens on `main`'s blob, and the F-1b guard reddens 10 of 13 nodes on the
+un-repaired tree). No gate at programme level was closed; no merge, deployment, data mutation or
+acceptance occurred.
+
+**Pulse-40 numbering, recorded rather than repaired.** Pulse 42's record says no branch claims pulse
+40; `security/credential-read-authorization-01` (#856) carries `docs/programme/pulses/PULSE-40.md`
+and its register section is §0.7 (pulse 40). The "unaccounted pulse 40" note in pulse 42 was a
+consequence of #856 not yet being opened when that inventory was taken; the gap is closed by
+measurement, not by renumbering anyone's record.

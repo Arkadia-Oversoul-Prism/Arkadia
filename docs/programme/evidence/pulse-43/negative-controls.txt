@@ -1,0 +1,28 @@
+Pulse 43 — negative controls that prove the composition evidence discriminates
+
+NC-1  the boundary pin is load-bearing, not decorative
+      Composed tree, but tests/fixtures/openapi_auth_boundaries.json reverted to main's blob
+      (390 operations) while the code carried 399:
+        $ python -m pytest tests/test_openapi_boundary_determinism.py -q
+        1 failed, 3 passed in 1.68s
+        FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+          AssertionError (len(live) == 399, got 390-style diff / operation-set mismatch)
+      Restored byte-identically — sha256 8a4a21e380a51b57865088d8287377d668ca8588bfbba0792416530f5cc57135
+      before and after — and the same command returns:
+        4 passed in 1.65s
+      So the "158 passed" above is not the test agreeing with itself: feeding it the uncomposed
+      inventory reddens exactly the one node that adjudicates the inventory.
+
+NC-2  the F-1b security lane survives composition, measured against the un-repaired tree
+      main's worktree (accd44b8) with the composed guards' test file dropped in:
+        $ python -m pytest tests/test_credential_read_authorization.py -q
+        10 failed, 3 passed in 1.70s
+        (anonymous GET /api/keys, /api/provider-keys, /api/tts/keys, /api/keys/pool still answered)
+      On the composed head the same 13 nodes are part of the 158 passed / 1 skipped.
+      So the composition carries #856's repair rather than merely containing its diff: the guard
+      fails on the tree without it and passes on the tree with it. This is the merge-loss check
+      this repository has needed twice before (pulses 37 and 38), done before the merge rather
+      than after it.
+
+Not a control, stated so it is not read as one: the suites above do not exercise the deployed
+origin. NC-1 and NC-2 are local, in-process and deterministic; G6's deployed leg remains open.

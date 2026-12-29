@@ -1,0 +1,27 @@
+Pulse 43 — regression attribution by node identity (never by count)
+
+Composed head (prog/pulse-43-queue-composition-01):
+  full suite: 11 failed, 6419 passed, 34 skipped, 2 xfailed, 1 error in 429.75s
+  failing/error node set: 12 nodes
+  sha256(node set) = 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+
+main accd44b8 (measured in a detached worktree, same environment, same command flags, targeted to
+the same three files that carry every failing node — not a second full-suite pass):
+  $ python -m pytest tests/test_mission_lifecycle_adapter_contract.py \
+      tests/test_ais_w2_living_gate_grove_handoff.py tests/test_autonomy.py -q -rEf \
+      --continue-on-collection-errors
+  failing/error node set: 12 nodes
+  sha256(node set) = 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+
+  $ comm -3 node-set-main.txt node-set-composed.txt
+  (empty)
+
+ZERO node-set delta. The 12 are pre-existing and environment-scoped:
+  - 10 x tests/test_mission_lifecycle_adapter_contract.py (needs
+    web/arkadia_console/node_modules/typescript, absent in this sandbox)
+  - 1 x tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+  - 1 x ERROR tests/test_autonomy.py (the sovereign-reserved CE-01 weaver.autonomy
+    module-vs-package collision; it is a collection error, not a test failure)
+
+The identical sha256 to pulse 42's independently recorded value at the same main revision is a
+second, independent reproduction of the same fingerprint in the same environment.

@@ -1,0 +1,57 @@
+Pulse 43 — conflicts encountered when composing the eight open heads (measured locally, 2026-12-29)
+
+Merge order and result (base: main accd44b8a0afc6b77dcfea59171c41251bb1ce29):
+
+  1  8770f94c  #851 sec/execution-authority-gate                     clean
+  2  a4870a0a  #852 security/credential-route-authorization-01        clean
+  3  aded31ad  #856 security/credential-read-authorization-01         CONFLICT
+                 tests/test_openapi_boundary_determinism.py
+  4  7f6f8195  #855 feat/platform-audit-trail-read-01                CONFLICT
+                 docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+                 tests/test_openapi_boundary_determinism.py
+  5  c8ce1c91  #857 feat/platform-project-entity-01                  clean
+  6  f16a686c  #853 prog/pulse-37-mediaos-merge-loss-restoration-01   CONFLICT
+                 docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+  7  eb9a1fdd  #854 prog/pulse-38-farmos-build-recovery-01            CONFLICT
+                 docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+  8  84df8e28  #858 fix/runtime-probe-verdict-budget-01               CONFLICT
+                 docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+
+Contended paths across the queue (git diff --name-only per PR):
+  docs/programme/ARK-ECOSYSTEM-001-REGISTER.md          7 of 8 PRs
+  tests/test_openapi_boundary_determinism.py            3 PRs (#852, #855, #856)
+  tests/fixtures/openapi_auth_boundaries.json           4 PRs (#852, #855, #856, #857)
+  solspire/platform_workspace_router.py                 2 PRs (#855, #857) — different regions, auto-merged
+
+tests/test_openapi_boundary_determinism.py: TWO conflicted regions, both additive.
+  Region 1 (#856 onto #852+#851): the module docstring's adjudication history. HEAD carried
+  "389 -> 390 (Arkana thread deletion)"; #856 carried the F-1b reclassification paragraph.
+  Resolution: keep BOTH paragraphs in pulse order. No assertion text was touched.
+  Region 2 (#855 onto that): HEAD carried the F-1b paragraph; #855 carried
+  "390 -> 392 (audit-trail read surface)". Resolution: keep BOTH. #857 then merged cleanly and
+  supplied "392 -> 399 (universal Project entity)" and the `len(live) == 399` assertion, so the
+  composed history is 390 -> 392 -> 399 with no gap.
+
+tests/fixtures/openapi_auth_boundaries.json: auto-merged, no conflict. The three diffs touch
+  disjoint keys (#856 reclassifies four existing keys, #855 adds two operations, #857 adds seven),
+  which is why the file merges textually — the composed test then proves it is semantically right
+  (`drift == {}` over 399 operations).
+
+docs/programme/ARK-ECOSYSTEM-001-REGISTER.md: every pulse appends its own section, so git conflicts
+  at the same anchors. Resolution rule used: every author's section is carried VERBATIM, in pulse
+  order, and nothing was renumbered or rewritten.
+  pos 304 (§0.x block, before "--- / ## 2. Deliverables"):
+      §0.6 pulse 36  (from #852)   §0.6 pulse 39  (from #855)
+      §0.7 pulse 40  (from #856)   §0.7 pulse 41  (from #857)
+  table row: "Audit trail" replaced by #855's version; #857's new "Universal Project entity" row
+      inserted after it.
+  tail (§10.x): §10.5 pulse 39 (from #855) then the EOF epilogues of #853 (pulse 37),
+      #854 (pulse 38, its own §10.5 heading) and #858 (pulse 42, §10.6).
+  Section numbers already collide in the pre-existing file (§0.4 twice, §10.5 twice before this
+  pass). The collisions were preserved rather than repaired, because renumbering another pulse's
+  record rewrites provenance.
+
+  Deliberate construction, not hand-editing: the sections were extracted from each branch's own
+  blob by heading (`git show <sha>:docs/...` + heading match) and concatenated in pulse order, so
+  no author's prose passed through a human or agent retyping step. Bytes for the four §0.x
+  sections and the three epilogues are copied from the branches.
