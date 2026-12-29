@@ -1,0 +1,8 @@
+# Pulse 39 — platform regression sweep (audit change)
+# $ python -m pytest <all platform/workspace/openapi/gov04 modules> -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+275 passed, 6 skipped, 1 warning in 13.17s
+
+# architecture suite
+...........                                                              [100%]
+11 passed in 2.06s

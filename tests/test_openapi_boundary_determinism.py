@@ -57,7 +57,7 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 387 operations, each with its recorded boundary.
+    """The whole-app pin: 392 operations, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
@@ -88,10 +88,16 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     `GET /api/keys/pool` move from `anonymous_no_auth_guard` to
     `firebase_bearer_sovereign`. The fixture diff for that step is reclassifications
     only, which is why it is stated here rather than as a step in the count.
+
+    The 390 -> 392 step is the platform audit-trail read surface
+    (`.../{workspace_id}/audit` and `.../audit/verification`), `require_auth`
+    plus an in-handler OWNER/ADMIN check; additions only, both
+    `firebase_bearer`. The in-handler role check is authorization, not
+    authentication, so the recorded boundary is unchanged in kind.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 390, f"expected the 390-operation inventory, got {len(live)}"
+    assert len(live) == 392, f"expected the 392-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "
