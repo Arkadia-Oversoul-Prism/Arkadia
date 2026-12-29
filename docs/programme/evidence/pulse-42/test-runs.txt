@@ -1,0 +1,35 @@
+# Test runs — pulse 42 (local, 2026-12-29; not CI evidence)
+
+$ python -m py_compile scripts/production_runtime_probe.py
+compile ok
+
+$ python -m pytest tests/test_production_runtime_probe_budget.py -q
+6 passed in 16.16s
+
+$ python -m pytest tests/test_served_asset_manifest.py tests/test_deployment_guide_truth.py tests/architecture -q
+46 passed in 2.11s
+
+$ python -m pytest tests/test_gate_filter_selection.py tests/test_ci_gate_trigger_coverage.py \
+      tests/test_gate2_production_observation.py tests/test_workflow_injection_boundary.py -q
+409 passed in 3.55s
+
+$ printf 'scripts/production_runtime_probe.py\n.github/workflows/canonical-render-runtime-probe.yml\n' \
+    'tests/test_production_runtime_probe_budget.py\n' | python scripts/cp10_mutation_boundary_policy.py --judge
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+
+$ python -m pytest tests/ -q -rEf --continue-on-collection-errors      # full suite, branch tree
+<recorded in regression.txt>
+
+== A defect CI found in this change (run 52499662305, head 462c009c) ==
+step 4 "Judge the served-asset manifest detector": collection error, not an assertion failure:
+    tests/test_production_runtime_probe_budget.py:30: in <module>
+        import yaml
+    E   ModuleNotFoundError: No module named 'yaml'
+    Interrupted: 1 error during collection
+The probe job installed only `pytest`; the guard needs `pyyaml` (as the repository's other
+wiring guards do). Repaired by installing it in that step; a missing dependency fails closed.
+
+== faithful reproduction of the CI step in a clean venv (only pytest + pyyaml) ==
+$ /tmp/venv-ci/bin/python -m pytest tests/test_served_asset_manifest.py \
+      tests/test_production_runtime_probe_budget.py -q
+23 passed in 16.24s
