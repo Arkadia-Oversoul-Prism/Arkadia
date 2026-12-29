@@ -58,8 +58,10 @@ OUT = HERE / "render_evidence"
 
 VIEWPORTS = [
     {"name": "desktop_1440x900", "width": 1440, "height": 900},
+    {"name": "laptop_1280x800", "width": 1280, "height": 800},
     {"name": "tablet_1024x768", "width": 1024, "height": 768},
     {"name": "mobile_390x844", "width": 390, "height": 844, "dpr": 3, "touch": True},
+    {"name": "mobile_small_360x800", "width": 360, "height": 800, "dpr": 3, "touch": True},
 ]
 
 # The contextual panel width. A canvas at or below this width is too narrow to

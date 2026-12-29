@@ -1,0 +1,242 @@
+{
+  "programme": "GEO-01",
+  "principal": "human_token",
+  "token_source": "env:GITHUB_TOKEN",
+  "authenticated_login": "Arkadia-Oversoul-Prism",
+  "token_scopes_reported": null,
+  "token_value_recorded": false,
+  "repository": "Arkadia-Oversoul-Prism/Arkadia",
+  "methods_used": [
+    "GET"
+  ],
+  "read_only": true,
+  "started_at": "2026-12-29T00:02:03Z",
+  "finished_at": "2026-12-29T00:02:10Z",
+  "installation_scoped_path": {
+    "status": "BLOCKED",
+    "reason": "no GitHub App installation credentials in this environment (ARKADIA_PR_REVIEW_APP_ID / _INSTALLATION_ID / _INSTALLATION_TOKEN absent); GitHubAppWorker.credential() refuses to borrow a human token by design"
+  },
+  "required_checks": 18,
+  "required_passed": 18,
+  "status": "PASS",
+  "results": [
+    {
+      "case": "repository_metadata",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:03Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "repository_contents",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/contents/README.md",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:03Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "pull_request_listing",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/pulls?state=all&per_page=5",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[5]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:03Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "pull_request_detail",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/pulls/841",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:04Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "pull_request_commits",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/pulls/841/commits",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[2]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:04Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "pull_request_files",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/pulls/841/files",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[7]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:05Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "pull_request_reviews",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/pulls/841/reviews",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[0]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:05Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "pull_request_review_comments",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/pulls/841/comments",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[0]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:05Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "commit_listing",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/commits?per_page=1&sha=main",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[1]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:06Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "commit_detail",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/commits/f3c4a438200af4e8d86689666119e16d7fa615df",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:06Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "commit_statuses",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/commits/f3c4a438200af4e8d86689666119e16d7fa615df/status",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:06Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "check_runs",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/commits/f3c4a438200af4e8d86689666119e16d7fa615df/check-runs",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:07Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "check_suites",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/commits/f3c4a438200af4e8d86689666119e16d7fa615df/check-suites",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:07Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "workflow_runs",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/actions/runs?per_page=10",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:08Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "workflow_run_jobs",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52396939763/jobs",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:08Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "failed_job_diagnostics",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52396939763/jobs",
+      "http_status": 200,
+      "observed_at": "2026-12-29T00:02:09Z",
+      "failed_jobs_found": 1,
+      "sample_failed_job": "Deployed revision is the pushed revision",
+      "passed": true,
+      "required": false
+    },
+    {
+      "case": "deployments",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/deployments?per_page=5",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[5]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:09Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "releases",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia/releases?per_page=5",
+      "http_status": 200,
+      "expected_status": 200,
+      "payload_shape": "array[0]",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:09Z",
+      "passed": true,
+      "required": true
+    },
+    {
+      "case": "negative_404_unknown_repository",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/definitely-not-a-repository",
+      "http_status": 404,
+      "expected_status": 404,
+      "payload_shape": "object",
+      "rate_limit_remaining": null,
+      "observed_at": "2026-12-29T00:02:10Z",
+      "passed": true,
+      "required": false
+    },
+    {
+      "case": "negative_401_invalid_token",
+      "endpoint": "/repos/Arkadia-Oversoul-Prism/Arkadia",
+      "http_status": 401,
+      "expected_status": 401,
+      "observed_at": "2026-12-29T00:02:10Z",
+      "passed": true,
+      "required": true,
+      "error": null
+    }
+  ]
+}

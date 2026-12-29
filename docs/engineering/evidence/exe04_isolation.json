@@ -1,0 +1,94 @@
+{
+  "programme": "EXE-04",
+  "runtime": "docker",
+  "image": "python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc",
+  "started_at": "2026-12-29T00:00:45Z",
+  "finished_at": "2026-12-29T00:00:57Z",
+  "cases_total": 9,
+  "cases_passed": 9,
+  "status": "PASS",
+  "results": [
+    {
+      "case": "real_test_command",
+      "expectation": "exit 0 with two tests run",
+      "returncode": 0,
+      "stdout_tail": "",
+      "stderr_tail": "test_arithmetic (test_sample.Sample.test_arithmetic) ... ok\ntest_workspace_visible (test_sample.Sample.test_workspace_visible) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+      "observed_at": "2026-12-29T00:00:46Z",
+      "passed": true,
+      "tests_reported": true
+    },
+    {
+      "case": "failing_test_reports_failure",
+      "expectation": "non-zero exit",
+      "returncode": 1,
+      "stdout_tail": "",
+      "stderr_tail": "e_failure (test_sample.Sample.test_deliberate_failure)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/test_sample.py\", line 6, in test_deliberate_failure\n    self.assertEqual(1 + 1, 3)\nAssertionError: 2 != 3\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+      "observed_at": "2026-12-29T00:00:48Z",
+      "passed": true
+    },
+    {
+      "case": "network_blocked",
+      "expectation": "NETWORK_BLOCKED printed, exit 0",
+      "returncode": 0,
+      "stdout_tail": "NETWORK_BLOCKED\n",
+      "stderr_tail": "",
+      "observed_at": "2026-12-29T00:00:48Z",
+      "passed": true
+    },
+    {
+      "case": "host_filesystem_hidden",
+      "expectation": "HOST_PATH_UNREADABLE, exit 0",
+      "returncode": 0,
+      "stdout_tail": "HOST_PATH_UNREADABLE\n",
+      "stderr_tail": "",
+      "observed_at": "2026-12-29T00:00:49Z",
+      "passed": true
+    },
+    {
+      "case": "rootfs_read_only",
+      "expectation": "ROOTFS_READ_ONLY, exit 0",
+      "returncode": 0,
+      "stdout_tail": "ROOTFS_READ_ONLY\n",
+      "stderr_tail": "",
+      "observed_at": "2026-12-29T00:00:49Z",
+      "passed": true
+    },
+    {
+      "case": "memory_limit",
+      "expectation": "allocation refused or killed",
+      "returncode": 137,
+      "stdout_tail": "",
+      "stderr_tail": "",
+      "observed_at": "2026-12-29T00:00:50Z",
+      "passed": true
+    },
+    {
+      "case": "timeout_enforced_and_container_removed",
+      "expectation": "BoundaryError raised, no residual container",
+      "returncode": null,
+      "timed_out": true,
+      "no_residual_container": true,
+      "observed_at": "2026-12-29T00:00:56Z",
+      "passed": true
+    },
+    {
+      "case": "cross_workspace_isolation",
+      "expectation": "OTHER_WORKSPACE_UNREADABLE, exit 0",
+      "returncode": 0,
+      "stdout_tail": "OTHER_WORKSPACE_UNREADABLE\n",
+      "stderr_tail": "",
+      "observed_at": "2026-12-29T00:00:56Z",
+      "passed": true
+    },
+    {
+      "case": "workspace_bind_visible",
+      "expectation": "marker.txt readable inside the container",
+      "returncode": 0,
+      "stdout_tail": "workspace visible: workspace-a\n",
+      "stderr_tail": "",
+      "observed_at": "2026-12-29T00:00:57Z",
+      "passed": true
+    }
+  ]
+}
