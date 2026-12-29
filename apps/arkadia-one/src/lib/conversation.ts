@@ -28,6 +28,7 @@ import {
 } from "../canonical";
 import type { ArkanaMessage, ArkanaProvenance, ProjectConversation } from "../canonical";
 import {
+  forgetConversation,
   getActiveConversation,
   metaForSession,
   newSessionId,
@@ -388,6 +389,38 @@ export function renameConversation(
 ): void {
   if (conversation.source === "project") return;
   updateConversation(conversation.id, { title, updatedAt: Date.now() }, storage);
+}
+
+/**
+ * Delete a general conversation and its canonical thread.
+ *
+ * Project conversations are archived through the project record; deleting one
+ * here would leave the project's own history pointing at a missing thread, so
+ * that scope is refused rather than silently degraded.
+ *
+ * A thread that is already gone counts as deleted: the caller's intent is
+ * "this conversation is gone", and a retry after a partial failure must not
+ * fail on the second call.
+ */
+export async function deleteConversation(
+  conversation: ConversationSummary,
+  storage?: MetaStorage,
+): Promise<void> {
+  if (conversation.source === "project") {
+    throw new Error(
+      "Project conversations are archived from the project record, not deleted from the general history.",
+    );
+  }
+  forgetConversation(conversation.id, storage);
+  if (conversation.isNew) return;
+  try {
+    await apiRequest<unknown>(`${endpoints.arkanaThreads}/${encodeURIComponent(conversation.id)}`, {
+      method: "DELETE",
+    });
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.status === 404) return;
+    throw caught;
+  }
 }
 
 /**

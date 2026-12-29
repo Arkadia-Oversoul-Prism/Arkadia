@@ -398,6 +398,34 @@ def create_thread(
     return row or {}
 
 
+def delete_thread(thread_uuid: str, user_id: Optional[str] = None) -> dict:
+    """Delete one owned conversation thread and the turns it holds.
+
+    A thread is deletable only when *every* note in it is a conversation turn
+    owned by the caller. A thread that holds any derived knowledge is refused
+    rather than deleted, so a knowledge object can never disappear because
+    someone cleared a chat. Refusals are reported as a reason, never raised.
+    """
+    uid = (user_id or "").strip() or None
+    if not uid:
+        return {"deleted": False, "reason": "not_found"}
+    thread = get_thread(thread_uuid, user_id=uid)
+    if not thread:
+        return {"deleted": False, "reason": "not_found"}
+    thread_id = thread["id"]
+    rows = execute(
+        "SELECT uuid, note_type, user_id FROM notes WHERE thread_id = ?", (thread_id,)
+    ) or []
+    if any(
+        (row.get("note_type") or "") != "conversation" or (row.get("user_id") or "") != uid
+        for row in rows
+    ):
+        return {"deleted": False, "reason": "holds_knowledge", "notes": len(rows)}
+    deleted_notes = sum(1 for row in rows if delete_note(row["uuid"], user_id=uid))
+    execute("DELETE FROM threads WHERE id = ? AND user_id = ?", (thread_id, uid))
+    return {"deleted": True, "deleted_notes": deleted_notes}
+
+
 def list_threads(
     user_id: Optional[str],
     project_id: Optional[int] = None,

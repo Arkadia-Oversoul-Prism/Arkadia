@@ -26,6 +26,7 @@ import {
   isAbortError,
   loadMessages,
   listConversations,
+  deleteConversation,
   sendTurn,
   setConversationActive,
   renameConversation,
@@ -61,6 +62,10 @@ export interface WorkspaceState {
   retry: () => Promise<void>;
   cancel: () => void;
   refresh: () => Promise<void>;
+  /** Re-run the last user turn, replacing the answer it produced. */
+  regenerate?: () => Promise<void>;
+  /** Delete a general conversation and open the next one. */
+  deleteCurrent?: () => Promise<void>;
   renameCurrent?: (title: string) => Promise<void>;
   archiveCurrent?: () => Promise<void>;
   clearCurrent?: () => Promise<void>;
@@ -386,6 +391,45 @@ export function useWorkspace(): WorkspaceState {
     setMessages(loaded);
   }, []);
 
+  const regenerate = useCallback(async () => {
+    if (sending) return;
+    const turns = messagesRef.current;
+    let lastUser = -1;
+    for (let index = turns.length - 1; index >= 0; index -= 1) {
+      if (turns[index].role === "user") {
+        lastUser = index;
+        break;
+      }
+    }
+    if (lastUser < 0) return;
+    const message = turns[lastUser].content;
+    const history = turns.slice(0, lastUser);
+    setMessages(history);
+    await runTurn(message, history);
+  }, [runTurn, sending]);
+
+  const deleteCurrent = useCallback(async () => {
+    const active = conversationRef.current;
+    if (!active) return;
+    setError(null);
+    try {
+      await deleteConversation(active);
+    } catch (caught) {
+      setError(describeError(caught));
+      return;
+    }
+    conversationRef.current = null;
+    setConversation(null);
+    setMessages([]);
+    const remaining = await listConversations(scopeRef.current).catch(() => []);
+    setConversations(remaining);
+    if (remaining.length > 0) {
+      await selectConversation(remaining[0].id);
+      return;
+    }
+    await newConversation();
+  }, [newConversation, selectConversation]);
+
   const cancel = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -410,6 +454,8 @@ export function useWorkspace(): WorkspaceState {
     retry,
     cancel,
     refresh,
+    regenerate,
+    deleteCurrent,
     renameCurrent,
     archiveCurrent,
     clearCurrent,
