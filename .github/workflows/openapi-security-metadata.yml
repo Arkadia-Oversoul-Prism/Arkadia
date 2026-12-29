@@ -17,6 +17,12 @@ on:
       - "tests/test_openapi_security_*.py"
       - "tests/test_github_webhook_surface_inventory.py"
       - "tests/test_forge_openapi_security_boundary.py"
+      # The boundary suites are adjudicated against this fixture, so a change to the
+      # fixture is a change to what they assert. A filter that names only the test
+      # files would let a fixture edit run no gate at all.
+      - "tests/test_openapi_boundary_determinism.py"
+      - "tests/test_credential_route_authorization.py"
+      - "tests/fixtures/openapi_auth_boundaries.json"
       - ".github/workflows/openapi-security-metadata.yml"
   push:
     branches: [main]
@@ -31,6 +37,12 @@ on:
       - "tests/test_openapi_security_*.py"
       - "tests/test_github_webhook_surface_inventory.py"
       - "tests/test_forge_openapi_security_boundary.py"
+      # The boundary suites are adjudicated against this fixture, so a change to the
+      # fixture is a change to what they assert. A filter that names only the test
+      # files would let a fixture edit run no gate at all.
+      - "tests/test_openapi_boundary_determinism.py"
+      - "tests/test_credential_route_authorization.py"
+      - "tests/fixtures/openapi_auth_boundaries.json"
       - ".github/workflows/openapi-security-metadata.yml"
 
 permissions:
@@ -53,5 +65,11 @@ jobs:
           python -m pip install pytest
       - name: Focused metadata unit tests
         run: python -m pytest tests/test_openapi_security_metadata.py tests/test_forge_openapi_security_boundary.py -q
+      # The adjudicated-boundary oracle and the credential-route boundary it records.
+      # Both were executed by no gated workflow before this step: the determinism suite
+      # pins tests/fixtures/openapi_auth_boundaries.json, and that fixture is how a
+      # credential route loses its guard without anyone noticing.
+      - name: Adjudicated boundary pin and credential-route authorization
+        run: python -m pytest tests/test_openapi_boundary_determinism.py tests/test_credential_route_authorization.py -q -rEf
       - name: Reconcile the full composed OpenAPI schema
         run: python -m pytest tests/test_openapi_security_production_contract.py tests/test_github_webhook_surface_inventory.py -q -rA

@@ -1,0 +1,40 @@
+# Merge-loss derivation for church-media-os 2bacf2b3 (PR #19 final head)
+# captured 2026-12-29T05:12:39Z
+
+## merge parents
+merge=2bacf2b3f57d1f8e0d9d9dc59f81ce44c7f99184
+parent1=9a01f19a08f964335f32b6b2d2493a6791ce7162 aa975b1efad31f3069592861c8ce88543a4e673f
+
+## tree identity: main squash == PR final head
+tree(df3dd60d)=a62d3aff50aef6006db66faa5c26d14a712eaee9
+tree(2bacf2b3)=a62d3aff50aef6006db66faa5c26d14a712eaee9
+
+## per-file: which parent did the merge resolution take?
+FILE                                                 MERGE      P1       P2      
+prisma/schema.prisma                                 0dd8161a   no       YES     
+src/components/shell/nav.ts                          d7dace8c   no       no      
+src/lib/auth/policy.ts                               66af1c25   no       no      
+src/lib/integration/arkadia/client.ts                a571bdc7   no       YES     
+src/lib/integration/arkadia/contract.ts              78febdc8   no       YES     
+src/lib/validation/schemas.ts                        1caede01   no       YES     
+tests/unit/arkadia-platform-client.test.ts           05c21b17   no       YES     
+
+## is the branch parent a superset of main? (diff aa975b1e -> 9a01f19a)
+FILE                                                 ADDS   DELS  
+prisma/schema.prisma                                 74     0     
+src/components/shell/nav.ts                          2      0     
+src/lib/auth/policy.ts                               5      0     
+src/lib/integration/arkadia/client.ts                35     23    
+src/lib/integration/arkadia/contract.ts              10     0     
+src/lib/validation/schemas.ts                        35     0     
+tests/unit/arkadia-platform-client.test.ts           55     34    
+
+## schema vs its own migration on the merged tree
+enums/models declared in merged schema.prisma:
+0
+objects created by 20261228090000_distribution_records/migration.sql:
+CREATE TYPE "DistributionDestinationStatus"
+CREATE TYPE "DistributionRecordState"
+CREATE TYPE "DeliveryMode"
+CREATE TABLE "DistributionDestination"
+CREATE TABLE "DistributionRecord"
