@@ -445,7 +445,19 @@ sites checked, and it is a separate bounded move. It is the recommended immediat
 Closed: G1 (architecture: extends the existing spine, no second authority framework), G2 (functionality
 exists and runs), G3 for the one wired boundary (authorization verified by tests, fail-closed paths
 proven), G4 (adversarial + regression), G8 for the specification and threat model.
-Open: G5 (CI on the submitted commit), G6 (no real product adapter involved), G9 human acceptance.
+G5 **closed on `2b7be634`**: all **17** checks pass (secret scan, `test`, `validate`,
+`console-contract`, `architecture-budget`, `boot-syntax`, `http-error-contract`, `posture-currency`,
+`provider-forensics`, `production-read-only-probe`, `security-metadata`, `stellar-contract`,
+`native-arkadia-golden-workflow`, the two beta-language jobs, `bundle-beta-evidence`,
+`root-doc-deployment-host`). Two CI failures were diagnosed and fixed rather than rerun: the CP10
+allowlist rejected the new `execution_authority/` top-level surface (added with justification), and
+gitleaks flagged a test parameter named `key` plus high-entropy placeholder literals (`generic-api-key`
+false positive) — renamed to `signer` and replaced with zero-entropy placeholders. The secret scan now
+passes.
+**Merged as `769242cb`** on 2026-12-29T03:59:30Z (PR #849), on top of `2b7be634`. The merge is the
+owner's acceptance of the *code landing*; it is **not** authorization to switch any operation to
+`enforce`, to deploy, or to commission the control. Those remain open and require explicit instruction.
+Open: G6 (no real product adapter involved), G9 for operational acceptance, G10 commissioning.
 **Not claimed:** system-wide protection. 107 of 110 boundaries remain ungated, and the honest number is
 in `execution_authority_coverage.json`.
 
