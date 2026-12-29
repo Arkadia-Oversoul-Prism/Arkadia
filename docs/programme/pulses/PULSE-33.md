@@ -230,7 +230,19 @@ STATUS:     COMPLETE for the bounded move. The programme is not complete: no del
 
 ## 9. CI, read at the pushed heads
 
-See section 9 of the PR body for the exact head SHAs and the check-run tabulation; this record is
-written before the Arkadia branch is pushed, so it names the method rather than a stale result:
-`commits/<full 40-char sha>/check-runs`, never the abbreviated form (which returns zero runs
-silently), and each failure classified as attributable or pre-existing by re-measuring `main`.
+Read via `commits/<full 40-char sha>/check-runs` (the abbreviated form returns zero runs silently).
+
+**`rhema-farm-os` `01cefe36446aa07548da8bed894be293c2e2919a`** (PR #13): 3 check-runs, **3
+`success`** — `validate`, `validate-and-test`, `Vercel Preview Comments`.
+
+**`Arkadia-Oversoul-Prism/Arkadia` `030ef41d41773c588fbb5f543fe915e73aafb297`** (PR #844): 14
+check-runs, **14 `success`** — including `adapter-conformance` (the gate this pulse edits, so its
+new `paths`/fixture state is executed by CI rather than asserted here), `test` (full suite),
+`console-contract`, `boot-syntax`, `baseline-fingerprint`, `Full-history secret scan`,
+`posture-currency`, `stellar-contract`, `provider-forensics`, `root-doc-deployment-host`,
+`beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence` and
+`native-arkadia-golden-workflow`. No failure to classify: `trigger-coverage` is path-filtered and
+did not run at this revision, which is an absence of execution, not a pass.
+
+The commit that adds this section is documentation and evidence only, so the code under test at
+that head is byte-identical to the head whose checks are tabulated above.
