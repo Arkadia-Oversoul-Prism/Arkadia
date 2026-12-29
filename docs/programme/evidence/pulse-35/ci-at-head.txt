@@ -1,0 +1,17 @@
+### PR #848 head 55208bdcec8321b3dffa141a7f16048fa3a57319 (base main 89ee2c7c)
+### read 2026-12-29T03:17:55Z
+success   | Full-history secret scan
+success   | beta-beta-01-english
+success   | beta-beta-02-hausa
+success   | bundle-beta-evidence
+success   | native-arkadia-golden-workflow
+success   | provider-forensics
+success   | root-doc-deployment-host
+success   | router-composition
+success   | trigger-coverage
+success   | verdict-step-integrity
+total 10
+
+### the one failure was the live external N-ATLAS provider, re-run to completion:
+run 52439087801 first attempt: failure — ModelUnavailable: 'provider emitted error event with null/empty data (raw_data=null, events=[error])'
+after re-run of the failed job: completed success

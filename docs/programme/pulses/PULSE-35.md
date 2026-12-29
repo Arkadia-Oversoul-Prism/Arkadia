@@ -154,7 +154,7 @@ record does not claim otherwise.
 - **DELIVERABLE:** Arkadia One (Deliverable 1) — verification-pipeline integrity
 - **REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
 - **BASE SHA:** `89ee2c7c1071a4e00c4f6f7833a81a7ada1ef6bc` (`origin/main`)
-- **FINAL SHA:** this branch's commit(s) (recorded in §9 once CI reads them)
+- **FINAL SHA:** `55208bdc` (the repair commit; the record commit is a later head, §9)
 - **BOUNDED MOVE:** select `tests/test_platform_workspace_payload_contract.py` in both `paths` filters
   of `solspire-route-composition.yml`, the gate that already executes it
 - **IMPLEMENTATION:** 2 added filter entries + provenance comments in one workflow file; no code change
@@ -177,9 +177,26 @@ record does not claim otherwise.
 
 ## 9. CI at the exact head
 
-Recorded after push — see `evidence/pulse-35/ci-at-head.txt`. The branch touches
-`.github/workflows/**`, so `ci-gate-trigger-coverage.yml` **selects itself** and the repaired
-invariant is judged by the gate it repairs.
+PR **#848**, head `55208bdcec8321b3dffa141a7f16048fa3a57319` (base `main` `89ee2c7c`): **10/10
+check-runs `success`** — `evidence/pulse-35/ci-at-head.txt`.
+
+| Check | Result |
+| --- | --- |
+| `trigger-coverage` | **success** — the repaired invariant, judged by the gate it repairs |
+| `router-composition` | **success** — the gate selects itself, because the branch touches `.github/workflows/**` |
+| `Full-history secret scan`, `root-doc-deployment-host`, `verdict-step-integrity`, `provider-forensics` | success |
+| `native-arkadia-golden-workflow`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence` | success |
+
+**`native-arkadia-golden-workflow` failed on its first attempt and passed on re-run.** The failure was
+`ModelUnavailable: N-ATLaS Gradio runtime error: provider emitted error event with null/empty data
+(event_id=d389e7258c564510bc1c88ca65de4f83, raw_data='null', events=['error'])` — the live external
+model, not the tree. It is intermittent across branches and revisions (10 of its last 12 runs
+succeeded, including two failures at unrelated heads), and this branch touches a `paths` filter and two
+documents, so it cannot cause a provider event. Recorded as a re-run rather than as a pass on the first
+observation.
+
+This section describes head `55208bdc`. The commit that adds this record is a later head; its own
+checks are read separately and are not claimed here.
 
 ## 10. Limitations — not claimed
 
