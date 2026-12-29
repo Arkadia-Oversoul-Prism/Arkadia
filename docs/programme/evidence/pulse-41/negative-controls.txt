@@ -1,0 +1,23 @@
+# Negative controls for pulse 41 — measured on 25c74f10, each restored byte-identically
+
+## NC-1: remove the project routes from the platform router
+command: `git show HEAD~1:solspire/platform_workspace_router.py > solspire/platform_workspace_router.py` (the pre-change router), then `pytest tests/test_platform_project_entity.py tests/test_arkadia_one_foundation_acceptance.py`
+17 failed, 57 passed, 1 skipped in 5.38s
+98214e7ca8113e831cc63ab6abc729d71c75bd92f62372255a00468f29223272  solspire/platform_workspace_router.py
+restored
+
+## NC-2: drop the tenant predicate from the project read (planted isolation defect)
+command: `_row` selects by `id` only, dropping `AND workspace_id=?`, then `pytest tests/test_platform_project_entity.py tests/test_arkadia_one_foundation_acceptance.py`
+FAILED tests/test_platform_project_entity.py::test_a_foreign_project_is_indistinguishable_from_an_absent_one
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_a_project_is_concealed_from_a_foreign_organisation
+2 failed, 79 passed, 1 skipped in 5.66s
+accfa4289965a14c42d1d3a0d4e4f8d21be07b5d88c2137731c818f27bfa97db  solspire/platform_project_entity.py
+
+## NC-3: plant a product-payload column in the universal entity
+command: add `payload TEXT` to the DDL **and** to `_COLUMNS` (so the column-set equality still holds), then `pytest tests/test_platform_project_entity.py`
+FAILED tests/test_platform_project_entity.py::test_the_universal_entity_stores_no_product_domain_data
+1 failed, 14 passed in 1.55s
+accfa4289965a14c42d1d3a0d4e4f8d21be07b5d88c2137731c818f27bfa97db  solspire/platform_project_entity.py
+
+## Positive control: the repaired tree, same commands
+81 passed, 1 skipped in 5.83s
