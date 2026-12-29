@@ -198,6 +198,15 @@ LEGIT = re.compile(
     # left to the generic rules. The trailing slash keeps it from
     # over-admitting lookalike roots such as `executive_office_evil/`.
     r"|executive_office/"
+    # execution_authority/ carries the AO1-EXEC-AUTH-v1 execution-authority gate
+    # (Ed25519 envelope, key registry, consumption store, hash-chained audit) and
+    # the one wired boundary in api/key_routes.py. Enumerated in the same change
+    # that introduces the tree: the completeness invariant
+    # (test_allowlist_covers_every_tracked_surface) rejects any tracked surface
+    # this list omits, so the first commit touching execution_authority/ would
+    # otherwise redden CP10. It is a first-class security surface, not scratch
+    # space. The trailing slash keeps it from over-admitting lookalikes.
+    r"|execution_authority/"
     # runtime state, archive and asset trees the repository tracks
     r"|data/|archive/|artifacts/|attached_assets/|\"?attached_assets/"
     # vault/ tracks only its scaffold; generated notes stay outside the boundary

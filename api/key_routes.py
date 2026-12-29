@@ -7,6 +7,7 @@ decomposition). Paths and behaviour unchanged:
   /api/keys/pool       — distributed Gemini pool status / reset
   /api/tts/keys        — multi-key TTS / ElevenLabs store
 """
+import json
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
@@ -20,6 +21,16 @@ except Exception:
         return None
 
 router = APIRouter()
+
+
+def _require_execution_authority(request: Request, *, operation: str, resource_id: str,
+                                 body: bytes) -> None:
+    """Consult the execution-authority gate (no-op unless a mode is configured)."""
+    from api.execution_authority import require_authority
+
+    require_authority(
+        request=request, operation=operation, resource_id=resource_id, body=body
+    )
 
 
 @router.get("/api/keys")
@@ -116,8 +127,9 @@ async def api_list_provider_keys():
 @router.post("/api/provider-keys")
 async def api_set_provider_key(request: Request):
     """Store or replace the key for a given provider."""
+    raw = await request.body()
     try:
-        body = await request.json()
+        body = json.loads(raw) if raw else {}
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON")
     provider = (body.get("provider") or "").strip().lower()
@@ -125,6 +137,9 @@ async def api_set_provider_key(request: Request):
     label = (body.get("label") or "").strip()
     if not provider or not key:
         raise HTTPException(status_code=400, detail="'provider' and 'key' are required")
+    _require_execution_authority(
+        request, operation="provider_key.write", resource_id=provider, body=raw
+    )
     from api.provider_key_store import set_key
     try:
         result = set_key(provider, key, label)
@@ -135,7 +150,10 @@ async def api_set_provider_key(request: Request):
 
 
 @router.delete("/api/provider-keys/{provider}")
-async def api_remove_provider_key(provider: str):
+async def api_remove_provider_key(provider: str, request: Request):
+    _require_execution_authority(
+        request, operation="provider_key.delete", resource_id=provider.lower(), body=await request.body()
+    )
     from api.provider_key_store import remove_key
     ok = remove_key(provider)
     if not ok:
@@ -144,7 +162,11 @@ async def api_remove_provider_key(provider: str):
 
 
 @router.patch("/api/provider-keys/{provider}/reset-quota")
-async def api_reset_provider_quota(provider: str):
+async def api_reset_provider_quota(provider: str, request: Request):
+    _require_execution_authority(
+        request, operation="provider_key.quota_reset", resource_id=provider.lower(),
+        body=await request.body(),
+    )
     from api.provider_key_store import reset_quota
     ok = reset_quota(provider)
     if not ok:

@@ -1,0 +1,670 @@
+{
+  "mutation_routes": 110,
+  "covered": 3,
+  "uncovered": 107,
+  "coverage_percent": 2.7,
+  "covered_routes": [
+    {
+      "method": "POST",
+      "path": "/api/provider-keys",
+      "file": "api/key_routes.py",
+      "operation": "provider_key.write"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/provider-keys/{provider}",
+      "file": "api/key_routes.py",
+      "operation": "provider_key.delete"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/provider-keys/{provider}/reset-quota",
+      "file": "api/key_routes.py",
+      "operation": "provider_key.quota_reset"
+    }
+  ],
+  "uncovered_routes": [
+    {
+      "method": "PATCH",
+      "path": "/api/me/ais-profile",
+      "file": "api/ais_profile.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/identity-spine/development",
+      "file": "api/ais_profile.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/identity-spine/relational-observation",
+      "file": "api/ais_profile.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/request",
+      "file": "api/approval_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/{approval_id}/approve",
+      "file": "api/approval_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/{approval_id}/reject",
+      "file": "api/approval_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/arkana/signal/ingest",
+      "file": "api/arkana_signal_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/arkana/signal/respond",
+      "file": "api/arkana_signal_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/commune/resonance/stream",
+      "file": "api/arkana_stream_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/weaver/approvals",
+      "file": "api/authorization_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/weaver/approvals/{request_id}/approve",
+      "file": "api/authorization_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/weaver/approvals/{request_id}/decline",
+      "file": "api/authorization_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/ceo/chat",
+      "file": "api/ceo_chat_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/{thread_uuid}",
+      "file": "api/commune_threads.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/upload",
+      "file": "api/distribution.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/covenant/sign",
+      "file": "api/distribution.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/submit",
+      "file": "api/distribution.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/scan",
+      "file": "api/economic_seam_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/assess",
+      "file": "api/economic_seam_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/delegations",
+      "file": "api/executive_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/delegations/{delegation_id}/suspend",
+      "file": "api/executive_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/delegations/{delegation_id}/revoke",
+      "file": "api/executive_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/delegations/{delegation_id}/reactivate",
+      "file": "api/executive_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/token",
+      "file": "api/executive_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/push/device",
+      "file": "api/google_workspace_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/push/device",
+      "file": "api/google_workspace_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/studio/manage",
+      "file": "api/google_workspace_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/internal/deliver",
+      "file": "api/google_workspace_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/deliver",
+      "file": "api/google_workspace_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/archetypal-analyze",
+      "file": "api/ims_products.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/diagnostic",
+      "file": "api/ims_products.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/recommendations",
+      "file": "api/ims_products.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/products/purchase",
+      "file": "api/ims_products.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/paystack/initialize",
+      "file": "api/ims_products.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/products/deliver/{product_id}",
+      "file": "api/ims_products.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/keys",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/keys/{key_id}",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/keys/{key_id}/activate",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/keys/{key_id}/reset-quota",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/keys/pool/reset",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/tts/keys",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/tts/keys/{key_id}",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/tts/keys/{key_id}/activate",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/tts/keys/{key_id}/reset-quota",
+      "file": "api/key_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/ingest",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/ingest/conversation",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/notes/{note_uuid}",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/notes/{note_uuid}",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/search",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/context",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/graph/edge",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/projects",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/providers/send",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/enrich/{note_id}",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/enrich/orphans",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/migrate/edges/apply",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/embeddings/process",
+      "file": "api/knowledge_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/agents",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/evidence/{evidence_id}/review",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/authorize",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/execute",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/transition",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/automations",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/automations/{automation_id}/state",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/n-atlas/test-session",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/n-atlas/run",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/voice/resolve",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/sessions/{session_id}/run-agent",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/request",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/jobs/{job_id}/run",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/jobs/{job_id}/grant",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/jobs/{job_id}/publish",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/engineering/pr-review/webhook",
+      "file": "api/lab_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/job/create",
+      "file": "api/loop_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/goals",
+      "file": "api/loop_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/goals/{goal_id}",
+      "file": "api/loop_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/goals/{goal_id}",
+      "file": "api/loop_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/corpus/refresh",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/github/webhook",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/scrolls",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/scrolls/{scroll_id}",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/commune/resonance",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/forge",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhook/github",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/codex/upload",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/personal/ingest-file",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/personal/ingest-note",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/orders",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/ims/inquiry",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/tts",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/{tool_name}/run",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/spawn",
+      "file": "api/main.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/messages",
+      "file": "api/messages.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/me",
+      "file": "api/nodes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/nodes/{node_key}/codex",
+      "file": "api/nodes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/plan/run",
+      "file": "api/plan_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/pulse/analyze",
+      "file": "api/pulse.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/{source}/connect",
+      "file": "api/source_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/{source}",
+      "file": "api/source_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/{source}/sync",
+      "file": "api/source_routes.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/transmissions",
+      "file": "api/transmissions.py",
+      "operation": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/transmissions/{post_id}",
+      "file": "api/transmissions.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/transmissions/{post_id}/react",
+      "file": "api/transmissions.py",
+      "operation": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/transmissions/{post_id}/comment",
+      "file": "api/transmissions.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/transmissions/{post_id}",
+      "file": "api/transmissions.py",
+      "operation": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me",
+      "file": "api/transmissions.py",
+      "operation": ""
+    }
+  ]
+}
