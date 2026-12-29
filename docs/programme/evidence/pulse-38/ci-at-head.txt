@@ -1,0 +1,51 @@
+Pulse 38 — CI at the exact repair head
+Captured 2026-12-29 from Arkadia-Oversoul-Prism/rhema-farm-os.
+
+HEAD: 5aafa0ce9ae91f2fcf36458b6c7a48a1d73789b7
+BRANCH: fix/farmos-proof-script-typecheck-01   PR: #14 (draft)
+
+=== check-runs at the exact head (full 40-char SHA) ===
+success	Vercel Preview Comments
+success	validate-and-test
+success	validate
+
+=== gh pr checks 14 ===
+Vercel  pass  0  https://vercel.com/arkadia-prism/rhema-farm-os/2TWXpTKBbjymMhaxxMx7nZbbWZwq  Deployment has completed
+Vercel Preview Comments  pass  0  https://vercel.com/github  
+validate  pass  2m17s  https://github.com/Arkadia-Oversoul-Prism/rhema-farm-os/actions/runs/52462583731/job/162294792974  
+validate-and-test  pass  30s  https://github.com/Arkadia-Oversoul-Prism/rhema-farm-os/actions/runs/52462583767/job/162294793014  
+
+=== validate job steps (run 52462583731) — every step, so 'green' is not read as 'ran nothing' ===
+success	Set up job
+success	Initialize containers
+success	Run actions/checkout@v4
+success	Run actions/setup-node@v4
+success	Run npm ci
+success	Install PostgreSQL 16 client tools
+success	Create isolated migration validation database
+success	Apply and verify every checked-in Prisma migration
+success	Run npm run typecheck
+success	Run npm run build
+success	Run npm run test:unit
+success	Run npm run test:acceptance
+success	Run npm run test:atomic
+success	Run npm run test:e2e
+success	Run npm run test:backup
+success	Post Run actions/setup-node@v4
+success	Post Run actions/checkout@v4
+success	Stop containers
+success	Complete job
+
+=== CI job steps (run 52462583767) ===
+success	Set up job
+success	Checkout
+success	Setup Node
+success	Install dependencies
+success	Validate Prisma schema
+success	Generate Prisma client
+success	Typecheck
+success	Unit tests
+success	Directive acceptance suite (domain contract, provenance, authority)
+success	Post Setup Node
+success	Post Checkout
+success	Complete job
