@@ -1063,3 +1063,34 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+### 10.5 Correction and extension, measured by pulse 38 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#846) |
+| 36 | `docs/programme/pulses/PULSE-36.md` | **unmerged** — `security/credential-route-authorization-01`, PR #852 |
+| 37 | `docs/programme/pulses/PULSE-37.md` | **unmerged** — `prog/pulse-37-mediaos-merge-loss-restoration-01`, PR #853 |
+| 38 | [`pulses/PULSE-38.md`](pulses/PULSE-38.md) | this branch |
+
+Pulse 38 result in one line: `rhema-farm-os` `main` `f8e10472` was red with **no repair in
+flight** — `npm run typecheck` failed on a proof script that had never compiled, which made every
+downstream step of both workflows unreachable — and a second, independent cause sat behind it
+(the domain audit required the corpus to still contain an `ABSENT` domain after the facilities
+register landed as #11). Both are repaired on `rhema-farm-os` **#14**, where every check is green
+and all fifteen `validate` steps executed, including the three PostgreSQL-dependent suites this
+sandbox cannot run. `main` stays red until a human merges. No gate at programme level was closed;
+no merge, deployment, data mutation or acceptance occurred.
+
+**Two facts this pulse records rather than repairs.** First, the Farm OS domain table now
+measures **8 PRESENT / 7 PARTIAL / 0 ABSENT** against a declared **7 / 7 / 1**: domain 2 ("Land,
+facilities and infrastructure") is measurably complete and its gap prose is obsolete, but its
+declared floor was left unchanged because raising a floor changes a completeness claim for a
+directive domain. Second, the proof script's stand-in port still has no behavioural test of its
+own; the division-scoping repair is held by the type system and by its mirroring of
+`repository.ts::readDivisions`, whose behaviour is covered against a real database by
+`tests/atomicity/arkadia-integration-readers.test.ts`.
+
+Register note: pulses 36 and 37 are unmerged, so `main`'s copy of this register still describes
+pulse 35. Their records and this one are appended rather than reconciled, because a register that
+silently rewrites another pulse's record destroys provenance.

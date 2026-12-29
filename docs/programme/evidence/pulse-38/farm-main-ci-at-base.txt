@@ -1,0 +1,33 @@
+Pulse 38 — Farm OS build recovery
+Captured 2026-12-29 from a fresh clone of Arkadia-Oversoul-Prism/rhema-farm-os.
+
+REPOSITORY: Arkadia-Oversoul-Prism/rhema-farm-os
+MAIN AT PULSE START: f8e10472aac93a4034943d80fb5c46d3fa7bae21
+  "Merge pull request #13 from Arkadia-Oversoul-Prism/feat/farmos-arkadia-readonly-integration-adapter"
+
+$ git ls-remote https://github.com/Arkadia-Oversoul-Prism/rhema-farm-os.git refs/heads/main
+f8e10472aac93a4034943d80fb5c46d3fa7bae21	refs/heads/main
+
+$ gh run list --repo Arkadia-Oversoul-Prism/rhema-farm-os --branch main --limit 5
+failure f8e10472 Rhema Farm OS CI
+failure f8e10472 validate
+failure 12eba0ac Rhema Farm OS CI
+failure 12eba0ac validate
+success c6b52344 validate
+
+Open pull requests on this repository at pulse start: NONE.
+  $ gh pr list --repo Arkadia-Oversoul-Prism/rhema-farm-os --state open
+  (empty)
+
+So Farm OS main was red and unattended: the highest-ranked eligible blocker is
+directive section F item 3 (broken build and migration pipelines).
+
+WHY BOTH CHECKS FAIL
+Both workflows run `npm run typecheck` before any other suite:
+
+  validate.yml        : npm ci -> migrations -> npm run typecheck -> build -> unit
+                        -> acceptance -> atomic -> e2e -> backup
+  ci.yml              : prisma validate/generate -> npm run typecheck -> unit -> acceptance
+
+Typecheck fails, so no downstream step of either workflow has been reachable on
+main since f8e10472. The four failures are recorded in typecheck-before-after.txt.
