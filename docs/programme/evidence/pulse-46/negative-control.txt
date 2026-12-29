@@ -1,0 +1,28 @@
+Pulse 46 — live negative control on the real platform module
+============================================================
+Base file: solspire/platform_product_registry.py
+sha256 (clean) 93b27a90c114f5efa670cd13965d53e509888100237c1174b6e2a489aea2c88b
+
+Plant: `_transition` was edited so its UPDATE drops the `id=?` predicate and
+touches every row of that state in the workspace — i.e. suspending product A
+also suspends product B. This is the coupling the guard exists to catch,
+planted at the definition (one call site, every `suspend`/`resume`).
+
+$ python -m pytest tests/test_platform_cross_product_isolation.py -q -rEf
+FAILED tests/test_platform_cross_product_isolation.py::test_suspending_one_product_leaves_the_other_serving
+FAILED tests/test_platform_cross_product_isolation.py::test_resuming_one_product_does_not_resume_the_other
+FAILED tests/test_platform_cross_product_isolation.py::test_an_idempotency_key_is_not_a_cross_product_replay_channel
+3 failed, 17 passed in 1.88s
+
+Restore: copied the pre-edit file back.
+sha256 (restored) 93b27a90c114f5efa670cd13965d53e509888100237c1174b6e2a489aea2c88b
+$ git diff --stat solspire/platform_product_registry.py
+(no output: byte-identical)
+
+$ python -m pytest tests/test_platform_cross_product_isolation.py -q
+20 passed in 1.79s
+
+The three nodes that reddened are the three that assert independence. The
+seventeen that stayed green are the coexistence, refusal, authorization and
+attribution nodes, which the plant does not touch — so the guard is measuring
+the property it names rather than failing wholesale.

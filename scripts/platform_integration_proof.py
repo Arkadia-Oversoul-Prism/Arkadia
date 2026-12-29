@@ -238,6 +238,67 @@ def post_json(client: Any, path: str, token: str, payload: dict[str, Any]) -> di
 # ── scenarios ────────────────────────────────────────────────────────────────
 
 
+def _cross_product_isolation(results: list[dict[str, Any]], client: Any, workspace_id: str,
+                            product_id: str, token: str) -> None:
+    """CONTRACT-02 section 9 on a workspace where two products are installed.
+
+    The rest of this harness drives *one* product per run, so the configuration
+    that makes cross-product authorization meaningful — two live installations in
+    one workspace — is never built. This scenario builds it and proves the two
+    properties that matter operationally:
+
+    * independence: a transition on the other product moves no field of this
+      product's installation, and
+    * the non-grant: the other product's revocation removes only itself.
+
+    It runs before the adapter leg and touches only the *other* product's
+    installation, so every later scenario still sees this product `ENABLED`.
+    """
+    other = next((candidate for candidate in PRODUCTS if candidate != product_id), None)
+    if other is None:
+        _record(results, "platform.cross_product_isolation", BLOCKED,
+                "a second registered product exists to pair with this one",
+                {"products": sorted(PRODUCTS)})
+        return
+
+    base = f"/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations"
+    paired = post_json(client, base, token, {"product_id": other})
+    paired_id = ((paired.get("body") or {}).get("installation") or {}).get("id")
+    if paired["status"] != 201 or not paired_id:
+        _record(results, "platform.cross_product_isolation", FAIL,
+                "both registered products install into one workspace as separate entitlements",
+                paired)
+        return
+
+    def state_of(name: str) -> dict[str, Any]:
+        return (get_json(client, f"{base}/{name}", token).get("body") or {}).get("installation") or {}
+
+    before = state_of(product_id)
+    suspend = post_json(client, f"{base}/{paired_id}/suspend", token, {})
+    after_suspend = state_of(product_id)
+    paired_suspended = state_of(other)
+    resume = post_json(client, f"{base}/{paired_id}/resume", token, {})
+    revoke = post_json(client, f"{base}/{paired_id}/revoke", token, {})
+    concealed = get_json(client, f"{base}/{other}", token)
+    after_revoke = state_of(product_id)
+
+    stable = (before == after_suspend == after_revoke and before.get("state") == "ENABLED"
+              and bool(before.get("id")))
+    verdict = PASS if (stable and suspend["status"] == 200
+                       and paired_suspended.get("state") == "SUSPENDED"
+                       and resume["status"] == 200 and revoke["status"] == 200
+                       and concealed["status"] == 404 and _envelope_ok(concealed)) else FAIL
+    _record(results, "platform.cross_product_isolation", verdict,
+            "a second product's suspend, resume and revoke move no field of this "
+            "product's installation, and its revocation conceals only itself",
+            {"product_under_test": product_id, "paired_product": other,
+             "installation_before": before, "installation_after_suspend": after_suspend,
+             "installation_after_revoke": after_revoke,
+             "paired_state_while_suspended": paired_suspended.get("state"),
+             "suspend_status": suspend["status"], "resume_status": resume["status"],
+             "revoke_status": revoke["status"], "paired_read_after_revoke": concealed["status"]})
+
+
 def _record(results: list[dict[str, Any]], scenario: str, verdict: str, assertion: str,
             observed: Any, *, detail: str = "") -> None:
     results.append({"scenario": scenario, "verdict": verdict, "assertion": assertion,
@@ -306,6 +367,8 @@ def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, An
                 "a non-member's workspace listing contains no organisation workspace of the tenant",
                 {"status": listed["status"], "visible_organisation_workspaces": visible,
                  "subject_b": subject_b})
+
+        _cross_product_isolation(results, client, workspace_id, product_id, token_a)
 
         if not _node_available():
             for name in _product_scenarios(product_id):
@@ -425,10 +488,12 @@ def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, An
 
 
 MEDIA_ADAPTER_SCENARIOS = ("adapter.discovery", "adapter.cross_tenant", "platform.tenant_isolation",
-                           "adapter.revoked", "adapter.suspended", "adapter.fail_closed")
+                           "platform.cross_product_isolation", "adapter.revoked",
+                           "adapter.suspended", "adapter.fail_closed")
 
 FARM_ADAPTER_SCENARIOS = ("farm.discovery", "farm.provenance", "farm.cross_tenant",
                           "farm.unmapped_identity", "platform.tenant_isolation",
+                          "platform.cross_product_isolation",
                           "platform.foreign_workspace", "platform.unauthenticated",
                           "farm.revoked", "farm.suspended", "farm.unauthenticated")
 

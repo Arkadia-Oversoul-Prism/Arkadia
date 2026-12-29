@@ -1,0 +1,38 @@
+Pulse 46 — full-suite regression, attributed by node identity
+============================================================
+Both runs: same sandbox, same dependency set, same command.
+
+    PYTHONPATH=<repo>/archive/legacy_python python -m pytest tests/ -q -rEf \
+        --continue-on-collection-errors
+
+main `accd44b8` (detached worktree /tmp/wt-main)
+    11 failed, 6345 passed, 35 skipped, 2 xfailed, 8 warnings, 1 error in 405.60s
+    failing/error nodes: 12, sha256 267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+
+branch `f2e08409` (this branch)
+    11 failed, 6366 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 398.60s
+    failing/error nodes: 12, sha256 267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+
+    $ comm -3 main-nodes.txt branch-nodes.txt
+    (empty — the node sets are identical)
+
+Node-set hash convention used here: sorted `^(FAILED|ERROR)\s+<nodeid>` lines from the
+`-rEf` summary, with the " - <reason>" suffix stripped, sha256 of the newline-joined list.
+Pulse 45 recorded 12 nodes at `650b48ac…`; the COUNT agrees (12) and the hash does not,
+because the extractor convention differs. The count and the `comm -3` emptiness are the
+load-bearing measurements; a hash is only comparable under one convention.
+
+Attribution of the passed delta, by `--collect-only` rather than by inference:
+    main   6392 collected nodes
+    branch 6412 collected nodes        (+20 = exactly the new guard's 20 nodes)
+
+    passed  +21, skipped -1  =>  one pre-existing node that SKIPPED on the main run
+    executed and passed on the branch run. It is NOT in the failing/error set on either
+    side, so it is not a regression and no failing node was masked; this pulse does not
+    claim to have identified which node it was.
+
+The 12 pre-existing nodes (identical on both trees), recorded so they are not mistaken
+for this branch's work:
+    tests/test_autonomy.py                                   (collection error, CE-01 module-vs-package collision — sovereign-reserved)
+    tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+    tests/test_mission_lifecycle_adapter_contract.py  x10      (needs web/arkadia_console node_modules/typescript — environment-only)
