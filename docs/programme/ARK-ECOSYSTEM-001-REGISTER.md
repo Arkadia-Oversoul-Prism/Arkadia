@@ -305,6 +305,55 @@ A repaired CI filter is not a capability, and a merge is not an acceptance.
 
 ---
 
+## 0.6 Current authoritative state — measured by pulse 36, 2026-12-29
+
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section
+supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `769242cb` | **0** in this programme (**#850** open outside it, Arkana conversation) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **0** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **0** |
+
+**Both product queues are empty and both adapters are on `main`.** Pulse 35 measured Media OS
+`f53fe438` with 8 open drafts and Farm OS `241ae03c` with 4. Between that reading and this one a
+human merged them: Media OS advanced through **#19** ("compose the seven Media OS drafts into one
+head, and repair the adapter's failure-envelope read"), Farm OS through **#13** (the Arkadia
+read-only integration adapter). This contradicts two standing claims in earlier sections:
+
+- §0.0's *"no adapter exists for Farm OS (the catalogue still reports `adapter_state:
+  NOT_IMPLEMENTED`)"* is **superseded**. `rhema-farm-os@f8e10472` carries
+  `src/lib/integration/arkadia/{client,contract,mapping,discovery,handler,port,repository,failures}.ts`
+  plus `src/app/api/integration/arkadia/{discovery,health}` and five unit/atomicity test files.
+  `church-media-os@df3dd60d` carries the same shape plus
+  `src/components/integration/arkadia-integration-panel.tsx`. Both ship
+  `scripts/arkadia-integration-proof.ts`.
+- **F-1 is closed as a source-level defect by pulse 36** (this branch): 12 credential-mutating
+  operations in `api/key_routes.py` refused an anonymous caller, 9 of them now additionally require
+  `require_sovereign`. Detail in [`pulses/PULSE-36.md`](pulses/PULSE-36.md). `main` still carries the
+  defect until a human merges the branch.
+
+**What this does *not* close.** The adapters existing in `main` is repository evidence, not an
+operational integration. G6 requires the adapter to talk to the **actual** target API with an
+authorised identity; both products' adapters were exercised only against the platform's own
+in-process/sandbox route (pulses 31–34), and no deployed leg has been observed. G7 is open for all
+three deliverables. CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`. `execution_authority`
+still gates **3 of 110** mutation routes (2.7%) — unchanged by pulse 36, which added an *identity*
+guard, not envelope coverage. F-1b (anonymous credential reads) and F-2 (dev-mode JWT verification)
+remain open.
+
+**Measured at pulse 36, not inherited:** full suite on the branch is **11 failed / 6364 passed / 34
+skipped / 2 xfailed / 1 error**, failing-or-error node set **12** nodes,
+`sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c` — identical to
+`origin/main` `769242cb` measured in a detached worktree in the same environment (`comm -3` empty).
+Ten of the twelve are `test_mission_lifecycle_adapter_contract.py` (needs
+`web/arkadia_console/node_modules/typescript`), one is the sovereign-reserved CE-01 collection error
+(`tests/test_autonomy.py`), one is a Gate source assertion. **A fingerprint is environment-scoped:**
+this one is mine, measured here, and supersedes older figures for this revision.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
