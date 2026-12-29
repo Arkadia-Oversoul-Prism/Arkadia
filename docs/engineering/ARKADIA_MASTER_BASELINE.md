@@ -135,3 +135,19 @@ Evidence bundles live in `docs/engineering/evidence/`: `geo01_live.json`,
 * Redis/BullMQ and vector-store fault injection — neither service was started.
 * Physical-device behaviour — Chromium viewport emulation only.
 * Firebase authentication — render evidence uses the documented dev-mode test identity seam.
+
+## AO-PERFORMANCE-01 — performance baseline at `f3c4a438` (2026-12-29)
+
+Measured over real HTTP against a disposable local PostgreSQL container with a seeded 2,000-post feed.
+Evidence: `docs/engineering/evidence/perf_before.json`, `perf_after.json`, `perf_cold_start.json`.
+Harnesses: `scripts/ao_perf_probe.py`, `scripts/ao_perf_cold_start_probe.py`.
+
+The baseline's defining fact is a **cold-start cliff**, not steady-state latency: on a freshly started
+server, `/api/knowledge/graph` and `/api/canvas` did not answer within 90 s, while `/api/me`,
+`/api/version` and `/api/approvals` answered in under 2 ms. The cause was schema materialisation running
+on every new database connection (ACCESS EXCLUSIVE `ALTER TABLE`/`CREATE INDEX`), with read sessions
+parked `idle in transaction` holding the locks that queued the rest. After the correction the same cold
+routes answer in 93–95 ms and the warm `/api/lab/engineering/overview` drops from 240 ms to 27 ms p50.
+
+This baseline supersedes any earlier performance claim in this document; the earlier sections describe
+functional state, not latency, and none of them was measured against a running server.

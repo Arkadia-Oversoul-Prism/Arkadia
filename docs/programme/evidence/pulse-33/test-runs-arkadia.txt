@@ -1,0 +1,45 @@
+=== Arkadia adapter suites (branch) ===
+......................................................................   [100%]
+70 passed in 0.98s
+
+=== node attribution (--collect-only, per file, both trees) ===
+branch tests/test_platform_adapter_conformance.py: 
+branch tests/test_derive_adapter_manifest.py: 
+branch tests/test_platform_adapter_conformance_ci_wiring.py: 
+=== node counts per file (branch) ===
+tests/test_platform_adapter_conformance.py: 31 tests collected in 0.07s
+tests/test_derive_adapter_manifest.py: 20 tests collected in 0.07s
+tests/test_platform_adapter_conformance_ci_wiring.py: 19 tests collected in 0.07s
+=== node counts per file (main) ===
+(main counts measured in a worktree below)
+=== full suite (branch prog/pulse-33-farm-envelope-declaration-01) ===
+13 failed, 6280 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 378.09s (0:06:18)
+
+=== failing/error node set (branch) — 14 nodes ===
+ERROR tests/test_autonomy.py
+FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+FAILED tests/test_gate_filter_selection.py::test_executed_files_are_selected_or_the_workflow_is_unfiltered[solspire-route-composition.yml]
+FAILED tests/test_gate_filter_selection.py::test_no_workflow_omits_a_test_file_it_executes
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
+edc8d6bbec4218e43981f0f18bdf5302b43ba4d227f36ad45e6e256824a90250  /tmp/branch-nodes.txt
+
+=== targeted baseline on main d9985523 over the same four files (worktree /tmp/ark-main) ===
+13 failed, 76 passed, 1 error
+edc8d6bbec4218e43981f0f18bdf5302b43ba4d227f36ad45e6e256824a90250  /tmp/main-nodes.txt
+
+=== comm -3 main vs branch (empty = identical node set) ===
+(end)
+
+=== attribution: --collect-only per file ===
+tests/test_platform_adapter_conformance.py: 31 tests collected in 0.06s
+tests/test_derive_adapter_manifest.py: 20 tests collected in 0.06s
+tests/test_platform_adapter_conformance_ci_wiring.py: 19 tests collected in 0.07s

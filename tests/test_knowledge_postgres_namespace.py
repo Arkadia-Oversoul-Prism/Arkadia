@@ -57,6 +57,9 @@ def recorded_bootstrap(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "psycopg", fake)
     monkeypatch.setitem(sys.modules, "psycopg.rows", rows)
     monkeypatch.setenv("DATABASE_URL", "postgresql://unused/unused")
+    # Schema materialisation is process-wide state; each test must observe the
+    # first-connection behaviour it is asserting.
+    monkeypatch.setattr(kdb, "_materialised_for", set())
     kdb._postgres_connection()
     return conn
 
@@ -220,3 +223,115 @@ def test_knowledge_bootstrap_owns_its_schema_alongside_the_solspire_projects_tab
         ).fetchall()
     assert targets, "threads must keep its project reference"
     assert {row[0] for row in targets} == {kdb.KNOWLEDGE_SCHEMA}
+
+
+# --------------------------------------------------------------------------- #
+# Regression: schema materialisation and session hygiene (AO-PERFORMANCE-01)
+# --------------------------------------------------------------------------- #
+
+def _bootstrap_statements(monkeypatch, recorder):
+    """Run one ``_postgres_connection`` against a recording connection."""
+    fake = types.ModuleType("psycopg")
+    fake.connect = lambda *a, **k: recorder  # noqa: ARG005
+    rows = types.ModuleType("psycopg.rows")
+    rows.dict_row = object()
+    monkeypatch.setitem(sys.modules, "psycopg", fake)
+    monkeypatch.setitem(sys.modules, "psycopg.rows", rows)
+    kdb._postgres_connection()
+
+
+def _ddl(statements: list[str]) -> list[str]:
+    return [s for s in statements if s.upper().lstrip().startswith(("CREATE TABLE", "ALTER TABLE", "CREATE INDEX"))]
+
+
+def test_schema_ddl_runs_once_per_database_and_not_on_every_connection(monkeypatch):
+    """A second connection must not re-issue table DDL.
+
+    Materialising on every connection put ``ALTER TABLE``/``CREATE INDEX``
+    (ACCESS EXCLUSIVE) in the path of every new session, so concurrent
+    connections queued behind each other and requests blocked for minutes.
+    """
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused/perf-guard")
+    monkeypatch.setattr(kdb, "_materialised_for", set())
+    recorder = _RecordingConnection()
+
+    _bootstrap_statements(monkeypatch, recorder)
+    first = list(recorder.statements)
+    assert _ddl(first), "the first connection must materialise the schema"
+
+    recorder.statements.clear()
+    _bootstrap_statements(monkeypatch, recorder)
+    second = list(recorder.statements)
+    assert _ddl(second) == [], "a later connection must not re-issue DDL"
+    assert any(s.upper().startswith("SET SEARCH_PATH") for s in second), (
+        "every connection still needs its session search_path"
+    )
+
+
+def test_a_different_database_is_materialised_separately(monkeypatch):
+    """The guard is keyed by database, not by process lifetime."""
+    monkeypatch.setattr(kdb, "_materialised_for", set())
+    recorder = _RecordingConnection()
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused/db-one")
+    _bootstrap_statements(monkeypatch, recorder)
+    recorder.statements.clear()
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused/db-two")
+    _bootstrap_statements(monkeypatch, recorder)
+    assert _ddl(recorder.statements), "a different database must be materialised"
+
+
+def test_bootstrap_takes_the_advisory_lock_around_ddl(monkeypatch):
+    """Two processes starting together must not race the DDL."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused/perf-lock")
+    monkeypatch.setattr(kdb, "_materialised_for", set())
+    recorder = _RecordingConnection()
+    _bootstrap_statements(monkeypatch, recorder)
+
+    lock_at = next(i for i, s in enumerate(recorder.statements) if "pg_advisory_lock" in s)
+    unlock_at = next(i for i, s in enumerate(recorder.statements) if "pg_advisory_unlock" in s)
+    first_ddl = next(i for i, s in enumerate(recorder.statements) if s.upper().lstrip().startswith(("CREATE TABLE", "ALTER TABLE")))
+    assert lock_at < first_ddl < unlock_at
+
+
+def test_a_read_releases_its_transaction(monkeypatch, tmp_path):
+    """A parked read session holds ACCESS SHARE locks that block DDL.
+
+    Measured: an ``idle in transaction`` session blocked the Knowledge
+    bootstrap's ``ALTER TABLE`` for the length of the client's idle time.
+    """
+    from persistence import durable
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(durable, "postgres_enabled", lambda: False)
+    monkeypatch.setattr(kdb, "_DB_PATH", tmp_path / "knowledge.db")
+    monkeypatch.setattr(kdb, "_local", __import__("threading").local())
+
+    assert kdb.execute("SELECT 1 AS one") == [{"one": 1}]
+    conn = kdb.get_connection()
+    assert conn.in_transaction is False, "a read must not leave the session in a transaction"
+
+
+@requires_postgres
+def test_a_read_leaves_the_session_idle_and_still_resolves_its_schema(knowledge_database):
+    """The defect class, on a real server: a read must not park the session.
+
+    An ``idle in transaction`` session holds ACCESS SHARE locks on everything it
+    read, which blocks ``ALTER TABLE``/``CREATE INDEX`` and autovacuum behind it.
+    ``SET search_path`` is transactional, so closing the transaction must not
+    silently revert it either.
+    """
+    import psycopg
+
+    kdb._postgres_connection()
+    assert kdb.execute("SELECT count(*) AS n FROM notes")[0]["n"] >= 0, (
+        "unqualified table names must still resolve after the read"
+    )
+    pid = kdb.execute("SELECT pg_backend_pid() AS pid")[0]["pid"]
+
+    with psycopg.connect(knowledge_database, autocommit=True) as probe:
+        state = probe.execute(
+            "select state from pg_stat_activity where pid = %s", (pid,)
+        ).fetchone()[0]
+    assert state == "idle", f"a read must not leave the session {state!r}"
