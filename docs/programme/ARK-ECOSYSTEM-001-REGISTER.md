@@ -1613,3 +1613,61 @@ capability 14's recovery third is stated and detected, and the seven documented 
 are executed by a drill bound to the runbook that describes them (**7/7 PASS**, three negative and
 two positive controls, all restored byte-identically). No gate at programme level was closed; no
 merge, deployment, data mutation or acceptance occurred.
+
+## 0.7 Current authoritative state — measured by pulse 45, 2026-12-29
+
+Sections 0.0–0.6 are left untouched as the pulse-17, 31, 32, 33, 34, 35 and 44 measurements; this
+section supersedes them where they disagree. It is appended at the end of the file for the reason
+pulse 44 gave: ten open branches already rewrite the register's earlier anchors, so an append is the
+only placement that contends with none of them.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **10** (#851–#860) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20; `CI` red at `main`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14; `Rhema Farm OS CI` and `validate` red at `main`) |
+
+**What pulse 45 established (detail in [`pulses/PULSE-45.md`](pulses/PULSE-45.md)).** Pulse 43
+composed eight heads and pulse 44 opened a ninth and tenth without composing them, so the newest
+tree in the programme had never been measured. The two heads share exactly **two** paths
+(`docs/programme/ARK-ECOSYSTEM-001-REGISTER.md`, `tests/test_arkadia_one_foundation_acceptance.py`),
+and the collision is load-bearing in both directions:
+
+- **The pulse-43 composition would have merged a dormant guard.** On `1c91a5b2` the foundation suite
+  is **66 passed, 1 skipped** — the old all-or-nothing audit still abstains, so the capability
+  matrix has judged no gap row on the tree that promotes two of them. Pulse 44's fail-closed audit
+  only fixes that where it is present.
+- **The obvious resolution reddens `main`.** The `CAPABILITIES` block auto-merges; a merger who kept
+  pulse 44's block would restore `main`'s `PARTIAL` rows for project lifecycle and audit trails whose
+  `/projects` and `/audit` detectors now observe nothing. Measured on the composed tree: **2 failed,
+  72 passed**, naming both rows.
+- **The composed tree passes as the first tree in the programme where the matrix both runs and is
+  satisfied:** **72 passed, 0 skipped**, with five gap rows (`Universal entity contracts`,
+  `Integration authentication and revocation`, `Governed task execution`, `Human approval
+  checkpoints`, `Error handling, observability and recovery`) each judged and each true. The node
+  count is attributed exactly: `52 + 15 + 7 − 2 = 72`, the `−2` being the two rows that leave the
+  gap parametrization because they are now `PRESENT`.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified; G6's deployed leg is
+unmeasured; G7 has no authorised identity; G8 is **advanced, not closed** (pulse 44's runbook and
+drill stand, no deployed origin has been exercised, no owner exists, backup/disaster recovery is
+undocumented); rows 12 and 13 (governed task execution, human approval checkpoints) stay `ABSENT`
+because CONTRACT-02 §2.6 keeps product tasks and business approvals in their owning domain. No
+merge, deployment, data mutation or acceptance occurred.
+
+## 10.9 Correction and extension, measured by pulse 45 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 36–44 | `docs/programme/pulses/PULSE-36.md` … `PULSE-44.md` | **unmerged** — carried by #852, #855, #856, #857, #858, #859 and #860 |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — PR #19 in that repository |
+| 45 | [`pulses/PULSE-45.md`](pulses/PULSE-45.md) | this branch |
+
+Pulse 45 result in one line: the ten-head queue had never been composed, and its two shared paths
+collide both ways — pulse 43's eight-head tree still **abstains** (66P/1S) so it would land a
+capability matrix that judges nothing, while the obvious conflict resolution restores two gap claims
+whose detectors now fire and reddens `main` (**2 failed**); the composition resolves both
+mechanically and measures **72 passed, 0 skipped** with the five surviving gaps each judged and each
+real. No gate at programme level was closed; no merge, deployment, data mutation or acceptance
+occurred.

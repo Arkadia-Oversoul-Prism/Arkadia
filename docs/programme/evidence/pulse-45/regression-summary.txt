@@ -1,0 +1,6 @@
+# pulse 45 — composed full suite
+$ python -m pytest tests/ -q -rEf --continue-on-collection-errors
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+
+failing/error nodes: 12
+sha256: 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c

@@ -1,0 +1,5 @@
+tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Universal entity contracts]
+tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Integration authentication and revocation]
+tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Governed task execution]
+tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Human approval checkpoints]
+tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Error handling, observability and recovery]

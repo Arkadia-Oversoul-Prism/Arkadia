@@ -1,0 +1,6 @@
+# pulse 45 — capability matrix measured on four trees, same sandbox
+# 2026-12-29T14:13:35Z
+main-accd44b8: collected=[52 tests collected in 0.33s] result=[51 passed, 1 skipped in 3.50s]
+pulse-43-1c91a5b2: collected=[67 tests collected in 0.36s] result=[66 passed, 1 skipped in 5.74s]
+pulse-44-0023902c: collected=[59 tests collected in 0.32s] result=[59 passed in 3.99s]
+composed-this-branch: collected=[72 tests collected in 0.31s] result=[72 passed in 6.04s]
