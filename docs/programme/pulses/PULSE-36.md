@@ -170,6 +170,32 @@ sandbox has not installed. None touches the key routes.
 touched files on the branch and **32** for `test_execution_authority.py` alone on `main`
 (24 + 32 = 56), so no existing node changed count.
 
+## 4a. The suite that pins the boundary was executed by no gate
+
+Editing `tests/fixtures/openapi_auth_boundaries.json` exposed a second defect, of the class this
+repository has recorded repeatedly ("a guard no workflow executes is decoration"):
+
+- `tests/test_openapi_boundary_determinism.py` pins all **389** operations' auth boundaries. `grep`
+  across `.github/workflows/` found it executed by **no** workflow — `openapi-security-metadata.yml`
+  selects `tests/test_openapi_security_*.py`, and that filename does not match the pattern.
+- `api/openapi_security`'s boundary oracle is the repository's only defence against a *silent* auth
+  reclassification, and its pin was running nowhere. This pulse's own change would therefore have been
+  CI-unverified had it been left alone.
+- `tests/test_credential_route_authorization.py` (new) was likewise in no gate.
+
+Repaired inside the gate that already selects `api/key_routes.py`: both suites added to the executing
+steps, and to **both** `paths` filters symmetrically, together with
+`tests/fixtures/openapi_auth_boundaries.json` — the suites are adjudicated *against* that fixture, so a
+fixture-only edit is a change to what they assert and must select the gate.
+
+Negative control, on the real workflow file: removing the new test's `pull_request` filter entry while
+the step still executes it reddens **3** guards —
+`test_push_and_pull_request_filters_are_identical[openapi-security-metadata.yml]`,
+`test_no_workflow_omits_a_test_file_it_executes` and
+`test_executed_files_are_selected_or_the_workflow_is_unfiltered[openapi-security-metadata.yml]`.
+Restored byte-identically (`sha256 5dba789b…`); the guards return to **284 passed**. No second detector
+was added: the existing global guards state this property, and a local copy would drift from them.
+
 ## 5. The `test_execution_authority.py` edit, stated as what it is
 
 Five of its HTTP-level tests called `POST /api/provider-keys` with no identity and were
