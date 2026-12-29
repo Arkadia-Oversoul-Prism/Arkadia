@@ -168,3 +168,130 @@ def test_the_real_adapter_integrates_with_the_running_platform():
     report = json.loads(completed.stdout)
     assert report["verdict"] == "PASS"
     assert report["summary"]["failed"] == 0
+
+
+# ── 6. the farm adapter's claims, with a control per rule ───────────────────
+
+
+def _farm_payload(**overrides):
+    """A payload shaped like the farm adapter's, so each rule can be violated."""
+    def projected(record_id, quantity, status, provenance_class, promotable):
+        return {
+            "universal_entity": "Production",
+            "farm_record": {"id": record_id, "quantity": quantity, "quantityStatus": status},
+            "provenance": {"class": provenance_class, "promotable": promotable,
+                           "confirmation": "CONFIRMED" if promotable else "PENDING_HUMAN_CONFIRMATION"},
+        }
+
+    payload = {
+        "integration": "arkadia-one",
+        "product_id": "rhema-farm-os",
+        "contract_version": "1",
+        "read_only": True,
+        "identity": {"binding": "VERIFIED_EMAIL", "email": "ops@rhema.example"},
+        "organisation": {"workspace_id": "ws-1"},
+        "workspace": {"status": "BOUND", "workspace_id": "ws-1", "installation_state": "ENABLED"},
+        "divisions": [{"id": "div-aqua"}, {"id": "div-feed"}],
+        "productions": [
+            projected("prod-unknown", None, "UNKNOWN", "UNKNOWN", False),
+            projected("prod-primary", 1200, "CONFIRMED", "PRIMARY_SOURCE", True),
+            projected("prod-reconstructed", None, None, "RECONSTRUCTED", False),
+            projected("prod-derived", 95, "ESTIMATED", "DERIVED", False),
+        ],
+        "tasks": [], "assets": [], "events": [], "deliverables": [], "approvals": [],
+        "counts": {"divisions": 2, "productions": 4, "tasks": 0, "assets": 0, "events": 0,
+                   "deliverables": 0, "approvals": 0, "not_promotable": 3},
+        "provenance_policy": {"unknown_is_not_zero": True,
+                              "promotable_requires_human_confirmation": True},
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_the_farm_predicates_accept_a_conforming_payload(harness):
+    payload = _farm_payload()
+    assert harness.farm_discovery_ok(payload, "ws-1", "ops@rhema.example") is True
+    assert harness.farm_provenance_ok(payload) is True
+
+
+def test_control_an_unknown_quantity_coerced_to_zero_is_a_defect(harness):
+    payload = _farm_payload()
+    payload["productions"][0]["farm_record"]["quantity"] = 0
+    assert harness.farm_provenance_ok(payload) is False
+
+
+def test_control_a_promoted_reconstruction_is_a_defect(harness):
+    payload = _farm_payload()
+    payload["productions"][2]["provenance"]["promotable"] = True
+    assert harness.farm_provenance_ok(payload) is False
+
+
+def test_control_a_confirmed_count_that_stops_promoting_is_a_defect(harness):
+    payload = _farm_payload()
+    payload["productions"][1]["provenance"]["promotable"] = False
+    assert harness.farm_provenance_ok(payload) is False
+
+
+def test_control_a_summary_that_disagrees_with_its_rows_is_a_defect(harness):
+    payload = _farm_payload()
+    payload["counts"]["not_promotable"] = 0
+    assert harness.farm_discovery_ok(payload, "ws-1", "ops@rhema.example") is False
+
+
+def test_control_an_unenabled_installation_is_not_a_binding(harness):
+    payload = _farm_payload()
+    payload["workspace"]["installation_state"] = "SUSPENDED"
+    assert harness.farm_discovery_ok(payload, "ws-1", "ops@rhema.example") is False
+
+
+def test_control_a_binding_to_another_workspace_is_a_defect(harness):
+    payload = _farm_payload()
+    assert harness.farm_discovery_ok(payload, "ws-other", "ops@rhema.example") is False
+
+
+def test_control_a_different_identity_email_is_not_accepted(harness):
+    payload = _farm_payload()
+    assert harness.farm_discovery_ok(payload, "ws-1", "someone.else@rhema.example") is False
+
+
+# ── 7. the registry and the scenario sets ───────────────────────────────────
+
+
+def test_every_registered_product_declares_a_complete_entry(harness):
+    assert harness.DEFAULT_PRODUCT in harness.PRODUCTS
+    for product_id, entry in harness.PRODUCTS.items():
+        assert set(entry) == {"entrypoint", "repository", "payload"}, product_id
+        assert entry["entrypoint"].endswith(".ts"), product_id
+        assert entry["payload"], product_id
+
+
+def test_no_product_specific_scenario_is_shared(harness):
+    """A skip list for one product must not cover the other's own scenarios."""
+    media_specific = {name for name in harness.MEDIA_ADAPTER_SCENARIOS
+                      if not name.startswith("platform.")}
+    farm_specific = {name for name in harness.FARM_ADAPTER_SCENARIOS
+                     if not name.startswith("platform.")}
+    assert media_specific & farm_specific == set()
+    shared = set(harness.MEDIA_ADAPTER_SCENARIOS) & set(harness.FARM_ADAPTER_SCENARIOS)
+    assert shared, "the platform properties should be asserted for every product"
+    assert all(name.startswith("platform.") for name in shared)
+
+
+def test_every_declared_scenario_is_recorded_in_the_source(harness):
+    source = SCRIPT.read_text(encoding="utf-8")
+    missing = [name for name in (*harness.MEDIA_ADAPTER_SCENARIOS,
+                                 *harness.FARM_ADAPTER_SCENARIOS)
+               if f'"{name}"' not in source]
+    assert missing == [], f"scenario(s) declared but never recorded: {missing}"
+
+
+def test_a_product_specific_skip_list_cannot_hide_a_scenario(harness):
+    assert harness._product_scenarios("rhema-farm-os") == harness.FARM_ADAPTER_SCENARIOS
+    assert harness._product_scenarios("church-media-os") == harness.MEDIA_ADAPTER_SCENARIOS
+
+
+def test_a_refusal_is_parsed_not_discarded(harness):
+    """The farm adapter exits 1 with its failure code as JSON; the harness must read it."""
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "if completed.stdout.strip():" in source
+    assert "if completed.returncode == 0 and completed.stdout.strip():" not in source

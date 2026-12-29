@@ -1,0 +1,25 @@
+trigger-coverage	fail	18s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551112/job/162192058668	
+Full-history secret scan	pass	8s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551132/job/162192058504	
+adapter-conformance	pass	39s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551129/job/162192058548	
+beta-beta-01-english	pass	17s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551111/job/162192058390	
+beta-beta-02-hausa	pass	17s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551111/job/162192058094	
+boot-syntax	pass	18s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551130/job/162192058416	
+bundle-beta-evidence	pass	4s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551111/job/162192242322	
+console-contract	pass	6m22s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551133/job/162192058491	
+native-arkadia-golden-workflow	pass	53s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551111/job/162192242461	
+posture-currency	pass	49s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551192/job/162192058781	
+provider-forensics	pass	19s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551136/job/162192058876	
+root-doc-deployment-host	pass	12s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551125/job/162192058346	
+stellar-contract	pass	43s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551178/job/162192058691	
+test	pass	38s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551095/job/162192058349	
+verdict-step-integrity	pass	14s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/52431551115/job/162192058574	
+
+Head read: 750d9f87dc75e5389cccf01568ca57c76701ebac (branch) / PR #846
+Verdict: 14 pass, 1 fail. The failing check is pre-existing on main.
+
+trigger-coverage at main d9985523 (read from commits/<full sha>/check-runs): failure 2026-12-29T00:45:02Z
+Its failing nodes are about solspire-route-composition.yml, a file this branch does not touch:
+  tests/test_gate_filter_selection.py::test_no_workflow_omits_a_test_file_it_executes
+  tests/test_gate_filter_selection.py::test_executed_files_are_selected_or_the_workflow_is_unfiltered[solspire-route-composition.yml]
+  breach: solspire-route-composition.yml executes tests/test_platform_workspace_payload_contract.py
+          without selecting it in either paths filter

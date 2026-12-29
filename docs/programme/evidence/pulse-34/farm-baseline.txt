@@ -1,0 +1,20 @@
+Pulse 34 — farm adapter exercised against the real /api/platform/v1 router
+Arkadia base: d9985523d118bccc9958599e96efb3f7ac18ae24 (main)
+Product under test: rhema-farm-os ce53bb80ab5c1a9a2adf1adc58afcc37952cd822 (PR #13 branch)
+Command: python scripts/platform_integration_proof.py --product rhema-farm-os --product-repo /tmp/farm13
+
+[proof] platform d9985523d118 (dev-mode (token signature NOT verified)) at http://127.0.0.1:46359
+[proof] product  rhema-farm-os farm13 01cefe36446a
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     platform.tenant_isolation        a non-member's workspace listing contains no organisation workspace of the tenant
+[proof] PASS     farm.discovery                   the farm adapter binds the verified identity and the ENABLED installation
+[proof] PASS     farm.provenance                  unknown is not zero, and reconstructed or derived records are not promotable
+[proof] PASS     farm.cross_tenant                a mapped farm user who is not a member of the tenant is refused, not shown data
+[proof] PASS     farm.unmapped_identity           a verified platform identity with no farm account is refused by the product
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     farm.revoked                     revocation stops farm discovery immediately
+[proof] PASS     farm.suspended                   a suspended installation is refused as SUSPENDED and resumes to a working binding
+[proof] PASS     farm.unauthenticated             the adapter refuses to run with no caller token
+[proof] 12/12 passed, 0 failed, 0 unproven -> PASS

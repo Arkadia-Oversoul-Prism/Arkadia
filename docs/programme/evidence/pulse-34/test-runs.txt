@@ -1,0 +1,15 @@
+Pulse 34 — test runs (Arkadia, base d9985523)
+
+## the four suites the conformance gate executes
+$ python -m pytest -q tests/test_platform_adapter_conformance.py tests/test_derive_adapter_manifest.py tests/test_platform_adapter_conformance_ci_wiring.py tests/test_platform_integration_proof.py
+91 passed, 1 skipped in 1.31s
+
+## collected nodes per file (main d9985523 vs this branch)
+tests/test_platform_adapter_conformance.py: 31 tests collected in 0.06s
+tests/test_derive_adapter_manifest.py: 17 tests collected in 0.06s
+tests/test_platform_adapter_conformance_ci_wiring.py: 21 tests collected in 0.07s
+tests/test_platform_integration_proof.py: 23 tests collected in 0.06s
+
+## the product suite is unchanged by this pulse
+rhema-farm-os: node --import tsx --test tests/unit/*.test.ts -> 133 passed at 01cefe36 (pulse 33)
+this pulse adds scripts/arkadia-integration-proof.ts, which the unit suite does not collect.
