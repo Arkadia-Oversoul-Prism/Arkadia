@@ -1,0 +1,5 @@
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+platform recovery drill — FAIL
+  FAIL     R-3  Product integration revoked
+           PLANTED: re-installation resurrects the old row
+drill exit (planted)=1

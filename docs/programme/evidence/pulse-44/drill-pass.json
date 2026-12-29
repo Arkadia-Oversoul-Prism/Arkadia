@@ -1,0 +1,80 @@
+{
+  "procedures": [
+    {
+      "assertion": "suspend conceals the workspace from every member; the owner restores it to ACTIVE",
+      "detail": {
+        "concealed": 404,
+        "non_owner_restore": 403,
+        "restored_lifecycle": "ACTIVE"
+      },
+      "identifier": "R-1",
+      "title": "Workspace suspended by mistake",
+      "verdict": "PASS"
+    },
+    {
+      "assertion": "suspend keeps the row discoverable as SUSPENDED; resume returns the same installation",
+      "detail": {
+        "after": "ENABLED",
+        "during": "SUSPENDED",
+        "installation": "00460f28-dfb5-46dd-b25c-2efced69e8be"
+      },
+      "identifier": "R-2",
+      "title": "Product integration taken out of service",
+      "verdict": "PASS"
+    },
+    {
+      "assertion": "revocation conceals with PRODUCT_INSTALLATION_NOT_FOUND; re-installation is a new row",
+      "detail": {
+        "reinstalled": "018e0bbb-16ae-4d37-9f2f-498cdab32560",
+        "revoked": "9c681838-cfd3-43fb-8392-909d0df7b4f5"
+      },
+      "identifier": "R-3",
+      "title": "Product integration revoked",
+      "verdict": "PASS"
+    },
+    {
+      "assertion": "replay returns the original resource with X-Idempotency-Replay and creates nothing",
+      "detail": {
+        "copies": 1,
+        "workspace": "83c10ad9-94d9-4200-b0d4-81b07db7eac6"
+      },
+      "identifier": "R-4",
+      "title": "Mutation retried after a timeout",
+      "verdict": "PASS"
+    },
+    {
+      "assertion": "an invalid attempt releases its key, so the corrected retry is accepted",
+      "detail": {
+        "failed": 422,
+        "retried": 201
+      },
+      "identifier": "R-5",
+      "title": "Mutation rejected, then corrected",
+      "verdict": "PASS"
+    },
+    {
+      "assertion": "a stale If-Match conflicts with a request id; re-reading the version makes the retry succeed",
+      "detail": {
+        "code": "WORKSPACE_CONFLICT",
+        "reread_version": 1,
+        "retry": 200,
+        "stale": 409
+      },
+      "identifier": "R-6",
+      "title": "Write refused because the version moved",
+      "verdict": "PASS"
+    },
+    {
+      "assertion": "a suspended member is concealed, no restore operation exists, and re-invitation produces a new active membership",
+      "detail": {
+        "readmitted": "075e0c5b-e4c5-4bd6-b56e-8b1cf5b547c5",
+        "restore_route": 404,
+        "suspended": "4847b3d1-eb1b-48f1-8f6e-b5462a65d234"
+      },
+      "identifier": "R-7",
+      "title": "Member suspended by mistake",
+      "verdict": "PASS"
+    }
+  ],
+  "verdict": "PASS"
+}

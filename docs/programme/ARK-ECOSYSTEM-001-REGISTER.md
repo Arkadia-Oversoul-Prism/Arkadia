@@ -305,6 +305,55 @@ A repaired CI filter is not a capability, and a merge is not an acceptance.
 
 ---
 
+## 0.6 Current authoritative state — measured by pulse 36, 2026-12-29
+
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section
+supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `769242cb` | **0** in this programme (**#850** open outside it, Arkana conversation) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **0** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **0** |
+
+**Both product queues are empty and both adapters are on `main`.** Pulse 35 measured Media OS
+`f53fe438` with 8 open drafts and Farm OS `241ae03c` with 4. Between that reading and this one a
+human merged them: Media OS advanced through **#19** ("compose the seven Media OS drafts into one
+head, and repair the adapter's failure-envelope read"), Farm OS through **#13** (the Arkadia
+read-only integration adapter). This contradicts two standing claims in earlier sections:
+
+- §0.0's *"no adapter exists for Farm OS (the catalogue still reports `adapter_state:
+  NOT_IMPLEMENTED`)"* is **superseded**. `rhema-farm-os@f8e10472` carries
+  `src/lib/integration/arkadia/{client,contract,mapping,discovery,handler,port,repository,failures}.ts`
+  plus `src/app/api/integration/arkadia/{discovery,health}` and five unit/atomicity test files.
+  `church-media-os@df3dd60d` carries the same shape plus
+  `src/components/integration/arkadia-integration-panel.tsx`. Both ship
+  `scripts/arkadia-integration-proof.ts`.
+- **F-1 is closed as a source-level defect by pulse 36** (this branch): 12 credential-mutating
+  operations in `api/key_routes.py` refused an anonymous caller, 9 of them now additionally require
+  `require_sovereign`. Detail in [`pulses/PULSE-36.md`](pulses/PULSE-36.md). `main` still carries the
+  defect until a human merges the branch.
+
+**What this does *not* close.** The adapters existing in `main` is repository evidence, not an
+operational integration. G6 requires the adapter to talk to the **actual** target API with an
+authorised identity; both products' adapters were exercised only against the platform's own
+in-process/sandbox route (pulses 31–34), and no deployed leg has been observed. G7 is open for all
+three deliverables. CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`. `execution_authority`
+still gates **3 of 110** mutation routes (2.7%) — unchanged by pulse 36, which added an *identity*
+guard, not envelope coverage. F-1b (anonymous credential reads) and F-2 (dev-mode JWT verification)
+remain open.
+
+**Measured at pulse 36, not inherited:** full suite on the branch is **11 failed / 6364 passed / 34
+skipped / 2 xfailed / 1 error**, failing-or-error node set **12** nodes,
+`sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c` — identical to
+`origin/main` `769242cb` measured in a detached worktree in the same environment (`comm -3` empty).
+Ten of the twelve are `test_mission_lifecycle_adapter_contract.py` (needs
+`web/arkadia_console/node_modules/typescript`), one is the sovereign-reserved CE-01 collection error
+(`tests/test_autonomy.py`), one is a Gate source assertion. **A fingerprint is environment-scoped:**
+this one is mine, measured here, and supersedes older figures for this revision.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
@@ -321,11 +370,12 @@ this table records only what the evidence establishes.
 | Organisation workspace | CONTRACT-01 (PROPOSED) | IMPLEMENTED (`solspire/organisation_workspace_manager.py`, 642 lines) | TESTED (`tests/test_organisation_workspace_manager.py`) | create / read / rename / suspend / restore |
 | Memberships, roles, invitations | CONTRACT-01 | IMPLEMENTED | TESTED | ADMIN / MEMBER / GUEST; hashed one-time tokens; expiry |
 | Membership lifecycle | CONTRACT-01 | IMPLEMENTED | TESTED | suspend, revoke, ownership transfer + accept |
-| Audit trail | CONTRACT-01 | IMPLEMENTED (`workspace_audit_events`) | TESTED | per-workspace actor/event/request-id records |
+| Audit trail | CONTRACT-01 / CONTRACT-02 §5.6 (amendment, unratified) | IMPLEMENTED (`workspace_audit_events` + `workspace_audit_chain`); read/verify surface on the platform router (pulse 39) | TESTED (`tests/test_arkadia_one_foundation_acceptance.py`: 6 nodes) | per-workspace actor/event/request-id records, **plus** an OWNER/ADMIN read surface with a sequence cursor and a sha256 hash chain that reports the first break; pre-chain rows are counted as `unchained_events`, never as tampering |
 | Versioned platform API | CONTRACT-02 (PROPOSED) | IMPLEMENTED `solspire/platform_workspace_router.py` at `/api/platform/v1` | TESTED (`tests/test_platform_workspace_router.py`) | router owns schema materialisation via lifespan |
 | `GET /api/platform/v1/me` | CONTRACT-02 section 5.1 | IMPLEMENTED + TESTED (`solspire/platform_workspace_router.py`, `1d6340b4`, PR #812) | TESTED (13 new nodes) | canonical serialization frozen to `canonical_subject_ref()` — the key `workspace_memberships` uses — so introspection cannot hand out an unresolvable reference |
 | Product registration / installation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (`solspire/platform_product_registry.py`, `8b42c9ad`, PR #811) | TESTED (15 new nodes) | catalogue is code-defined; installations are org-scoped durable rows; entitlement source unresolved, so entitlement is catalogue-wide |
 | Installation revocation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (same branch) | TESTED | immediate, audited with request id; re-installation is a new audited row |
+| Universal Project entity | CONTRACT-02 (amendment, unratified) | IMPLEMENTED (`solspire/platform_project_entity.py` + 7 operations on the platform router, pulse 41) | TESTED (`tests/test_platform_project_entity.py`: 15 nodes; foundation acceptance: 2 journeys + 7 anonymous-caller parametrizations) | create / list / read / rename / suspend / restore / archive; ADMIN-or-OWNER for every mutation; another workspace's project is the same 404 as an absent one; a `source_product` declaration needs a registered product installed and enabled in that workspace; the row carries **no** product domain data |
 | Idempotency keys for mutations | CONTRACT-02 section 7 | IMPLEMENTED + TESTED (`solspire/platform_idempotency.py`, PR #813) | TESTED (12 SQLite + 1 PostgreSQL-parity node) | optional header; binds subject + operation + canonical digest; replay / `409 idempotency_key_conflict` / `409 idempotency_in_progress`; scoped by subject so tenants cannot cross-replay; all 13 mutating routes |
 | Integration authentication for non-human callers | CONTRACT-02 section 4.2 | **NOT IMPLEMENTED** | — | contract deliberately selects no machine credential; user-delegated forwarding exists only as a design |
 | Tenant isolation proof across products | CONTRACT-02 | **PARTIAL** | TESTED inside the platform | cross-organisation read/write/revoke are the same 404 as a nonexistent workspace; no adapter exists to prove it end to end |
@@ -1057,6 +1107,25 @@ gate at programme level was closed; no merge, deployment, data mutation or accep
 | 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
 | 35 | [`pulses/PULSE-35.md`](pulses/PULSE-35.md) | this branch |
 
+### 10.5 Correction and extension, measured by pulse 39 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 36 | `docs/programme/pulses/PULSE-36.md` | **unmerged** — `security/credential-route-authorization-01`, PR #852 |
+| 37 | `docs/programme/pulses/PULSE-37.md` | **unmerged** — `prog/pulse-37-mediaos-merge-loss-restoration-01`, PR #853 |
+| 38 | `docs/programme/pulses/PULSE-38.md` | **unmerged** — `prog/pulse-38-farmos-build-recovery-01`, PR #854 |
+| 39 | [`pulses/PULSE-39.md`](pulses/PULSE-39.md) | **unmerged** — `feat/platform-audit-trail-read-01`, PR #855 |
+
+Pulse 39 result in one line: the platform audit trail was write-only, so it gained a
+tenant-scoped OWNER/ADMIN read surface and a hash chain written on the single audit write path
+(five distinguishable break reasons, pre-chain rows counted rather than called tampering); the
+"Audit trails and provenance" capability moved `PARTIAL` → `PRESENT` with four new evidence nodes,
+the OpenAPI auth-boundary inventory was re-adjudicated 390 → 392 (additions only), and CONTRACT-02
+gained §5.6 with implementation authority NONE. Three negative controls reddened exactly the nodes
+they should. No gate at programme level was closed; no merge, deployment, data mutation or
+acceptance occurred.
+
 Pulse 35 result in one line: `solspire-route-composition.yml` executed
 `tests/test_platform_workspace_payload_contract.py` and selected it in neither `paths` filter, so
 `trigger-coverage` was red on `main` at `d9985523` and a change to that contract was judged nowhere;
@@ -1066,12 +1135,59 @@ closed; no merge, deployment, data mutation or acceptance occurred.
 
 ---
 
-## 11. Current authoritative state — measured by pulse 46 (2026-12-29)
+## 11. Current authoritative state — measured by pulse 37, 2026-12-29
 
-Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements. This section
-supersedes them where they disagree, and it is deliberately **purely additive** so that the register
-appends on open heads #859, #860 and #861 resolve by union of the appended blocks rather than by a
-hand-merged conflict.
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section is the
+newer reading and supersedes them where they disagree. It is appended at end-of-file deliberately:
+open `#852` (pulse 36) inserts a single section at line 305, so an end-of-file record is textually
+disjoint from it and the two can merge in either order.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **2** (#851 register record, #852 pulse-36 F-1 credential authorization) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, pulse 37 merge-loss restoration) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **0** |
+
+**Both product queues are empty — and both product `main` branches went red at the merge.**
+`church-media-os` #12–#19 merged; `rhema-farm-os` #7, #11, #12, #13 merged. At `df3dd60d` the
+`CI` and `Church Media OS validation` checks are **failure**; at `f8e10472` `Rhema Farm OS CI` and
+`validate` are **failure**. An empty queue is not a closed milestone.
+
+**Finding — a green head is not the head that merges.** `church-media-os` PR #19's earlier head
+`9a01f19a` was green; its final head `2bacf2b3` — a *merge commit* — was red on both checks and was
+merged anyway, and the squash `df3dd60d` carries the identical tree (`a62d3aff`). The merge
+resolution took the `main` side for 6 of the 7 files it touched, so:
+- `prisma/schema.prisma` declares **0** of the 5 objects its own migration
+  `20261228090000_distribution_records` creates — the schema and the migration in the same tree
+  disagree, and the distribution domain does not typecheck (41 errors);
+- the CONTRACT-02 §6 envelope repair that #19 existed to deliver was discarded.
+
+**What pulse 37 established (detail in [`pulses/PULSE-37.md`](pulses/PULSE-37.md)).** The repair is
+restoration, not design: each of the seven files is restored to the merge's own discarded parent
+blob, and for five of them the branch parent is a strict superset of `main` (+74/−0, +35/−0, +10/−0,
++35/−0, +2/−0). Measured on the branch: `prisma generate` OK, `prisma validate` valid, `tsc --noEmit`
+**0 errors** (negative control: revert only the schema to `df3dd60d` → **41 errors**), lint clean,
+`vitest tests/unit` **100 passed**, and the repository's own `CI` check — migrations against isolated
+PostgreSQL, unit and integration tests, production build — **success** at `c7b34c56`. Evidence:
+`docs/programme/evidence/pulse-37/`.
+
+**Farm OS is diagnosed and left for the next pulse** (one bounded move per pulse):
+`scripts/arkadia-integration-proof.ts` fails `tsc` at lines 211 and 286 — a `select` shape and
+`MappedIdentity` field names that disagree with the types the file imports.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; no adapter runbook or platform
+recovery procedure exists (G8); Vercel Preview still cannot serve (register blocker 4). F-1 is owned
+by open `#852` and was not touched here. A buildable branch is not a capability, a merge is not an
+acceptance, and neither product `main` is green until a human merges the repairs.
+## 12. Current authoritative state — measured by pulse 46 (2026-12-29)
+
+Sections 0.1–0.5 and section 11 are left untouched as the pulse-05/31/32/34/35/37/39 measurements.
+This section supersedes them where they disagree. It is numbered 12 rather than 11 because section 11
+already exists (pulse 37, merged as #860 while this pulse was running); introducing a second section
+11 would have repeated a defect this register already carries elsewhere, and renumbering another
+pulse's section would have rewritten a measurement this pulse did not take.
 
 | Repository | `main` | Open drafts | Measured CI on `main` |
 | --- | --- | --- | --- |

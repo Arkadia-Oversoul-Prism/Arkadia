@@ -164,6 +164,12 @@ class Lab:
     def workspace(self, workspace_id: str) -> dict:
         return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}"))["workspace"]
 
+    def trail(self, workspace_id: str, **params) -> dict:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/audit", params=params))
+
+    def trail_verification(self, workspace_id: str) -> dict:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/audit/verification"))
+
     def audit(self, workspace_id: str) -> list[dict]:
         with self.workspaces._db() as conn:
             rows = conn.execute(
@@ -254,8 +260,8 @@ REQUIRED_CAPABILITIES = (
 )
 
 #: Helpers a gap detector must call. Taken together they read the published
-#: route table, the implementation source, or a live error body - never memory.
-TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources", "_error_envelope_is_absent")
+#: route table or the implementation source - never memory.
+TREE_READING_HELPERS = ("_no_platform_route", "_platform_sources")
 
 
 def _platform_sources() -> str:
@@ -274,18 +280,6 @@ def _platform_sources() -> str:
 
 def _no_platform_route(fragment: str) -> bool:
     return not any(fragment in path for _, path in _published_routes())
-
-
-def _error_envelope_is_absent() -> bool:
-    """True while platform failures are not yet in the CONTRACT-02 section 6 shape."""
-    app = FastAPI()
-    app.include_router(router)
-    app.dependency_overrides[require_auth] = lambda: {
-        "uid": "envelope-probe", "email": None, "email_verified": False,
-    }
-    with TestClient(app) as client:
-        body = client.get(f"{WORKSPACES}/not-a-workspace").json()
-    return "error" not in body
 
 
 def _reads_the_tree(detector: Callable[[], bool]) -> bool:
@@ -328,13 +322,11 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_isolation_holds_for_installations_and_a_refused_mutation_changes_nothing"),
     ),
     Capability(
-        "Workspace and project lifecycle", PARTIAL,
+        "Workspace and project lifecycle", PRESENT,
         ("test_workspace_lifecycle_renames_suspends_and_restores",
-         "test_a_suspended_workspace_is_concealed_from_every_member"),
-        gap="The workspace half exists. There is no platform-level project entity: "
-            "projects stay product-owned, so none can be created, suspended or "
-            "restored through the platform API.",
-        gap_detector=lambda: _no_platform_route("/projects"),
+         "test_a_suspended_workspace_is_concealed_from_every_member",
+         "test_a_project_is_created_and_moves_through_its_own_lifecycle",
+         "test_a_project_is_concealed_from_a_foreign_organisation"),
     ),
     Capability(
         "Product installation and registration", PRESENT,
@@ -344,11 +336,14 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_installation_rejects_unregistered_products_unsupported_versions_and_smuggled_scope"),
     ),
     Capability(
-        "Universal entity contracts", ABSENT,
-        gap="Only Organisation, Workspace and Membership have platform entities. "
-            "Person, Project, Task, Asset, Resource, Production, Approval, Event and "
-            "Deliverable have no universal contract; product domain data is not "
-            "represented at all.",
+        "Universal entity contracts", PARTIAL,
+        ("test_a_project_is_created_and_moves_through_its_own_lifecycle",),
+        gap="Project now has a platform entity: an identity, a lifecycle, a "
+            "workspace scope and a product reference the platform never "
+            "dereferences. The other eight the directive names - Person, Task, "
+            "Asset, Resource, Production, Approval, Event, Deliverable - still "
+            "have no universal contract, and there is no shared entity envelope "
+            "binding the ones that exist.",
         gap_detector=lambda: (_no_platform_route("/entities")
                               and "universal_entity" not in _platform_sources().lower()),
     ),
@@ -369,14 +364,13 @@ CAPABILITIES: tuple[Capability, ...] = (
                               and "machine_identity" not in _platform_sources().lower()),
     ),
     Capability(
-        "Audit trails and provenance", PARTIAL,
+        "Audit trails and provenance", PRESENT,
         ("test_the_audit_trail_records_actor_event_and_request_id",
-         "test_audit_records_are_scoped_to_their_own_workspace"),
-        gap="Append-only records carrying actor, event, target and request id exist "
-            "and are proven here. There is no read, export or tamper-evidence "
-            "surface: an operator cannot obtain the trail through the API, only "
-            "from the store.",
-        gap_detector=lambda: _no_platform_route("/audit"),
+         "test_audit_records_are_scoped_to_their_own_workspace",
+         "test_the_audit_trail_is_readable_by_a_workspace_administrator",
+         "test_the_audit_trail_is_concealed_from_a_non_administrator_and_a_foreign_workspace",
+         "test_the_audit_trail_is_tamper_evident",
+         "test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break"),
     ),
     Capability(
         "Governed task execution", ABSENT,
@@ -396,10 +390,15 @@ CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         "Error handling, observability and recovery", PARTIAL,
         ("test_a_failure_is_distinguishable_by_its_code_not_only_its_status",
-         "test_a_request_identifier_survives_into_the_audit_trail"),
-        gap="Request correlation and typed failures work. The CONTRACT-02 section 6 "
-            "error envelope is specified and unimplemented on this tree.",
-        gap_detector=_error_envelope_is_absent,
+         "test_a_request_identifier_survives_into_the_audit_trail",
+         "test_a_documented_recovery_procedure_is_executed"),
+        gap="Typed failures, request correlation and the CONTRACT-02 section 6 "
+            "envelope are implemented and proven. Recovery is procedural, not a "
+            "platform capability: there is no platform-native restore for a "
+            "SUSPENDED membership (recovery is re-invitation, which yields a new "
+            "membership row), and no unattended caller can recover a session "
+            "because no machine identity exists.",
+        gap_detector=lambda: _no_platform_route("/members/{membership_id}/restore"),
     ),
     Capability(
         "Backward-compatible migrations", PRESENT,
@@ -455,22 +454,32 @@ def test_every_gap_detector_reads_the_tree():
     assert _reads_the_tree(lambda: _no_platform_route("/projects")) is True
 
 
-def test_declared_gaps_are_still_real(lab):
-    """Fail closed on an overstated gap; report a closed one for promotion.
+@pytest.mark.parametrize(
+    "capability",
+    [row for row in CAPABILITIES if row.state != PRESENT],
+    ids=[row.required for row in CAPABILITIES if row.state != PRESENT],
+)
+def test_declared_gaps_are_still_real(capability):
+    """A row may claim a gap only while its own detector still observes that gap.
 
-    A gap another branch has closed is not a failure of this tree: it is a row
-    to promote, so it skips with that instruction rather than reddening a gate
-    it does not own. PARTIAL rows are judged here too - they carry working
-    evidence, so nothing else would notice their missing half arriving.
+    Each row is judged on its own. The previous shape collected every closed row
+    and called ``pytest.skip`` for the **whole** audit, so one stale gap silently
+    disabled the overstated-gap check for all the others: on ``main`` the
+    error-envelope gap had been closed by ``solspire/platform_contract.py`` and
+    promoted nowhere, and the audit had abstained ever since. A guard that
+    abstains is not a guard.
+
+    A closed gap is therefore a **failure of that row**, not a skip. The
+    composition concern that motivated the skip does not apply: a branch that
+    closes a gap also promotes its row to ``PRESENT``, which removes it from this
+    parametrisation entirely. The failure fires only for a gap that was closed
+    without the row being promoted - the defect itself.
     """
-    gap_rows = [row for row in CAPABILITIES if row.state != PRESENT]
-    closed = [row.required for row in gap_rows if row.gap_detector() is False]
-    if closed:
-        pytest.skip("gap closed on this tree; promote to PRESENT with evidence: "
-                    + "; ".join(closed))
-
-    overstated = [row.required for row in gap_rows if row.gap_detector() is not True]
-    assert overstated == [], f"a row overstates a gap that no longer holds: {overstated}"
+    assert capability.gap_detector is not None, capability.required
+    assert capability.gap_detector() is True, (
+        f"{capability.required!r} claims a gap its detector no longer observes; "
+        "promote the row to PRESENT with evidence instead of leaving a stale gap"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -849,6 +858,56 @@ def test_a_suspended_workspace_is_concealed_from_every_member(lab):
     assert lab.workspace(workspace["id"])["lifecycle"] == "ACTIVE"
 
 
+def test_a_project_is_created_and_moves_through_its_own_lifecycle(lab):
+    """The project half of "workspace and project lifecycle".
+
+    This half used to be a stated gap: projects were product-owned, so the
+    platform could neither enumerate nor lifecycle one. It is a platform entity
+    now, so the row's evidence has to be an executable journey rather than the
+    absence of a route.
+    """
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Productions")
+
+    created = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/projects",
+        json={"display_name": "Easter series"}), 201)["project"]
+    assert created["entity_type"] == "PROJECT"
+    assert created["workspace_id"] == workspace["id"]
+    assert created["lifecycle"] == "ACTIVE"
+
+    base = f"{WORKSPACES}/{workspace['id']}/projects/{created['id']}"
+    assert lab.ok(lab.client.post(f"{base}/suspend"))["project"]["lifecycle"] == "SUSPENDED"
+    assert lab.ok(lab.client.post(f"{base}/restore"))["project"]["lifecycle"] == "ACTIVE"
+    assert lab.ok(lab.client.post(f"{base}/archive"))["project"]["lifecycle"] == "ARCHIVED"
+
+    listed = lab.ok(lab.client.get(f"{WORKSPACES}/{workspace['id']}/projects"))["items"]
+    assert [item["id"] for item in listed] == [created["id"]]
+    assert listed[0]["lifecycle"] == "ARCHIVED"
+
+
+def test_a_project_is_concealed_from_a_foreign_organisation(lab):
+    """A project id is scoped by its workspace, not by the caller's guess."""
+    lab.act_as(_subject())
+    home = lab.create_workspace("Home")
+    project = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{home['id']}/projects",
+        json={"display_name": "Home project"}), 201)["project"]
+
+    lab.admit(home["id"], "reader@example.com", "MEMBER")
+    lab.act_as("outsider", "outsider@example.com")
+    other = lab.create_workspace("Other")
+
+    foreign = lab.client.get(f"{WORKSPACES}/{other['id']}/projects/{project['id']}")
+    absent = lab.client.get(f"{WORKSPACES}/{other['id']}/projects/{uuid.uuid4()}")
+    assert foreign.status_code == absent.status_code == 404
+    assert _error_code(foreign) == _error_code(absent) == "WORKSPACE_NOT_FOUND"
+
+    lab.act_as("reader", "reader@example.com")
+    assert [item["id"] for item in lab.ok(
+        lab.client.get(f"{WORKSPACES}/{home['id']}/projects"))["items"]] == [project["id"]]
+
+
 def test_the_catalogue_is_published_without_claiming_integration(lab):
     lab.act_as(_subject())
     catalogue = lab.ok(lab.client.get(PRODUCTS))["items"]
@@ -991,6 +1050,108 @@ def test_audit_records_are_scoped_to_their_own_workspace(lab):
     assert [event["event_type"] for event in lab.audit(first["id"])] == ["WORKSPACE_CREATED"]
     assert [event["event_type"] for event in lab.audit(second["id"])] == ["WORKSPACE_CREATED"]
     assert lab.audit(first["id"])[0]["actor"] != lab.audit(second["id"])[0]["actor"]
+
+
+def test_the_audit_trail_is_readable_by_a_workspace_administrator(lab):
+    """The trail is obtainable through the API, not only from the store."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Readable", request_id="REQ-trail-1")
+    lab.invite(workspace["id"], "invitee@example.com", "MEMBER")
+
+    page = lab.trail(workspace["id"], limit=1)
+    assert page["workspace_id"] == workspace["id"]
+    assert [event["seq"] for event in page["events"]] == [2]
+    assert page["events"][0]["event_type"] == "INVITATION_CREATED"
+    assert page["next_before_seq"] == 2, "a full page above seq 1 must offer a cursor"
+
+    older = lab.trail(workspace["id"], limit=1, before_seq=page["next_before_seq"])
+    assert [event["event_type"] for event in older["events"]] == ["WORKSPACE_CREATED"]
+    assert older["events"][0]["request_id"] == "REQ-trail-1"
+    assert older["events"][0]["actor_subject_ref"] == lab.identities["current"]["uid"]
+    assert older["next_before_seq"] is None, "seq 1 exhausts the cursor"
+
+    filtered = lab.trail(workspace["id"], event_type="WORKSPACE_CREATED")
+    assert [event["seq"] for event in filtered["events"]] == [1]
+
+
+def test_the_audit_trail_is_concealed_from_a_non_administrator_and_a_foreign_workspace(lab):
+    """Reading the trail follows the same 403/404 concealment as every read path."""
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace("Concealed")
+    foreign = lab.create_workspace("Foreign")
+
+    lab.admit(workspace["id"], "plain.member@example.com", "MEMBER")
+    refused = lab.client.get(f"{WORKSPACES}/{workspace['id']}/audit")
+    assert refused.status_code == 403, refused.text
+    assert _error_code(refused) == "WORKSPACE_FORBIDDEN"
+    refused_verification = lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/audit/verification")
+    assert refused_verification.status_code == 403, refused_verification.text
+
+    lab.act_as(_subject())
+    hidden = lab.client.get(f"{WORKSPACES}/{foreign['id']}/audit")
+    assert hidden.status_code == 404, "a foreign workspace must be indistinguishable"
+    assert _error_code(hidden) == "WORKSPACE_NOT_FOUND"
+
+    # A suspended workspace is concealed from its own administrator until restored.
+    lab.act_as(owner)
+    assert lab.client.post(f"{WORKSPACES}/{foreign['id']}/suspend").status_code == 200
+    suspended = lab.client.get(f"{WORKSPACES}/{foreign['id']}/audit")
+    assert suspended.status_code == 404, suspended.text
+    assert lab.client.post(f"{WORKSPACES}/{foreign['id']}/restore").status_code == 200
+    assert lab.trail(foreign["id"])["events"], "restore makes the trail readable again"
+
+    anonymous = lab.anonymous.get(f"{WORKSPACES}/{workspace['id']}/audit")
+    assert anonymous.status_code == 401, anonymous.text
+    assert _error_code(anonymous) == "IDENTITY_REQUIRED"
+
+
+def test_the_audit_trail_is_tamper_evident(lab):
+    """An edit to a stored event is detectable, and the break is located."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Tamper", request_id="REQ-tamper-1")
+    lab.invite(workspace["id"], "second@example.com", "MEMBER")
+
+    intact = lab.trail_verification(workspace["id"])
+    assert intact["status"] == "INTACT", intact
+    assert intact["verified_entries"] == 2
+    assert intact["first_break"] is None
+    assert intact["unchained_events"] == 0
+
+    with lab.workspaces._db() as conn:
+        conn.execute(
+            """UPDATE workspace_audit_events SET details_json=?
+               WHERE workspace_id=? AND event_type='WORKSPACE_CREATED'""",
+            ('{"display_name":"edited-after-the-fact"}', workspace["id"]),
+        )
+
+    broken = lab.trail_verification(workspace["id"])
+    assert broken["status"] == "BROKEN", broken
+    assert broken["first_break"] is not None
+    assert broken["first_break"]["reason"] == "ENTRY_MISMATCH"
+    assert broken["first_break"]["seq"] == 1
+    assert broken["verified_entries"] == 0
+
+
+def test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break(lab):
+    """Backward compatibility: rows written before the chain are not a tamper alarm."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Legacy")
+
+    with lab.workspaces._db() as conn:
+        conn.execute(
+            """INSERT INTO workspace_audit_events
+               (id,workspace_id,actor_subject_ref,event_type,target_ref,details_json,
+                request_id,created_at)
+               VALUES ('legacy-event',?,?,'WORKSPACE_CREATED',NULL,'{}',NULL,0)""",
+            (workspace["id"], lab.identities["current"]["uid"]),
+        )
+
+    verdict = lab.trail_verification(workspace["id"])
+    assert verdict["status"] == "INTACT", verdict
+    assert verdict["first_break"] is None
+    assert verdict["unchained_events"] == 1
+    assert lab.trail(workspace["id"])["unchained_events"] == 1
 
 
 def test_schema_materialisation_is_idempotent_and_preserves_rows(lab):

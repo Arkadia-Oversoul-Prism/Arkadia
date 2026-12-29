@@ -1,0 +1,21 @@
+# F-1b regression gate (repaired tree)
+.............                                                            [100%]
+13 passed in 1.61s
+
+# Security + OpenAPI + execution-authority sweep
+....................................................................     [100%]
+68 passed in 2.55s
+
+# Platform sweep
+...........................s............................................ [ 94%]
+........                                                                 [100%]
+150 passed, 2 skipped in 4.38s
+
+# Foundation acceptance + architecture
+...s...........................................................          [100%]
+62 passed, 1 skipped in 5.77s
+
+# CI gate-selection + CP10 integrity guards
+........................................................................ [ 98%]
+....                                                                     [100%]
+364 passed in 3.48s

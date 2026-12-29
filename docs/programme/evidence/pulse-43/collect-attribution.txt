@@ -1,0 +1,18 @@
+Pulse 43 — attribution of the +73 collected nodes (--collect-only per file, both trees)
+
+file                                          main accd44b8   composed head   delta
+tests/test_credential_route_authorization.py          ABSENT              24     +24
+tests/test_credential_read_authorization.py           ABSENT              13     +13
+tests/test_platform_project_entity.py                 ABSENT              15     +15
+tests/test_production_runtime_probe_budget.py         ABSENT               6      +6
+tests/test_arkadia_one_foundation_acceptance.py           52              67     +15
+tests/test_execution_authority.py                         32              32       0
+tests/test_openapi_boundary_determinism.py                 4               4       0
+tests/test_openapi_security_production_contract.py         1               1       0
+tests/test_platform_workspace_router.py                    3               3       0
+tests/test_platform_integration_proof.py                  23              23       0
+                                                     ------          ------   -----
+                                                        115             188     +73
+
+The composed full suite collects and runs 6419 passed / 11 failed / 34 skipped / 2 xfailed /
+1 error. The +73 is exactly the node delta above, so nothing is unattributed.

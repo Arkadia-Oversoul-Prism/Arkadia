@@ -1,0 +1,6 @@
+tests/test_platform_recovery_drill.py:96: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  arkadia.auth:auth.py:62 [AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+=========================== short test summary info ============================
+FAILED tests/test_platform_recovery_drill.py::test_the_runbook_names_only_published_routes
+1 failed, 9 passed in 0.53s

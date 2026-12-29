@@ -1,0 +1,55 @@
+Regression measured by failing/error NODE IDENTITY, not by counts.
+
+Both full suites ran in this same sandbox, same interpreter, same installed dependency set,
+with `-q -rEf --continue-on-collection-errors`:
+
+  main   accd44b8a0afc6b77dcfea59171c41251bb1ce29 (detached worktree /tmp/wt-base)
+  branch 523816a78655086822aa64c008f0753e3039edda
+
+main   : 11 failed, 6345 passed, 35 skipped, 2 xfailed, 1 error in 388.70s
+branch : 11 failed, 6364 passed, 33 skipped, 2 xfailed, 1 error in 385.02s
+
+Failing/error node set (sorted, FAILED + ERROR lines) -- the load-bearing measurement:
+
+  main   : 12 nodes  sha256 267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+  branch : 12 nodes  sha256 267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+
+  comm -3 on the two sets: EMPTY (no node only on main, no node only on branch)
+
+The twelve are pre-existing on main and none is in a file this branch touches:
+
+  tests/test_autonomy.py                                              (ERROR, CE-01
+      module-vs-package collision `weaver.autonomy`, reserved to the sovereign)
+  tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+  tests/test_mission_lifecycle_adapter_contract.py  (10 nodes, needs
+      web/arkadia_console/node_modules/typescript -- environment-only)
+
+Collected-node delta, enumerated rather than inferred (--collect-only, both trees):
+
+  main 6392 -> branch 6409   (+17)
+
+  added (18), every one in a file this branch touches:
+    test_arkadia_one_foundation_acceptance.py::test_a_documented_recovery_procedure_is_executed
+    test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[...]   (7 rows)
+    test_platform_recovery_drill.py::*                                                  (10 nodes)
+  removed (1):
+    test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real
+
+Executed-count delta is +19 passed / -2 skipped. The +17 collected nodes are 17 of the +19;
+the remaining +2 executed rather than skipped in the second run. The suite skips on
+environment-dependent conditions (optional dependencies and service availability), and the two
+runs are at different instants, so that residual is skip-condition variance between runs and is
+NOT attributed to this change. The claim that carries the regression verdict is the node-set
+identity above, which is exact.
+
+Convention note: the node-set sha256 above is over the sorted FAILED/ERROR node list. It is not
+comparable with the `650b48ac...` value pulse 43 recorded at this same base, which was derived
+from an outcomes/ids pair; both describe the same twelve nodes.
+
+The collected-id lists are not committed (604 KB each); regenerate them with:
+
+  python -m pytest tests/ -q --collect-only --continue-on-collection-errors \
+    | grep "::" | sort > /tmp/ids_branch.txt
+  # then the same command inside a `git worktree add --detach /tmp/wt-base main` checkout
+  comm -13 /tmp/ids_main.txt /tmp/ids_branch.txt   # added
+  comm -23 /tmp/ids_main.txt /tmp/ids_branch.txt   # removed

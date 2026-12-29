@@ -1,0 +1,33 @@
+# Pulse 39 — negative controls for the audit-trail oracle
+#
+# Each control mutates the real implementation, runs the real acceptance suite, then
+# restores the file byte-identically and re-runs. A control that reddens nothing would
+# prove the tests measure the file, not the claim.
+
+CONTROL 1 — disable audit chaining (`_append_audit_chain` returns before the insert)
+  result: 4 failed, 53 passed, 1 skipped
+  reddened:
+    test_the_audit_trail_is_readable_by_a_workspace_administrator
+    test_the_audit_trail_is_concealed_from_a_non_administrator_and_a_foreign_workspace
+    test_the_audit_trail_is_tamper_evident
+    test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break
+  restored -> 57 passed, 1 skipped
+
+CONTROL 2 — drop the OWNER/ADMIN requirement from `audit_trail`
+  result: 1 failed, 56 passed, 1 skipped
+  reddened:
+    test_the_audit_trail_is_concealed_from_a_non_administrator_and_a_foreign_workspace
+  (a plain MEMBER then reaches the trail, so the 403 assertion fails — authorization is
+   what the concealment test measures, not merely route existence)
+  restored -> 57 passed, 1 skipped
+
+CONTROL 3 — retire both routes (`.../audit` -> `.../audit-retired`)
+  result: 4 failed, 53 passed, 1 skipped
+  reddened: the same four nodes as control 1
+  restored -> 57 passed, 1 skipped
+
+SCOPE NOTE — these controls exercise the acceptance module only. The deeper behaviours
+(sequence gap, deleted event, foreign-workspace chain entry, pagination cursor exhaustion,
+`event_type` filter) are asserted by the same four nodes; they are not separate test files,
+because a new file would enter the console-contract and route-composition domains without a
+gate that selects it.

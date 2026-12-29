@@ -1,0 +1,6 @@
+# Pulse 39 — audit read surface: acceptance suite at the working tree
+# base: main accd44b8a0afc6b77dcfea59171c41251bb1ce29
+$ python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+57 passed, 1 skipped, 1 warning in 3.37s

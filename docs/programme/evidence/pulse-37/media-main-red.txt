@@ -1,0 +1,24 @@
+# Media OS main CI state at df3dd60d (read via GitHub API)
+# captured 2026-12-29T05:12:30Z
+
+## checks at main df3dd60d
+failure  Typecheck, lint, tests, build
+failure  validate
+
+## PR #19: head check-runs
+### 9a01f19a (green head)
+success  Typecheck, lint, tests, build
+success  Vercel Preview Comments
+success  validate
+### 2bacf2b3 (final head, a merge commit)
+failure  Typecheck, lint, tests, build
+failure  validate
+success  Vercel Preview Comments
+
+## runs at main df3dd60d
+52454556787  pull_request CI c7b34c56
+52454556691  pull_request Church Media OS validation c7b34c56
+52444499845 failure push CI df3dd60d
+52444499828 failure push Church Media OS validation df3dd60d
+52444473862 failure pull_request Church Media OS validation 2bacf2b3
+52444473847 failure pull_request CI 2bacf2b3

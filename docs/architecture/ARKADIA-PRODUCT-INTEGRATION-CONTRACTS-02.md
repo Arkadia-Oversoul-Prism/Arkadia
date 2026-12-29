@@ -231,6 +231,44 @@ No automatic mapping by organisation name, email domain, slug, address, Firebase
 
 For Church Media OS, the Calvary institution and the Kingdom Life demo institution remain separate product tenants. A future Arkadia workspace mapping must be explicit and must not merge their records or change existing membership authority.
 
+### 5.6 Audit trail read surface — implemented, amendment pending ratification
+
+Append-only audit records already carried actor, event, target and request id. Two read
+operations were added so an operator can obtain the trail through the API instead of from the
+store:
+
+#### `GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit`
+
+Query: `limit` (1–200, default 50), `before_seq` (sequence cursor, not an offset),
+`event_type` (exact match). Response: `workspace_id`, `contract_version`, `events[]`
+(`seq`, `event_id`, `event_type`, `actor_subject_ref`, `target_ref`, `request_id`, `details`,
+`created_at`, `prev_hash`, `entry_hash`), `next_before_seq` (null when exhausted) and
+`unchained_events` (rows written before the chain existed).
+
+#### `GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit/verification`
+
+Response: `status` (`INTACT` / `BROKEN` / `EMPTY`), `verified_entries`, `first_break`
+(`seq`, `reason` ∈ `SEQUENCE_GAP`, `EVENT_MISSING`, `EVENT_FOREIGN_WORKSPACE`,
+`LINK_MISMATCH`, `ENTRY_MISMATCH`) and `unchained_events`.
+
+Rules this surface keeps:
+
+1. **Administrative read.** Only an ACTIVE `OWNER` or `ADMIN` of an ACTIVE workspace may read
+   the trail; a plain member receives `403`, and a non-member or suspended workspace is
+   concealed with `404`, exactly as every other read path conceals it.
+2. **Tamper evidence is written, not implied.** Every audit write appends a chain entry
+   (`sha256` over the event fields plus its predecessor's digest) through the single
+   `record_audit_event` path, so a writer cannot opt out. An edit, deletion, reordering or
+   removed link is reported at the first affected sequence.
+3. **Unknown is not zero.** Rows written before the chain existed are counted as
+   `unchained_events`; they are never reported as a break, and their count is never presented
+   as "no audit history".
+4. **Tenant isolation.** A trail is scoped to one workspace id; a chain entry whose event row
+   belongs to another workspace is a `BROKEN` verdict rather than a cross-tenant read.
+
+Implementation authority for this amendment is **NONE / HUMAN REVIEW REQUIRED**, consistent
+with §15: it records what was implemented and is not ratification of CONTRACT-02.
+
 ## 6. Common response and error contract
 
 Successful responses use JSON and include a stable resource identifier and contract version. Error responses use a stable machine code and safe message:

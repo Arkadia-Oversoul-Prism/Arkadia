@@ -1,0 +1,46 @@
+# Verification for church-media-os PR #20 branch fix/mediaos-restore-merge-loss-01
+# captured 2026-12-29T05:12:45Z; node v24.22.3; prisma 
+
+## 1. restored tree (HEAD c7b34c56)
+$ npx prisma generate && npx prisma validate
+✔ Generated Prisma Client (v6.19.3) to ./node_modules/@prisma/client in 244ms
+npm notice run 'prisma' validate
+Error: Prisma schema validation - (get-config wasm)
+Error code: P1012
+Validation Error Count: 1
+$ npx tsc --noEmit
+tsc errors: 0
+
+## 2. negative control: only prisma/schema.prisma reverted to the merged (df3dd60d) blob
+tsc errors: 41
+src/app/(app)/distribution/page.tsx(3,15): error TS2305: Module '"@prisma/client"' has no exported member 'DistributionRecordState'.
+src/app/(app)/distribution/page.tsx(136,38): error TS7006: Parameter 'destination' implicitly has an 'any' type.
+src/app/(app)/distribution/page.tsx(246,50): error TS7006: Parameter 'destination' implicitly has an 'any' type.
+src/app/(app)/distribution/page.tsx(263,44): error TS7006: Parameter 'asset' implicitly has an 'any' type.
+src/app/(app)/distribution/page.tsx(265,48): error TS7006: Parameter 'version' implicitly has an 'any' type.
+src/app/(app)/distribution/page.tsx(281,45): error TS7006: Parameter 'entry' implicitly has an 'any' type.
+restored sha256: e12a518ba5bbe2d472b1e385fffdaabafefa0ec23d2d9f202d860037cb2e7008
+tsc errors after restore: 0
+
+## 3. lint
+lint exit: 0
+
+## 4. unit tests
+ Test Files  9 passed (9)
+      Tests  100 passed (100)
+   Start at  05:13:19
+   Duration  2.33s (transform 168ms, setup 61ms, collect 267ms, tests 534ms, environment 1ms, prepare 489ms)
+
+
+## 5. Correction to §1 above: `prisma validate` failed only on a missing env var
+
+`npx prisma validate` in §1 reported `Error code: P1012 ... Environment variable not found:
+DATABASE_URL`. The schema *loaded*; the validator stopped on the datasource URL, not on a
+model. Re-run with a syntactically valid but unreachable URL:
+
+    $ DATABASE_URL="postgresql://u:p@127.0.0.1:5432/x?schema=public" npx prisma validate
+    The schema at prisma/schema.prisma is valid 🚀
+
+So the restored schema is valid, and §1's error was an environment omission in this sandbox,
+not a defect in the repair. Recorded rather than silently corrected, because reading a
+validator's failure mode is what separates "the schema is wrong" from "the variable is unset".

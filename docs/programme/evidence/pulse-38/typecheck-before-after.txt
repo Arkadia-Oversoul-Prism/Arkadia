@@ -1,0 +1,63 @@
+Pulse 38 — typecheck before and after
+Both measurements are real runs of `npm run typecheck` (tsc --noEmit).
+
+BEFORE — clean detached worktree at main f8e10472 (no edits applied):
+
+  $ git worktree add --detach /tmp/farmos-before f8e10472
+  $ ln -s /tmp/farmos/node_modules /tmp/farmos-before/node_modules
+  $ npm run typecheck
+  scripts/arkadia-integration-proof.ts(211,37): error TS2322: Type 'Promise<{ divisionId: string | null; }[]>' is not assignable to type 'Promise<FarmDivision[]>'.
+  scripts/arkadia-integration-proof.ts(211,45): error TS2345: Argument of type 'FarmDivision[]' is not assignable to parameter of type '{ divisionId: string | null; }[]'.
+  scripts/arkadia-integration-proof.ts(286,56): error TS2339: Property 'subject_ref' does not exist on type 'MappedIdentity'.
+  scripts/arkadia-integration-proof.ts(286,94): error TS2339: Property 'provider' does not exist on type 'MappedIdentity'.
+  exit=2
+
+AFTER — repair branch fix/farmos-proof-script-typecheck-01 at 5aafa0ce:
+
+  $ npm run typecheck
+  (no diagnostics)
+  exit=0
+
+ROOT CAUSES (two, independent)
+
+1. Division scoping. The proof's stand-in port reused the `divisionId`-keyed
+   helper for `readDivisions`, but `FarmDivision` carries `id`, not `divisionId`.
+   The production reader is the specification the stand-in must mirror:
+
+     repository.ts::readDivisions
+       const scopeFilter = scope.divisionIds === null ? {} : { id: { in: scope.divisionIds } };
+       return prisma.division.findMany({
+         where: { orgId: scope.orgId, isActive: true, ...scopeFilter },
+         select: { id: true, code: true, name: true, isActive: true },
+         orderBy: { code: "asc" },
+         take: scope.limit
+       });
+
+   The old call was therefore wrong in two ways, not just untyped: it filtered on
+   a column divisions do not have, and it ignored `isActive`. The repair adds a
+   divisions-specific scope helper keyed on `id` that also requires `isActive`, so
+   the stand-in cannot report a division the real reader would withhold. An empty
+   scope still stays empty (never widened to "all").
+
+2. Platform claim reporting. The console summary read `subject_ref`/`provider`
+   from `MappedIdentity`, which is the *Farm* mapping and carries `farm_user_id`,
+   `universal_role`, `binding`, etc. The verified platform claim
+   (`ArkadiaClaimIdentity`) was consumed by `discover()` and then dropped from the
+   returned `IntegrationDiscovery`, so the proof had no way to name the platform
+   subject it bound. The repair reports it as `claim` on the discovery result and
+   reads the summary from there.
+
+   This is additive and read-only: no request changes, and the claim's email is the
+   same value the binding already matched the Farm record on.
+
+NOT MERGE-LOSS
+The file is new in the merge's second parent and the merge kept it byte-identical:
+
+  $ for p in f8e10472^1 f8e10472^2 f8e10472; do git rev-parse $p:scripts/arkadia-integration-proof.ts; done
+  f8e10472^1  ABSENT
+  f8e10472^2  a1e82c21bae5a2bf147f981cabe71e450673ca6e
+  f8e10472   a1e82c21bae5a2bf147f981cabe71e450673ca6e
+
+So this is an authoring defect (the file never compiled), not a merge that
+discarded content. The contrast with pulse 37 (Media OS) is deliberate: there the
+merge resolution discarded a side; here nothing was discarded.

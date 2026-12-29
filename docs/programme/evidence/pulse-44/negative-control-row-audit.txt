@@ -1,0 +1,8 @@
+E       assert False is True
+E        +  where False = <function <lambda> at 0x71eb9aaa49a0>()
+E        +    where <function <lambda> at 0x71eb9aaa49a0> = Capability(required='Error handling, observability and recovery', state='PARTIAL', evidence=('test_a_failure_is_distin... caller can recover a session because no machine identity exists.', gap_detector=<function <lambda> at 0x71eb9aaa49a0>).gap_detector
+
+tests/test_arkadia_one_foundation_acceptance.py:473: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Error handling, observability and recovery]
+1 failed, 58 passed in 3.25s
