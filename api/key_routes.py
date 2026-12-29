@@ -61,15 +61,14 @@ def _require_execution_authority(request: Request, *, operation: str, resource_i
 
 
 @router.get("/api/keys")
-async def api_list_keys(request: Request):
-    """List API keys for the authenticated user."""
-    user = await _get_current_user(request)
-    user_id = user.get("uid") if user else None
-    if not user_id:
-        from api.key_manager import list_keys
-        return {"keys": list_keys()}
+async def api_list_keys(user: dict = Depends(_require_auth)):
+    """List the authenticated caller's own keys.
+
+    This read used to fall through to the process-global store for an anonymous
+    caller, which disclosed that deployment's masked Gemini keys.
+    """
     from api.user_key_store import get_user_keys
-    return {"keys": get_user_keys(user_id)}
+    return {"keys": get_user_keys(user["uid"])}
 
 
 @router.post("/api/keys")
@@ -121,8 +120,12 @@ async def api_reset_quota(key_id: str, _operator: dict = Depends(_require_sovere
 
 
 @router.get("/api/provider-keys")
-async def api_list_provider_keys():
-    """List one key entry per provider (masked), including env-var sources."""
+async def api_list_provider_keys(_: dict = Depends(_require_sovereign)):
+    """List one key entry per provider (masked), including env-var sources.
+
+    The masked value carries a prefix, a suffix and provider presence, so this is
+    deployment configuration and belongs to the operator, not to any caller.
+    """
     from api.provider_key_store import list_keys
     return {"keys": list_keys()}
 
@@ -180,7 +183,7 @@ async def api_reset_provider_quota(provider: str, request: Request,
 
 
 @router.get("/api/keys/pool")
-async def api_key_pool_status():
+async def api_key_pool_status(_: dict = Depends(_require_sovereign)):
     """Report the live Gemini key pool: total / available / cooled keys."""
     from api.key_pool import pool_snapshot
     snap = pool_snapshot()
@@ -196,7 +199,7 @@ async def api_key_pool_reset(_operator: dict = Depends(_require_sovereign)):
 
 
 @router.get("/api/tts/keys")
-async def api_list_tts_keys():
+async def api_list_tts_keys(_: dict = Depends(_require_sovereign)):
     from api.tts_key_manager import list_keys
     return {"keys": list_keys()}
 

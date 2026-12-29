@@ -1,0 +1,27 @@
+# Composition measurement — the whole Arkadia queue on one exact tree
+
+Measured 2026-12-29T09:34:55Z in a detached worktree at `25c74f10` (this branch's head).
+
+## Textual composition
+command: `git merge --no-commit --no-ff origin/security/credential-read-authorization-01` (the #856 head, whose base is #852; this branch already contains #855)
+
+Conflicted paths (2):
+  UU docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+  UU tests/test_openapi_boundary_determinism.py
+Auto-merged: tests/fixtures/openapi_auth_boundaries.json (399 entries: 4 reclassified in place by #856, 7 added by pulse 41).
+
+Both conflicts are the same known defect: every pulse appends its own section to the
+register and its own step to the same count docstring, so the queue collides on a
+documentation line rather than on code.
+
+## Semantic composition
+Resolution applied in the scratch worktree only: keep this branch's §0.7 + the count 399,
+and keep #856's reclassification paragraph alongside the 392 -> 399 paragraph.
+
+command: `python -m pytest tests/test_openapi_boundary_determinism.py tests/test_openapi_security_production_contract.py tests/test_platform_project_entity.py tests/test_platform_workspace_router.py tests/test_platform_idempotency.py tests/test_arkadia_one_foundation_acceptance.py tests/test_credential_read_authorization.py tests/test_credential_route_authorization.py tests/test_execution_authority.py -q`
+
+Result: 170 passed, 2 skipped.
+
+So the credential *read* reclassifications and the seven project operations coexist on
+one tree: the boundary fixture carries both, and every platform and credential guard
+is green together. Nothing was pushed from this worktree.

@@ -1,0 +1,5 @@
+# Boot-syntax guard for the files this pulse touches
+py_compile api/main.py api/key_routes.py -> OK
+
+# api/main.py line budget (2600)
+2600

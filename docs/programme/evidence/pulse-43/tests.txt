@@ -1,0 +1,30 @@
+Pulse 43 — test evidence, composed head (measured 2026-12-29)
+
+python -m pytest tests/test_openapi_boundary_determinism.py \
+                 tests/test_openapi_security_production_contract.py \
+                 tests/test_credential_route_authorization.py \
+                 tests/test_credential_read_authorization.py \
+                 tests/test_platform_project_entity.py \
+                 tests/test_platform_workspace_router.py \
+                 tests/test_arkadia_one_foundation_acceptance.py \
+                 tests/test_execution_authority.py -q
+  -> 158 passed, 1 skipped in 10.54s
+
+python -m pytest tests/test_gate_filter_selection.py tests/test_ci_gate_trigger_coverage.py \
+                 tests/test_ci_gate_trigger_coverage_ci_wiring.py tests/test_workflow_injection_boundary.py \
+                 tests/test_gate2_production_observation.py tests/test_served_asset_manifest.py \
+                 tests/test_deployment_guide_truth.py tests/test_solspire_route_composition.py \
+                 tests/test_solspire_route_composition_ci_wiring.py \
+                 tests/test_platform_workspace_payload_contract.py \
+                 tests/test_production_runtime_probe_budget.py -q
+  -> 492 passed in 22.42s
+
+python -m pytest tests/architecture -q
+  -> 11 passed in 2.20s
+
+python -m py_compile api/main.py            -> OK
+wc -l api/main.py                           -> 2600 (unchanged by this composition; budget test green)
+
+Boundary inventory on the composed app:
+  tests/fixtures/openapi_auth_boundaries.json -> 399 operations pinned
+  assertion in tests/test_openapi_boundary_determinism.py -> len(live) == 399

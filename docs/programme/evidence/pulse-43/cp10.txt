@@ -1,0 +1,8 @@
+Pulse 43 — CP10 mutation boundary judgement for the composed diff
+
+$ git diff --name-only accd44b8a0afc6b77dcfea59171c41251bb1ce29 HEAD \
+    | python scripts/cp10_mutation_boundary_policy.py --judge
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+judge_rc=0
+
+65 paths changed by the composition (18 non-docs + 47 docs/evidence). No new root surface.

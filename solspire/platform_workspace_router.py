@@ -16,6 +16,7 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_contract import PlatformContractRoute
+from solspire.platform_project_entity import get_project_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
 
@@ -24,6 +25,7 @@ async def _platform_lifespan(app):
     """Materialise platform tables before the composed application serves requests."""
     get_organisation_workspace_manager().ensure_schema()
     get_product_registry().ensure_schema()
+    get_project_manager().ensure_schema()
     yield
 
 
@@ -472,5 +474,133 @@ def resume_platform_product(
         return {**resumed, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Project entity
+#
+# Directive section D names ten universal entities. Project is the first of them
+# beyond Organisation/Workspace/Person: the platform owns its identity and
+# lifecycle, the product keeps the work. Routes are declared here rather than in
+# a second router module because a nested ``include_router`` is not flattened
+# into the composed application's route table by this FastAPI version, so a
+# second module would publish nothing and would hide these operations from the
+# derived anonymous-caller and idempotency gates.
+# ---------------------------------------------------------------------------
+
+
+class CreateProjectBody(BaseModel):
+    display_name: str = Field(min_length=1, max_length=160)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdateProjectBody(BaseModel):
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+def _projects():
+    return get_project_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/projects")
+def list_projects(workspace_id: str, user: dict = Depends(require_auth)) -> dict:
+    """Every project in the workspace, for any active member."""
+    try:
+        items = _projects().list_for_workspace(workspace_id, user["uid"])
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/projects", status_code=201)
+@idempotent
+def create_project(
+    workspace_id: str,
+    body: CreateProjectBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Create a project. Administrative, because it defines a work container."""
+    try:
+        project = _projects().create(
+            workspace_id, user["uid"], body.display_name,
+            source_product=body.source_product, external_ref=body.external_ref,
+            request_id=_request_id(request),
+        )
+        return {"project": project.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/projects/{project_id}")
+def get_project(workspace_id: str, project_id: str,
+                user: dict = Depends(require_auth)) -> dict:
+    try:
+        project = _projects().get(workspace_id, project_id, user["uid"])
+        return {"project": project, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/projects/{project_id}")
+@idempotent
+def rename_project(
+    workspace_id: str,
+    project_id: str,
+    body: UpdateProjectBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        project = _projects().rename(
+            workspace_id, project_id, user["uid"], body.display_name,
+            expected_version, _request_id(request),
+        )
+        return {"project": project.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend")
+@idempotent
+def suspend_project(workspace_id: str, project_id: str, request: Request,
+                    user: dict = Depends(require_auth)) -> dict:
+    try:
+        project = _projects().suspend(
+            workspace_id, project_id, user["uid"], _request_id(request)
+        )
+        return {"project": project.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/projects/{project_id}/restore")
+@idempotent
+def restore_project(workspace_id: str, project_id: str, request: Request,
+                    user: dict = Depends(require_auth)) -> dict:
+    try:
+        project = _projects().restore(
+            workspace_id, project_id, user["uid"], _request_id(request)
+        )
+        return {"project": project.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/projects/{project_id}/archive")
+@idempotent
+def archive_project(workspace_id: str, project_id: str, request: Request,
+                    user: dict = Depends(require_auth)) -> dict:
+    """Terminal for normal use. Archiving is not deletion: references stay valid."""
+    try:
+        project = _projects().archive(
+            workspace_id, project_id, user["uid"], _request_id(request)
+        )
+        return {"project": project.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
 
 __all__ = ["router"]

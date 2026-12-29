@@ -330,17 +330,20 @@
     ]
   },
   "GET /api/keys": {
-    "classification": "optional_firebase_bearer",
+    "classification": "firebase_bearer",
     "security": [
       {
         "FirebaseBearer": []
-      },
-      {}
+      }
     ]
   },
   "GET /api/keys/pool": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "GET /api/knowledge/embeddings/status": {
     "classification": "anonymous_no_auth_guard",
@@ -770,6 +773,22 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/projects": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/products": {
     "classification": "firebase_bearer",
     "security": [
@@ -783,8 +802,12 @@
     "security": []
   },
   "GET /api/provider-keys": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "GET /api/relationships/{peer_uid}/context": {
     "classification": "firebase_bearer",
@@ -843,8 +866,12 @@
     "security": []
   },
   "GET /api/tts/keys": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "GET /api/tts/status": {
     "classification": "anonymous_no_auth_guard",
@@ -1387,6 +1414,14 @@
     ]
   },
   "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}": {
     "classification": "firebase_bearer",
     "security": [
       {
@@ -2004,6 +2039,38 @@
     ]
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/archive": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/restore": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend": {
     "classification": "firebase_bearer",
     "security": [
       {
