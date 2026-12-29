@@ -1,0 +1,6 @@
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...s................................................                     [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_arkadia_one_foundation_acceptance.py:469: gap closed on this tree; promote to PRESENT with evidence: Error handling, observability and recovery
+51 passed, 1 skipped in 3.11s

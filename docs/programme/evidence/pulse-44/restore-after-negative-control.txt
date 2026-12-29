@@ -1,0 +1,7 @@
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...........................................................              [100%]
+59 passed in 3.28s
+drill exit (restored)=0
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.....................................................................    [100%]
+69 passed in 3.41s

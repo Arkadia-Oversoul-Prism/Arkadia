@@ -1,0 +1,13 @@
+Measured at main accd44b8a0afc6b77dcfea59171c41251bb1ce29 (clean tree, this environment):
+
+  $ python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q -rEf
+  51 passed, 1 skipped in 3.05s
+
+  $ python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q -rs
+  SKIPPED [1] tests/test_arkadia_one_foundation_acceptance.py:469: gap closed on this tree;
+  promote to PRESENT with evidence: Error handling, observability and recovery
+  51 passed, 1 skipped in 3.12s
+
+The skip is the defect: the whole gap audit abstained because one row's detector no longer
+observed its gap (the CONTRACT-02 section 6 envelope is implemented in
+solspire/platform_contract.py). The overstated-gap assertion therefore ran for no row.
