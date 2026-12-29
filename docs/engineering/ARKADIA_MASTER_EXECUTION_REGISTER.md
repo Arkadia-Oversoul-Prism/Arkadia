@@ -331,6 +331,30 @@ deep copy per request — costing about what the parse costs. The real fix is a 
 feed in SQL alongside the knowledge store, or keep an append-only index), which is a design decision,
 not a bounded perf patch. Recommend that as the next perf pulse.
 
-**Gates.** Closed: G2 (functionality), G4 (unit + equivalence + negative control), G5 pending CI on the
-submitted commit. Open: G9 human acceptance, G10 commissioning. No merge, no deploy, no production data
+**Gates.** Closed: G2 (functionality), G4 (unit + equivalence + negative control), G5 (**16/16 checks
+green on `d99fff56`**, PR #847 — including `test`, `console-contract`, `architecture-budget`,
+`production-read-only-probe`). Open: G9 human acceptance, G10 commissioning. No merge, no deploy, no production data
 touched; all measurement on a disposable seeded data directory with no `DATABASE_URL`.
+
+---
+
+## Programme state — reconstructed at pulse AO-PERFORMANCE-02 (2026-12-29)
+
+Verified against GitHub, not against a previous checkpoint's claims.
+
+| Repository | `main` | Merged since the previous pulse | Open |
+|---|---|---|---|
+| `Arkadia` | `9f34f934` | **#845** (Knowledge schema-lock perf, `9f34f934`), **#844** (farm adapter manifest, `4819e933`) | **#846** pulse-34 farm live proof — **CONFLICTING**, draft, not rebased; **#847** this pulse (draft, 16/16 green) |
+| `church-media-os` | pushed 2026-12-28T18:31Z | none observed | **#19** composition (MERGEABLE, draft) plus #12–#18, all draft |
+| `rhema-farm-os` | pushed 2026-12-29T02:13Z | none observed | **#13** read-only Arkadia adapter, **#12** acceptance suite, #11, #7 — all MERGEABLE, all draft |
+
+Notes for the next pulse:
+
+- Every open PR in all three repositories is a **draft**, and none carries a review. Merge authority is
+  human; nothing in this programme is accepted or commissioned.
+- #846 conflicts with `main` after #845/#844 merged. It needs a rebase before its CI can run at all —
+  GitHub does not execute `pull_request` workflows while the merge ref cannot be built, so
+  "no checks reported" on a conflicting PR is not evidence about the branch.
+- Media OS #19 is a composition of #12–#18; its dependency chain is the next P4 move, not this pulse.
+- No deployment state was inspected beyond the `production-read-only-probe` check, which passes on the
+  submitted commit and does not mutate production.
