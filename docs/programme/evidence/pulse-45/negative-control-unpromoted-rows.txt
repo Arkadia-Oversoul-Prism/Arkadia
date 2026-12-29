@@ -1,0 +1,6 @@
+
+tests/test_arkadia_one_foundation_acceptance.py:482: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Workspace and project lifecycle]
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Audit trails and provenance]
+2 failed, 72 passed in 5.82s

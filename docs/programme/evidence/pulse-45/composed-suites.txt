@@ -1,0 +1,14 @@
+# 2026-12-29T14:14:35Z on d5a66130 (working tree)
+$ python -m pytest <9 composed platform+security suites> -q -rEf
+....                                                                     [100%]
+148 passed in 26.55s
+
+$ python -m pytest tests/test_gate_filter_selection.py tests/architecture -q
+........                                                                 [100%]
+80 passed in 3.76s
+
+$ python scripts/platform_recovery_drill.py
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+platform recovery drill — PASS
+  PASS     R-1  Workspace suspended by mistake
+exit=0

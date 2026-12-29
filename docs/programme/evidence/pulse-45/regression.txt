@@ -1,0 +1,12 @@
+# pulse 45 — regression by node identity, same sandbox for both trees
+
+main     accd44b8: FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+composed branch : FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+
+main node set     : 12 nodes sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+composed node set : 12 nodes sha256 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+
+comm -3 (empty = identical):
+(end)
+
+collect-only tests/: main 6392, composed 6480 (+88)

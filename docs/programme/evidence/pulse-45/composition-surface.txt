@@ -1,0 +1,15 @@
+# pulse 45 — composition surface, measured 2026-12-29T14:13:32Z
+
+main = accd44b8a0afc6b77dcfea59171c41251bb1ce29
+pulse-43 head = 1c91a5b2ba2461906faec53973c2f1fa66ee1111
+pulse-44 head = 0023902c53a210fde7a2506f4588d0ce37ecb62b
+
+## paths changed by more than one member of the two-head pair
+docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+tests/test_arkadia_one_foundation_acceptance.py
+
+## diff shape of each head's register change
+origin/prog/pulse-43-queue-composition-01 deletions=1
+origin/prog/pulse-43-queue-composition-01 additions=398
+origin/prog/pulse-44-recovery-procedure-executed-01 deletions=0
+origin/prog/pulse-44-recovery-procedure-executed-01 additions=53
