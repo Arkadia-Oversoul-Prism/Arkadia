@@ -1063,3 +1063,67 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+---
+
+## 0.6 Current authoritative state — measured by pulse 44, 2026-12-29
+
+Sections 0.0–0.5 are left untouched as the pulse-17, 31, 32, 33, 34 and 35 measurements; this
+section supersedes them where they disagree. It is appended at the end of the file rather than
+inserted after §0.5 because nine open branches already rewrite the register's earlier anchors
+(#851–#859); an append is the only placement that does not contend with them.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **9** (#851–#859) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, restores what the #19 merge resolution discarded) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, restores the proof script's typecheck) |
+
+`main` at `accd44b8` carries **14 `success`, 2 `skipped`, 1 `cancelled`** check-runs
+(`production-read-only-probe`), read from `commits/<full 40-char sha>/check-runs`. The `cancelled`
+run is repaired on #858 and awaits a human merge.
+
+**What pulse 44 established (detail in [`pulses/PULSE-44.md`](pulses/PULSE-44.md)).** The foundation
+capability matrix was **abstaining on `main`**, and capability 14's recovery third was unmeasured:
+
+- `test_declared_gaps_are_still_real` collected every closed gap and then `pytest.skip`ped the whole
+  audit, so **one** stale row disabled the overstated-gap check for the other six. On `main` that was
+  the live state: the CONTRACT-02 §6 envelope had landed in `solspire/platform_contract.py` while
+  capability 14 still claimed it was "specified and unimplemented". Measured: `51 passed, 1 skipped`.
+- The audit is now **parametrized per row and fail-closed**; the stale gap is promoted into evidence
+  and capability 14 states a **true** gap (no platform-native restore for a `SUSPENDED` membership;
+  no unattended caller can recover a session) with a detector that reads the live route table.
+  Measured: `59 passed, 0 skipped` — `+7` fully attributed to six per-row nodes and one new
+  executable assertion.
+- `docs/operations/PLATFORM-ADAPTER-RUNBOOK.md` and `scripts/platform_recovery_drill.py` make
+  **G8** procedural rather than aspirational: seven recovery procedures (`R-1`…`R-7`) are executed
+  against the real router over a disposable store, **7/7 PASS**, and
+  `tests/test_platform_recovery_drill.py` fails if the runbook names an unpublished route, or if the
+  runbook and the drill disagree about which procedures exist.
+- Two documented facts were **measured before being written**, and both would have been wrong if
+  guessed: retrying the same stale `If-Match` conflicts again (so "retry" is not the recovery —
+  re-reading the version is), and re-admission after a suspension produces a **new** membership row
+  because no restore operation exists.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified; G6's deployed leg is
+unmeasured; G7 has no authorised identity; **G8 is advanced, not closed** — the drill composes the
+real router in-process and no procedure has been exercised against a deployed origin, the runbook
+has no owner, and backup/disaster recovery for the platform store is undocumented (the runbook's own
+§10 states all three). No merge, deployment, data mutation or acceptance occurred.
+
+## 10.8 Correction and extension, measured by pulse 44 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 36–43 | `docs/programme/pulses/PULSE-36.md` … `PULSE-43.md` | **unmerged** — carried by #852, #855, #856, #857, #858 and #859 |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
+| 44 | [`pulses/PULSE-44.md`](pulses/PULSE-44.md) | this branch |
+
+Pulse 44 result in one line: the capability matrix's gap audit abstained on `main` because one row's
+gap had been closed and promoted nowhere, so the overstated-gap check had not run for any row since
+the §6 envelope landed; the audit is now per-row and fail-closed, the stale gap is promoted,
+capability 14's recovery third is stated and detected, and the seven documented recovery procedures
+are executed by a drill bound to the runbook that describes them (**7/7 PASS**, three negative and
+two positive controls, all restored byte-identically). No gate at programme level was closed; no
+merge, deployment, data mutation or acceptance occurred.
