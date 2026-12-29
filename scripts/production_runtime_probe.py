@@ -28,6 +28,45 @@ TIMEOUT = 18
 LOW_PRIVILEGE_TOKEN = os.environ.get("ARKADIA_PROBE_LOW_PRIVILEGE_BEARER", "").strip()
 
 
+def _positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+# A capture is evidence only if it reaches a verdict, so every phase draws from one
+# declared budget instead of the job's hard cap. The deploy wait holds a reserve for
+# the inventory: waiting for a deployment must never starve the capture that exists
+# to observe it. Exceeding the budget is a recorded verdict, not a silent kill.
+DEPLOY_WAIT_SECONDS = _positive_int("ARKADIA_PROBE_DEPLOY_WAIT_SECONDS", 420)
+INVENTORY_RESERVE_SECONDS = _positive_int("ARKADIA_PROBE_INVENTORY_RESERVE_SECONDS", 180)
+BUDGET_SECONDS = DEPLOY_WAIT_SECONDS + INVENTORY_RESERVE_SECONDS
+RETRY_FLOOR_SECONDS = _positive_int("ARKADIA_PROBE_RETRY_FLOOR_SECONDS", 45)
+MAX_SEQUENTIAL_RETRIES = _positive_int("ARKADIA_PROBE_MAX_SEQUENTIAL_RETRIES", 40)
+STARTED_AT = time.monotonic()
+BUDGET_DEADLINE = STARTED_AT + BUDGET_SECONDS
+
+
+def remaining_seconds() -> float:
+    return BUDGET_DEADLINE - time.monotonic()
+
+
+def budget_snapshot(**extra: object) -> dict:
+    return {
+        "declared_seconds": BUDGET_SECONDS,
+        "deploy_wait_seconds": DEPLOY_WAIT_SECONDS,
+        "inventory_reserve_seconds": INVENTORY_RESERVE_SECONDS,
+        "elapsed_seconds": round(time.monotonic() - STARTED_AT, 1),
+        "remaining_seconds": round(remaining_seconds(), 1),
+        **extra,
+    }
+
+
 def request(path: str, headers: dict[str, str] | None = None) -> dict:
     url = BASE + path
     req = urllib.request.Request(url, headers={"User-Agent": "Arkadia-Canonical-Runtime-Probe/1.0", **(headers or {})})
@@ -168,21 +207,6 @@ deployment_identity = {
     "observed_revision": None,
     "status": "not_applicable_for_pull_request_probe" if not EXPECTED_REVISION else "waiting_for_render_deploy",
 }
-if EXPECTED_REVISION:
-    deadline = time.monotonic() + 420
-    while True:
-        version = current_version()
-        observed = version.get("source_revision") if isinstance(version, dict) else None
-        deployment_identity["observed_revision"] = observed
-        deployment_identity["version_payload"] = version
-        if observed == EXPECTED_REVISION:
-            deployment_identity["status"] = "matched"
-            break
-        if time.monotonic() >= deadline:
-            deployment_identity["status"] = "mismatch_or_deploy_not_live_within_420_seconds"
-            break
-        time.sleep(20)
-
 
 report = {
     "captured_at": datetime.now(timezone.utc).isoformat(),
@@ -197,6 +221,41 @@ report = {
     "authorization_matrix": {},
     "limitations": [],
 }
+
+if EXPECTED_REVISION:
+    # The wait is bounded by both its own budget and the inventory's reserve, so a
+    # deployment that never goes live yields a verdict instead of consuming the job.
+    wait_deadline = min(
+        time.monotonic() + DEPLOY_WAIT_SECONDS,
+        BUDGET_DEADLINE - INVENTORY_RESERVE_SECONDS,
+    )
+    while True:
+        version = current_version()
+        observed = version.get("source_revision") if isinstance(version, dict) else None
+        deployment_identity["observed_revision"] = observed
+        deployment_identity["version_payload"] = version
+        if observed == EXPECTED_REVISION:
+            deployment_identity["status"] = "matched"
+            break
+        if time.monotonic() >= wait_deadline:
+            deployment_identity["status"] = "mismatch_or_deploy_not_live_within_deploy_wait_budget"
+            break
+        time.sleep(max(1.0, min(20.0, wait_deadline - time.monotonic())))
+
+if remaining_seconds() <= 0:
+    report["budget"] = budget_snapshot(exhausted=True, exhausted_phase="deploy_identity_wait")
+    report["limitations"].append(
+        "Budget exhausted while waiting for the deployment; no route inventory was captured."
+    )
+    (OUT / "production-route-inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "result": "BUDGET_EXHAUSTED",
+        "origin": BASE,
+        "deployment_identity": deployment_identity,
+        "budget": report["budget"],
+        "artifact": str(OUT / "production-route-inventory.json"),
+    }, indent=2))
+    sys.exit(4)
 
 # Focused anomaly capture: never follow a redirect for either path. Keep the
 # Location, response/request identifiers, elapsed time, and actual response URL.
@@ -233,6 +292,7 @@ openapi_result = request("/openapi.json", {"Accept": "application/json"})
 if openapi_result.get("status") != 200:
     report["openapi"] = {"classification": classify(openapi_result.get("status")), "response": openapi_result}
     report["limitations"].append("OpenAPI document unavailable; route inventory cannot be reconciled.")
+    report["budget"] = budget_snapshot(exhausted=remaining_seconds() <= 0, exhausted_phase="openapi_capture")
     (OUT / "production-route-inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({"result": "BLOCKED", "reason": "OpenAPI capture unavailable", "status": openapi_result.get("status")}, indent=2))
     sys.exit(2)
@@ -242,6 +302,7 @@ try:
         schema = json.loads(response.read(8_000_000))
 except Exception as error:
     report["limitations"].append("OpenAPI response could not be decoded: " + type(error).__name__)
+    report["budget"] = budget_snapshot(exhausted=remaining_seconds() <= 0, exhausted_phase="openapi_decode")
     (OUT / "production-route-inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     sys.exit(2)
 
@@ -440,13 +501,24 @@ for path, item in sorted(paths.items()):
 
 # Bounded concurrency keeps a full production inventory from serially waiting on
 # every slow/missing route. The probes remain read-only and capped at 12 workers.
+budget_exhausted = False
+sequential_retries = 0
 with ThreadPoolExecutor(max_workers=12) as pool:
-    futures = [(entry, pool.submit(request, path, {"Accept": "application/json"})) for entry, path in probe_jobs]
-    for entry, future in futures:
+    futures = [(entry, path, pool.submit(request, path, {"Accept": "application/json"})) for entry, path in probe_jobs]
+    for index, (entry, path, future) in enumerate(futures):
+        if remaining_seconds() <= 0:
+            budget_exhausted = True
+            for pending_entry, _pending_path, _pending in futures[index:]:
+                pending_entry["probe"] = "not_probed_budget_exhausted"
+                pending_entry["classification"] = "not_probed"
+            break
         response = future.result()
         # Retry slow read-only GETs once; a transient timeout is not enough to
-        # conclude that an endpoint is broken.
-        if response.get("status") is None:
+        # conclude that an endpoint is broken. The retries are sequential, so they
+        # are bounded by both a floor on the remaining budget and a hard count: an
+        # origin that is restarting must not multiply into the job cap.
+        if response.get("status") is None and remaining_seconds() > RETRY_FLOOR_SECONDS and sequential_retries < MAX_SEQUENTIAL_RETRIES:
+            sequential_retries += 1
             response = request(path, {"Accept": "application/json"})
             response["retry_after_timeout"] = True
         entry["response"] = response
@@ -481,12 +553,23 @@ else:
 report["authorization_matrix"] = auth
 if not LOW_PRIVILEGE_TOKEN:
     report["limitations"].append("Unauthorized (valid identity with insufficient privileges) is NOT TESTED; only anonymous and malformed-bearer behavior can be observed without a valid low-privilege identity token.")
+if budget_exhausted:
+    report["limitations"].append(
+        "Budget exhausted during the route inventory; routes marked "
+        "not_probed_budget_exhausted were never contacted and are not evidence of absence."
+    )
+report["budget"] = budget_snapshot(
+    exhausted=budget_exhausted,
+    exhausted_phase="route_inventory" if budget_exhausted else None,
+    sequential_retries=sequential_retries,
+)
 
 (OUT / "production-route-inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 summary = {
-    "result": "CAPTURED",
+    "result": "CAPTURED_PARTIAL_BUDGET_EXHAUSTED" if budget_exhausted else "CAPTURED",
     "origin": BASE,
     "deployment_identity": report["deployment_identity"],
+    "budget": report["budget"],
     "main_openapi_path_count": report["openapi"]["path_count"],
     "openapi_operation_count": report["openapi"]["operation_count"],
     "get_routes_probed": sum(1 for x in report["endpoint_inventory"] if x["probe"] == "GET"),
@@ -507,5 +590,10 @@ for entry in report["endpoint_inventory"]:
     if "classification" in entry:
         summary["classifications"][entry["classification"]] = summary["classifications"].get(entry["classification"], 0) + 1
 print(json.dumps(summary, indent=2))
+# Exit codes: 0 CAPTURED, 2 BLOCKED (no OpenAPI), 3 deploy identity not observed,
+# 4 BUDGET_EXHAUSTED (partial capture, artifact present). A partial capture is never
+# reported as a pass, and the artifact exists in every case.
+if budget_exhausted:
+    sys.exit(4)
 if EXPECTED_REVISION and deployment_identity["status"] != "matched":
     sys.exit(3)

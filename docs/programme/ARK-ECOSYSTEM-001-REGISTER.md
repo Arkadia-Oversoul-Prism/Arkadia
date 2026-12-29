@@ -1063,3 +1063,39 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+### 10.6 Correction and extension, measured by pulse 42 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — PR #19 |
+| 36–39, 41 | `#852`, `#853`, `#854`, `#855`, `#857` | **unmerged** — each appends to this file |
+| 40 | — | **unaccounted**: no branch, no PR and no record claims it (see `PULSE-42.md` §0) |
+| 42 | [`pulses/PULSE-42.md`](pulses/PULSE-42.md) | this branch |
+
+**Section numbering collides on purpose, and the collision is recorded rather than hidden.** §10.5 is
+claimed by **both** `#854` (pulse 38) and `#855` (pulse 39), and `#855` also claims §0.6; a register
+that every pulse appends to at end-of-file cannot avoid this. It is the same structural risk §0.2
+named for unmerged pulse records: *a register updated on a branch that never merges is volatile
+memory with extra steps.* This section takes **10.6**, and the merge order is the human's. When these
+branches land, the tail of this file is the one region that will conflict; that is a property of the
+record's design, not of any single PR.
+
+Pulse 42 result in one line: the gate that observes the canonical deployment (`Canonical Render
+Runtime Probe`) completed **`cancelled`** on the two most recent pushes to `main` (`621s`, `629s`
+against a `timeout-minutes: 10` cap) and left **`total_count=0`** artifacts, because the probe waited
+a fixed 420s for the deployment and then ran the inventory with unbounded sequential retries and no
+accounting of the time left — while the deployment it was measuring was live and sha-identical to
+`main`; the repair gives the probe one declared 600s budget with an inventory reserve, makes budget
+exhaustion an explicit `BUDGET_EXHAUSTED` verdict (exit `4`) that always writes the artifact and
+names untouched routes as untouched, and raises the job cap above the budget, proven by a live
+negative control (pre-repair script: **4 failed, 2 passed**; restored byte-identically: **6 passed**)
+and by a live `push`-mode run that reports `status: matched` at `accd44b8` in **34s** with **566s**
+of budget remaining.
+
+**What this does not change.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the security lane (F-1 `#852`, F-1b `#856`) and both product `main` repairs (`#20`, `#14`)
+await human merge; G7 is open for all three deliverables. The runtime observation the probe now
+produces is **source↔runtime consistency**, which is necessary evidence and not acceptance. A repaired
+gate is not a capability, and a merge is not an acceptance.
