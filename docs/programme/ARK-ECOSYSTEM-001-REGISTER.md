@@ -135,6 +135,55 @@ them is the next bounded move, not this one.
 
 ---
 
+## 0.3 Current authoritative state — measured by pulse 32, 2026-12-29
+
+Sections 0.1 and 0.2 are left untouched as the pulse-05 and pulse-31 measurements; this section
+supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f3c4a438` | **0** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **8** (#12–#19; #19 head `9a01f19a`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **4** (#7, #11, #12, #13) |
+
+**The Arkadia queue is closed, and with it the register-currency defect §0.2 recorded.** All thirteen
+drafts (#828–#840, plus #841 = pulse 31) were merged by a human on 2026-12-28 between 22:07:45Z and
+22:14:41Z (`gh pr list --state merged`), so `docs/programme/pulses/PULSE-17.md` … `PULSE-31.md` and
+the register text that describes them are now on `main`. §0.2's finding — "a register updated on a
+branch that never merges is volatile memory with extra steps" — is therefore **closed by the human
+merge, not by a repair**, and the same structural risk now applies to the Media and Farm queues: their
+pulse records live only on their own unmerged branches.
+
+**What pulse 32 established (detail in [`pulses/PULSE-32.md`](pulses/PULSE-32.md)).** The conformance
+manifest is now a **derived artifact** rather than a hand-typed declaration.
+`scripts/derive_adapter_manifest.py` reads the adapter's own `contract.ts` and `client.ts` and emits
+the manifest, with `--verify` reproducing a committed file from a pinned checkout, and **exits 3 with
+a gap list instead of inventing a value** when the product does not declare a fact. Consequences:
+
+- `church-media-os.json` regenerated from `9a01f19a` → the oracle now reports Media **`CONFORMANT`**.
+  It had been reporting a repaired adapter as broken, which is a measurement error the programme would
+  otherwise quote as product debt.
+- `rhema-farm-os.json` keeps its `NON-CONFORMANT` verdict and now **records that it cannot be derived**:
+  farm's `contract.ts` declares no `ARKADIA_ERROR_ENVELOPE_PATH`, so the fixture's `["detail","code"]`
+  is marked a hand-derived stand-in rather than a declaration the product makes. Repairing it is a
+  change in the farm repository and is the next bounded move.
+
+**Measured but NOT repaired (recorded so the next pulse does not re-derive it).** CI at PR #843's head
+`296f88b6` is 15/17 `success`. The two failures are classified, not fixed: `native-arkadia-golden-workflow`
+drives a live external provider (already classified in §5.2 as a property of that provider), and
+`trigger-coverage` fails because `solspire-route-composition.yml` executes
+`tests/test_platform_workspace_payload_contract.py` without selecting it in its `paths` filters —
+reproduced identically on `main` `f3c4a438` (2 failed, 67 passed on both trees), so it is pre-existing
+debt and a separate bounded repair. `main` carries no `trigger-coverage` run at that revision, which is
+an absence of execution, not a pass.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's deployed leg is unmeasured. A merge is not an acceptance, and a truthful static
+oracle is not an operational integration.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
@@ -838,3 +887,23 @@ The paragraph above ("this register stops at pulse 03b", #819/#820 "open, unmerg
 | 17–29 | `docs/programme/pulses/PULSE-17.md` … `PULSE-29.md` | **unmerged** — `prog/pulse-29-queue-composition-01`, PR #840 |
 | 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
 | 31 | [`pulses/PULSE-31.md`](pulses/PULSE-31.md) | this branch |
+
+### 10.2 Correction and extension, measured by pulse 32 (2026-12-29)
+
+The pulse-31 rows above are **superseded in status, not in content**: `#840` merged as `90c71471` and
+`#841` as `f3c4a438` (both 2026-12-28T22:14Z), so pulses 17–31 are now on `main`. Only the Media and
+Farm pulse records remain unmerged, because those queues are still open.
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–31 | `docs/programme/pulses/PULSE-17.md` … `PULSE-31.md` | **on `main`** (merged 2026-12-28 via #828–#841) |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
+| 32 | [`pulses/PULSE-32.md`](pulses/PULSE-32.md) | this branch |
+
+Pulse 32 result in one line: the adapter conformance manifest is now derived from the adapter's own
+source by `scripts/derive_adapter_manifest.py` (exit 3 with a gap list rather than an invented value),
+the Media manifest was regenerated from `9a01f19a` so the oracle reports it `CONFORMANT` instead of
+reporting a repaired product as broken, and the Farm manifest keeps its `NON-CONFORMANT` verdict while
+recording that it cannot be derived until that product declares its error-envelope path. Full-suite
+failing/error node set **identical** to `main` `f3c4a438` (14 nodes, `edc8d6bb…` / `91a195df…`). No
+gate at programme level was closed; no merge, deployment, data mutation or acceptance occurred.

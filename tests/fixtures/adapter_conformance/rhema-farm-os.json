@@ -27,5 +27,16 @@
   ],
   "error_envelope_path": ["detail", "code"],
   "installation_states": ["ENABLED", "SUSPENDED", "REVOKED"],
-  "read_only": true
+  "read_only": true,
+  "derivation": {
+    "status": "UNDERIVABLE",
+    "tool": "scripts/derive_adapter_manifest.py",
+    "attempted_against": "Arkadia-Oversoul-Prism/rhema-farm-os",
+    "gaps": [
+      {
+        "code": "ERROR_ENVELOPE_PATH_UNDECLARED",
+        "detail": "src/lib/integration/arkadia/contract.ts declares no ARKADIA_ERROR_ENVELOPE_PATH. The client reads body.error.code first and keeps the detail shapes as a pre-envelope fallback, so the path above is a hand-derived stand-in for a dependency the product never states."
+      }
+    ]
+  }
 }
