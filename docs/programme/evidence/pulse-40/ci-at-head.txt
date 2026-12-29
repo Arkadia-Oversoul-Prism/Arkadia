@@ -20,3 +20,18 @@ success	test
 
 # PR state
 {"baseRefName":"security/credential-route-authorization-01","headRefOid":"eda7ea42ec5475a9463bb8e57d684e09021111ab","isDraft":true,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE"}
+
+# Addendum — the record head 9ccaf7e27184cb33050e64d2e1d770697b2af3ea (docs-only)
+#
+# First observation: 15 completed/success, 1 completed/failure
+#   (native-arkadia-golden-workflow), 1 in_progress (console-contract).
+# The failure is the live external provider, not the tree:
+#   lab.engineering_lab.gateway.ModelUnavailable: N-ATLaS Gradio runtime error:
+#   provider emitted error event with null/empty data
+#   (event_id=af834da4f63a4c74a68107e633e2829e, raw_data='null', events=['error'])
+# `gh run rerun 52481118797 --failed` then returned completed/success for that job.
+# Second observation at the same head: 17/17 completed/success.
+#
+# The record commit changed only docs/programme/pulses/PULSE-40.md and this file.
+# A failure whose message is a provider error frame is evidence about the provider,
+# never about the tree — the same workflow succeeded at eda7ea42 and again on re-run.
