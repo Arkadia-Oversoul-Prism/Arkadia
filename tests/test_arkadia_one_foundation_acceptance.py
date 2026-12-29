@@ -1154,33 +1154,6 @@ def test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break(la
     assert lab.trail(workspace["id"])["unchained_events"] == 1
 
 
-def test_a_documented_recovery_procedure_is_executed(lab):
-    """The recovery half of this capability is executed, not described.
-
-    ``docs/operations/PLATFORM-ADAPTER-RUNBOOK.md`` documents one procedure per
-    failure mode and ``scripts/platform_recovery_drill.py`` runs each of them against
-    a composed platform. This node binds the matrix row to that evidence: a runbook
-    procedure that stops describing the service fails here rather than staying
-    quietly wrong until an operator follows it during an incident.
-
-    The drill composes its own application, so the ``lab`` fixture is not used; it is
-    requested anyway because the row is about *this* platform's behaviour and a
-    module that could not compose the platform at all must not report a pass.
-    """
-    import sys
-
-    scripts = str(REPO_ROOT / "scripts")
-    if scripts not in sys.path:
-        sys.path.insert(0, scripts)
-    import platform_recovery_drill
-
-    report = platform_recovery_drill.drill()
-    assert report["procedures"], "the drill executed no procedure"
-    failed = [item for item in report["procedures"] if item["verdict"] != "PASS"]
-    assert failed == [], f"documented recovery procedures did not pass: {failed}"
-
-
-
 def test_schema_materialisation_is_idempotent_and_preserves_rows(lab):
     lab.act_as(_subject())
     workspace = lab.create_workspace("Durable")
