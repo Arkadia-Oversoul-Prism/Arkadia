@@ -16,12 +16,11 @@
     ]
   },
   "DELETE /api/keys/{key_id}": {
-    "classification": "optional_firebase_bearer",
+    "classification": "firebase_bearer",
     "security": [
       {
         "FirebaseBearer": []
-      },
-      {}
+      }
     ]
   },
   "DELETE /api/knowledge/notes/{note_uuid}": {
@@ -38,8 +37,12 @@
     ]
   },
   "DELETE /api/provider-keys/{provider}": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "DELETE /api/scrolls/{scroll_id}": {
     "classification": "anonymous_no_auth_guard",
@@ -55,8 +58,12 @@
     ]
   },
   "DELETE /api/tts/keys/{key_id}": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "DELETE /solspire/enterprise/workspaces/{enterprise_id}/members/{handle}/desks/{desk}": {
     "classification": "firebase_bearer",
@@ -1320,17 +1327,20 @@
     ]
   },
   "PATCH /api/keys/{key_id}/activate": {
-    "classification": "optional_firebase_bearer",
+    "classification": "firebase_bearer",
     "security": [
       {
         "FirebaseBearer": []
-      },
-      {}
+      }
     ]
   },
   "PATCH /api/keys/{key_id}/reset-quota": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "PATCH /api/knowledge/notes/{note_uuid}": {
     "classification": "anonymous_no_auth_guard",
@@ -1361,8 +1371,12 @@
     ]
   },
   "PATCH /api/provider-keys/{provider}/reset-quota": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "PATCH /api/transmissions/{post_id}": {
     "classification": "optional_firebase_bearer",
@@ -1374,12 +1388,20 @@
     ]
   },
   "PATCH /api/tts/keys/{key_id}/activate": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "PATCH /api/tts/keys/{key_id}/reset-quota": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "PATCH /solspire/buyer-recon/entries/{entry_id}": {
     "classification": "firebase_bearer",
@@ -1622,17 +1644,20 @@
     ]
   },
   "POST /api/keys": {
-    "classification": "optional_firebase_bearer",
+    "classification": "firebase_bearer",
     "security": [
       {
         "FirebaseBearer": []
-      },
-      {}
+      }
     ]
   },
   "POST /api/keys/pool/reset": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "POST /api/knowledge/context": {
     "classification": "anonymous_no_auth_guard",
@@ -1995,8 +2020,12 @@
     "security": []
   },
   "POST /api/provider-keys": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "POST /api/pulse/analyze": {
     "classification": "anonymous_no_auth_guard",
@@ -2041,8 +2070,12 @@
     "security": []
   },
   "POST /api/tts/keys": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "POST /api/weaver/approvals": {
     "classification": "firebase_bearer",
