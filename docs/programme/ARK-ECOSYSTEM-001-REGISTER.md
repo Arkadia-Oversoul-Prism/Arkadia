@@ -184,6 +184,48 @@ oracle is not an operational integration.
 
 ---
 
+
+## 0.4 Current authoritative state — measured by pulse 34, 2026-12-29
+
+Sections 0.1–0.3 are left untouched as the pulse-05, pulse-31 and pulse-32 measurements; this section
+supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `d9985523` | **2** — #844 (pulse 33) and #845 (a performance lane outside this programme) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **8** (#12–#19; #19 head `9a01f19a`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **4** (#7, #11, #12, #13; #13 head advanced to `ce53bb80`) |
+
+**Pulse 33's record is not on `main`.** PR #844 (draft, head `f3cf9d64`, `MERGEABLE`/`CLEAN`, **14/14**
+check-runs `success`) carries the farm envelope declaration, its derivation evidence and a register
+section of its own. This section is written against `main`'s copy, so it cannot cite §0.4 from #844 —
+that number is used here. Reading `main` therefore still shows the register one pulse behind until
+#844 merges; the structural risk is the one §0.2 named, and the human merge is what closes it.
+
+**What pulse 34 established (detail in [`pulses/PULSE-34.md`](pulses/PULSE-34.md)).** Farm OS's
+read-only integration leg is now **measured against a running platform**, not inferred from a static
+manifest. `scripts/platform_integration_proof.py` became product-parameterised (`--product`), the farm
+repository gained the entry point that harness drives (`ce53bb80`, PR #13), and the run is **12/12
+PASS** with six refusal scenarios. Media's leg re-ran **10/10 PASS** on the same harness, so making the
+harness product-aware changed no verdict it had already established.
+
+**The proof is now behind a gate.** `grep -rn test_platform_integration_proof .github/workflows/`
+returned **0** before this pulse: the harness's own guards were executed by no workflow. The
+`platform-adapter-conformance` gate now selects both harness files in both `paths` filters and
+executes the suite, and its wiring guard asserts that (`GUARD_INPUTS` includes both).
+
+**A control that did not bite, recorded.** Removing the platform's membership predicate left
+`farm.cross_tenant` **PASSing**, because the adapter refused for a different reason (its installation
+read still 404'd). The scenario was measuring "the adapter refused", not "the platform kept the
+tenant". `platform.tenant_isolation` now asserts the listing directly and reddens under that defect.
+A control that only proves *something* refused is not a tenant-isolation control.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products. A loopback proof with a
+disposable store is not a deployment observation, and a merge is not an acceptance.
+
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
@@ -219,7 +261,10 @@ Nothing here can be `ACCEPTED` until the owner ratifies, or records the divergen
 
 - Application: `church-media-os` — Next.js 15, Prisma 6, PostgreSQL, Firebase identity
   (`arkadia-2d4a7`), institution-scoped authorization. Independently deployable.
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+- Integration adapter to Arkadia One: **IMPLEMENTED, read-only leg MEASURED** (corrected by pulse 34;
+  the pulse-05 line above is superseded). Adapter `church-media-os` PR #14, head `9a01f19a`;
+  `scripts/platform_integration_proof.py` exercised it against a running `/api/platform/v1` router at
+  pulse 31 (**9/9**) and again at pulse 34 (**10/10**). No governed write operation exists yet.
 
 **Domain audit (pulse 05, measured against `f53fe438`).** Each row cites the artefact the claim
 rests on. `PRESENT` means a model *and* a server-side path *and* a test exist; `PARTIAL` means some of
@@ -266,7 +311,11 @@ decision.
   procurement (no purchase orders), workforce (no shifts/roster/training), forecasting (no forecast
   path at all) and AI-assisted capture (no model integration in `src/`, so only the human-verified
   import half exists).
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED** (unchanged; M6 stays blocked, §8).
+- Integration adapter to Arkadia One: **IMPLEMENTED, read-only leg MEASURED** (corrected by pulse 34;
+  the pulse-17 line above is superseded). Adapter PR #13, head `ce53bb80`; pulse 34 drove the real
+  client and `discover()` against a running `/api/platform/v1` router — **12/12** scenarios, six of
+  them refusals (unmapped identity, non-member, revoked, suspended, unauthenticated, enveloped 404).
+  The deployed leg is unmeasured and no governed write operation exists.
 
 ### Cross-product integration
 

@@ -25,6 +25,8 @@ GATE_WORKFLOW = WORKFLOW_DIR / "platform-adapter-conformance.yml"
 ORACLE_SUITE = "tests/test_platform_adapter_conformance.py"
 DERIVATION_SUITE = "tests/test_derive_adapter_manifest.py"
 WIRING_GUARD = "tests/test_platform_adapter_conformance_ci_wiring.py"
+PROOF_SUITE = "tests/test_platform_integration_proof.py"
+PROOF_HARNESS = "scripts/platform_integration_proof.py"
 FIXTURE_GLOB = "tests/fixtures/adapter_conformance/**"
 
 #: Everything the oracle's verdict is a function of. A change to any of these can
@@ -39,6 +41,8 @@ GUARD_INPUTS: tuple[str, ...] = (
     ORACLE_SUITE,
     WIRING_GUARD,
     DERIVATION_SUITE,
+    PROOF_SUITE,
+    PROOF_HARNESS,
     FIXTURE_GLOB,
 )
 
@@ -170,6 +174,15 @@ def test_the_gate_executes_the_wiring_guard_it_is_judged_by(gate):
 def test_the_gate_executes_the_derivation_suite_its_manifest_depends_on(gate):
     """The manifest is a derived artifact, so its derivation is part of the gate."""
     assert any(_invokes_pytest_on(step, DERIVATION_SUITE) for _, _, step in _all_steps(gate))
+
+
+def test_the_gate_executes_the_operational_proof_guards(gate):
+    """A proof whose guards run nowhere is decoration, however good the proof is."""
+    assert any(_invokes_pytest_on(step, PROOF_SUITE) for _, _, step in _all_steps(gate))
+
+
+def test_the_proof_suite_is_executed_by_this_gate_and_no_other():
+    assert _workflows_executing(PROOF_SUITE) == [GATE_WORKFLOW]
 
 
 def test_the_gate_is_dispatchable(gate):

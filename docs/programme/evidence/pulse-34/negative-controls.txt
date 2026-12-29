@@ -1,0 +1,94 @@
+Negative controls for the farm leg of scripts/platform_integration_proof.py
+Arkadia base: d9985523d118bccc9958599e96efb3f7ac18ae24
+Product: rhema-farm-os ce53bb80 (PR #13 branch)
+Baseline expectation: 12/12 PASS
+
+Each control mutates one side, re-runs the proof, and restores the file
+byte-identically (the driver asserts the restore and the mutation itself).
+
+############ NC-1 product: every provenance class becomes promotable ############
+File: /tmp/farm13/src/lib/integration/arkadia/mapping.ts
+Defect: `promotable: confirmation === "CONFIRMED" || confirmation === "NOT_APPLICABLE"`
+        -> `promotable: true`
+############ NC-1 product: every provenance class becomes promotable ############
+[proof] platform d9985523d118 (dev-mode (token signature NOT verified)) at http://127.0.0.1:37531
+[proof] product  rhema-farm-os farm13 01cefe36446a
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] FAIL     farm.discovery                   the farm adapter binds the verified identity and the ENABLED installation
+[proof] FAIL     farm.provenance                  unknown is not zero, and reconstructed or derived records are not promotable
+[proof] PASS     farm.cross_tenant                a mapped farm user who is not a member of the tenant is refused, not shown data
+[proof] PASS     farm.unmapped_identity           a verified platform identity with no farm account is refused by the product
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     farm.revoked                     revocation stops farm discovery immediately
+[proof] FAIL     farm.suspended                   a suspended installation is refused as SUSPENDED and resumes to a working binding
+[proof] PASS     farm.unauthenticated             the adapter refuses to run with no caller token
+[proof] 8/11 passed, 3 failed, 0 unproven -> FAIL
+
+############ NC-2 product: installation state ignored when binding ############
+[proof] platform d9985523d118 (dev-mode (token signature NOT verified)) at http://127.0.0.1:50887
+[proof] product  rhema-farm-os farm13 01cefe36446a
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     farm.discovery                   the farm adapter binds the verified identity and the ENABLED installation
+[proof] PASS     farm.provenance                  unknown is not zero, and reconstructed or derived records are not promotable
+[proof] PASS     farm.cross_tenant                a mapped farm user who is not a member of the tenant is refused, not shown data
+[proof] PASS     farm.unmapped_identity           a verified platform identity with no farm account is refused by the product
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] FAIL     farm.revoked                     revocation stops farm discovery immediately
+[proof] FAIL     farm.suspended                   a suspended installation is refused as SUSPENDED and resumes to a working binding
+[proof] PASS     farm.unauthenticated             the adapter refuses to run with no caller token
+[proof] 9/11 passed, 2 failed, 0 unproven -> FAIL
+
+############ NC-3 platform: membership predicate removed from workspace listing ############
+[proof] platform d9985523d118 (dev-mode (token signature NOT verified)) at http://127.0.0.1:55165
+[proof] product  rhema-farm-os farm13 01cefe36446a
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     farm.discovery                   the farm adapter binds the verified identity and the ENABLED installation
+[proof] PASS     farm.provenance                  unknown is not zero, and reconstructed or derived records are not promotable
+[proof] PASS     farm.cross_tenant                a mapped farm user who is not a member of the tenant is refused, not shown data
+[proof] PASS     farm.unmapped_identity           a verified platform identity with no farm account is refused by the product
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     farm.revoked                     revocation stops farm discovery immediately
+[proof] PASS     farm.suspended                   a suspended installation is refused as SUSPENDED and resumes to a working binding
+[proof] PASS     farm.unauthenticated             the adapter refuses to run with no caller token
+[proof] 11/11 passed, 0 failed, 0 unproven -> PASS
+
+restore: farm mapping identical: True | platform identical: True
+
+############ NC-3 platform: membership predicate removed from workspace listing ############
+File: solspire/organisation_workspace_manager.py (Arkadia)
+Defect: `WHERE m.subject_ref=? AND m.status='ACTIVE' AND w.lifecycle='ACTIVE'`
+        -> `WHERE (m.subject_ref=? OR 1=1) AND ...` in `list_for_subject`
+
+FIRST ATTEMPT AT THIS CONTROL DID NOT BITE, and the reason is recorded rather
+than quietly re-run. With the predicate removed, the non-member subject *did*
+see the tenant's workspace in the listing, but its installation read still
+returned 404 (that endpoint keeps its own predicate), so the farm adapter
+refused with PRODUCT_NOT_INSTALLED and `farm.cross_tenant` passed. The scenario
+was therefore measuring "the adapter refused", not "the platform kept the
+tenant". `platform.tenant_isolation` was added to assert the listing directly,
+and only then did the control bite:
+
+############ NC-3 platform: membership predicate removed from workspace listing ############
+[proof] platform d9985523d118 (dev-mode (token signature NOT verified)) at http://127.0.0.1:40799
+[proof] product  rhema-farm-os farm13 01cefe36446a
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] FAIL     platform.tenant_isolation        a non-member's workspace listing contains no organisation workspace of the tenant
+[proof] PASS     farm.discovery                   the farm adapter binds the verified identity and the ENABLED installation
+[proof] PASS     farm.provenance                  unknown is not zero, and reconstructed or derived records are not promotable
+[proof] PASS     farm.cross_tenant                a mapped farm user who is not a member of the tenant is refused, not shown data
+[proof] PASS     farm.unmapped_identity           a verified platform identity with no farm account is refused by the product
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     farm.revoked                     revocation stops farm discovery immediately
+[proof] PASS     farm.suspended                   a suspended installation is refused as SUSPENDED and resumes to a working binding
+[proof] PASS     farm.unauthenticated             the adapter refuses to run with no caller token
+[proof] 11/12 passed, 1 failed, 0 unproven -> FAIL
+
+restore: platform identical: True

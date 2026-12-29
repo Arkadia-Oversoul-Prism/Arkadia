@@ -1,0 +1,17 @@
+Pulse 34 — Media OS proof re-run on the same harness (regression check)
+Product: church-media-os 9a01f19a08f964335f32b6b2d2493a6791ce7162
+Command: python scripts/platform_integration_proof.py --product church-media-os --product-repo /tmp/media19
+
+[proof] platform d9985523d118 (dev-mode (token signature NOT verified)) at http://127.0.0.1:43277
+[proof] product  church-media-os media19 9a01f19a08f9
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     platform.tenant_isolation        a non-member's workspace listing contains no organisation workspace of the tenant
+[proof] PASS     adapter.discovery                the adapter resolves identity, the workspace and an ENABLED installation
+[proof] PASS     adapter.cross_tenant             a different subject cannot see another tenant's workspace
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     adapter.revoked                  revocation removes the installation from discovery immediately
+[proof] PASS     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 10/10 passed, 0 failed, 0 unproven -> PASS

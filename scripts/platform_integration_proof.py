@@ -55,8 +55,24 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-PRODUCT_ID = "church-media-os"
-ADAPTER_ENTRYPOINT = "scripts/arkadia-integration-proof.ts"
+#: The products this harness can drive. Each entry names the product id the
+#: platform catalogue knows and the adapter-owned entry point that is invoked.
+#: A product is added here only when its own repository ships that entry point;
+#: the harness never synthesises a request the product does not make itself.
+PRODUCTS: dict[str, dict[str, str]] = {
+    "church-media-os": {
+        "entrypoint": "scripts/arkadia-integration-proof.ts",
+        "repository": "church-media-os",
+        "payload": "workspace list (workspaces[] with installation + integrated)",
+    },
+    "rhema-farm-os": {
+        "entrypoint": "scripts/arkadia-integration-proof.ts",
+        "repository": "rhema-farm-os",
+        "payload": "farm discovery (organisation + workspace binding + projected records)",
+    },
+}
+
+DEFAULT_PRODUCT = "church-media-os"
 
 PASS, FAIL, BLOCKED, SKIPPED = "PASS", "FAIL", "BLOCKED", "SKIPPED"
 
@@ -152,23 +168,37 @@ def _node_available() -> bool:
                                                  or shutil.which("tsx") is not None)
 
 
-def run_adapter(product_repo: Path, base_url: str, token: str, *, verify: bool = False,
-                project_id: str | None = None) -> dict[str, Any]:
-    """Invoke the product's own adapter entry point and capture its verdict."""
+def run_adapter(product_repo: Path, base_url: str, token: str, *, product_id: str = DEFAULT_PRODUCT,
+                verify: bool = False, project_id: str | None = None,
+                actor_email: str | None = None) -> dict[str, Any]:
+    """Invoke the product's own adapter entry point and capture its verdict.
+
+    ``actor_email`` is passed to the farm adapter, which binds a *verified platform
+    identity* to a Farm account. Setting it to an address that has no Farm account
+    is how the unmapped-identity refusal is exercised; leaving it out of the media
+    run is deliberate, because media's adapter takes its membership from a
+    stand-in inside its own entry point.
+    """
+    entrypoint = PRODUCTS[product_id]["entrypoint"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("ARKADIA_")}
     env.update({"ARKADIA_PLATFORM_BASE_URL": base_url, "ARKADIA_ID_TOKEN": token,
                 "NO_COLOR": "1", "npm_config_update_notifier": "false"})
+    if actor_email is not None:
+        env["ARKADIA_PROOF_ACTOR_EMAIL"] = actor_email
     if verify:
         env["FIREBASE_PROJECT_ID"] = project_id or "arkadia-proof-project"
     else:
         env["ARKADIA_PROOF_ACCEPT_UNVERIFIED"] = "1"
 
-    command = (["npx", "--yes", "tsx", ADAPTER_ENTRYPOINT, "--json"]
-               if shutil.which("npx") else ["tsx", ADAPTER_ENTRYPOINT, "--json"])
+    command = (["npx", "--yes", "tsx", entrypoint, "--json"]
+               if shutil.which("npx") else ["tsx", entrypoint, "--json"])
     completed = subprocess.run(command, cwd=str(product_repo), env=env, capture_output=True,
                                text=True, timeout=180, check=False)
+    # A refusal is a result, not an absent result: the farm adapter emits its
+    # failure code as JSON and exits 1, so the payload is parsed regardless of
+    # exit status. Only an unparseable body yields ``None``.
     payload: Any = None
-    if completed.returncode == 0 and completed.stdout.strip():
+    if completed.stdout.strip():
         try:
             payload = json.loads(completed.stdout)
         except json.JSONDecodeError:
@@ -226,8 +256,11 @@ def _envelope_ok(response: dict[str, Any]) -> bool:
             and isinstance(error.get("request_id"), str) and bool(error["request_id"]))
 
 
-def prove(product_repo: Path) -> dict[str, Any]:
+def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, Any]:
     import httpx
+
+    if product_id not in PRODUCTS:
+        raise SystemExit(f"unknown product {product_id!r}; known: {sorted(PRODUCTS)}")
 
     results: list[dict[str, Any]] = []
     data_dir = tempfile.mkdtemp(prefix="arkadia-platform-proof-")
@@ -245,7 +278,7 @@ def prove(product_repo: Path) -> dict[str, Any]:
             _record(results, "platform.setup", FAIL,
                     "a workspace owner can create an organisation workspace",
                     workspace)
-            return _package(results, platform, product_repo, data_dir)
+            return _package(results, platform, product_repo, data_dir, product_id)
         workspace_id = workspace["body"]["workspace"]["id"]
         _record(results, "platform.setup", PASS,
                 "a workspace owner can create an organisation workspace",
@@ -255,19 +288,37 @@ def prove(product_repo: Path) -> dict[str, Any]:
         installation = post_json(
             client, f"/api/platform/v1/organisation-workspaces/{workspace_id}"
                     f"/product-installations", token_a,
-            {"product_id": PRODUCT_ID})
+            {"product_id": product_id})
         installation_id = ((installation.get("body") or {}).get("installation") or {}).get("id")
         _record(results, "platform.install", PASS if installation["status"] == 201 else FAIL,
                 "the workspace owner can install the product",
                 {"status": installation["status"], "installation_id": installation_id})
 
+        # Tenant isolation is a platform property, so it is asserted here once for
+        # every product rather than inferred from an adapter's payload: an adapter
+        # that refuses for a *different* reason (say, an installation 404) would
+        # otherwise let a broken membership predicate pass unnoticed.
+        listed = get_json(client, "/api/platform/v1/me/workspaces", token_b)
+        visible = [entry for entry in ((listed.get("body") or {}).get("items") or [])
+                   if entry.get("workspace_type") == "ORGANISATION"]
+        _record(results, "platform.tenant_isolation",
+                PASS if (listed["status"] == 200 and visible == []) else FAIL,
+                "a non-member's workspace listing contains no organisation workspace of the tenant",
+                {"status": listed["status"], "visible_organisation_workspaces": visible,
+                 "subject_b": subject_b})
+
         if not _node_available():
-            for name in ("adapter.discovery", "adapter.cross_tenant", "adapter.revoked",
-                         "adapter.suspended", "adapter.fail_closed"):
+            for name in _product_scenarios(product_id):
                 _record(results, name, SKIPPED,
                         "product adapter invoked against the running platform",
                         {"reason": "node/npx/tsx unavailable in this environment"})
-            return _package(results, platform, product_repo, data_dir)
+            return _package(results, platform, product_repo, data_dir, product_id)
+
+        if product_id == "rhema-farm-os":
+            _farm_adapter_scenarios(
+                results, client, platform, product_repo, workspace_id, installation_id,
+                token_a, token_b, f"{subject_a}@proof.invalid", f"{subject_b}@proof.invalid")
+            return _package(results, platform, product_repo, data_dir, product_id)
 
         first = run_adapter(product_repo, platform.base_url, token_a)
         payload = first.get("payload") or {}
@@ -308,7 +359,7 @@ def prove(product_repo: Path) -> dict[str, Any]:
                  "subject": (second_payload.get("identity") or {}).get("subject_ref")})
 
         outsider = get_json(client, f"/api/platform/v1/organisation-workspaces/"
-                                    f"{workspace_id}/product-installations/{PRODUCT_ID}", token_b)
+                                    f"{workspace_id}/product-installations/{product_id}", token_b)
         _record(results, "platform.foreign_workspace",
                 PASS if (outsider["status"] == 404 and _envelope_ok(outsider)) else FAIL,
                 "a non-member's workspace read is an enveloped 404, not a 403 oracle",
@@ -341,7 +392,7 @@ def prove(product_repo: Path) -> dict[str, Any]:
 
         reinstall = post_json(client, f"/api/platform/v1/organisation-workspaces/"
                                        f"{workspace_id}/product-installations", token_a,
-                              {"product_id": PRODUCT_ID})
+                              {"product_id": product_id})
         reinstall_id = ((reinstall.get("body") or {}).get("installation") or {}).get("id")
         suspend = post_json(client, f"/api/platform/v1/organisation-workspaces/{workspace_id}"
                                      f"/product-installations/{reinstall_id}/suspend", token_a, {})
@@ -370,11 +421,206 @@ def prove(product_repo: Path) -> dict[str, Any]:
                 {"exit_code": closed["exit_code"], "stdout_tail": closed["stdout_tail"],
                  "stderr_tail": closed["stderr_tail"]})
 
-    return _package(results, platform, product_repo, data_dir)
+    return _package(results, platform, product_repo, data_dir, product_id)
+
+
+MEDIA_ADAPTER_SCENARIOS = ("adapter.discovery", "adapter.cross_tenant", "platform.tenant_isolation",
+                           "adapter.revoked", "adapter.suspended", "adapter.fail_closed")
+
+FARM_ADAPTER_SCENARIOS = ("farm.discovery", "farm.provenance", "farm.cross_tenant",
+                          "farm.unmapped_identity", "platform.tenant_isolation",
+                          "platform.foreign_workspace", "platform.unauthenticated",
+                          "farm.revoked", "farm.suspended", "farm.unauthenticated")
+
+
+def _product_scenarios(product_id: str) -> tuple[str, ...]:
+    """The adapter scenarios a product is expected to record, per product."""
+    return FARM_ADAPTER_SCENARIOS if product_id == "rhema-farm-os" else MEDIA_ADAPTER_SCENARIOS
+
+
+def farm_discovery_ok(payload: dict[str, Any], workspace_id: str, actor_email: str) -> bool:
+    """The farm discovery properties CONTRACT-02 §5.1/§5.2/§5.4 describe.
+
+    Pure so a planted defect can be fed to it: the proof's value is that this
+    predicate *can* fail, and that is proved in the harness's own test suite.
+    """
+    identity = payload.get("identity") or {}
+    organisation = payload.get("organisation") or {}
+    workspace = payload.get("workspace") or {}
+    counts = payload.get("counts") or {}
+    policy = payload.get("provenance_policy") or {}
+
+    # The summary must agree with the rows it summarises. A count pinned to a
+    # literal would pass while the rows said something else, so every count is
+    # compared with the collection beside it rather than with a remembered value.
+    entity_keys = ("productions", "tasks", "assets", "events", "deliverables", "approvals")
+    rows = [row for key in entity_keys for row in (payload.get(key) or [])]
+    not_promotable = sum(1 for row in rows
+                         if not (row.get("provenance") or {}).get("promotable"))
+    counts_agree = all(counts.get(key) == len(payload.get(key) or []) for key in entity_keys)
+    counts_agree = counts_agree and counts.get("divisions") == len(payload.get("divisions") or [])
+
+    return bool(
+        payload.get("integration") == "arkadia-one"
+        and payload.get("product_id") == "rhema-farm-os"
+        and payload.get("contract_version") == "1"
+        and payload.get("read_only") is True
+        and identity.get("binding") == "VERIFIED_EMAIL"
+        and identity.get("email") == actor_email
+        and organisation.get("workspace_id") == workspace_id
+        and workspace.get("status") == "BOUND"
+        and workspace.get("workspace_id") == workspace_id
+        and workspace.get("installation_state") == "ENABLED"
+        and counts_agree
+        and len(payload.get("productions") or []) >= 1
+        and len(payload.get("divisions") or []) >= 1
+        and counts.get("not_promotable") == not_promotable
+        and not_promotable >= 1
+        and policy.get("unknown_is_not_zero") is True
+        and policy.get("promotable_requires_human_confirmation") is True
+    )
+
+
+def farm_provenance_ok(payload: dict[str, Any]) -> bool:
+    """Directive §D3: unknown is not zero, and reconstruction is not confirmation."""
+    rows = {row.get("farm_record", {}).get("id"): row for row in (payload.get("productions") or [])}
+
+    def record(record_id: str) -> dict[str, Any]:
+        return (rows.get(record_id) or {}).get("farm_record") or {}
+
+    def view(record_id: str) -> dict[str, Any]:
+        return (rows.get(record_id) or {}).get("provenance") or {}
+
+    return bool(
+        rows
+        # An unknown quantity is `null`, never a coerced zero.
+        and record("prod-unknown").get("quantity") is None
+        and record("prod-unknown").get("quantityStatus") == "UNKNOWN"
+        and view("prod-unknown").get("class") == "UNKNOWN"
+        and view("prod-unknown").get("confirmation") == "PENDING_HUMAN_CONFIRMATION"
+        and view("prod-unknown").get("promotable") is False
+        # A confirmed count stays promotable: the rule is not "nothing promotes".
+        and view("prod-primary").get("class") == "PRIMARY_SOURCE"
+        and view("prod-primary").get("promotable") is True
+        # A reconstruction is not confirmed operational data.
+        and view("prod-reconstructed").get("class") == "RECONSTRUCTED"
+        and view("prod-reconstructed").get("promotable") is False
+        and view("prod-derived").get("class") == "DERIVED"
+        and view("prod-derived").get("promotable") is False
+    )
+
+
+def _farm_adapter_scenarios(results: list[dict[str, Any]], client: Any, platform: Platform,
+                            product_repo: Path, workspace_id: str, installation_id: str,
+                            token_a: str, token_b: str, email_a: str, email_b: str) -> None:
+    """Drive the farm adapter through discovery, refusal, revocation and suspension."""
+
+    def farm_run(token: str, actor_email: str) -> dict[str, Any]:
+        return run_adapter(product_repo, platform.base_url, token, product_id="rhema-farm-os",
+                           actor_email=actor_email)
+
+    def failure_code(result: dict[str, Any]) -> str | None:
+        return ((result.get("payload") or {}).get("error") or {}).get("code")
+
+    first = farm_run(token_a, email_a)
+    payload = first.get("payload") or {}
+    _record(results, "farm.discovery",
+            PASS if (first["exit_code"] == 0 and farm_discovery_ok(payload, workspace_id, email_a))
+            else FAIL,
+            "the farm adapter binds the verified identity and the ENABLED installation",
+            {"exit_code": first["exit_code"],
+             "identity": payload.get("identity"),
+             "organisation": payload.get("organisation"),
+             "workspace": payload.get("workspace"),
+             "counts": payload.get("counts"),
+             "product_data_source": payload.get("product_data_source"),
+             "stderr_tail": first["stderr_tail"]})
+
+    _record(results, "farm.provenance",
+            PASS if (first["exit_code"] == 0 and farm_provenance_ok(payload)) else FAIL,
+            "unknown is not zero, and reconstructed or derived records are not promotable",
+            {"productions": [
+                {"id": (row.get("farm_record") or {}).get("id"),
+                 "quantity": (row.get("farm_record") or {}).get("quantity"),
+                 "provenance": row.get("provenance")}
+                for row in (payload.get("productions") or [])]})
+
+    second = farm_run(token_b, email_b)
+    _record(results, "farm.cross_tenant",
+            PASS if (second["exit_code"] != 0
+                     and failure_code(second) in ("WORKSPACE_BINDING_ABSENT",
+                                                  "PRODUCT_NOT_INSTALLED")) else FAIL,
+            "a mapped farm user who is not a member of the tenant is refused, not shown data",
+            {"exit_code": second["exit_code"], "failure_code": failure_code(second),
+             "payload": second.get("payload")})
+
+    unmapped = farm_run(token_a, f"unmapped-{uuid.uuid4().hex[:8]}@proof.invalid")
+    _record(results, "farm.unmapped_identity",
+            PASS if (unmapped["exit_code"] != 0
+                     and failure_code(unmapped) == "IDENTITY_UNMAPPED") else FAIL,
+            "a verified platform identity with no farm account is refused by the product",
+            {"exit_code": unmapped["exit_code"], "failure_code": failure_code(unmapped)})
+
+    outsider = get_json(client, f"/api/platform/v1/organisation-workspaces/"
+                                f"{workspace_id}/product-installations/rhema-farm-os", token_b)
+    _record(results, "platform.foreign_workspace",
+            PASS if (outsider["status"] == 404 and _envelope_ok(outsider)) else FAIL,
+            "a non-member's workspace read is an enveloped 404, not a 403 oracle",
+            outsider)
+
+    anonymous = get_json(client, "/api/platform/v1/me", None)
+    _record(results, "platform.unauthenticated",
+            PASS if (anonymous["status"] == 401 and _envelope_ok(anonymous)
+                     and anonymous["body"]["error"]["request_id"]
+                     == anonymous["request_id_header"]) else FAIL,
+            "an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope",
+            anonymous)
+
+    revoke = post_json(client, f"/api/platform/v1/organisation-workspaces/{workspace_id}"
+                                f"/product-installations/{installation_id}/revoke",
+                       token_a, {})
+    after_revoke = farm_run(token_a, email_a)
+    _record(results, "farm.revoked",
+            PASS if (revoke["status"] == 200 and after_revoke["exit_code"] != 0
+                     and failure_code(after_revoke) == "PRODUCT_NOT_INSTALLED") else FAIL,
+            "revocation stops farm discovery immediately",
+            {"revoke_status": revoke["status"],
+             "revoke_body": (revoke.get("body") or {}).get("revocation"),
+             "exit_code": after_revoke["exit_code"],
+             "failure_code": failure_code(after_revoke)})
+
+    reinstall = post_json(client, f"/api/platform/v1/organisation-workspaces/{workspace_id}"
+                                   f"/product-installations", token_a,
+                          {"product_id": "rhema-farm-os"})
+    reinstall_id = ((reinstall.get("body") or {}).get("installation") or {}).get("id")
+    suspend = post_json(client, f"/api/platform/v1/organisation-workspaces/{workspace_id}"
+                                 f"/product-installations/{reinstall_id}/suspend", token_a, {})
+    while_suspended = farm_run(token_a, email_a)
+    resume = post_json(client, f"/api/platform/v1/organisation-workspaces/{workspace_id}"
+                                f"/product-installations/{reinstall_id}/resume", token_a, {})
+    after_resume = farm_run(token_a, email_a)
+    _record(results, "farm.suspended",
+            PASS if (suspend["status"] == 200
+                     and failure_code(while_suspended) == "PRODUCT_INSTALLATION_SUSPENDED"
+                     and resume["status"] == 200
+                     and after_resume["exit_code"] == 0
+                     and farm_discovery_ok(after_resume.get("payload") or {}, workspace_id,
+                                           email_a)) else FAIL,
+            "a suspended installation is refused as SUSPENDED and resumes to a working binding",
+            {"suspend_status": suspend["status"],
+             "failure_code_while_suspended": failure_code(while_suspended),
+             "resume_status": resume["status"],
+             "exit_code_after_resume": after_resume["exit_code"]})
+
+    no_token = farm_run("", email_a)
+    _record(results, "farm.unauthenticated",
+            PASS if no_token["exit_code"] != 0 else FAIL,
+            "the adapter refuses to run with no caller token",
+            {"exit_code": no_token["exit_code"], "stderr_tail": no_token["stderr_tail"]})
 
 
 def _package(results: list[dict[str, Any]], platform: Platform, product_repo: Path,
-             data_dir: str) -> dict[str, Any]:
+             data_dir: str, product_id: str = DEFAULT_PRODUCT) -> dict[str, Any]:
     failures = [r for r in results if r["verdict"] == FAIL]
     skipped = [r for r in results if r["verdict"] in (SKIPPED, BLOCKED)]
     return {
@@ -387,8 +633,10 @@ def _package(results: list[dict[str, Any]], platform: Platform, product_repo: Pa
             "revision": _git_revision(REPO_ROOT),
         },
         "product": {
+            "product_id": product_id,
             "repository": product_repo.name,
-            "adapter_entrypoint": ADAPTER_ENTRYPOINT,
+            "adapter_entrypoint": PRODUCTS[product_id]["entrypoint"],
+            "payload_shape": PRODUCTS[product_id]["payload"],
             "revision": _git_revision(product_repo),
         },
         "scenarios": results,
@@ -398,8 +646,8 @@ def _package(results: list[dict[str, Any]], platform: Platform, product_repo: Pa
         "verdict": FAIL if failures else (SKIPPED if skipped else PASS),
         "not_claimed": [
             "Firebase token signature verification (needs a Firebase project credential).",
-            "Product-side membership resolution: the proof entry point declares a "
-            "stand-in membership and states so.",
+            "Product-side data resolution: each proof entry point declares a stand-in "
+            "for its own database and states so; the platform leg is real.",
             "Any deployed environment, any production data, any acceptance.",
         ],
     }
@@ -419,6 +667,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--product-repo", required=True, type=Path,
                         help="checkout of the product repository that owns the adapter")
+    parser.add_argument("--product", default=DEFAULT_PRODUCT, choices=sorted(PRODUCTS),
+                        help="which product adapter to drive (default: %(default)s)")
     parser.add_argument("--json", action="store_true", help="machine-readable report")
     parser.add_argument("--out", type=Path, help="also write the JSON report to this path")
     return parser.parse_args(argv)
@@ -427,12 +677,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     product_repo = args.product_repo.resolve()
-    if not (product_repo / ADAPTER_ENTRYPOINT).is_file():
-        print(f"[proof] UNPROVEN: {product_repo / ADAPTER_ENTRYPOINT} does not exist.",
-              file=sys.stderr)
+    entrypoint = product_repo / PRODUCTS[args.product]["entrypoint"]
+    if not entrypoint.is_file():
+        print(f"[proof] UNPROVEN: {entrypoint} does not exist.", file=sys.stderr)
         return 2
 
-    report = prove(product_repo)
+    report = prove(product_repo, args.product)
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -443,8 +693,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"[proof] platform {report['platform']['revision'][:12]} "
               f"({report['platform']['auth_mode']}) at {report['platform']['base_url']}")
-        print(f"[proof] product  {report['product']['repository']} "
-              f"{report['product']['revision'][:12]}")
+        print(f"[proof] product  {report['product']['product_id']} "
+              f"{report['product']['repository']} {report['product']['revision'][:12]}")
         for row in report["scenarios"]:
             print(f"[proof] {row['verdict']:<8} {row['scenario']:<32} {row['assertion']}")
         summary = report["summary"]
