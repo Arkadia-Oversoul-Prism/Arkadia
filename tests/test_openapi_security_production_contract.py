@@ -256,6 +256,8 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
         ("patch", "/api/platform/v1/organisation-workspaces/{workspace_id}"),
         ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/members"),
+        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/audit"),
+        ("get", "/api/platform/v1/organisation-workspaces/{workspace_id}/audit/verification"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/invitations"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/invitations/{invitation_id}/revoke"),
         ("post", "/api/platform/v1/invitations/{invitation_id}/accept"),
@@ -283,7 +285,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 390, f"Expected captured 390-operation inventory; got {len(operations)}"
+    assert len(operations) == 392, f"Expected captured 392-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

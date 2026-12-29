@@ -164,6 +164,12 @@ class Lab:
     def workspace(self, workspace_id: str) -> dict:
         return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}"))["workspace"]
 
+    def trail(self, workspace_id: str, **params) -> dict:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/audit", params=params))
+
+    def trail_verification(self, workspace_id: str) -> dict:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/audit/verification"))
+
     def audit(self, workspace_id: str) -> list[dict]:
         with self.workspaces._db() as conn:
             rows = conn.execute(
@@ -369,14 +375,13 @@ CAPABILITIES: tuple[Capability, ...] = (
                               and "machine_identity" not in _platform_sources().lower()),
     ),
     Capability(
-        "Audit trails and provenance", PARTIAL,
+        "Audit trails and provenance", PRESENT,
         ("test_the_audit_trail_records_actor_event_and_request_id",
-         "test_audit_records_are_scoped_to_their_own_workspace"),
-        gap="Append-only records carrying actor, event, target and request id exist "
-            "and are proven here. There is no read, export or tamper-evidence "
-            "surface: an operator cannot obtain the trail through the API, only "
-            "from the store.",
-        gap_detector=lambda: _no_platform_route("/audit"),
+         "test_audit_records_are_scoped_to_their_own_workspace",
+         "test_the_audit_trail_is_readable_by_a_workspace_administrator",
+         "test_the_audit_trail_is_concealed_from_a_non_administrator_and_a_foreign_workspace",
+         "test_the_audit_trail_is_tamper_evident",
+         "test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break"),
     ),
     Capability(
         "Governed task execution", ABSENT,
@@ -991,6 +996,108 @@ def test_audit_records_are_scoped_to_their_own_workspace(lab):
     assert [event["event_type"] for event in lab.audit(first["id"])] == ["WORKSPACE_CREATED"]
     assert [event["event_type"] for event in lab.audit(second["id"])] == ["WORKSPACE_CREATED"]
     assert lab.audit(first["id"])[0]["actor"] != lab.audit(second["id"])[0]["actor"]
+
+
+def test_the_audit_trail_is_readable_by_a_workspace_administrator(lab):
+    """The trail is obtainable through the API, not only from the store."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Readable", request_id="REQ-trail-1")
+    lab.invite(workspace["id"], "invitee@example.com", "MEMBER")
+
+    page = lab.trail(workspace["id"], limit=1)
+    assert page["workspace_id"] == workspace["id"]
+    assert [event["seq"] for event in page["events"]] == [2]
+    assert page["events"][0]["event_type"] == "INVITATION_CREATED"
+    assert page["next_before_seq"] == 2, "a full page above seq 1 must offer a cursor"
+
+    older = lab.trail(workspace["id"], limit=1, before_seq=page["next_before_seq"])
+    assert [event["event_type"] for event in older["events"]] == ["WORKSPACE_CREATED"]
+    assert older["events"][0]["request_id"] == "REQ-trail-1"
+    assert older["events"][0]["actor_subject_ref"] == lab.identities["current"]["uid"]
+    assert older["next_before_seq"] is None, "seq 1 exhausts the cursor"
+
+    filtered = lab.trail(workspace["id"], event_type="WORKSPACE_CREATED")
+    assert [event["seq"] for event in filtered["events"]] == [1]
+
+
+def test_the_audit_trail_is_concealed_from_a_non_administrator_and_a_foreign_workspace(lab):
+    """Reading the trail follows the same 403/404 concealment as every read path."""
+    owner = lab.act_as(_subject())
+    workspace = lab.create_workspace("Concealed")
+    foreign = lab.create_workspace("Foreign")
+
+    lab.admit(workspace["id"], "plain.member@example.com", "MEMBER")
+    refused = lab.client.get(f"{WORKSPACES}/{workspace['id']}/audit")
+    assert refused.status_code == 403, refused.text
+    assert _error_code(refused) == "WORKSPACE_FORBIDDEN"
+    refused_verification = lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/audit/verification")
+    assert refused_verification.status_code == 403, refused_verification.text
+
+    lab.act_as(_subject())
+    hidden = lab.client.get(f"{WORKSPACES}/{foreign['id']}/audit")
+    assert hidden.status_code == 404, "a foreign workspace must be indistinguishable"
+    assert _error_code(hidden) == "WORKSPACE_NOT_FOUND"
+
+    # A suspended workspace is concealed from its own administrator until restored.
+    lab.act_as(owner)
+    assert lab.client.post(f"{WORKSPACES}/{foreign['id']}/suspend").status_code == 200
+    suspended = lab.client.get(f"{WORKSPACES}/{foreign['id']}/audit")
+    assert suspended.status_code == 404, suspended.text
+    assert lab.client.post(f"{WORKSPACES}/{foreign['id']}/restore").status_code == 200
+    assert lab.trail(foreign["id"])["events"], "restore makes the trail readable again"
+
+    anonymous = lab.anonymous.get(f"{WORKSPACES}/{workspace['id']}/audit")
+    assert anonymous.status_code == 401, anonymous.text
+    assert _error_code(anonymous) == "IDENTITY_REQUIRED"
+
+
+def test_the_audit_trail_is_tamper_evident(lab):
+    """An edit to a stored event is detectable, and the break is located."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Tamper", request_id="REQ-tamper-1")
+    lab.invite(workspace["id"], "second@example.com", "MEMBER")
+
+    intact = lab.trail_verification(workspace["id"])
+    assert intact["status"] == "INTACT", intact
+    assert intact["verified_entries"] == 2
+    assert intact["first_break"] is None
+    assert intact["unchained_events"] == 0
+
+    with lab.workspaces._db() as conn:
+        conn.execute(
+            """UPDATE workspace_audit_events SET details_json=?
+               WHERE workspace_id=? AND event_type='WORKSPACE_CREATED'""",
+            ('{"display_name":"edited-after-the-fact"}', workspace["id"]),
+        )
+
+    broken = lab.trail_verification(workspace["id"])
+    assert broken["status"] == "BROKEN", broken
+    assert broken["first_break"] is not None
+    assert broken["first_break"]["reason"] == "ENTRY_MISMATCH"
+    assert broken["first_break"]["seq"] == 1
+    assert broken["verified_entries"] == 0
+
+
+def test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break(lab):
+    """Backward compatibility: rows written before the chain are not a tamper alarm."""
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Legacy")
+
+    with lab.workspaces._db() as conn:
+        conn.execute(
+            """INSERT INTO workspace_audit_events
+               (id,workspace_id,actor_subject_ref,event_type,target_ref,details_json,
+                request_id,created_at)
+               VALUES ('legacy-event',?,?,'WORKSPACE_CREATED',NULL,'{}',NULL,0)""",
+            (workspace["id"], lab.identities["current"]["uid"]),
+        )
+
+    verdict = lab.trail_verification(workspace["id"])
+    assert verdict["status"] == "INTACT", verdict
+    assert verdict["first_break"] is None
+    assert verdict["unchained_events"] == 1
+    assert lab.trail(workspace["id"])["unchained_events"] == 1
 
 
 def test_schema_materialisation_is_idempotent_and_preserves_rows(lab):

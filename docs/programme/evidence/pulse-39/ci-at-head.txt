@@ -1,0 +1,26 @@
+# Pulse 39 — CI at the exact head
+# PR #855  head b92180b2bf9f3ee3b67fc2932e39c8ee2df29196  base main accd44b8
+$ gh api repos/.../commits/<head>/check-runs --jq '[.check_runs[]|.conclusion]|group_by(.)|map({(.[0]//"null"):length})|add'
+{"success":20}
+
+# per-check
+success	Full-history secret scan
+success	adapter-conformance
+success	baseline-fingerprint
+success	beta-beta-01-english
+success	beta-beta-02-hausa
+success	boot-syntax
+success	boundary
+success	bundle-beta-evidence
+success	console-contract
+success	identity-governance
+success	mvp2-validation
+success	native-arkadia-golden-workflow
+success	persistence-contract
+success	posture-currency
+success	provider-forensics
+success	root-doc-deployment-host
+success	router-composition
+success	security-metadata
+success	stellar-contract
+success	test
