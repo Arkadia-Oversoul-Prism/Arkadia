@@ -1,0 +1,603 @@
+{
+  "generated_by": "render_check_layout.py",
+  "routes": [
+    "/workspace",
+    "/arkana"
+  ],
+  "identity_label": "disposable test identity (api/auth.py dev seam)",
+  "authenticated_requested": true,
+  "results": [
+    {
+      "route": "/workspace",
+      "route_label": "Workspace",
+      "viewport": "desktop_1440x900",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/workspace",
+        "canvas": {
+          "x": 336,
+          "y": 55,
+          "w": 804,
+          "h": 1338
+        },
+        "inspector": {
+          "x": 1140,
+          "y": 55,
+          "w": 300,
+          "h": 1338
+        },
+        "composer": {
+          "x": 356,
+          "y": 668,
+          "w": 764,
+          "h": 214
+        },
+        "workspace": {
+          "x": 336,
+          "y": 55,
+          "w": 1104,
+          "h": 1338
+        },
+        "rail": {
+          "x": 72,
+          "y": 85,
+          "w": 247,
+          "h": 575
+        },
+        "workspaceColumns": "804px 300px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 82
+      },
+      "failures": [],
+      "screenshot": "render_evidence/workspace_desktop_1440x900.png"
+    },
+    {
+      "route": "/arkana",
+      "route_label": "Arkana",
+      "viewport": "desktop_1440x900",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/arkana",
+        "canvas": {
+          "x": 336,
+          "y": 60,
+          "w": 804,
+          "h": 840
+        },
+        "inspector": null,
+        "composer": {
+          "x": 356,
+          "y": 739,
+          "w": 764,
+          "h": 143
+        },
+        "workspace": {
+          "x": 336,
+          "y": 60,
+          "w": 1104,
+          "h": 840
+        },
+        "rail": {
+          "x": 72,
+          "y": 85,
+          "w": 247,
+          "h": 215
+        },
+        "workspaceColumns": "804px 300px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 101
+      },
+      "failures": [],
+      "screenshot": "render_evidence/arkana_desktop_1440x900.png"
+    },
+    {
+      "route": "/workspace",
+      "route_label": "Workspace",
+      "viewport": "laptop_1280x800",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/workspace",
+        "canvas": {
+          "x": 336,
+          "y": 55,
+          "w": 644,
+          "h": 1338
+        },
+        "inspector": {
+          "x": 980,
+          "y": 55,
+          "w": 300,
+          "h": 1338
+        },
+        "composer": {
+          "x": 356,
+          "y": 568,
+          "w": 604,
+          "h": 214
+        },
+        "workspace": {
+          "x": 336,
+          "y": 55,
+          "w": 944,
+          "h": 1338
+        },
+        "rail": {
+          "x": 72,
+          "y": 85,
+          "w": 247,
+          "h": 575
+        },
+        "workspaceColumns": "644px 300px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 1280,
+        "docClientWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 82
+      },
+      "failures": [],
+      "screenshot": "render_evidence/workspace_laptop_1280x800.png"
+    },
+    {
+      "route": "/arkana",
+      "route_label": "Arkana",
+      "viewport": "laptop_1280x800",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/arkana",
+        "canvas": {
+          "x": 336,
+          "y": 60,
+          "w": 644,
+          "h": 740
+        },
+        "inspector": null,
+        "composer": {
+          "x": 356,
+          "y": 639,
+          "w": 604,
+          "h": 143
+        },
+        "workspace": {
+          "x": 336,
+          "y": 60,
+          "w": 944,
+          "h": 740
+        },
+        "rail": {
+          "x": 72,
+          "y": 85,
+          "w": 247,
+          "h": 215
+        },
+        "workspaceColumns": "644px 300px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 1280,
+        "docClientWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 101
+      },
+      "failures": [],
+      "screenshot": "render_evidence/arkana_laptop_1280x800.png"
+    },
+    {
+      "route": "/workspace",
+      "route_label": "Workspace",
+      "viewport": "tablet_1024x768",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/workspace",
+        "canvas": {
+          "x": 336,
+          "y": 55,
+          "w": 688,
+          "h": 1059
+        },
+        "inspector": null,
+        "composer": {
+          "x": 356,
+          "y": 536,
+          "w": 648,
+          "h": 214
+        },
+        "workspace": {
+          "x": 336,
+          "y": 55,
+          "w": 688,
+          "h": 1088
+        },
+        "rail": {
+          "x": 72,
+          "y": 85,
+          "w": 247,
+          "h": 575
+        },
+        "workspaceColumns": "688px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 81
+      },
+      "failures": [],
+      "screenshot": "render_evidence/workspace_tablet_1024x768.png"
+    },
+    {
+      "route": "/arkana",
+      "route_label": "Arkana",
+      "viewport": "tablet_1024x768",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/arkana",
+        "canvas": {
+          "x": 336,
+          "y": 60,
+          "w": 688,
+          "h": 708
+        },
+        "inspector": null,
+        "composer": {
+          "x": 356,
+          "y": 607,
+          "w": 648,
+          "h": 143
+        },
+        "workspace": {
+          "x": 336,
+          "y": 60,
+          "w": 688,
+          "h": 708
+        },
+        "rail": {
+          "x": 72,
+          "y": 85,
+          "w": 247,
+          "h": 215
+        },
+        "workspaceColumns": "688px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 100
+      },
+      "failures": [],
+      "screenshot": "render_evidence/arkana_tablet_1024x768.png"
+    },
+    {
+      "route": "/workspace",
+      "route_label": "Workspace",
+      "viewport": "mobile_390x844",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/workspace",
+        "canvas": {
+          "x": 0,
+          "y": 94,
+          "w": 390,
+          "h": 1383
+        },
+        "inspector": null,
+        "composer": {
+          "x": 12,
+          "y": 520,
+          "w": 366,
+          "h": 245
+        },
+        "workspace": {
+          "x": 0,
+          "y": 94,
+          "w": 390,
+          "h": 1412
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "workspaceColumns": "390px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 81
+      },
+      "failures": [],
+      "screenshot": "render_evidence/workspace_mobile_390x844.png"
+    },
+    {
+      "route": "/arkana",
+      "route_label": "Arkana",
+      "viewport": "mobile_390x844",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/arkana",
+        "canvas": {
+          "x": 0,
+          "y": 98,
+          "w": 390,
+          "h": 670
+        },
+        "inspector": null,
+        "composer": {
+          "x": 12,
+          "y": 621,
+          "w": 366,
+          "h": 135
+        },
+        "workspace": {
+          "x": 0,
+          "y": 98,
+          "w": 390,
+          "h": 670
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "workspaceColumns": "390px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 100
+      },
+      "failures": [],
+      "screenshot": "render_evidence/arkana_mobile_390x844.png"
+    },
+    {
+      "route": "/workspace",
+      "route_label": "Workspace",
+      "viewport": "mobile_small_360x800",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/workspace",
+        "canvas": {
+          "x": 0,
+          "y": 94,
+          "w": 360,
+          "h": 1457
+        },
+        "inspector": null,
+        "composer": {
+          "x": 12,
+          "y": 476,
+          "w": 336,
+          "h": 245
+        },
+        "workspace": {
+          "x": 0,
+          "y": 94,
+          "w": 360,
+          "h": 1486
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "workspaceColumns": "360px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 360,
+        "docClientWidth": 360,
+        "bodyScrollWidth": 360,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 81
+      },
+      "failures": [],
+      "screenshot": "render_evidence/workspace_mobile_small_360x800.png"
+    },
+    {
+      "route": "/arkana",
+      "route_label": "Arkana",
+      "viewport": "mobile_small_360x800",
+      "identity": "disposable test identity (api/auth.py dev seam)",
+      "metrics": {
+        "url": "/arkana",
+        "canvas": {
+          "x": 0,
+          "y": 98,
+          "w": 360,
+          "h": 626
+        },
+        "inspector": null,
+        "composer": {
+          "x": 12,
+          "y": 577,
+          "w": 336,
+          "h": 135
+        },
+        "workspace": {
+          "x": 0,
+          "y": 98,
+          "w": 360,
+          "h": 626
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "workspaceColumns": "360px",
+        "mainCount": 1,
+        "mainIdCount": 1,
+        "primaryNavCount": 2,
+        "primaryNavLabels": [
+          "Primary navigation (desktop)",
+          "Primary navigation (mobile)"
+        ],
+        "docScrollWidth": 360,
+        "docClientWidth": 360,
+        "bodyScrollWidth": 360,
+        "workspaceMounted": true,
+        "authThreshold": false,
+        "testIdentityBanner": true,
+        "stubIdentity": false,
+        "weaverCanvasSnapshot": false,
+        "weaverCanvasReadout": false,
+        "weaverCanvasUnknown": false,
+        "weaverCanvasState": null,
+        "missionWorkspace": false,
+        "missionNextDecision": null,
+        "mutations": 100
+      },
+      "failures": [],
+      "screenshot": "render_evidence/arkana_mobile_small_360x800.png"
+    }
+  ],
+  "failures": [],
+  "verdict": "PASS"
+}

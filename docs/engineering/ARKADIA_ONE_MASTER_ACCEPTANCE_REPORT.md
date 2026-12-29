@@ -131,3 +131,159 @@ At head 2d1589130b6dd83b54421282c65b84ba0c47a5ee, 9/12 PR workflows completed su
 A focused workflow, .github/workflows/pr814-hardening-integration.yml, has now been added to run the four Python contract suites and compare the complete frontend test failure identities against the actual PR base revision, including TypeScript and production build checks. Its result is pending. No test result is claimed from its definition alone.
 
 **Release decision: HOLD.** Keep PR #814 draft. Do not merge or deploy. No production data, secrets or deployment state has been changed.
+
+---
+
+# Pulse AO-FOUNDATION-01 — acceptance report, 2026-12-28
+
+**Branch:** `feat/arkadia-one-live-evidence-01` · **Base:** `main` @ `f3c4a438` · **Merge authority:**
+human. Nothing merged, deployed, or commissioned by this pulse.
+
+## 1. Repository baseline
+
+| Item | Value |
+| --- | --- |
+| Remote / default branch | `https://github.com/Arkadia-Oversoul-Prism/Arkadia` · `main` |
+| Baseline commit | `f3c4a438200af4e8d86689666119e16d7fa615df` (2026-12-28 23:14:40 +0100) |
+| Working tree at start | clean |
+| Clock | runtime 2026-12-28T23:57Z; the session header (2026-12-26T07:54Z) was stale and is not used |
+
+## 2. Production revision observed
+
+**NOT TESTED.** No Render/Railway/Vercel credential exists in this sandbox, so the deployed revision
+was not read. The repository's own `Deployed revision is the pushed revision` check is a repository
+assertion, not independent proof. The founder-reported Render free-plan cold start is consistent with
+the repository but was not measured here.
+
+## 3. Stage outcomes
+
+| Stage | Outcome | Evidence |
+| --- | --- | --- |
+| G1 GEO-01 | **PASS** contract + **live read reachability PASS** (human principal) · installation-scoped path **BLOCKED** | 62 stage tests; `evidence/geo01_live.json` 18/18 |
+| G2 KOR-02 | **PASS** contract + **real PostgreSQL lifecycle PASS** · Redis/vector fault injection **BLOCKED** · migration registry **BLOCKED** | 229 + 17 tests; `evidence/kor02_lifecycle.json` 7/7 |
+| G3 MOB-03 | **PASS** rendered emulation at the 5 mandated viewports · physical device **NOT TESTED** | `evidence/g3_layout_metrics.json` 10/10 |
+| G4 EXE-04 | **PASS** governance + **real container isolation PASS** | 62 stage tests; `evidence/exe04_isolation.json` 9/9 |
+| G5 AOS-05 | **PASS** state machine + **offline end-to-end PASS** · live GitHub publication **BLOCKED** | `evidence/aos05_d9_offline.json` 14/14 |
+
+## 4. Pull requests
+
+One PR for this pulse: `feat/arkadia-one-live-evidence-01` → `main`. Contents: three evidence
+harnesses, the viewport extension, five evidence bundles, and the three document updates. No
+application behaviour changed except the render harness's viewport list.
+
+## 5. Commit SHAs
+
+The branch head SHA is recorded in the PR and in the pulse report; the base is `f3c4a438`.
+
+## 6. Migration status and reconciliation
+
+No migrations directory and no Prisma schema exist in this repository. Schema is materialised at
+startup with additive `CREATE TABLE IF NOT EXISTS` (`persistence/durable.py:16`,
+`knowledge/db.py:36`). There is therefore **no registry to reconcile against**, which is a standing
+architectural gap rather than a completed task. No destructive migration was written or run. Schema
+was exercised only against a disposable local PostgreSQL container.
+
+## 7. Automated test results
+
+| Suite | Result |
+| --- | --- |
+| GEO-01 / EXE-04 / AOS-05 / isolation | 62 passed |
+| Knowledge (SQLite in-process) | 229 passed, 4 skipped |
+| Knowledge (real PostgreSQL) | 17 passed — all 4 skips closed |
+| Gate trigger coverage + console mobile nav | 218 passed |
+| Console CI wiring (reads the modified harness) | 34 passed |
+
+## 8. Sandbox security test results
+
+Nine cases against Docker 29.10.2 with image
+`python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc`, all PASS:
+
+| Case | Observed |
+| --- | --- |
+| Real test command | `python -m unittest` → rc 0, "Ran 2 tests" |
+| Failing test | rc 1 (failure is not masked) |
+| Network egress | `NETWORK_BLOCKED` (`--network=none`) |
+| Host filesystem | `HOST_PATH_UNREADABLE` (only the workspace is mounted) |
+| Root filesystem | `ROOTFS_READ_ONLY` |
+| Memory limit | rc 137 (killed at `--memory 512m`) |
+| Timeout | `BoundaryError`, no residual container |
+| Cross-workspace | `OTHER_WORKSPACE_UNREADABLE` |
+| Workspace visibility | marker file readable inside the container only |
+
+Caveat stated plainly: the harness drives `run_isolated`/`build_container_argv` — the functions
+`Sandbox.run(containerized=True)` delegates to — not a live `Sandbox` object wired into the API.
+
+## 9. Mobile rendering evidence
+
+Chromium 161 headless, real DOM measurement, disposable dev-mode test identity, routes `/workspace`
+and `/arkana` at 1440×900, 1280×800, 1024×768, 390×844 and 360×800: **10/10 pass, zero horizontal
+overflow, workspace mounted, auth threshold absent**. This is **emulation**, not physical-device
+acceptance, and Firebase authentication was not exercised.
+
+## 10. Knowledge OS recovery evidence
+
+Real PostgreSQL: ingest → capture persisted → relational read by id → full-text hit → identical
+re-ingest produces exactly one row for the checksum → provenance retains canonical origin → distinct
+content gets a distinct record (7/7). Connection-loss recovery is covered by
+`tests/test_knowledge_connection_recovery.py` (passing against the same real server). Queue
+retry/backoff/dead-letter/replay remain contract-tested only: Redis was never started.
+
+## 11. GitHub observability evidence
+
+18/18 required live checks with GET-only traffic: repository metadata and contents, PR list/detail,
+PR commits, files, reviews, review comments, commit detail, statuses, check runs, check suites,
+workflow runs, run jobs, failed-job diagnostics (a genuine failed job was found — none was
+manufactured), deployments, releases; 404 for an unknown repository and 401 for an invalid token.
+Authentication context recorded as `human_token`; the installation-scoped path is **BLOCKED** for
+want of App credentials.
+
+## 12. End-to-end orchestration evidence
+
+`scripts/d9_offline_demonstration.py` — 14/14 through the production path
+(`build_request` → `authorization_service.approve` → `execute_approved` → `run_transaction` →
+`run_authorized` → `apply_bound`): undeclared repository refused, nothing mutated before
+authorisation, exactly the approved bytes applied, only the approved path changed, commit contains
+only authorised artefacts, verification clean, publication refused with the capability off, and the
+Arkadia tree untouched. No network, no push, no deployment.
+
+## 13. Outstanding defects
+
+| Defect | Severity | Note |
+| --- | --- | --- |
+| Managed `DATABASE_URL` received additive startup DDL once before override | **High (contained)** | Stopped immediately; additive only; no destructive statement; no pre-start snapshot, so invariance is unproven |
+| No versioned migration registry; schema applied at startup | High | Drift cannot be detected; startup DDL on a shared instance is exactly how the above happened |
+| Installation-scoped GitHub App path unverified live | Medium | No App credentials; the human-token fallback is correctly refused |
+| Redis/vector-store reliability unverified | Medium | Not started in this pulse |
+| Render cold-start latency unmeasured | Medium | No deployment credential; hypothesis only |
+
+## 14. Outstanding permission blockers
+
+GitHub App installation credentials; Render (or other host) read access for deployment revision;
+Redis and a vector store for queue/retrieval reliability; a physical device or device farm for
+G3 physical acceptance; human ratification for G9 and commissioning authority for G10.
+
+## 15. Rollback
+
+The branch is additive: three new scripts, five evidence JSON files, one viewport-list change, three
+document appends. Revert the merge commit, or `git revert <sha>`. Nothing touches the schema, no
+secret, no deployment. The viewport change only widens measurement; reverting it reduces coverage but
+breaks no code path.
+
+## 16. Release recommendation
+
+**Technically improved, not ready for production commissioning.** G4 now has real isolation
+evidence and G2 has real PostgreSQL evidence — the two gates previously blocked on environment. G1,
+G2, G3 and G5 each retain at least one open gate, and the managed-database incident plus the absent
+migration registry are operational risks that should be closed before any deployment. Recommend
+merge of this evidence branch after review, and no deployment until the migration registry and the
+startup-DDL behaviour are addressed.
+
+---
+
+## A note on what this pulse is worth
+
+Four of the gates this programme had marked `BLOCKED` were blocked by the *sandbox*, not by the
+code. This sandbox had Docker and PostgreSQL, so those gates were re-run for real and three of them
+now pass with evidence rather than assertion. That is the entire value of the pulse: converting
+"could not test" into "tested", and leaving the remaining blockers named precisely instead of
+softening them into readiness language.

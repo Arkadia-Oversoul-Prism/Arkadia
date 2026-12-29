@@ -114,3 +114,72 @@ This section supersedes any implication that the earlier contract results verify
 At the last inspection of head 2d1589130b6dd83b54421282c65b84ba0c47a5ee, 9 of 12 PR workflows had succeeded, 2 were still running, and N-ATLAS external beta validation failed. Its Hausa external inference job returned no usable inference; the evidence-bundle job then failed because the Hausa evidence status was FAILED. This is an external N-ATLAS runtime failure, not a test of the G1–G5 hardening changes. The focused PR 814 Hardening Integration workflow was subsequently added and will produce the first direct CI evidence for the new edits.
 
 No production merge, deployment, secret mutation or data mutation is authorized or performed.
+
+---
+
+# Pulse AO-FOUNDATION-01 — 2026-12-28 — closing the live-evidence gates
+
+**Baseline:** `f3c4a438` (main) · **Branch:** `feat/arkadia-one-live-evidence-01`
+**Status vocabulary:** PASS · FAIL · BLOCKED · NOT TESTED · NOT APPLICABLE
+
+The 2026-12-26 tables above are preserved as history. They recorded four gates as `BLOCKED` because
+the sandbox had no Docker, no PostgreSQL and no Redis. This pulse re-ran those gates where the
+capability now exists. Rows below **supersede** the corresponding rows above; everything not listed
+here retains its earlier status.
+
+## Gates closed
+
+| Req | Was | Now | Evidence |
+| --- | --- | --- | --- |
+| G2 — PostgreSQL live | BLOCKED (no PostgreSQL) | **PASS** | `tests/test_knowledge_postgres_namespace.py` + `tests/test_knowledge_connection_recovery.py` → **17 passed** against a disposable `postgres:17-alpine`; the 4 previous skips are closed |
+| G2 — ingest → relational → full-text → dedupe → provenance | PASS (contract, SQLite) | **PASS** (real PostgreSQL) | `scripts/kor02_lifecycle_evidence.py` → **7/7**; evidence `evidence/kor02_lifecycle.json` |
+| G4 — container isolation (network, host FS, root FS, memory, timeout, cross-workspace) | BLOCKED (no OCI runtime) | **PASS** | `scripts/exe04_isolation_evidence.py` → **9/9** against Docker 29.10.2, image digest-pinned; evidence `evidence/exe04_isolation.json` |
+| G5 — end-to-end lifecycle through the production path | BLOCKED (depends on G1 live + G4) | **PASS** (offline, no network, no push) | `scripts/d9_offline_demonstration.py` → **14/14**; evidence `evidence/aos05_d9_offline.json` |
+| G3 — rendered layout at the mandated viewports | PASS (7 viewports, different harness) | **PASS** (console harness, 5 viewports incl. 360×800 and 1280×800) | `render_check_layout.py --require-authenticated` → **10/10** route × viewport, 0 failures; evidence `evidence/g3_layout_metrics.json` |
+| G1 — live read against an authorised repository | BLOCKED (no App token) | **PARTIAL — reachability PASS, App path still BLOCKED** | `scripts/geo01_live_readonly_check.py` → **18/18 required**, GET-only, 404 and 401 controls correct, a genuinely failed job found (not manufactured); principal recorded as `human_token` |
+
+## Gaps this pulse found and did not paper over
+
+| Req | Finding | Status |
+| --- | --- | --- |
+| G1-LIVE-APP | The installation-scoped path cannot be exercised: `ARKADIA_PR_REVIEW_APP_ID`, `_INSTALLATION_ID`, `_INSTALLATION_TOKEN`, `_REPOSITORIES`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` are all unset. `GitHubAppWorker.credential()` refuses `GITHUB_TOKEN` by design; that refusal was **not** weakened to manufacture a green. | **BLOCKED** |
+| G3-PHYS | Browser evidence is Chromium headless with viewport emulation and a disposable dev-mode test identity. No physical Android/iOS device was used, and Firebase auth was not exercised. | **NOT TESTED** |
+| G2-QUEUE | Redis/BullMQ and the vector store were never started, so retry/backoff/DLQ/replay remain contract-tested only. No fault injection was performed. | **BLOCKED** |
+| KOR-02-MIG | No migrations directory and no Prisma schema exist. Schema is applied at startup with additive `CREATE TABLE IF NOT EXISTS`. Drift therefore cannot be reconciled against a versioned registry, because none exists — this is a standing architectural gap, not a task completed. | **BLOCKED** (registry does not exist) |
+| OPS-DB | The configured `DATABASE_URL` is a managed Neon instance. One `api.main` start ran additive startup DDL against it before the override was applied; stopped immediately, no destructive statement issued, no pre-start snapshot available to prove invariance. All other runs used a local disposable container. | **FAIL (contained)** — recorded as an open operational risk |
+| G3-MATRIX | The console render harness measured only 1440×900, 1024×768 and 390×844, while the mandate requires 360×800 and 1280×800. Both were added to `VIEWPORTS` and measured; no test pinned the old list (34 wiring tests still pass). | **PASS** (gap closed by change) |
+
+## Requirement coverage added in this pulse
+
+| Req | Change | Files | Tests / evidence | Status |
+| --- | --- | --- | --- | --- |
+| G1-LIVE | Read-only live probe of every endpoint the service parses, with 401/404 negative controls and a GET-only assertion | `scripts/geo01_live_readonly_check.py` | 18/18 required; `evidence/geo01_live.json` | **PASS** (human principal) |
+| G4-LIVE | Nine-case isolation harness driving the production `run_isolated`/`build_container_argv` | `scripts/exe04_isolation_evidence.py` | 9/9; `evidence/exe04_isolation.json` | **PASS** |
+| G2-LIVE | Lifecycle harness with strict assertions and a remote-host guard | `scripts/kor02_lifecycle_evidence.py` | 7/7; `evidence/kor02_lifecycle.json` | **PASS** |
+| G3-MATRIX | Mandated viewports added to the rendered-layout harness | `web/arkadia_console/render_check_layout.py` | 10/10; `evidence/g3_layout_metrics.json` | **PASS** |
+
+## Instrument defects caught during the pulse
+
+Recorded because they are the failure mode this programme exists to prevent — a green that means
+nothing:
+
+1. The isolation harness printed `see-evidence` for cases that were about to pass, because the
+   verdict was computed after logging. Fixed: verdict computed first, then printed.
+2. The first knowledge-lifecycle harness reported **2/6 "passes"** that were vacuous — `None == None`
+   on duplicate comparison and a fallback that accepted any search hit. It also used the wrong
+   return keys (`note` instead of `note_id`) and `%s` placeholders where the durable layer requires
+   `?`. Rewritten with strict assertions; it then reported **FAIL**, which was the truthful answer,
+   and only after the harness was correct did it report 7/7.
+
+## Summary after this pulse
+
+| Stage | Status |
+| --- | --- |
+| G1 GEO-01 | **PASS** (contract + live reachability) · installation-scoped path **BLOCKED** |
+| G2 KOR-02 | **PASS** (contract + real PostgreSQL lifecycle) · Redis/vector fault injection **BLOCKED** · migration registry **BLOCKED** |
+| G3 MOB-03 | **PASS** (rendered emulation, 5 mandated viewports) · physical device **NOT TESTED** |
+| G4 EXE-04 | **PASS** (governance + real container isolation) |
+| G5 AOS-05 | **PASS** (state machine + offline end-to-end) · live GitHub publication **BLOCKED** |
+
+No stage is complete: G1, G2, G3 and G5 each retain at least one open gate above, and G9/G10 remain
+human.
