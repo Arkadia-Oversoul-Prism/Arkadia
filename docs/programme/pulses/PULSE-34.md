@@ -147,7 +147,7 @@ bite. Each mutated file was restored byte-identically and the driver asserts it.
 | G2 Implementation | PARTIAL | advanced — the farm entry point exists and executes |
 | G3 Security | PARTIAL, open | advanced — refusals measured: unmapped identity, non-member, revoked, suspended, unauthenticated |
 | G4 Testing | PARTIAL | advanced — +12 harness nodes with a control each |
-| G5 CI | — | read at this PR's exact head (§9) |
+| G5 CI | — | 14/15 pass at `750d9f87`; the one failure is pre-existing on `main` (§9) |
 | G6 Integration | OPEN for farm (static only) | **PARTIAL** — farm's read-only leg is now **measured** against the real router; the **deployed** leg is still unmeasured |
 | G7 / G9 / G10 | OPEN | OPEN — no authorised identity, no acceptance, no deployment |
 
@@ -180,7 +180,19 @@ bite. Each mutated file was restored byte-identically and the driver asserts it.
 
 ## 9. CI at the exact head
 
-Recorded in the PR body from `commits/<full sha>/check-runs`, never from the abbreviated form.
+PR **#846**, head `750d9f87`: **14 pass, 1 fail** (`docs/programme/evidence/pulse-34/ci-at-head.txt`).
+
+| Check | Result |
+| --- | --- |
+| `adapter-conformance` | **pass** — the gate now executes the proof's guards |
+| `test`, `boot-syntax`, `console-contract`, `stellar-contract`, `posture-currency`, `provider-forensics`, `root-doc-deployment-host`, `verdict-step-integrity`, `Full-history secret scan`, `native-arkadia-golden-workflow`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence` | pass |
+| `trigger-coverage` | **fail — pre-existing on `main`** |
+
+The failing check is not attributable to this branch. It fails at `main` `d9985523` itself
+(`commits/<full sha>/check-runs` → `trigger-coverage failure 2026-12-29T00:45:02Z`), and its nodes
+concern `solspire-route-composition.yml`, a file this branch does not touch: that workflow executes
+`tests/test_platform_workspace_payload_contract.py` without selecting it in either `paths` filter.
+Repairing it is pulse 35's bounded move, not a scope expansion here.
 
 ## 10. Limitations — not claimed
 
