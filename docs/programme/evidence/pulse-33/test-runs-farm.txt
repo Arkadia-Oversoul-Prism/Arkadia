@@ -1,0 +1,15 @@
+=== rhema-farm-os unit suite (branch 01cefe36) ===
+✔ rejects a different database name (0.182539ms)
+ℹ tests 133
+ℹ suites 13
+ℹ pass 133
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1066.384712
+
+=== typecheck ===
+npm notice run rhema-farm-os@0.1.0 npx
+npm notice run 'tsc' --noEmit
+tsc exit=0

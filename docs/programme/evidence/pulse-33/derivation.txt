@@ -1,0 +1,27 @@
+=== BEFORE: derivation against rhema-farm-os 109a813 (adapter declares no envelope path) ===
+UNDERIVABLE — the adapter does not declare every fact a manifest records:
+  ERROR_ENVELOPE_PATH_UNDECLARED: contract.ts declares no ARKADIA_ERROR_ENVELOPE_PATH; the dependency is read by the client but never stated, so a manifest cannot record it without guessing
+No manifest was written. A guessed value would hide the defect this tool exists to find.
+exit=3
+
+=== AFTER: derivation against rhema-farm-os 01cefe36 (this pulse's commit) ===
+contract_version: "1"
+derived_at: "2026-12-29"
+derived_by: "scripts/derive_adapter_manifest.py"
+derived_from: ["src/lib/integration/arkadia/contract.ts", "src/lib/integration/arkadia/client.ts"]
+endpoints: [{"method": "GET", "path": "/me"}, {"method": "GET", "path": "/me/workspaces"}, {"method": "GET", "path": "/organisation-workspaces/{workspaceId}/product-installations/{productId}"}]
+error_envelope_path: ["error", "code"]
+error_request_id_path: ["error", "request_id"]
+installation_states: ["ENABLED", "SUSPENDED", "REVOKED"]
+manifest_version: "1"
+platform_path: "/api/platform/v1"
+product_commit: "01cefe36446aa07548da8bed894be293c2e2919a"
+product_id: "rhema-farm-os"
+product_repo: "Arkadia-Oversoul-Prism/rhema-farm-os"
+read_only: true
+request_headers: ["authorization", "accept", "X-Arkadia-Contract-Version", "X-Request-Id"]
+exit=0
+
+=== --verify: the committed fixture is reproduced from 01cefe36 ===
+tests/fixtures/adapter_conformance/rhema-farm-os.json: reproduced from 01cefe36446aa07548da8bed894be293c2e2919a
+exit=0

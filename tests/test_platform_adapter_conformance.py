@@ -53,12 +53,11 @@ def facts():
 def declaration():
     """A declaration that is conformant against the live platform.
 
-    Built from the committed farm manifest with the error path repaired, so the
-    base case is a real adapter's shape rather than a synthetic minimum.
+    The committed farm manifest, derived from the adapter's own source by
+    ``scripts/derive_adapter_manifest.py``, so the base case is a real adapter's
+    declaration rather than a synthetic minimum.
     """
-    data = load_manifest(FARM)
-    data["error_envelope_path"] = ["error", "code"]
-    return data
+    return load_manifest(FARM)
 
 
 def codes(findings):
@@ -225,23 +224,19 @@ def test_the_media_adapter_declares_the_envelope_the_platform_serves(facts):
     assert codes(check_declaration(load_manifest(MEDIA), facts)) == []
 
 
-def test_the_farm_adapter_is_still_non_conformant(facts):
-    """The measured defect, pinned.
+def test_the_farm_adapter_declares_the_envelope_the_platform_serves(facts):
+    """Measured at ``rhema-farm-os`` ``01cefe36``, the revision the fixture names.
 
-    Farm reads the failure code at ``body.detail.code`` as far as its manifest
-    declares, and the platform has emitted the CONTRACT-02 section 6 envelope
-    ``{"error": {...}}`` since the envelope landed. Every domain machine code is
-    therefore invisible to it; it falls back to the status-derived code alone.
-
-    Farm's contract module declares no envelope path at all, so this manifest
-    cannot be regenerated from the product yet: the fixture records that under
-    ``derivation`` instead of letting a hand-written path read as a declaration.
-    Repairing it is a change in the farm repository. Do not "fix" it by relaxing
-    the oracle.
+    The adapter read the CONTRACT-02 section 6 envelope while declaring no path
+    for it, so its manifest could only be hand-derived. It now declares
+    ``ARKADIA_ERROR_ENVELOPE_PATH`` / ``ARKADIA_ERROR_REQUEST_ID_PATH`` in its own
+    contract module and walks them through one helper, so the manifest is derived
+    from that source: ``scripts/derive_adapter_manifest.py --product-repo … --write``.
     """
     manifest = load_manifest(FARM)
-    assert codes(check_declaration(manifest, facts)) == ["ERROR_ENVELOPE_PATH_UNRESOLVED"]
-    assert manifest["derivation"]["status"] == "UNDERIVABLE"
+    assert codes(check_declaration(manifest, facts)) == []
+    assert manifest["error_envelope_path"] == ["error", "code"]
+    assert manifest["error_request_id_path"] == ["error", "request_id"]
 
 
 def test_report_is_a_pure_function_of_the_manifests(declaration, facts):
@@ -265,8 +260,18 @@ def _load_cli():
     return module
 
 
-def test_cli_exits_non_zero_on_a_non_conformant_manifest(capsys):
-    assert _load_cli().main(["--manifest", str(FARM)]) == 1
+def test_cli_exits_non_zero_on_a_non_conformant_manifest(tmp_path, capsys):
+    """Both committed manifests are conformant, so the failing case is planted.
+
+    A CLI that can only report success is not an oracle, so the failure path is
+    exercised on a real manifest carrying one measured defect.
+    """
+    broken = json.loads(FARM.read_text(encoding="utf-8"))
+    broken["error_envelope_path"] = ["detail", "code"]
+    manifest = tmp_path / "pre-envelope.json"
+    manifest.write_text(json.dumps(broken), encoding="utf-8")
+
+    assert _load_cli().main(["--manifest", str(manifest)]) == 1
     assert "ERROR_ENVELOPE_PATH_UNRESOLVED" in capsys.readouterr().out
 
 
@@ -277,4 +282,5 @@ def test_cli_exits_zero_and_reports_json_on_a_conformant_manifest(tmp_path, decl
 
 
 def test_cli_without_a_manifest_judges_every_fixture():
-    assert _load_cli().main([]) == 1
+    """Both adapters now conform, so the whole-fixture verdict is exit 0."""
+    assert _load_cli().main([]) == 0

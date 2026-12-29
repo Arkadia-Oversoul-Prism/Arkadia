@@ -302,6 +302,12 @@ def compare(manifest: dict[str, Any], committed: dict[str, Any]) -> list[dict[st
         recorded = committed.get(key)
         if derived != recorded:
             differences.append({"key": key, "derived": derived, "committed": recorded})
+    # A manifest cannot claim it could not be derived *and* carry derived values.
+    # An inherited block describes a failed attempt; leaving it in place makes a
+    # regenerated manifest assert the opposite of what it records.
+    recorded_status = (committed.get("derivation") or {}).get("status")
+    if recorded_status == "UNDERIVABLE":
+        differences.append({"key": "derivation.status", "derived": "DERIVED", "committed": recorded_status})
     return differences
 
 
@@ -340,6 +346,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.write is not None:
         if args.write.is_file():
             recorded = json.loads(args.write.read_text(encoding="utf-8"))
+            # Keep facts this tool cannot derive (the pull request a manifest was
+            # taken from), but never a stale `derivation` block: it recorded a
+            # failed attempt, and a successful derivation supersedes it.
+            recorded.pop("derivation", None)
             for key, value in recorded.items():
                 manifest.setdefault(key, value)
         args.write.parent.mkdir(parents=True, exist_ok=True)

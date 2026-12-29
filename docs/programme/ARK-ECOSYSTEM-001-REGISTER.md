@@ -182,6 +182,48 @@ an absence of execution, not a pass.
 deliverables; G6's deployed leg is unmeasured. A merge is not an acceptance, and a truthful static
 oracle is not an operational integration.
 
+## 0.4 Current authoritative state — measured by pulse 33, 2026-12-29
+
+Sections 0.1–0.3 are left untouched as the pulse-05, pulse-31 and pulse-32 measurements; this
+section supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `d9985523` | **0** at pulse start |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **8** (#12–#19; #19 head `9a01f19a`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **4** (#7, #11, #12, #13; #13 head `01cefe36`) |
+
+**What pulse 33 established (detail in [`pulses/PULSE-33.md`](pulses/PULSE-33.md)).** The farm
+adapter now *declares* the CONTRACT-02 §6 envelope it reads, so its conformance manifest is derived
+from the product instead of typed beside it, and the oracle reports **both** adapters `CONFORMANT`:
+
+- `rhema-farm-os` PR #13 (`01cefe36`) declares `ARKADIA_ERROR_ENVELOPE_PATH` /
+  `ARKADIA_ERROR_REQUEST_ID_PATH` in `contract.ts` and reads them through `readDeclaredPath`, so the
+  declaration decides behaviour rather than restating a literal. 133 unit tests pass, `tsc` clean;
+  mutating the declared path reddens 7 product nodes.
+- `tests/fixtures/adapter_conformance/rhema-farm-os.json` is regenerated from `01cefe36`; the
+  oracle verdict moved `NON-CONFORMANT` → **`CONFORMANT`** (exit 1 → exit 0 for the whole fixture
+  set).
+
+**A defect the pulse found in its own tool, and repaired.** `derive_adapter_manifest.py --write`
+preserved every pre-existing key, so writing over a manifest that recorded a *failed* derivation
+produced a file carrying derived values **and** `derivation.status: "UNDERIVABLE"`. `--write` now
+drops an inherited `derivation` block (keeping facts it cannot derive, such as
+`product_pull_request`), and `--verify` reports `derivation.status` drift when a committed manifest
+claims `UNDERIVABLE` while a fresh derivation succeeds.
+
+**Measured, not asserted.** Full suite on the branch: `13 failed, 6280 passed, 33 skipped, 2
+xfailed, 1 error`; the failing/error **node set** is byte-identical to `main` `d9985523` measured in
+a worktree over the same files — 14 nodes, sha256 `edc8d6bbec42…`, `comm -3` empty. The `+22
+passed` over pulse 32's `6258` decomposes as the `+19` pulse 32 added plus the `+3` new derivation
+nodes this pulse adds (`--collect-only`: 17 → 20 in `tests/test_derive_adapter_manifest.py`).
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured, and farm's adapter has not been driven against
+the platform router the way Media's was in pulse 31. A truthful static oracle is not an operational
+integration.
+
 ---
 
 ## 2. Deliverables
@@ -219,7 +261,9 @@ Nothing here can be `ACCEPTED` until the owner ratifies, or records the divergen
 
 - Application: `church-media-os` — Next.js 15, Prisma 6, PostgreSQL, Firebase identity
   (`arkadia-2d4a7`), institution-scoped authorization. Independently deployable.
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED**.
+- Integration adapter to Arkadia One: **IMPLEMENTED on unmerged PR #14** (read-only); its
+  conformance manifest is `CONFORMANT` since pulse 32. State: IMPLEMENTED + TESTED inside the
+  product and statically conformant; **not DELIVERED** (unmerged) and **not ACCEPTED**.
 
 **Domain audit (pulse 05, measured against `f53fe438`).** Each row cites the artefact the claim
 rests on. `PRESENT` means a model *and* a server-side path *and* a test exist; `PARTIAL` means some of
@@ -266,7 +310,10 @@ decision.
   procurement (no purchase orders), workforce (no shifts/roster/training), forecasting (no forecast
   path at all) and AI-assisted capture (no model integration in `src/`, so only the human-verified
   import half exists).
-- Integration adapter to Arkadia One: **NOT IMPLEMENTED** (unchanged; M6 stays blocked, §8).
+- Integration adapter to Arkadia One: **IMPLEMENTED on unmerged PR #13** (read-only); its
+  conformance manifest became derivable and `CONFORMANT` in pulse 33 (commit `01cefe36`). State:
+  IMPLEMENTED + TESTED inside the product and statically conformant; **not DELIVERED** (unmerged)
+  and **not ACCEPTED**. M6's *static* leg is measured; its *deployed* leg is not.
 
 ### Cross-product integration
 
@@ -285,8 +332,8 @@ CONTRACT-02 §15.
 | M2 | Organisation workspace, membership, invitation and audit implementation | IMPLEMENTED + TESTED (#805 and predecessors) |
 | M3 | Versioned `/api/platform/v1` read surface for workspaces and identity introspection | IMPLEMENTED + TESTED (identity introspection on PR #812) |
 | M4 | Product registry and installation (server-enforced, org-scoped) | IMPLEMENTED + TESTED, read-only slice (PR #811); idempotency keys delivered in pulse 04 (PR #813) — entitlement source, non-human identity and the `SUSPENDED` endpoint still open |
-| M5 | Media OS read-only integration proof | NOT STARTED |
-| M6 | Farm OS read-only integration proof | NOT STARTED |
+| M5 | Media OS read-only integration proof | **READ-ONLY LEG EXERCISED** — adapter on unmerged PR #14, 9/9 scenarios driven against the real platform router on loopback (pulse 31); deployed leg unmeasured; not ACCEPTED |
+| M6 | Farm OS read-only integration proof | **PARTIAL** — adapter on unmerged PR #13, statically `CONFORMANT` since pulse 33 (`01cefe36`); the runtime read-only proof has not been exercised for farm, and the deployed leg is unmeasured |
 | M7 | Governed cross-product visibility and orchestration | NOT STARTED |
 | M8 | Media OS domain coverage against the 13 required domains | IN PROGRESS — audited (6 PRESENT / 3 PARTIAL / 3 ABSENT at `f53fe438`); domain 9 implemented on PR #12; domains 4, 10, 12 absent |
 
@@ -302,11 +349,11 @@ gates any claim of acceptance for M2/M3.
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | G1 Architecture | PARTIAL | CONTRACT-01/02 merged; both self-declare PROPOSED and unauthorised for implementation. The registry extends the same store and the same authorization primitives rather than creating a second authority |
-| G2 Implementation | PARTIAL | organisation-workspace slice, the product registry, identity introspection and platform idempotency keys are real (PR #813 applies `@idempotent` to all 13 mutating routes); entitlement source, non-human identity, rate limiting, the `SUSPENDED` installation endpoint and both adapters are absent |
+| G2 Implementation | PARTIAL | organisation-workspace slice, the product registry, identity introspection and platform idempotency keys are real (PR #813 applies `@idempotent` to all 13 mutating routes); entitlement source, non-human identity, rate limiting and the `SUSPENDED` installation endpoint remain absent; both read-only adapters exist on unmerged product PRs (#14 media, #13 farm) |
 | G3 Security | PARTIAL | 28 new nodes across pulses 02 and 03 cover cross-organisation concealment, admin-only mutation, smuggled scope fields, revoked membership, suspended workspace, immediate revocation, forged authorization claims, fail-closed subject resolution and non-cacheable identity responses. No pen-test, no rate limiting, no machine identity |
-| G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes); pulse 04 adds **12** idempotency nodes + 1 PostgreSQL-parity node, all green, with negative controls (reverting the router wiring reddens 5; dropping the subject from the scope reddens 1); Media OS **67/67** against real PostgreSQL 17 from pulse 01; product domain suites still unaudited |
+| G4 Testing | PARTIAL | platform suites re-run each pulse (52 workspace nodes, 15 registry nodes, 13 identity nodes); pulse 04 adds **12** idempotency nodes + 1 PostgreSQL-parity node, all green, with negative controls (reverting the router wiring reddens 5; dropping the subject from the scope reddens 1); Media OS **67/67** against real PostgreSQL 17 from pulse 01; pulse 33 adds **+3** derivation nodes (17 -> 20) with three live negative controls; product domain suites still unaudited |
 | G5 CI | Media OS: CLOSED for PR #11 head `963ae91e` (`CI` pass, `validate` pass). Arkadia: **CLOSED** for PR #812 head `1d6340b4` — **20/20** check-runs `SUCCESS`, including `test`, `persistence-contract` (the identity suite under real PostgreSQL), `boundary`, `security-metadata` and `posture-currency`; also CLOSED for PR #811 head `8b42c9ad` (**20/20**). Farm OS `main` green. PR **#813** head `8b3373a0`: **19/19** `success` | see sections 5.0 to 5.3 |
-| G6 Integration | OPEN | no adapter exists |
+| G6 Integration | PARTIAL | both read-only adapters exist on unmerged PRs (#14 media, #13 farm); Media's read-only leg was driven 9/9 against the real platform router on loopback (pulse 31), and both conformance manifests are statically `CONFORMANT` since pulse 33. No product has called a **deployed** platform, so the deployed leg is unmeasured |
 | G7 Operational acceptance | OPEN | no authorised identity has exercised an integrated workflow |
 | G8 Documentation | PARTIAL | contracts + this register; no adapter runbook, no recovery procedure for the platform |
 | G9 Human acceptance | OPEN | no owner review recorded |
@@ -906,4 +953,19 @@ the Media manifest was regenerated from `9a01f19a` so the oracle reports it `CON
 reporting a repaired product as broken, and the Farm manifest keeps its `NON-CONFORMANT` verdict while
 recording that it cannot be derived until that product declares its error-envelope path. Full-suite
 failing/error node set **identical** to `main` `f3c4a438` (14 nodes, `edc8d6bb…` / `91a195df…`). No
+gate at programme level was closed; no merge, deployment, data mutation or acceptance occurred.
+
+### 10.3 Correction and extension, measured by pulse 33 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–32 | `docs/programme/pulses/PULSE-17.md` … `PULSE-32.md` | **on `main`** (merged 2026-12-28 via #828–#843) |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
+| 33 | [`pulses/PULSE-33.md`](pulses/PULSE-33.md) | this branch |
+
+Pulse 33 result in one line: the farm adapter declares the CONTRACT-02 §6 envelope paths and reads
+them through that declaration, so its manifest is derived from `rhema-farm-os` `01cefe36` rather
+than hand-typed; the oracle reports both adapters `CONFORMANT`, and the derivation tool no longer
+carries a stale `UNDERIVABLE` block into a successful write (nor lets `--verify` accept one).
+Full-suite failing/error node set **identical** to `main` `d9985523` (14 nodes, `edc8d6bb…`). No
 gate at programme level was closed; no merge, deployment, data mutation or acceptance occurred.
