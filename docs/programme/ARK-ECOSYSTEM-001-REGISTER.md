@@ -305,6 +305,60 @@ A repaired CI filter is not a capability, and a merge is not an acceptance.
 
 ---
 
+## 0.6 Current authoritative state — measured by pulse 39, 2026-12-29
+
+Sections 0.1–0.5 are left untouched as the pulse-05/31/32/34/35 measurements; this section
+supersedes them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **4** (#851, #852, #853, #854) + this pulse's PR |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, the pulse-37 repair) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, the pulse-38 repair) |
+
+Both product `main`s are **red** (`check-runs` → 2 `failure` each) and both repairs are open as
+drafts; Arkadia `main` is green (14 `success`, 1 `skipped`, 1 `cancelled`). The Media and Farm queues
+have collapsed from eight and four drafts to one repair each, which is the useful outcome of pulses 37
+and 38: a stack of unreviewed feature branches was replaced by one branch that restores the pipeline.
+
+**Finding — the durable-memory queue is now three competing register edits.** `docs/programme/pulses/`
+on `main` stops at `PULSE-35.md`. `PULSE-36.md` lives only on `security/credential-route-authorization-01`
+(#852), `PULSE-37.md` only on #853, `PULSE-38.md` only on #854, and each of those branches appends its
+own section to **this** file. Pulse 31 and pulse 32 recorded the same structural risk; it is recorded
+again rather than repaired here, because composing three branches into one exact head is its own
+bounded move and every merge is human-only.
+
+**What pulse 39 established (detail in [`pulses/PULSE-39.md`](pulses/PULSE-39.md)).** The audit trail
+was **write-only**: `workspace_audit_events` recorded actor, event, target, details and request id, and
+no caller could read it through the API, and nothing distinguished a record that was written from one
+that was written and later edited. Two operations now exist on the versioned router —
+`GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit` and `.../audit/verification` — with
+OWNER/ADMIN authorization over an ACTIVE workspace, a sequence cursor instead of an offset, and a
+sha256 chain written on the single `record_audit_event` path so a writer cannot opt out. A break names
+its sequence and one of five reasons (`SEQUENCE_GAP`, `EVENT_MISSING`, `EVENT_FOREIGN_WORKSPACE`,
+`LINK_MISMATCH`, `ENTRY_MISMATCH`). Rows written before the chain existed are counted as
+`unchained_events` — unknown is not zero, and not tampering either.
+
+The capability row "Audit trails and provenance" moved `PARTIAL` → **`PRESENT`** with six evidence
+nodes, four of them new, because the acceptance matrix refuses progress without an executable
+assertion in the same module. The OpenAPI auth-boundary inventory was re-adjudicated **390 → 392**
+(additions only, both `firebase_bearer`) rather than letting two unadjudicated operations through, and
+CONTRACT-02 gained §5.6 recording the surface with **Implementation authority: NONE / HUMAN REVIEW
+REQUIRED**.
+
+**Measured, not repaired.** The "Error handling, observability and recovery" row still declares a
+`PARTIAL` gap for the CONTRACT-02 §6 envelope, but its own detector now reports that gap closed, so
+`test_declared_gaps_are_still_real` **skips** with "promote to PRESENT with evidence". The envelope is
+implemented in `solspire/platform_contract.py`. Promoting that row is a separate bounded move.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; G6's deployed leg is unmeasured for both products; no authorised identity has exercised a
+product workflow (G7 open for all three); G9 and G10 remain human-only. The PostgreSQL leg of the new
+chain was not exercised in this sandbox, so it is not claimed. A capability that exists on a branch is
+not a capability `main` has, and a merge is not an acceptance.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
@@ -321,7 +375,7 @@ this table records only what the evidence establishes.
 | Organisation workspace | CONTRACT-01 (PROPOSED) | IMPLEMENTED (`solspire/organisation_workspace_manager.py`, 642 lines) | TESTED (`tests/test_organisation_workspace_manager.py`) | create / read / rename / suspend / restore |
 | Memberships, roles, invitations | CONTRACT-01 | IMPLEMENTED | TESTED | ADMIN / MEMBER / GUEST; hashed one-time tokens; expiry |
 | Membership lifecycle | CONTRACT-01 | IMPLEMENTED | TESTED | suspend, revoke, ownership transfer + accept |
-| Audit trail | CONTRACT-01 | IMPLEMENTED (`workspace_audit_events`) | TESTED | per-workspace actor/event/request-id records |
+| Audit trail | CONTRACT-01 / CONTRACT-02 §5.6 (amendment, unratified) | IMPLEMENTED (`workspace_audit_events` + `workspace_audit_chain`); read/verify surface on the platform router (pulse 39) | TESTED (`tests/test_arkadia_one_foundation_acceptance.py`: 6 nodes) | per-workspace actor/event/request-id records, **plus** an OWNER/ADMIN read surface with a sequence cursor and a sha256 hash chain that reports the first break; pre-chain rows are counted as `unchained_events`, never as tampering |
 | Versioned platform API | CONTRACT-02 (PROPOSED) | IMPLEMENTED `solspire/platform_workspace_router.py` at `/api/platform/v1` | TESTED (`tests/test_platform_workspace_router.py`) | router owns schema materialisation via lifespan |
 | `GET /api/platform/v1/me` | CONTRACT-02 section 5.1 | IMPLEMENTED + TESTED (`solspire/platform_workspace_router.py`, `1d6340b4`, PR #812) | TESTED (13 new nodes) | canonical serialization frozen to `canonical_subject_ref()` — the key `workspace_memberships` uses — so introspection cannot hand out an unresolvable reference |
 | Product registration / installation | CONTRACT-02 section 5.4 | IMPLEMENTED + TESTED (`solspire/platform_product_registry.py`, `8b42c9ad`, PR #811) | TESTED (15 new nodes) | catalogue is code-defined; installations are org-scoped durable rows; entitlement source unresolved, so entitlement is catalogue-wide |
@@ -1056,6 +1110,25 @@ gate at programme level was closed; no merge, deployment, data mutation or accep
 | 17–34 | `docs/programme/pulses/PULSE-17.md` … `PULSE-34.md` | **on `main`** (merged via #828–#846) |
 | 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
 | 35 | [`pulses/PULSE-35.md`](pulses/PULSE-35.md) | this branch |
+
+### 10.5 Correction and extension, measured by pulse 39 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–35 | `docs/programme/pulses/PULSE-17.md` … `PULSE-35.md` | **on `main`** (merged via #828–#848) |
+| 36 | `docs/programme/pulses/PULSE-36.md` | **unmerged** — `security/credential-route-authorization-01`, PR #852 |
+| 37 | `docs/programme/pulses/PULSE-37.md` | **unmerged** — `prog/pulse-37-mediaos-merge-loss-restoration-01`, PR #853 |
+| 38 | `docs/programme/pulses/PULSE-38.md` | **unmerged** — `prog/pulse-38-farmos-build-recovery-01`, PR #854 |
+| 39 | [`pulses/PULSE-39.md`](pulses/PULSE-39.md) | this branch |
+
+Pulse 39 result in one line: the platform audit trail was write-only, so it gained a
+tenant-scoped OWNER/ADMIN read surface and a hash chain written on the single audit write path
+(five distinguishable break reasons, pre-chain rows counted rather than called tampering); the
+"Audit trails and provenance" capability moved `PARTIAL` → `PRESENT` with four new evidence nodes,
+the OpenAPI auth-boundary inventory was re-adjudicated 390 → 392 (additions only), and CONTRACT-02
+gained §5.6 with implementation authority NONE. Three negative controls reddened exactly the nodes
+they should. No gate at programme level was closed; no merge, deployment, data mutation or
+acceptance occurred.
 
 Pulse 35 result in one line: `solspire-route-composition.yml` executed
 `tests/test_platform_workspace_payload_contract.py` and selected it in neither `paths` filter, so

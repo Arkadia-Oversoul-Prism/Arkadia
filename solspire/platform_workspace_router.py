@@ -7,7 +7,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.auth import require_auth
@@ -175,6 +175,50 @@ def update_organisation_workspace(
             workspace_id, user["uid"], body.display_name, expected_version, _request_id(request)
         )
         return {"workspace": workspace.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.get("/organisation-workspaces/{workspace_id}/audit")
+def get_workspace_audit_trail(
+    workspace_id: str,
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=200),
+    before_seq: int | None = Query(default=None, ge=1),
+    event_type: str | None = Query(default=None, max_length=64),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """The workspace's audit trail, newest first, with a tamper-evident chain.
+
+    Administrative read: the records name other members and their changes, so
+    only OWNER and ADMIN reach it. ``before_seq`` is a sequence cursor, not an
+    offset, so a concurrent append cannot make a client skip an event.
+    """
+    try:
+        page = _manager().audit_trail(
+            workspace_id, user["uid"], limit=limit, before_seq=before_seq,
+            event_type=event_type,
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return {**page, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.get("/organisation-workspaces/{workspace_id}/audit/verification")
+def get_workspace_audit_verification(
+    workspace_id: str,
+    response: Response,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Integrity verdict for the audit chain: ``INTACT``, ``BROKEN`` or ``EMPTY``.
+
+    A break names its sequence and reason rather than returning a bare boolean,
+    because "the trail was edited" and "an entry was deleted" require different
+    operator responses.
+    """
+    try:
+        verdict = _manager().audit_verification(workspace_id, user["uid"])
+        response.headers["Cache-Control"] = "no-store"
+        return {**verdict, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
