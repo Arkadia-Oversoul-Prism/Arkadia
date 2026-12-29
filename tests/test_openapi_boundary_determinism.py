@@ -78,6 +78,13 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     The 387 -> 389 step is the installation suspension lifecycle
     (`.../{installation_id}/suspend` and `/resume`), also `require_auth`;
     additions only.
+
+    The F-1b repair (credential *reads*) adds no operation and changes four
+    boundaries in place: `GET /api/keys` moves from `optional_firebase_bearer` to
+    `firebase_bearer`, and `GET /api/provider-keys`, `GET /api/tts/keys` and
+    `GET /api/keys/pool` move from `anonymous_no_auth_guard` to
+    `firebase_bearer_sovereign`. The fixture diff for that step is reclassifications
+    only, which is why it is stated here rather than as a step in the count.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())

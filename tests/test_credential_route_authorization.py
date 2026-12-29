@@ -16,11 +16,12 @@ auth-boundary oracle can classify them from the route's dependency tree:
 
 What this module deliberately does **not** claim:
 
-  * The three credential *reads* (`GET /api/provider-keys`, `GET /api/tts/keys`,
-    `GET /api/keys/pool`, plus the anonymous branch of ``GET /api/keys``) still
-    answer without an identity and disclose masked key prefixes/suffixes. That is
-    recorded as F-1b, a separate bounded change; the norm below is scoped to
-    mutations so it does not pretend to cover them.
+  * The credential *reads* are not covered here. They were left anonymous by this
+    change on purpose, so it could be reviewed on its own, and were then repaired
+    under the same ownership rule in `tests/test_credential_read_authorization.py`
+    (finding F-1b). The norm below stays scoped to mutations so that the two
+    boundaries are judged by two detectors rather than one that pretends to cover
+    both.
   * Strength in dev-mode: with no Firebase service account ``api.auth`` decodes
     identity without verifying a signature (finding F-2), so the guards below are
     forgeable locally. They are verified as *logic* here; their production
