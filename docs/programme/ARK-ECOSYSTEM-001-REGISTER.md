@@ -354,6 +354,60 @@ this one is mine, measured here, and supersedes older figures for this revision.
 
 ---
 
+## 0.7 Current authoritative state — measured by pulse 40, 2026-12-29
+
+Sections 0.1–0.6 are left untouched as the pulse-05/31/32/34/35/36 measurements; this section
+supersedes them where they disagree. Pulses 37, 38 and 39 have no section here because their
+records live on unmerged branches (§0.7.2).
+
+### 0.7.1 Measured state
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `accd44b8` | **5** (#851 bookkeeping, #852 F-1, #853 pulse-37 record, #854 pulse-38 record, #855 audit trail) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, restores the seven files the #19 merge discarded) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, restores the proof script the #13 merge broke) |
+
+**Both product `main`s are red, and both repairs are green and unmerged.** Measured at
+`df3dd60d`: `validate` and `Typecheck, lint, tests, build` both `failure`. At `f8e10472`:
+`validate` and `validate-and-test` both `failure`. At #20's head `c7b34c56` all three checks are
+`success`; at #14's head `5aafa0ce` all three are `success`. This supersedes §0.6's *"both product
+queues are empty"* — the queues are not empty, they are **repairs**: pulses 37 and 38 established
+that the #19 and #13 merges were hand-resolved and each discarded files its own branch carried.
+
+Arkadia `main` is green: 14 `success`, 1 `skipped`, 1 `cancelled` at `accd44b8`.
+
+### 0.7.2 The programme record is five pulses behind `main`
+
+`docs/programme/pulses/` on `main` stops at `PULSE-35.md`. `PULSE-36.md` exists only on #852,
+`PULSE-37.md` only on #853, `PULSE-38.md` only on #854, `PULSE-39.md` only on #855 — and each of
+those branches appends its own section to **this file**. Four consecutive pulses have now recorded
+that defect and none has repaired it, because composing four branches is a bounded move whose merge
+is human. Until they are composed, `main`'s register is not the programme's current state, and this
+section is the only place that says so.
+
+### 0.7.3 F-1b is closed on this branch
+
+Pulse 40 authenticates the four credential-**reading** operations that pulse 36 deliberately left
+anonymous so its write repair could be reviewed alone: `GET /api/keys` (`require_auth`, own rows
+only), and `GET /api/provider-keys`, `GET /api/tts/keys`, `GET /api/keys/pool`
+(`require_sovereign`). Measured before: four anonymous `200`s disclosing
+`key[:4] + "****" + key[-4:]` and provider presence. Measured after: four `401`s. Detail in
+[`pulses/PULSE-40.md`](pulses/PULSE-40.md). `main` still carries the defect until a human merges
+the branch, and this branch is **stacked on #852** — the two must merge in that order.
+
+**F-2 remains open and caps both repairs.** With no Firebase service account `api.auth` decodes
+identity without verifying a signature, so in dev-mode a hand-made token naming a sovereign node
+satisfies `require_sovereign`. F-1 and F-1b are verified as *logic*; their production strength
+depends on F-2, which is an operator/credential decision.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; G6's **deployed** leg is unmeasured for both products (no running platform, no bearer
+token); G7 is open for all three deliverables; G8 has no adapter runbook or platform recovery
+procedure; `execution_authority` still gates 3 of 110 mutation routes. A merge is not an acceptance.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,

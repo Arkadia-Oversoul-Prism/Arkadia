@@ -330,17 +330,20 @@
     ]
   },
   "GET /api/keys": {
-    "classification": "optional_firebase_bearer",
+    "classification": "firebase_bearer",
     "security": [
       {
         "FirebaseBearer": []
-      },
-      {}
+      }
     ]
   },
   "GET /api/keys/pool": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "GET /api/knowledge/embeddings/status": {
     "classification": "anonymous_no_auth_guard",
@@ -767,8 +770,12 @@
     "security": []
   },
   "GET /api/provider-keys": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "GET /api/relationships/{peer_uid}/context": {
     "classification": "firebase_bearer",
@@ -827,8 +834,12 @@
     "security": []
   },
   "GET /api/tts/keys": {
-    "classification": "anonymous_no_auth_guard",
-    "security": []
+    "classification": "firebase_bearer_sovereign",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
   },
   "GET /api/tts/status": {
     "classification": "anonymous_no_auth_guard",
