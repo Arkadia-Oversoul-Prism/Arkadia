@@ -268,6 +268,43 @@ deliverables; G6's **deployed** leg is unmeasured for both products. A loopback 
 disposable store is not a deployment observation, and a merge is not an acceptance.
 
 
+## 0.5 Current authoritative state — measured by pulse 35, 2026-12-29
+
+Sections 0.1–0.4 are left untouched as the pulse-05/31/32/34 measurements; this section supersedes
+them where they disagree.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `89ee2c7c` | **0** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `f53fe438` | **8** (#12–#19; #19 head `9a01f19a`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `241ae03c` | **4** (#7, #11, #12, #13; #13 head `ce53bb80`) |
+
+**The Arkadia draft queue is empty again.** #844 (pulse 33) and #846 (pulse 34) were merged by a
+human, followed by two lanes outside this programme (#845 performance, #847 transmissions), which is
+what moved `main` from `d9985523` to `89ee2c7c`. Pulse records 17–34 are therefore on `main`; only the
+Media OS and Farm OS pulse records remain on unmerged branches, because those queues are open.
+
+**`main` was red on `trigger-coverage`, and a green `main` HEAD did not show it.** `ci-gate-trigger-
+coverage.yml` is path-filtered to `tests/**` and `.github/workflows/**`; #847 touched neither, so at
+`89ee2c7c` the check-run list carries **12 success + 1 skipped** and `trigger-coverage` is **absent**.
+At `d9985523` it is present and `failure` (run `52419399685`). An absent check is not a passing check.
+
+**What pulse 35 established (detail in [`pulses/PULSE-35.md`](pulses/PULSE-35.md)).**
+`solspire-route-composition.yml` executed `tests/test_platform_workspace_payload_contract.py` in one
+of its five steps and selected it in **neither** `paths` filter, so a change to that CONTRACT-02 §5.2
+contract triggered no gate at all. `grep -rn` confirmed the workflow was the contract's only
+execution site. Repaired with two filter entries; the global guard that caught it
+(`tests/test_gate_filter_selection.py`) needed no change and no local second copy was added, because a
+second detector for one property drifts from the first.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; no adapter runbook or platform
+recovery procedure exists (G8). The repair lives on a branch: `main` stays red until a human merges it.
+A repaired CI filter is not a capability, and a merge is not an acceptance.
+
+---
+
 ## 2. Deliverables
 
 The programme has exactly three deliverables. A deliverable is `DELIVERED` only when it is merged,
@@ -1011,3 +1048,18 @@ than hand-typed; the oracle reports both adapters `CONFORMANT`, and the derivati
 carries a stale `UNDERIVABLE` block into a successful write (nor lets `--verify` accept one).
 Full-suite failing/error node set **identical** to `main` `d9985523` (14 nodes, `edc8d6bb…`). No
 gate at programme level was closed; no merge, deployment, data mutation or acceptance occurred.
+
+### 10.4 Correction and extension, measured by pulse 35 (2026-12-29)
+
+| Pulse | Record | Where |
+| --- | --- | --- |
+| 17–34 | `docs/programme/pulses/PULSE-17.md` … `PULSE-34.md` | **on `main`** (merged via #828–#846) |
+| 30 | `church-media-os` `docs/programme/pulses/PULSE-30.md` | **unmerged** — `prog/pulse-30-mediaos-queue-composition-01`, PR #19 |
+| 35 | [`pulses/PULSE-35.md`](pulses/PULSE-35.md) | this branch |
+
+Pulse 35 result in one line: `solspire-route-composition.yml` executed
+`tests/test_platform_workspace_payload_contract.py` and selected it in neither `paths` filter, so
+`trigger-coverage` was red on `main` at `d9985523` and a change to that contract was judged nowhere;
+the repair is two filter entries, proven by a live negative control on the real workflow and by the
+gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
+closed; no merge, deployment, data mutation or acceptance occurred.

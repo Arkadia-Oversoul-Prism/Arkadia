@@ -1,0 +1,6 @@
+
+tests/test_gate_filter_selection.py:291: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_gate_filter_selection.py::test_no_workflow_omits_a_test_file_it_executes
+FAILED tests/test_gate_filter_selection.py::test_executed_files_are_selected_or_the_workflow_is_unfiltered[solspire-route-composition.yml]
+2 failed, 414 passed in 6.29s

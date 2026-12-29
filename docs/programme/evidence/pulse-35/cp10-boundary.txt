@@ -1,0 +1,3 @@
+### CP10 mutation boundary on every path this pulse touches
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+exit=0
