@@ -102,6 +102,18 @@ Commands and observed results. Every number is a measurement from this sandbox, 
 | `tests/test_openapi_boundary_determinism.py` + `tests/test_openapi_security_production_contract.py` + `tests/architecture` | **16 passed** |
 | `python3 -m py_compile api/main.py` | **ok** |
 | `scripts/cp10_mutation_boundary_policy.py --judge` (new paths) | **PASS** |
+| full suite, `PYTHONPATH=$PWD/archive/legacy_python pytest tests/ -q -rEf --continue-on-collection-errors` | **13 failed, 6548 passed, 33 skipped, 2 xfailed, 1 error** (427 s) |
+| node-set comparison vs base `4f9a4ebe`, clean trees, same environment | **12 nodes, identical** — `comm -3` empty, both digests `650b48ac…` |
+
+Two of the thirteen full-suite failures are a **working-tree artifact, not code**:
+`tests/test_d9_offline_demonstration.py` asserts a clean repository, and the run started before
+this pulse's changes were committed, so it failed by construction for the run's whole duration.
+Both pass on the committed tree. The remaining twelve nodes are the documented pre-existing set —
+the CE-01 `weaver.autonomy` collection error (sovereign-reserved) and ten
+`test_mission_lifecycle_adapter_contract` nodes that need
+`web/arkadia_console/node_modules/typescript`, which is not installed here — and they are
+**identical on the base commit**, measured in a detached worktree. Transcripts:
+`docs/programme/evidence/pulse-48/regression.txt`.
 
 The oracle has two independent halves, and neither implies the other:
 
@@ -197,7 +209,8 @@ SANDBOX:     fresh session (this one); state re-read from GitHub before any edit
 DELIVERABLE: Arkadia One (Deliverable 1) — universal entity contracts
 REPOSITORY:  Arkadia-Oversoul-Prism/Arkadia
 BASE SHA:    4f9a4ebe (pulse 47 head, #863) — stacked; Arkadia main = 3716ef77
-FINAL SHA:   <this branch's head, recorded in the PR>
+FINAL SHA:   ca9d22e9 + the evidence commit that follows it (this branch's head
+             is recorded on PR #864)
 BOUNDED MOVE: publish one versioned entity envelope on every platform entity and
              replace the `Universal entity contracts` row's prose gap with a
              measured one
@@ -209,14 +222,19 @@ IMPLEMENTATION: solspire/platform_entity_envelope.py (new); envelope adopted in
 TESTS:       envelope 36 passed; wiring 9 passed; foundation 85 passed; gate step
              set 182 passed; platform cluster 122 passed/2 skipped; openapi +
              architecture 16 passed; py_compile ok; CP10 PASS
-CI:          pending on the pushed head — recorded in the PR, not claimed here
-PR:          this pulse's draft PR, stacked on #863
+CI:          head ca9d22e9 — every check `pass`, including `router-composition`
+             (the gate this pulse wired, so its new step executed in CI). Two beta
+             checks failed on the first run and passed on `gh run rerun --failed`;
+             that workflow has no `paths` filter and calls a live external runtime,
+             and its sibling passed in the same run, so the failure is proven
+             intermittent rather than reconciled.
+PR:          #864, draft, stacked on #863 (base = prog/pulse-47-governed-task-execution-01)
 EVIDENCE:    docs/programme/evidence/pulse-48/ (five control transcripts +
              EVIDENCE.md), docs/programme/pulses/PULSE-48.md,
              docs/programme/ARK-ECOSYSTEM-001-REGISTER.md §13
 GATES CLOSED: none
 GATES OPEN:  G1 (design, not ratified), G2 (implemented + tested), G3 (tested, not
-             audited), G4 (unit/integration pass), G5 (pending on head), G6-G10
+             audited), G4 (unit/integration pass), G5 (green on the exact head), G6-G10
 BLOCKERS:    CONTRACT-01/02 unratified; seven universal entities unbuilt; product
              main branches red pending human merges of #20/#14; Firebase
              token-signature verification BLOCKED (no service account)

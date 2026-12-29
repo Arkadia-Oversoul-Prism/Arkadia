@@ -16,6 +16,15 @@ Arkadia `main` at measurement time `3716ef77`.
 | OpenAPI + architecture | `test_openapi_boundary_determinism`, `test_openapi_security_production_contract`, `tests/architecture` | **16 passed** |
 | Boot code compiles | `python3 -m py_compile api/main.py` | ok |
 | Mutation boundary | `scripts/cp10_mutation_boundary_policy.py --judge` on the new paths | PASS |
+| Full suite | `PYTHONPATH=$PWD/archive/legacy_python pytest tests/ -q -rEf --continue-on-collection-errors` | 13F / 6548P / 33S / 2 xfailed / 1E in 427 s (dirty tree) |
+| Regression vs base | same four files on `4f9a4ebe` in a detached worktree, clean trees both sides | **12 nodes identical**, `comm -3` empty, both digests `650b48ac…` |
+
+The full-suite run began before this pulse's changes were committed, so
+`tests/test_d9_offline_demonstration.py` — which asserts a clean repository — failed by
+construction for its whole duration. Both of its nodes pass on the committed tree. See
+`regression.txt` for the node list and why each remaining node is pre-existing.
+`regression-ci.txt` records CI on the pushed head, including that `router-composition` — the gate
+this pulse wired — executed its new step and passed.
 
 No route was added and `api/main.py` was not touched.
 
