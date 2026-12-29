@@ -1,0 +1,60 @@
+diff --git a/tests/fixtures/openapi_auth_boundaries.json b/tests/fixtures/openapi_auth_boundaries.json
+index ede6b9f2..0f83dae6 100644
+--- a/tests/fixtures/openapi_auth_boundaries.json
++++ b/tests/fixtures/openapi_auth_boundaries.json
+@@ -322,17 +322,20 @@
+     ]
+   },
+   "GET /api/keys": {
+-    "classification": "optional_firebase_bearer",
++    "classification": "firebase_bearer",
+     "security": [
+       {
+         "FirebaseBearer": []
+-      },
+-      {}
++      }
+     ]
+   },
+   "GET /api/keys/pool": {
+-    "classification": "anonymous_no_auth_guard",
+-    "security": []
++    "classification": "firebase_bearer_sovereign",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
+   },
+   "GET /api/knowledge/embeddings/status": {
+     "classification": "anonymous_no_auth_guard",
+@@ -759,8 +762,12 @@
+     "security": []
+   },
+   "GET /api/provider-keys": {
+-    "classification": "anonymous_no_auth_guard",
+-    "security": []
++    "classification": "firebase_bearer_sovereign",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
+   },
+   "GET /api/relationships/{peer_uid}/context": {
+     "classification": "firebase_bearer",
+@@ -819,8 +826,12 @@
+     "security": []
+   },
+   "GET /api/tts/keys": {
+-    "classification": "anonymous_no_auth_guard",
+-    "security": []
++    "classification": "firebase_bearer_sovereign",
++    "security": [
++      {
++        "FirebaseBearer": []
++      }
++    ]
+   },
+   "GET /api/tts/status": {
+     "classification": "anonymous_no_auth_guard",

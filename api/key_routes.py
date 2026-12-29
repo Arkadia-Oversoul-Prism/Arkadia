@@ -25,6 +25,15 @@ all: an unauthenticated caller could store, replace and delete the provider and
 TTS credentials the system itself uses. `scripts/ao_mutation_auth_probe.py`
 records the pre-repair behaviour; `tests/test_credential_route_authorization.py`
 holds the repaired boundary.
+
+Reads follow the same ownership rule, because a masked credential is still a
+disclosure: it carries a prefix, a suffix and the presence of every provider.
+`GET /api/keys` served the *process-global* store to an anonymous caller and is
+now the caller's own rows; the three global reads
+(`/api/provider-keys`, `/api/tts/keys`, `/api/keys/pool`) require `require_sovereign`.
+The reads were left anonymous in the write repair deliberately, so that change
+could be reviewed on its own; `tests/test_credential_read_authorization.py` holds
+this one.
 """
 import json
 import logging
@@ -34,13 +43,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 logger = logging.getLogger("arkadia")
 
 try:
-    from api.auth import get_current_user as _get_current_user
     from api.auth import require_auth as _require_auth
     from api.auth import require_sovereign as _require_sovereign
 except Exception:  # pragma: no cover - api.auth is a core module; fail closed
-    async def _get_current_user(request):  # type: ignore
-        return None
-
     async def _require_auth(request):  # type: ignore
         raise HTTPException(status_code=401, detail="Authentication required")
 
@@ -61,15 +66,14 @@ def _require_execution_authority(request: Request, *, operation: str, resource_i
 
 
 @router.get("/api/keys")
-async def api_list_keys(request: Request):
-    """List API keys for the authenticated user."""
-    user = await _get_current_user(request)
-    user_id = user.get("uid") if user else None
-    if not user_id:
-        from api.key_manager import list_keys
-        return {"keys": list_keys()}
+async def api_list_keys(user: dict = Depends(_require_auth)):
+    """List the authenticated caller's own keys.
+
+    This read used to fall through to the process-global store for an anonymous
+    caller, which disclosed that deployment's masked Gemini keys.
+    """
     from api.user_key_store import get_user_keys
-    return {"keys": get_user_keys(user_id)}
+    return {"keys": get_user_keys(user["uid"])}
 
 
 @router.post("/api/keys")
@@ -121,8 +125,12 @@ async def api_reset_quota(key_id: str, _operator: dict = Depends(_require_sovere
 
 
 @router.get("/api/provider-keys")
-async def api_list_provider_keys():
-    """List one key entry per provider (masked), including env-var sources."""
+async def api_list_provider_keys(_: dict = Depends(_require_sovereign)):
+    """List one key entry per provider (masked), including env-var sources.
+
+    The masked value carries a prefix, a suffix and provider presence, so this is
+    deployment configuration and belongs to the operator, not to any caller.
+    """
     from api.provider_key_store import list_keys
     return {"keys": list_keys()}
 
@@ -180,7 +188,7 @@ async def api_reset_provider_quota(provider: str, request: Request,
 
 
 @router.get("/api/keys/pool")
-async def api_key_pool_status():
+async def api_key_pool_status(_: dict = Depends(_require_sovereign)):
     """Report the live Gemini key pool: total / available / cooled keys."""
     from api.key_pool import pool_snapshot
     snap = pool_snapshot()
@@ -196,7 +204,7 @@ async def api_key_pool_reset(_operator: dict = Depends(_require_sovereign)):
 
 
 @router.get("/api/tts/keys")
-async def api_list_tts_keys():
+async def api_list_tts_keys(_: dict = Depends(_require_sovereign)):
     from api.tts_key_manager import list_keys
     return {"keys": list_keys()}
 
