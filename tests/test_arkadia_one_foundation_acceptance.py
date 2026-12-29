@@ -391,6 +391,8 @@ def _platform_sources() -> str:
         "solspire/platform_workspace_router.py",
         "solspire/platform_product_registry.py",
         "solspire/platform_task_entity.py",
+        "solspire/platform_project_entity.py",
+        "solspire/platform_entity_envelope.py",
         "solspire/organisation_workspace_manager.py",
     )
     return "\n".join(
@@ -398,6 +400,18 @@ def _platform_sources() -> str:
         for path in paths
         if (REPO_ROOT / path).exists()
     )
+
+
+def _unbound_universal_types() -> int:
+    """Universal entities with no envelope producer, from the contract module.
+
+    Imported rather than restated: the vocabulary and the bound set belong to
+    ``solspire.platform_entity_envelope``, and a copy here would drift away from
+    the module the payloads are actually produced by.
+    """
+    from solspire.platform_entity_envelope import BOUND_TYPES, UNIVERSAL_TYPES
+
+    return len([name for name in UNIVERSAL_TYPES if name not in BOUND_TYPES])
 
 
 def _no_platform_route(fragment: str) -> bool:
@@ -459,15 +473,18 @@ CAPABILITIES: tuple[Capability, ...] = (
     ),
     Capability(
         "Universal entity contracts", PARTIAL,
-        ("test_a_project_is_created_and_moves_through_its_own_lifecycle",),
-        gap="Project, Task and Approval now have platform entities: an "
-            "identity, a lifecycle, a workspace scope and a product reference "
-            "the platform never dereferences. The other six the directive names "
-            "- Person, Asset, Resource, Production, Event, Deliverable - still "
-            "have no universal contract, and there is no shared entity envelope "
-            "binding the three that exist.",
-        gap_detector=lambda: (_no_platform_route("/entities")
-                              and "universal_entity" not in _platform_sources().lower()),
+        ("test_every_universal_entity_carries_the_shared_envelope",),
+        gap="Every universal entity the platform has now publishes one versioned "
+            "envelope instead of its own shape: the workspace, the project, the "
+            "task, the approval and the two platform records that carry them "
+            "(membership, installation), through "
+            "solspire/platform_entity_envelope.py. Seven of the directive's "
+            "entities still have no universal contract at all - Organisation "
+            "(modelled today as a workspace of class ORGANISATION, so it carries "
+            "the WORKSPACE envelope and no distinct entity of its own), Person, "
+            "Asset, Resource, Production, Event and Deliverable.",
+        gap_detector=lambda: ("entity_envelope" in _platform_sources().lower()
+                              and _unbound_universal_types() > 0),
     ),
     Capability(
         "Versioned platform API under /api/platform/v1", PRESENT,
@@ -1001,6 +1018,53 @@ def test_a_project_is_created_and_moves_through_its_own_lifecycle(lab):
     listed = lab.ok(lab.client.get(f"{WORKSPACES}/{workspace['id']}/projects"))["items"]
     assert [item["id"] for item in listed] == [created["id"]]
     assert listed[0]["lifecycle"] == "ARCHIVED"
+
+
+def test_every_universal_entity_carries_the_shared_envelope(lab):
+    """Directive D.1 item 8: one envelope, every entity, checked through the API.
+
+    A contract that only a unit test can see is a contract the products cannot
+    use, so this drives the real router and reads the payloads an adapter would
+    receive. The envelope's own rules are enforced by
+    ``solspire.platform_entity_envelope.violations``, and the declared bound set
+    is compared against the types these payloads actually declare - a type cannot
+    be claimed bound while nothing emits it.
+    """
+    from solspire.platform_entity_envelope import (
+        BOUND_TYPES, ENVELOPE_KEY, UNIVERSAL_TYPES, violations,
+    )
+
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Envelope")
+    installation = lab.install(workspace["id"])
+    project = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/projects",
+        json={"display_name": "Envelope series"}), 201)["project"]
+    task = lab.task(workspace["id"])
+    lab.task_verb(workspace["id"], task["id"], "start")
+    lab.task_verb(workspace["id"], task["id"], "submit-for-review")
+    approval = lab.request_approval(workspace["id"], task["id"])
+
+    owner_membership = next(
+        row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
+    )
+    payloads = {
+        "WORKSPACE": workspace,
+        "MEMBERSHIP": owner_membership,
+        "INSTALLATION": installation,
+        "PROJECT": project,
+        "TASK": task,
+        "APPROVAL": approval,
+    }
+    for expected_type, payload in payloads.items():
+        assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"
+        body = payload[ENVELOPE_KEY]
+        assert violations(body) == [], f"{expected_type}: {violations(body)}"
+        assert body["type"] == expected_type
+        assert body["id"] == payload["id"]
+
+    observed = {payload[ENVELOPE_KEY]["type"] for payload in payloads.values()}
+    assert observed & set(UNIVERSAL_TYPES) == set(BOUND_TYPES)
 
 
 def test_a_project_is_concealed_from_a_foreign_organisation(lab):

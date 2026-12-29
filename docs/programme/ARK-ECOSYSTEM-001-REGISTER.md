@@ -1290,3 +1290,58 @@ because dev-mode identity is unsigned without a Firebase service account; G6's *
 unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
+
+## 13. Current authoritative state — measured by pulse 48 (2026-12-29)
+
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/46 measurements.
+This section supersedes them where they disagree. It is appended at end-of-file, which is the
+convention the later sections already follow.
+
+| Repository | `main` | Open drafts | Note |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **2** (#863 pulse 47, and this pulse's branch) | `main` green |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, `c7b34c56`) | `main` red; repair green, unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, `5aafa0ce`) | `main` red; repair green, unmerged |
+
+**This pulse's branch is stacked on #863, and that is a deliberate composition decision, not an
+accident.** Pulse 47 rewrote the `Universal entity contracts` capability row and the
+`_platform_sources()` tuple in `tests/test_arkadia_one_foundation_acceptance.py` — the two exact
+places pulse 48 has to edit — and appended its own register section at end-of-file. Branching from
+`main` would have produced three conflicted files whose resolution depends on merge order. Branching
+from #863's head `4f9a4ebe` composes without conflict. **Merge order: #863 first, then this branch.**
+If #863 is squash-merged, rebase this branch onto `main` before merging it: the content is a
+superset, so the rebase is mechanical, but the ancestry will not contain #863's commits.
+
+**What pulse 48 established (detail in [`pulses/PULSE-48.md`](pulses/PULSE-48.md)).** Directive D.1
+item 8 (`Universal entity contracts`) named a gap that had been described in prose for four pulses:
+six platform entities each published their own shape, the type discriminator was `entity_type` on
+three of them, `workspace_type` on one and absent on two, and the state field was `lifecycle`,
+`state` or `status` depending on which entity a consumer held. `solspire/platform_entity_envelope.py`
+now publishes one versioned `entity_envelope` on every one of them - workspace (organisation and
+personal), membership, installation, project, task, approval - **without renaming a single published
+key**, so no adapter changes. Measured: `tests/test_platform_entity_envelope.py` **36 passed**,
+foundation acceptance **85 passed** (84 + 1 new evidence node), the gate's whole step set
+**182 passed**, the wider platform cluster **122 passed / 2 skipped**, and five live negative
+controls that each redden the nodes they are supposed to redden and are restored byte-identically.
+
+**The row stays `PARTIAL`, and the register says why.** Seven of the directive's entities still have
+no universal contract: Organisation (modelled today as a workspace of class `ORGANISATION`, so it
+carries the `WORKSPACE` envelope and no distinct entity), Person, Asset, Resource, Production, Event
+and Deliverable. Its gap detector was rewritten to observe that remainder from the contract module
+rather than from prose, and a planted `BOUND_TYPES = UNIVERSAL_TYPES` reddens
+`test_declared_gaps_are_still_real[Universal entity contracts]` - so the row cannot keep claiming a
+gap that has closed.
+
+**Two properties the envelope is designed to state rather than hide.** An entity with no revision
+counter (an approval, the personal workspace) publishes `revision: null` with
+`revision_tracked: false` instead of a claimed revision of 1. An entity that deliberately does not
+project its actor (a product installation does not tell ordinary members who installed it) publishes
+`provenance.visibility: "WITHHELD"` with `created_by: null`, and the contract **rejects** the
+combination of `WITHHELD` and an actor - withholding is a rule, not a convention.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the Task/Approval entities are still a contract amendment awaiting owner approval; G6's
+deployed leg is unmeasured for both products and Firebase token-signature verification remains
+BLOCKED; G7, G8, G9 and G10 are open; both product `main` branches stay red until a human merges
+#20 and #14. **No gate was closed.** A shared envelope is not an accepted contract, and a green
+branch is not a merge.
