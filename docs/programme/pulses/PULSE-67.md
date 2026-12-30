@@ -130,6 +130,42 @@ legitimate adoptions reddened it — the recurring test-side literal-pin defect.
 eight named users to be present and does not forbid further callers. A dropped import still fails;
 an adoption no longer does.
 
+**(c) `#21`'s own guard has a default-parameter defect, and its own test had never executed.**
+`safety.mjs` is **absent on `main`** — it is introduced by `#21` — so its suite
+`tests/unit/database-safety.test.ts` had never run anywhere: `#21`'s CI died at typecheck before
+reaching the unit step. On the composition head it runs, and one node fails **only in CI**:
+
+```
+not ok 77 - a missing URL is refused rather than defaulted
+  error: 'Missing expected exception (UnsafeDatabaseError).'
+```
+
+The test asserts `assertSafeDatabaseUrl(undefined, {})` is refused, which is the guard's most
+important property. It does not hold, because the signature is
+
+```js
+export function assertSafeDatabaseUrl(raw = process.env.DATABASE_URL, env = process.env)
+```
+
+A default parameter reads the **ambient** environment whenever `raw` is `undefined`, so a caller
+that supplies `env` is silently judged against the ambient one instead. With `DATABASE_URL`
+unset the node passes; with it set — which is exactly what the CI workflow does — it fails.
+Reproduced locally by exporting the variable: 241/242. Repaired by resolving the default from
+`env`:
+
+```js
+export function assertSafeDatabaseUrl(raw, env = process.env) {
+  const target = inspectDatabaseUrl(raw === undefined ? env.DATABASE_URL : raw, env);
+```
+
+242/242 with `DATABASE_URL` set **and** unset afterwards. This is a defect in a safety guard,
+not in a test: the parameter existed to let a caller judge a chosen environment, and it did not.
+
+**A measurement caveat this pulse has to state about itself.** The first green unit run recorded
+above was taken **without** `DATABASE_URL` exported, and this suite's outcome depends on that
+variable. A local green run of a suite whose inputs include an ambient environment variable is not
+a reproduction of CI. The composition head's CI caught what the local run did not.
+
 ### 3.4 The Media queue is a linear stack, not competing heads
 
 Every Media draft shares `merge-base` = `df3dd60d`, but they are **stacked**: `#20` → `#21` → `#22`
