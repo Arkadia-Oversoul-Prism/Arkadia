@@ -1226,3 +1226,108 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 29. Current authoritative state — measured by pulse 65 (2026-12-30)
+
+Appended at end-of-file so this record composes by union with the other open record PRs. Sections
+0.1–0.6 and 11–12 are left byte-identical as the measurements those pulses took. It is numbered 29
+rather than 13 because **#880 already carries §13–§28** for pulses 47–63; a copy based on `main`
+stops at §12, so the gap 13–28 on `main` alone is the register-currency defect §0.2 records, not an
+omission here. The composition with #880 was measured, not assumed
+(`evidence/pulse-65/composition-with-880.txt`).
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **18** (#863–#880) | this record PR is the nineteenth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **9** (#14–#22) | untouched |
+
+Re-read at pulse start with `gh api .../commits/main` and `gh pr list`, not carried from §12. Arkadia
+`main` has not moved since pulse 46. Both product `main`s are still red and both product queues are
+still entirely unmerged. **Every pulse-46 blocker that named a specific Arkadia PR is now closed**:
+#852 (F-1), #856 (F-1b), #855, #857, #858, #860 and #861 all merged, so §12's rank-1 blocker and its
+"12 open drafts" figure are both superseded by this section.
+
+### The move (directive §F rank 5 — missing integration contracts, section E item 10)
+
+Ranks 1 and 2 are closed or owner-reserved, rank 3 is blocked on human merges (#20, #14), and rank 4
+is **occupied** — #863–#866 between them touch `platform_workspace_router.py`,
+`platform_task_entity.py`, `platform_entity_envelope.py`, `platform_organisation_entity.py`,
+`organisation_workspace_manager.py`, `platform_project_entity.py` and the four OpenAPI/foundation
+test files, so a new universal-entity slice would be a competing branch on the same files. Rank 5's
+contract lane is free.
+
+**Finding — both adapters declared a contract version the platform never read.** Their derived
+manifests list `X-Arkadia-Contract-Version` in `request_headers`, and at `3716ef77`
+`grep -rn "Contract-Version" --include=*.py solspire/ api/ kernel/` returned **zero matches**. A
+caller written against version 1 and a caller written against a future version 2 were therefore
+indistinguishable: the platform answered both in the version-1 shape, and neither could discover the
+mismatch. That is precisely what section E item 10 forbids.
+
+**Finding — the oracle that exists to catch it could not.** `check_declaration` judged endpoints,
+error-envelope paths and installation states, all derived from the platform, but for headers it
+required exactly one — the correlation header. Deleting the contract-version header from a manifest
+produced **zero findings** on `main` (measured, `evidence/pulse-65/pre-repair-measurement.txt`).
+
+**What pulse 65 established** (detail in [`pulses/PULSE-65.md`](pulses/PULSE-65.md)):
+
+* `solspire/platform_contract.py` gains `CONTRACT_VERSION_HEADER`, `CONTRACT_REQUEST_HEADERS` (the
+  single declaration of the headers the contract reads), `served_contract_version()` (derived from
+  `platform_product_registry.CONTRACT_VERSION`), `declared_contract_version()` and
+  `contract_version_refusal()`, plus the negotiation check inside `PlatformContractRoute`. A caller
+  that declares an unserved version receives **409 `CONTRACT_VERSION_UNSUPPORTED`** in the section-6
+  envelope, with `X-Request-Id` echoed, **before the handler runs**. A caller that declares nothing
+  is served, so every existing caller keeps working. The same machine code as the registry's
+  install-time refusal, so a client branches on one code wherever the mismatch surfaces.
+* **No router file was edited.** `PlatformContractRoute` is already the platform router's
+  `route_class` (`platform_workspace_router.py:36`), which is what made rank 5 reachable while rank 4
+  is occupied.
+* `solspire/platform_adapter_conformance.py` derives its header requirement from
+  `CONTRACT_REQUEST_HEADERS` instead of hardcoding the correlation header, so omitting a header the
+  platform reads is now `CONTRACT_HEADER_ABSENT` (`CORRELATION_HEADER_ABSENT` is retained for the
+  correlation header, preserving the existing vocabulary). Both committed manifests declare both
+  headers and remain conformant — the repair added a requirement the products already meet.
+* `tests/test_platform_contract_version_negotiation.py` (26 nodes) judges the negotiation
+  behaviourally over the real router, including that a refused caller cannot mutate, that the refusal
+  never invents a route, and that a caller declaring no version still meets the identity boundary
+  first. `.github/workflows/platform-adapter-conformance.yml` selects it in both `paths` filters and
+  executes it in a new step.
+
+**One test-side pin was updated, not deleted.** `test_control_missing_correlation_header` dropped both
+contract headers and asserted a single code, because one header was all the oracle judged. It now
+asserts both, and its comment records that the single-code expectation *was* the defect.
+
+### Measured
+
+| Measurement | Result |
+| --- | --- |
+| The new guard | **26 passed** |
+| The whole conformance lane (6 files) | **140 passed, 1 skipped** |
+| Generic CI invariants + gate selection (4 files) | **373 passed** |
+| `tests/architecture` | **11 passed** |
+| CP10 mutation boundary on the new paths | **PASS**, exit `0` |
+| Live control A: negotiation removed from the real module | **8 failed, 18 passed**, restored byte-identically (`sha256 de780bab…`) |
+| Live control B: oracle reverted to correlation-only | **2 failed, 55 passed**, restored byte-identically (`sha256 d81d7c46…`) |
+
+**Full-suite regression, attributed by node identity.** Both trees run in this sandbox, same command,
+same dependency set:
+
+| Tree | Result | Failing/error nodes |
+| --- | --- | --- |
+| `main` `3716ef77` (detached worktree) | 15 failed, **6450** passed, 33 skipped, 2 xfailed, 1 error | **16**, `sha256 dd1dbfd5…` |
+| this branch | 15 failed, **6476** passed, 33 skipped, 2 xfailed, 1 error | **16**, `sha256 dd1dbfd5…` |
+
+`comm -3` is **empty**. The `+26` is attributed by `--collect-only` — the new guard's 26 nodes — and
+no workflow file was added, so the generic workflow-scanning suites gained nothing by construction.
+The three pre-existing failures that could plausibly have been caused by this change (the two OpenAPI
+boundary pins and the foundation-acceptance row pin) were re-measured **on `main` before the repair**
+and fail identically there.
+
+### What has NOT changed
+
+Both product `main`s are still red and #20 / #14 are still unmerged, so nothing is `DELIVERED`.
+CONTRACT-01 and CONTRACT-02 remain unratified. G6's deployed leg is unmeasured for both products,
+Firebase token-signature verification remains BLOCKED, and G7–G10 are open. No product adapter was
+re-derived. **No gate was closed, no merge was executed, no deployment, no data mutation and no
+acceptance is claimed.** A declaration is not an enforcement, and a transport rule is not an
+entitlement.
