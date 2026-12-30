@@ -110,7 +110,7 @@ A control that reddened nothing, or reddened everything, would have measured the
 | G2 Implementation | no finance object at all | **implemented** — `/finance` builds and is in the route manifest |
 | G3 Security | n/a (no domain) | **enforced** — least-privilege permission, department scope, tenant concealment, audited mutations |
 | G4 Testing | no finance test | **+24 nodes**, including two negative controls |
-| G5 CI | — | **UNKNOWN at this head** until its checks are read on the product PR |
+| G5 CI | — | **success, measured** — product PR #21 head `586bfa44`: 3/3 check-runs `completed/success` (`Typecheck, lint, tests, build`, `validate`, `Vercel Preview Comments`); this record's own PR head `669e2263`: 7/7 `completed/success` |
 | G6 Integration | read-only discovery per product | unchanged — this slice does not touch the adapter |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity has exercised the workflow |
 | G8 Documentation | domain record absent | **domain record added**; deployment/recovery runbooks unchanged |
@@ -144,14 +144,14 @@ its data model, server-side enforcement, surface, tests and domain record.
 **IMPLEMENTATION:** `Budget`/`BudgetLine`/`CostEntry` + migration; minor-unit money; provenance split;
 currency separation; audited voids; two permissions; `/finance` surface; 24 test nodes.
 **TESTS:** 24 passed (finance), 220 passed (full suite), tsc/eslint clean, `next build` success.
-**CI:** UNKNOWN at this head until read — the product PR runs the repository's own `CI` and
-`validate` checks.
+**CI:** product #21 head `586bfa44` — 3/3 `completed/success`; this record's PR head `669e2263` — 7/7
+`completed/success`, `mergeStateStatus: CLEAN`.
 **PR:** `church-media-os` **#21**, draft, base `fix/mediaos-restore-merge-loss-01` (merge after #20).
 **EVIDENCE:** `docs/programme/evidence/pulse-51/measurements.txt`; the product repository carries
 `docs/programme/DOMAIN-12-OPERATIONAL-FINANCE.md`.
 **GATES CLOSED:** none.
-**GATES OPEN:** G5 UNKNOWN at head; G6 unchanged; G7, G8 (partially), G9, G10 open; CONTRACT-01/02
-unratified.
+**GATES OPEN:** G5 measured green for both heads and stays open for *this* change only in the sense
+that a green run is not a merge; G6 unchanged; G7, G8 (partially), G9, G10 open; CONTRACT-01/02 unratified.
 **BLOCKERS:** human merges (#863→#866 stack; Media #20 then #21; Farm #14); CONTRACT-01/02
 ratification; the entitlement-source and machine-identity decisions; Firebase token-signature
 verification; no commissioning authority.
