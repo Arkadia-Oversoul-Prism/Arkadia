@@ -1226,3 +1226,49 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 13. Current authoritative state — measured by pulse 52 (2026-12-30)
+
+Sections 0.1-0.5, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree. It is appended at end-of-file deliberately: open
+#863-#866 append to this register too, so an end-of-file record is textually disjoint from them and
+any of the merge orders resolves by union of the appended blocks.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **5** (#863-#867) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **2** (#20, #21) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **2** (#14, #15) |
+
+**#863-#866 are a stack, not four candidates.** Each PR's base is the previous head
+(`3716ef77 -> 4f9a4ebe -> a2e25f05 -> b038fdf1 -> ab07a530`), so they cannot be merged in any order
+and cannot be merged independently. #867 (pulse 51's record) is based on `main` and is disjoint.
+
+**The Farm OS domain table in §0.0 was stale, and this pulse measured it rather than repeating it.**
+At `f8e10472` the tree measures **8 PRESENT / 7 PARTIAL / 0 ABSENT**, not the `7/7/1` recorded at
+`241ae03c`; PR #11 (the facilities register) closed domain 2. The per-domain table and the method
+are in [`evidence/pulse-52/measurements.txt`](evidence/pulse-52/measurements.txt).
+
+**What pulse 52 established (detail in [`pulses/PULSE-52.md`](pulses/PULSE-52.md)).** Farm OS could
+hold a harvest only as a *reconstruction*: the single occurrence of the concept was the
+historical-import mapping of `RECON_09_harvests_and_sales.csv`. `HarvestRecord` is now the missing
+primary-source record, with an explicit `UNKNOWN` quantity that is never stored as zero, provenance
+classes that must name their source, a server-owned verification that only a separate audited human
+decision can set, and organisation-level concealment rather than division-level refusal for a
+foreign tenant. Measured: 17 harvest nodes, 152 unit, 71 atomicity, 9 acceptance, 15 e2e, `tsc`
+clean, `next build` success. Two live negative controls reddened exactly one node each.
+
+**Two defects the pulse found in its own work, recorded because they will recur.** The first cut of
+the service used `assertDivisionAccess` alone, which short-circuits for `ADMIN`, so an administrator
+of a different organisation could read this farm's harvests; every read is now additionally scoped
+to the actor's own organisation. And `tests/acceptance/domain-coverage.test.ts` pinned a live
+domain's declared state (`FARM_DOMAINS[2].state === "ABSENT"`), so correctly closing the facilities
+gap would have reddened the positive control whose purpose is to prove closing a gap is safe. A
+control that pins live state is not a control.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; G9 and G10 are open; both
+product `main` branches are still red because their repairs (#20, #14) are green and unmerged. Six
+Farm OS domains remain `PARTIAL`. No gate was closed. A green repair is not a repaired pipeline, and
+a merge is not an acceptance.
