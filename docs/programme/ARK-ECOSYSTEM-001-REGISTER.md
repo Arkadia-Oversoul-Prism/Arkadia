@@ -1226,3 +1226,70 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 25. Current authoritative state — measured by pulse 61 (2026-12-30)
+
+Sections 0.1–0.5, 11, 12 and (on their own branches) 13–24 are left byte-identical as the measurements
+those pulses took. This section supersedes them where they disagree, and is appended at end-of-file so
+it composes by union with the other record PRs.
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **14** (#863–#876) | this record PR is the fifteenth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **7** (#14–#20) | **#20 = this pulse's slice** |
+
+Re-measured at pulse start with `git ls-remote` and `gh pr list`, not carried from §24: Arkadia `main` is
+still `3716ef77`, Media `main` is still `df3dd60d` and Farm `main` is still `f8e10472`, so both product
+pipelines stay red until their repairs (**#20** Media, **#14** Farm) are merged by a human. The farm
+stack is a chain — `main → #14 → #15 → #16 → #17 → #18 → #19 → #20` — and each PR's base branch is the
+previous head, so nothing in it can merge out of order.
+
+### What pulse 61 established (detail in [`pulses/PULSE-61.md`](pulses/PULSE-61.md))
+
+Blocker class 1 of directive §F is security and data integrity. Pulse 60 recorded one and deferred it as
+"a schema column **and** a backfill of existing rows — a data decision". This pulse did it, for the model
+that had no tenancy path at all.
+
+`Customer` carried neither `orgId` nor `divisionId`, so it was not tenant-scoped by any route. The
+customer register returned every organisation's names, phone numbers, email addresses, posted addresses
+and notes to any actor with `sales:read`; `sales.createOrder` and `finance.createTransaction` resolved
+`customerId` by id alone, so one organisation's order could name another organisation's customer and then
+disclose that customer's name and phone through the relation; and `createCustomer` could not stamp an
+owner because there was no column to stamp.
+
+The repair adds `Customer.orgId` (nullable) with an index and relation, and enforces it in the three
+paths that read or name a customer. The migration backfills **only** where the evidence agrees on exactly
+one organisation — an order's division, or a transaction's non-null division — and leaves `NULL`
+otherwise. A customer whose orders span two organisations, or that has no order and no transaction, is
+not guessed into a tenant: an unattributed row is returned by no read path. Nothing is dropped, retyped
+or overwritten, so the migration is additive and backward compatible.
+
+Measured with a disposable `postgres:16`: `tsc` 0 errors, build success, unit **211**, acceptance **24**,
+atomicity **142** (136 on the stack + **6 new**), e2e **15**. Negative control: reverting only
+`sales.ts`/`finance.ts` reddens **5 of the 6** new nodes (12 pass / 5 fail) and the files were restored
+byte-identically (17/17). Both the split and the one fixture correction it forced in
+`tests/atomicity/audit.test.ts` are recorded rather than smoothed over.
+
+### Found here, ranked, and deliberately not repaired
+
+1. **Eight models still reach a tenant only through a nullable `divisionId`** — `Order`, `Product`,
+   `Transaction`, `Asset`, `Media`, `FinishedGood`, `StockMovement`, `AuditEvent` — and `Supplier` has no
+   organisation column at all. A division-less row still cannot be attributed. Same shape of work, once
+   per model.
+2. `finance.createTransaction` still resolves `orderId` and `supplierId` by id alone.
+3. **A destructive hazard for any future pulse that runs product tests.** This sandbox injects a
+   `DATABASE_URL` pointing at an unrelated remote Neon database. `tests/e2e/harness.mjs` refuses a
+   non-local host; `tests/atomicity/*` do **not**, and they run `prisma migrate reset --force` against
+   whatever `DATABASE_URL` they inherit. Media OS carries a `safety.ts` refusal for exactly this; Farm OS
+   has none. Every command in this pulse overrode `DATABASE_URL` explicitly, so nothing remote was
+   touched. This is the recommended next bounded move — a reset that no guard prevents is a data-loss
+   path, not a style point.
+
+### What has NOT changed
+
+Farm `main` is still red, so nothing in Farm OS is `DELIVERED`, and #20 is stacked on #19 so it cannot
+merge before it. Media `main` is still red (#20). CONTRACT-01 and CONTRACT-02 remain unratified, so no
+deliverable can be `ACCEPTED`. G6's **deployed** leg is unmeasured for both products, Firebase
+token-signature verification remains BLOCKED, and G7, G8, G9 and G10 are open. **No gate was closed, no
+merge was executed, and no deployment, data mutation or acceptance is claimed.**
