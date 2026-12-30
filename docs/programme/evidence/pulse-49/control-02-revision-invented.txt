@@ -1,0 +1,13 @@
+# Control C2 — the envelope revision is invented instead of read
+# mutation: 'revision=payload.get("version")' -> 'revision=1' in
+#           solspire/platform_organisation_entity.py
+95:        revision=1,
+
+tests/test_platform_organisation_entity.py:248: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_organisation_entity.py::test_the_organisation_publishes_its_own_envelope_and_not_the_workspace_one
+1 failed, 13 passed in 1.65s
+--- restored. diff vs the pulse's own file:
+--- restored run:
+..............                                                           [100%]
+14 passed in 1.66s

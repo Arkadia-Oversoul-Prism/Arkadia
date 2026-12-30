@@ -1345,3 +1345,52 @@ deployed leg is unmeasured for both products and Firebase token-signature verifi
 BLOCKED; G7, G8, G9 and G10 are open; both product `main` branches stay red until a human merges
 #20 and #14. **No gate was closed.** A shared envelope is not an accepted contract, and a green
 branch is not a merge.
+
+## 14. Current authoritative state — measured by pulse 49 (2026-12-30)
+
+Sections 0.1–0.6, 11, 12 and both 13s are left untouched as the pulse-05/31/32/34/35/37/39/46/47/48
+measurements. This section supersedes them where they disagree. It is appended at end-of-file,
+which is the convention the later sections already follow.
+
+| Repository | `main` | Open drafts | Note |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **3** (#863 pulse 47, #864 pulse 48, and this pulse's branch) | `main` green |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20) | `main` red; repair green, unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14) | `main` red; repair green, unmerged |
+
+**The stack is now three deep and the merge order is load-bearing:** #863 → #864 → this branch. Both
+earlier heads are `mergeable` and still drafts; none has been merged, and no agent may merge one.
+
+**What pulse 49 established (detail in [`pulses/PULSE-49.md`](pulses/PULSE-49.md)).** Directive D.1
+item 8 named seven universal entities with no contract. The first of them is now published:
+
+- `solspire/platform_organisation_entity.py` emits an `ORGANISATION` envelope as a **projection over
+  the workspace row an organisation already is** (CONTRACT-02 §5.2), not as a second store. It
+  refuses a payload whose class is not `ORGANISATION`, so a personal workspace cannot be relabelled.
+- Three operations on `/api/platform/v1`: `GET /organisations`, `GET /organisations/{id}`,
+  `PATCH /organisations/{id}`. The rename **delegates** to the audited `update_display_name`, so it
+  inherits the ADMIN/OWNER rule, the `If-Match` concurrency check and the `WORKSPACE_UPDATED` audit
+  event instead of re-implementing them.
+- Measured: organisation oracle **14 passed**, envelope **38** (36 at base), wiring guard **10** (9),
+  foundation acceptance **88** (85), platform cluster **413 passed / 3 skipped / 1 pre-existing
+  collection error**, wiring corpus **332**, architecture **11/11**, CP10 **PASS**. Three live
+  negative controls each redden the node they should and restore byte-identically.
+
+**The row stays `PARTIAL`, and the register says why.** Six of the directive's entities still have
+no universal contract: `Person`, `Asset`, `Resource`, `Production`, `Event` and `Deliverable`.
+`unbound_universal_types()` now returns exactly those six, and the row's gap detector reads it from
+the contract module rather than from prose.
+
+**One control changed the deliverable rather than confirming it.** The first draft asserted the
+envelope's revision on a freshly created workspace, whose version is `1` — so a producer hardcoding
+`1` passed. Hardcoding the revision (control C2) exposed it; the test now renames first, which makes
+the row's version disagree with any constant. An assertion that cannot fail is not evidence, and
+this one could not.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the Task/Approval entities and this Organisation entity are **contract amendments
+awaiting owner approval**; every organisation mutation remains ADMIN/OWNER (a MEMBER cannot rename);
+G6's deployed leg is unmeasured for both products and Firebase token-signature verification remains
+BLOCKED; G7, G8, G9 and G10 are open; both product `main` branches stay red until a human merges
+#20 and #14. **No gate was closed.** A projection over an existing row is not an accepted contract,
+and a green branch is not a merge.

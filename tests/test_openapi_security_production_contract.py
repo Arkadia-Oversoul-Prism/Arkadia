@@ -274,6 +274,9 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/resume"),
+        ("get", "/api/platform/v1/organisations"),
+        ("get", "/api/platform/v1/organisations/{organisation_id}"),
+        ("patch", "/api/platform/v1/organisations/{organisation_id}"),
     }
     for method, path in platform_workspace_ops:
         op = schema["paths"].get(path, {}).get(method, {})
@@ -287,10 +290,9 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
 
     # 399 -> 411 is the universal Task entity and its approval checkpoint
     # (directive D.1 items 12 and 13): twelve `require_auth` operations, all
-    # `firebase_bearer`. The literal read 392 while the fixture already carried
-    # 399, so this pin was red on `main` before the step; it now states the
-    # inventory the fixture holds.
-    assert len(operations) == 411, f"Expected captured 411-operation inventory; got {len(operations)}"
+    # `firebase_bearer`. 411 -> 414 is the universal Organisation entity
+    # (directive D.1 item 8): list, read and rename, all `firebase_bearer`.
+    assert len(operations) == 414, f"Expected captured 414-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

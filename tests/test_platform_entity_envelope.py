@@ -186,6 +186,8 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
                       if row["subject_ref"] == workspaces_module.canonical_subject_ref(OWNER))
 
     return {
+        "organisation": ("ORGANISATION", lab.ok(
+            lab.client.get(f"{PLATFORM}/organisations/{workspace['id']}"))["organisation"]),
         "workspace.organisation": ("WORKSPACE", lab.ok(
             lab.client.get(f"{WORKSPACES}/{workspace['id']}"))["workspace"]),
         "workspace.personal": ("WORKSPACE", listed["PERSONAL"]),
@@ -306,7 +308,7 @@ def test_attach_leaves_every_published_key_intact():
 
 
 @pytest.mark.parametrize("producer", [
-    "workspace.organisation", "workspace.personal", "membership",
+    "organisation", "workspace.organisation", "workspace.personal", "membership",
     "installation", "project.product", "project.platform", "task", "approval",
 ])
 def test_every_live_entity_carries_a_conformant_envelope(producers, producer):
@@ -319,7 +321,15 @@ def test_every_live_entity_carries_a_conformant_envelope(producers, producer):
 
 #: The published key set of each producer *before* the envelope existed. Pinned so
 #: a rename or a removal is a failure here rather than a broken product adapter.
+#: ``organisation`` was introduced together with its envelope, so its pinned set
+#: is its first published shape rather than a pre-envelope one; it is listed here
+#: for the same reason - so a later rename is a failure rather than a surprise.
 LEGACY_KEYS = {
+    "organisation": {
+        "id", "organisation_id", "workspace_id", "display_name", "lifecycle",
+        "created_by", "created_at", "updated_at", "version", "membership",
+        "entity_type",
+    },
     "workspace.organisation": {
         "id", "display_name", "lifecycle", "created_by", "created_at",
         "updated_at", "version", "workspace_type", "workspace_id", "membership",
