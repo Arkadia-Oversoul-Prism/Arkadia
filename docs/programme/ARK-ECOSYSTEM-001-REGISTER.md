@@ -1261,6 +1261,14 @@ target node and were restored byte-identically; the load-bearing one re-introduc
 into the erasure's own audit metadata and reddens precisely the node that forbids it. Evidence:
 `docs/programme/DOMAIN-13-AUDITABILITY-AND-DATA-PROTECTION.md` (Media PR **#22**).
 
+**CI, measured after the push and stated as two different things.** Media `90a95ec` carries
+**3/3 `success`** check-runs (`validate`, `Typecheck, lint, tests, build`, `Vercel Preview Comments`)
+and Arkadia `d7a8f6a1` carries **7/7**; but the media commit's **commit status** is `failure` on the
+`Vercel` context, and that same `Vercel: failure` is on media `main` `df3dd60d` itself. So it is
+pre-existing and not attributable to this branch — and it means the rollup reads `UNSTABLE` on
+`#20`, `#21` and `#22` alike. A green check-run set is not a green commit status, and neither is a
+merge.
+
 **What has NOT changed.** No gate was closed. Domain 13 moves `PARTIAL` → **IMPLEMENTED + TESTED**
 on an unmerged branch, which is not `ACCEPTED`. Both product `main` branches are still red and both
 repairs (#20 Media, #14 Farm) are still green and unmerged, so directive §F rank 3 stays **BLOCKED

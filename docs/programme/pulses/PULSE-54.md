@@ -166,7 +166,7 @@ renumbering another pulse's section would rewrite a measurement this pulse did n
 **BOUNDED MOVE:** implement domain 13's missing protection half — retention, subject export, erasure
 **IMPLEMENTATION:** 3 models + 3 enums + additive migration; domain module; 2 permissions; 4 schemas; 5 server actions; `/data-protection` surface; nav entry
 **TESTS:** `npm test` 257/257 (baseline 220, +37 attributed); `tsc` and `lint` clean; production build EXIT=0; three negative controls
-**CI:** not claimed from this sandbox — read the check-runs on `90a95ec`
+**CI:** measured after the push — Media `90a95ec` check-runs **3/3 `success`** (`validate`, `Typecheck, lint, tests, build`, `Vercel Preview Comments`); Arkadia `d7a8f6a1` check-runs **7/7 `success`**. The media commit carries one **`Vercel` deployment status `failure`**, which is present on media `main` `df3dd60d` itself and is therefore pre-existing and not attributable to this branch. A green check-run set is not a green commit status, and neither is a merge.
 **PR:** **#22** (draft, base `feat/mediaos-finance-costing-domain-01`) — new; plus this record PR
 **EVIDENCE:** `docs/programme/DOMAIN-13-AUDITABILITY-AND-DATA-PROTECTION.md` (Media); this file and register §18 (Arkadia)
 **GATES CLOSED:** none. Domain 13 moves `PARTIAL` → `IMPLEMENTED` + `TESTED` on an unmerged branch
