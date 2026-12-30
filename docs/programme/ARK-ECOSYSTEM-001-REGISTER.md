@@ -1226,3 +1226,82 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 24. Current authoritative state — measured by pulse 60 (2026-12-30)
+
+Sections 0.1–0.5, 11, 12 and (on their own branches) 13–23 are left byte-identical as the
+measurements those pulses took. This section supersedes them where they disagree, and is appended at
+end-of-file so it composes by union with the other record PRs.
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **13** (#863–#875) | this record PR is the fourteenth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **6** (#14–#19) | **#19 = this pulse's slice** |
+
+Re-measured at pulse start with `git ls-remote` and `gh pr list`, not carried from §23: Arkadia `main`
+is still `3716ef77` (thirteen commits of programme work are unmerged), and both product main lines are
+still red — Media `df3dd60d` and Farm `f8e10472` — because their repairs (**#20**, **#14**) are green on
+unmerged heads. The farm stack is a chain, `main → #14 → #15 → #16 → #17 → #18`; all five heads share
+merge-base `f8e10472` and every one of them contains #14's head `5aafa0c`.
+
+### What pulse 60 established (detail in [`pulses/PULSE-60.md`](pulses/PULSE-60.md))
+
+Blocker class 1 of directive §F is security and data-integrity, and pulse 59 had recorded one and left
+it: `src/lib/access.ts::assertDivisionAccess` is org-blind for `ADMIN`/`EXECUTIVE`. Pulse 60 measured the
+same defect and found it is wider than the record said, because the **cause** is upstream of it.
+
+`Actor` — the identity every service authorises against — was projected from `User` without `orgId`,
+although `User.orgId` is a column. With the organisation dropped at the identity projection:
+
+- `hasOrgWideAccess` could only ever answer by role;
+- `assertDivisionAccess` returned early for an org-wide role before any tenancy check;
+- `visibleDivisionIds` returned `null`, and **sixteen** call sites rendered that as `{}`, i.e. no
+  filter at all.
+
+So this was not only a write-side bypass requiring the caller to learn a division id. Reads of
+`listDivisions`, `listLocations`, `listTransactions`, `operationalSummary` and `listUsers` returned
+every organisation's rows with no id knowledge at all. Four separate services (`harvests`, `inventory`,
+`procurement`, `ai-capture`) had each found the defect and written a private `actorOrgId()` workaround
+with a comment naming it — four symptoms of one cause.
+
+The repair makes the organisation part of the actor's identity and enforces it in the three helpers, so
+the sixteen call sites are fixed once. It keeps the two refusals distinct, matching the convention those
+services had already established: a division **outside** the organisation is concealed as absent (`404`)
+and a division **inside** it without the level is refused (`403`). Three private `actorOrgId()` lookups
+are deleted; `procurement::actorOrg` is kept because it also returns the organisation's currency.
+
+Measured with a disposable `postgres:16`: `tsc` 0 errors, unit **211**, acceptance **24**, atomicity
+**136** (125 + **11 new**), e2e **15** — the last of which caught a real regression the type checker
+could not, because church-owned assets can be **division-less** and a concrete-id filter hid them. The
+backup suite is **not runnable in this sandbox** (`spawnSync psql ENOENT`, and `apt` is blocked), and
+that is stated rather than glossed.
+
+**Negative control.** Reverting only `access.ts` to its pre-repair shape reddens **5 of the 11** new
+nodes and the file was restored byte-identically. The other 6 pass on both trees because their property
+lives in `organisation.ts`; the split is reported, not smoothed over.
+
+### Found here, ranked, and deliberately not repaired
+
+1. **Tenancy is not a property of most entities.** Only `Division` and `User` carry `orgId`.
+   `Customer` carries neither `orgId` nor `divisionId`, so a customer record is not tenant-scoped at
+   all; `Order`, `Product`, `Transaction`, `Asset`, `Media`, `FinishedGood`, `StockMovement` and
+   `AuditEvent` reach a tenant only through a **nullable** `divisionId`. A division-less row therefore
+   has no organisation and cannot be attributed. Closing this needs a schema column **and a backfill of
+   existing rows** — a data decision, so a separate bounded change. This pulse documents the current
+   behaviour (`withOrgWideRows`) and fails closed for an actor with no visible division; it does not
+   pretend the gap is closed.
+2. `assertOwnOrganisation` / `assertDivisionInOrg` wrappers are now redundant for the cross-organisation
+   case but still conceal non-existent divisions and carry surface-specific messages. Cleanup, not repair.
+3. The four `active` Vercel statuses on the farm stack remain a **pre-existing** property of `main`, not
+   of any branch (only `Vercel` and `Vercel Preview Comments` are reported; the failure class already
+   recorded for Arkadia holds there too and is not re-litigated here).
+
+### What has NOT changed
+
+Farm `main` is still red, so nothing in Farm OS is `DELIVERED`; #19 is stacked on #14 and cannot merge
+before it. Media `main` is still red (#20). CONTRACT-01 and CONTRACT-02 remain unratified, so no
+deliverable can be `ACCEPTED`. G7 is open: no authorised identity has exercised this boundary against
+representative data, and the isolation proof runs on a fixture this sandbox created. G5 is read from the
+exact head `583b880e`, and this register's own PR is subject to the same rule. **No gate was closed, no
+merge was executed, and no deployment or acceptance is claimed.**
