@@ -1226,3 +1226,58 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 22. Current authoritative state — measured by pulse 58 (2026-12-30)
+
+Sections 0.1–0.5, 11, 12 and (on their own branches) 13–21 are left byte-identical as the
+measurements those pulses took. This section supersedes them where they disagree, and is appended at
+end-of-file so it composes by union with #872 (#20) and #873 (#21).
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **11** (#863–#873) | this record PR is the twelfth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#24 + **#25**) | #25 = this pulse's transport slice |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **4** (#14–#17) | untouched |
+
+**Correction to §21.** §21 recorded Arkadia's queue as **10**; it is **11**. The missing head is
+#873 — the record PR *for pulse 57 itself*, opened after §21 was written. A pulse cannot count the
+record PR it is about to open, so the queue depth is a live measurement and never a constant.
+
+**What pulse 58 established (detail in [`pulses/PULSE-58.md`](pulses/PULSE-58.md)).** Media domain
+10 was `PARTIAL` for a functional reason, not an analytical one: `DISPATCH_ADAPTER` declared
+`state: "NOT_CONFIGURED"`, `recordDistribution` refused `deliveryMode: "AUTOMATED"`, and
+`git grep "fetch(\|https.request\|axios\|node:https" 01b60b2 -- src/lib` matched **nothing**. The
+product could describe a delivery a person had performed elsewhere and could not perform one.
+
+It now transmits. A destination may declare `transport = HTTP_WEBHOOK` with an endpoint and a
+**credential reference** — the name of an environment variable, never the secret. Dispatch signs
+`timestamp.body` with HMAC-SHA256, sends the approved version's bytes with their own sha256, and
+writes a `DistributionRecord` (`deliveryMode: AUTOMATED`, `evidenceRef: dispatch:<id>`) **only** when
+the destination acknowledges it. A refusal, a timeout or a 5xx after three bounded retries writes a
+`DistributionDispatchAttempt` and **no record**, so "we tried" and "it happened" are different rows.
+The attempt is written `PENDING` *before* the network call, and a partial unique index on
+`(destinationId, mediaVersionId) WHERE state <> 'FAILED'` is the single-flight authority under
+concurrency — a failed attempt deliberately does not block a retry.
+
+Measured at `01b60b2` → `598e29d`: unit **10**, integration **14** (against a real `node:http`
+receiver that verifies the HMAC and the content digest itself), whole suite **307 → 331 passed**,
+`tsc` and `eslint` clean, the migration applied from scratch on an empty PostgreSQL 17 database with
+`migrate diff` reporting *"This is an empty migration"*, the partial index present in `pg_indexes`,
+and `npm run build` `EXIT=0` with `/distribution` emitted. **Five negative controls** each reddened
+exactly their intended nodes (1, 3, 1, 1, 2) and every module was restored byte-identically.
+
+**Two things this pulse deliberately did not change.** `recordDistribution` still refuses
+`deliveryMode: "AUTOMATED"` with `DISPATCH_NOT_CONFIGURED` — recording a manual delivery as automated
+is a lie whether or not a transport exists — while `getDistributionSummary().dispatchAdapter` is now
+*derived* from the destinations whose transport actually resolves, so the badge no longer reports a
+constant. And the *destination's* transport state is reported per destination, so an operator can see
+which product can be dispatched to and why not.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `P`'s role and `P`'s resource policy remain product-owned; G6's **deployed** leg is
+unmeasured for both products; G7, G8, G9 and G10 are open; no authorised identity has exercised a
+product workflow; **no external publisher was contacted** — the transport is proven against a
+receiver this sandbox controls, and a real destination needs its own endpoint and credential. Both
+product `main`s are still red because their repairs (#20, #14) are green on unmerged heads. Domain 10
+is `IMPLEMENTED + TESTED` **on an unmerged branch**, which is not `DELIVERED`, not `ACCEPTED` and not
+`COMMISSIONED`. No gate was closed.
