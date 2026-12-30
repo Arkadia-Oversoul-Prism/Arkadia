@@ -170,11 +170,15 @@ trees were run in this sandbox with the same command and dependency set:
 
 | Tree | Result | Failing/error nodes |
 | --- | --- | --- |
-| `main` `3716ef77` (detached worktree) | see `regression.txt` | see `regression.txt` |
-| this branch | see `regression.txt` | see `regression.txt` |
+| `main` `3716ef77` (detached worktree) | 14 failed, **6450** passed, 34 skipped, 2 xfailed, 1 error | **15**, `sha256 551609b6…` |
+| this branch `c5eb6717` | 14 failed, **6489** passed, 33 skipped, 2 xfailed, 1 error | **15**, `sha256 551609b6…` |
 
-The comparison is by sorted failing/error **node set** (`comm -3`), never by count: this change is
-docs plus one test module, so the only legitimate delta is the new module's nodes.
+`comm -3` is **empty**: no node failed on the branch that passed on `main`, and no pre-existing
+failure was masked. The `+38` collected nodes (6499 → 6537) are attributed per file by
+`--collect-only`, not inferred from the delta: **28** are the two new guards, and **10** are gained
+by construction because four generic suites parametrise over `.github/workflows/*.yml` and over
+tracked test files — one new workflow and two new test modules add nodes those suites never wrote.
+They are not new coverage. Detail in `evidence/pulse-64/regression.txt`.
 
 ## 6. Gates
 
