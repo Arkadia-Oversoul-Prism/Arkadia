@@ -229,3 +229,28 @@ Arkadia #863–#878); ratification of CONTRACT-01/02; the entitlement-source and
 machine-identity decisions; any deployment or commissioning act.
 **STATUS:** COMPLETE (the bounded move landed on a branch, tested, with a live
 control). Not merged, not deployed, not accepted.
+
+---
+
+## 10. CI at the exact heads, measured after the report was written
+
+Appended rather than folded into §5, because §5 said "CI is NOT CLAIMED" and the
+measurement below is what makes that statement precise.
+
+Farm **#22** head `d0f4c8d5b03886bde56075b26b01b0173c1b44b5`: `validate` and
+`validate-and-test` are **failure**, and `gh run view 52768047586 --log-failed`
+shows the cause is exactly **four** typecheck errors, all in
+`scripts/arkadia-integration-proof.ts` — `TS2322`, `TS2345`, `TS2339` ×2. That is
+the same four errors in the same file that `main` `f8e10472` carries locally
+(`sha256 89b18c0f…`), owned by the restore PR #14. CI therefore independently
+corroborates the local 4/4 identical-error-set measurement from a second
+instrument; it does not indicate a regression on this branch.
+
+Because `Typecheck` precedes the suites in `validate.yml`, `test:atomic`,
+`test:e2e` and `test:backup` execute on no branch until #14 lands — so the
+atomicity evidence remains the local PostgreSQL 17 run. **CI green is NOT
+CLAIMED.**
+
+Arkadia **#879** head `8bb8c2c7`: docs-only; `Full-history secret scan`,
+`root-doc-deployment-host`, `beta-beta-01-english`, `beta-beta-02-hausa` and
+`provider-forensics` `success`. Detail in `evidence/pulse-63/ci-at-head.md`.
