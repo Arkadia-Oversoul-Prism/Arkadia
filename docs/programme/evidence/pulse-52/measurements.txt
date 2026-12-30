@@ -163,10 +163,14 @@ DEFECTS FOUND IN THIS PULSE'S OWN WORK, AND REPAIRED
 
 CI (exact commit 3fccbadc1a5e752adefdadc8a4282c02e2e1fb59)
 ---------------------------------------------------------
+  validate                 completed/success
   validate-and-test        completed/success
   Vercel Preview Comments  completed/success
-  validate                 read at time of writing: in_progress
   commit status            Vercel: success (state: success)
+
+  Read again after the run finished: ALL THREE check-runs success. The earlier
+  reading in this file (validate = in_progress) was the state at the time it was
+  written and is superseded by this line, not reconciled with it.
 
 NOT CLAIMED
 -----------

@@ -133,7 +133,7 @@ Recorded because each was found by a measurement, not by review:
 | G2 Implementation | no harvest object at all | **implemented** — three routes build and appear in the manifest |
 | G3 Security | n/a | **enforced** — least privilege, division scope, organisation concealment, audited mutations, server-owned verification |
 | G4 Testing | no harvest test | **+17 nodes**, plus two live negative controls |
-| G5 CI | — | **PARTIAL, measured** — at `3fccbadc`: `validate-and-test` success, `Vercel Preview Comments` success, `Vercel: success`; `validate` still in progress when this record was written |
+| G5 CI | — | **green on the exact commit** — at `3fccbadc` all three check-runs are `success` (`validate`, `validate-and-test`, `Vercel Preview Comments`) and the only commit status is `Vercel: success` |
 | G6 Integration | read-only discovery per product | unchanged — this slice does not touch the adapter |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity has exercised the workflow |
 | G8 Documentation | domain record absent | **domain record added**; deployment/recovery runbooks unchanged |
@@ -171,14 +171,15 @@ with an explicit `UNKNOWN`; provenance classes with a mandatory `sourceRef` for 
 server-owned verification with an audited human decision; three routes; 17 test nodes; domain record.
 **TESTS:** 8 + 9 harvest nodes; 152 unit; 71 atomicity; 9 acceptance; 15 e2e; `tsc` clean; build
 success. Two negative controls reddened exactly one node each.
-**CI:** at `3fccbadc` — `validate-and-test` success, `Vercel Preview Comments` success,
-`Vercel: success`; `validate` in progress when this record was written. Not claimed green.
+**CI:** at `3fccbadc` — `validate`, `validate-and-test` and `Vercel Preview Comments` all
+`success`; the only commit status is `Vercel: success`. Green on the exact submitted commit.
 **PR:** `rhema-farm-os` **#15**, draft, base `fix/farmos-proof-script-typecheck-01` (merge after #14).
 **EVIDENCE:** [`evidence/pulse-52/measurements.txt`](../evidence/pulse-52/measurements.txt); the
 product repository carries `docs/programme/DOMAIN-11-PRODUCTION-AND-HARVEST.md`.
 **GATES CLOSED:** none.
-**GATES OPEN:** G5 not green in full at the time of writing; G6 unchanged; G7, G8 (partially), G9,
-G10 open; CONTRACT-01/02 unratified.
+**GATES OPEN:** G6 unchanged (deployed leg unmeasured); G7 no authorised identity; G8 partially —
+no deployment or recovery runbook covers harvest records; G9 and G10 open; CONTRACT-01/02
+unratified. G5 is green for the farm product slice only.
 **BLOCKERS:** human merges (#863→#866 stack, #867; Media #20 then #21; Farm #14 then #15);
 CONTRACT-01/02 ratification; the entitlement-source and machine-identity decisions; Firebase
 token-signature verification; no commissioning authority.
