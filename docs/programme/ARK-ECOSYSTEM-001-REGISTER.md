@@ -1226,3 +1226,46 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 18. Current authoritative state — measured by pulse 54 (2026-12-30)
+
+Sections 0.1–0.5, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **8** (#863–#866 stacked, #867, #868, #869, #870 this record) | 17 `success`, 1 `skipped`, 0 failed, 0 cancelled |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **3** (#20, #21, #22) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **3** (#14, #15, #16) | `validate-and-test` **failure**, `validate` **failure**, `backup` `success` |
+
+**The file header still reads "Last updated: pulse 17".** It is not rewritten here, because the
+front matter is not this pulse's measurement to restate; measured at `3716ef77`, the newest section
+is §12 and pulses 47–54 live only on unmerged branches. The structural defect pulse 31 recorded —
+*"a register updated on a branch that never merges is volatile memory with extra steps"* — is
+unchanged and is now eight pulses deep. Directory listing is the current state, not this file.
+
+**What pulse 54 established (detail in [`pulses/PULSE-54.md`](pulses/PULSE-54.md)).** Media OS
+domain 13 (auditability and data protection) was the one remaining gap in either product that is a
+*data-protection* capability rather than workflow completeness, and it was still real at the branch
+base: `git grep -in "retention|erasure|anonymi" -- 'src/*'` returns **zero** matches at `586bfa4`.
+It no longer does. Retention is now a declared window read against the oldest surviving record
+(undeclared reads `null`, an unresolvable age reads `AGE_UNKNOWN`, a zero-day policy is refused);
+subject export states its own limitations rather than implying coverage; and erasure is now
+**redaction to a non-identifying tombstone, never row deletion**, so the append-only accountability
+chain survives an erasure while identity and authority do not.
+
+Measured on the branch: 16 unit + 21 integration nodes, `tsc` and `lint` clean, `257/257` tests
+against baseline `220` in the same environment (+2 files / +37 nodes, excluded-and-recounted), and a
+production build with `ƒ /data-protection` routed. Three negative controls each redden exactly their
+target node and were restored byte-identically; the load-bearing one re-introduces the erased email
+into the erasure's own audit metadata and reddens precisely the node that forbids it. Evidence:
+`docs/programme/DOMAIN-13-AUDITABILITY-AND-DATA-PROTECTION.md` (Media PR **#22**).
+
+**What has NOT changed.** No gate was closed. Domain 13 moves `PARTIAL` → **IMPLEMENTED + TESTED**
+on an unmerged branch, which is not `ACCEPTED`. Both product `main` branches are still red and both
+repairs (#20 Media, #14 Farm) are still green and unmerged, so directive §F rank 3 stays **BLOCKED
+on a human merge**. CONTRACT-01 and CONTRACT-02 remain unratified; no machine identity exists;
+no authorised identity has exercised a product workflow, so G7 is open for all three deliverables;
+G6's **deployed** leg is unmeasured for both products; no adapter runbook or platform recovery
+procedure exists (G8); G9 and G10 are untouched. A green branch is not a repaired pipeline, and a
+merge is not an acceptance.
