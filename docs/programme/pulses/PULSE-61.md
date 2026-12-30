@@ -127,7 +127,7 @@ Two honest notes:
 | G2 implementation | **IMPLEMENTED** in the product service layer, with a migration |
 | G3 security | the read/attach paths are closed in source; Firebase/token verification is still BLOCKED |
 | G4 testing | **TESTED** — measured above |
-| G5 CI | read from the exact head (§7) |
+| G5 CI | **PASS on the exact head** `6ab32a7c` — `validate`, `validate-and-test`, `Vercel` all `success` (§7) |
 | G6 integration | untouched this pulse; deployed leg unmeasured |
 | G7 operational acceptance | open — no authorised identity has exercised this boundary against representative data |
 | G8 documentation | not updated by this pulse |
@@ -153,10 +153,21 @@ Two honest notes:
 
 ## 7. CI on the exact head
 
-See the pull request: [rhema-farm-os #20](https://github.com/Arkadia-Oversoul-Prism/rhema-farm-os/pull/20),
-head `6ab32a7c6b422b9417fe68ad73703517d6c20223`. The farm repository's `Vercel`/`Vercel Preview
-Comments` statuses are a pre-existing property of `main` (already recorded for Arkadia and for the farm
-stack) and are not attributable to this branch.
+[rhema-farm-os #20](https://github.com/Arkadia-Oversoul-Prism/rhema-farm-os/pull/20), head
+`6ab32a7c6b422b9417fe68ad73703517d6c20223`, read from
+`commits/<sha>/check-runs` (full 40-char SHA, not `gh pr checks`, which reported a stale `pending`):
+
+| Check | Conclusion |
+| --- | --- |
+| `validate` | **success** (2m55s) |
+| `validate-and-test` | **success** (31s) |
+| `Vercel Preview Comments` | **success** |
+| `Vercel` (commit status) | **success** — combined commit status `success` |
+
+So G5 for the slice is **PASS on the exact head**. That is a fact about one tree; it is not
+acceptance, and it does not make the farm `main` line green (it is still `f8e10472`, red, until #14 is
+merged). The farm repository's `Vercel` statuses are the ones already recorded as a pre-existing property
+of `main` — on this head they happen to pass, which is reported as measured rather than generalised.
 
 ## 8. Directive section J report
 
@@ -172,7 +183,7 @@ stack) and are not attributable to this branch.
 | BOUNDED MOVE | make `Customer` a tenant-scoped entity with an unambiguous-only backfill, and enforce it on the register and on every path that names a customer id |
 | IMPLEMENTATION | 1 migration, schema, `sales.ts`, `finance.ts`, 2 test files |
 | TESTS | tsc 0; unit 211; acceptance 24; atomicity 142; e2e 15; build success; negative control 12/5 then 17/17 |
-| CI | read from `6ab32a7c`; farm `Vercel` failures are pre-existing on `main` |
+| CI | `6ab32a7c`: `validate` success, `validate-and-test` success, `Vercel` success (§7) |
 | PR | farm **#20** (draft, stacked on #19) + this Arkadia record PR |
 | EVIDENCE | this document + register §25 + the pull request body (commands, counts, control) |
 | GATES CLOSED | none |
