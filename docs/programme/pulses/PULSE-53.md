@@ -53,6 +53,26 @@ had no register at all.
 
 ## 3. The bounded move
 
+### The register append conflicts with both sibling pulses, and that is measured
+
+Three open PRs now append a section to the same register: `#867` (§16, pulse 51), `#868` (§13,
+pulse 52) and this one (§17). Each appends at end-of-file, so each pair collides on that single
+hunk. Measured with `git merge --no-commit --no-ff` in a detached worktree:
+
+| Pair | Unmerged files |
+| --- | --- |
+| `#867` × `#869` | **1** — `docs/programme/ARK-ECOSYSTEM-001-REGISTER.md`, no others |
+| `#868` × `#869` | **1** — `docs/programme/ARK-ECOSYSTEM-001-REGISTER.md`, no others |
+
+The resolution is a union: keep §11, §12, §13, §16 and §17 in that order. Nothing is superseded by
+another pulse's section — they measure different things — so no merge resolution needs a judgement
+call beyond "keep all of them". Recording it here so the merge does not have to rediscover it, and
+so the next pulse does not read the conflict as a real disagreement.
+
+The append was deliberately **not** renumbered to 13 or 16 and section 12 was left byte-identical:
+renumbering another pulse's section would rewrite a measurement this pulse did not take, which is
+exactly the defect this register already carries.
+
 | Change | Path (`rhema-farm-os`) |
 | --- | --- |
 | Two enums, two tables | `prisma/schema.prisma` |
