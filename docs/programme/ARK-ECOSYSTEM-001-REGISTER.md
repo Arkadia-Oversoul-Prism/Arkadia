@@ -1226,3 +1226,66 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+---
+
+## 21. Current authoritative state — measured by pulse 57 (2026-12-30)
+
+Sections 0.1–0.5, 11, 12 and (on their own branches) 13–20 are left byte-identical as the
+measurements those pulses took. This section supersedes them where they disagree.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **10** (#863–#872) | 18 runs: 17 `success`, 1 `skipped`, 0 `failure` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **5** (#20–#24) | 2 runs, **both `failure`** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **4** (#14–#17) | `validate` **failure**, `validate-and-test` **failure**, `backup` success |
+
+**Corrections to §12.** §12 is a pulse-46 snapshot and is now ten pulses old: pulses 47–56 are
+unmerged drafts, so the capability table in §2 and the Farm domain table in §2's Deliverable 3
+paragraph describe trees that no longer exist. §12's "12 open drafts" is now **10**, because #862
+(the pulse-46 record) merged and #851–#861 closed as merged or superseded.
+
+**New measurement — two queued heads are red, and neither is red for a reason in the tree.**
+`commits/<head>/check-runs` at #865 (`b038fdf`) reports 3 failures and at #867 (`0175257`) reports
+2. All five are the external N-ATLAS beta jobs (`bundle-beta-evidence`, `beta-beta-01-english`,
+`beta-beta-02-hausa`), failing at `Run external N-ATLAS inference and build evidence` with
+`"status": "FAILED"`, `"reason": "external runtime did not return usable inference"` and
+`"errors": []`. An empty error list means the provider returned nothing. Every other check on both
+heads is `success`, so the queue is **tree-green and provider-red** — not broken, and not
+merge-ready either. This class is not attributable to the branch and is not repairable by code.
+
+**What pulse 57 established (detail in [`pulses/PULSE-57.md`](pulses/PULSE-57.md)).** Farm OS
+domain 8 (procurement and suppliers) measured `PARTIAL` at the stack head `84fa66c` with
+`PurchaseOrder` absent and no `procurement/purchase-orders` route, so a farm could hold 400 litres
+of diesel and answer none of: ordered by whom, approved by whom, against which order, at what
+price. It now has `SupplierEngagement` (the division-scoped tenant boundary, leaving `Supplier`
+untouched), `PurchaseOrder`/`PurchaseOrderLine` with an approval workflow the requester cannot
+self-authorise, and a receipt that writes a `PRIMARY` inventory movement naming the order in the
+same transaction as its audit event. Received quantities are **derived** from the ledger rather
+than stored, so an order and the stock it produced cannot disagree. Measured at `84fa66c` →
+`45a03db`: unit **165 → 181**, acceptance **24** with domain 8 `PARTIAL → PRESENT` (floor 10 → 11),
+atomicity **83 → 103**, `tsc` clean, build exit 0 with the migration applied to PostgreSQL 17, and
+five negative controls each reddening exactly their intended nodes with sha256-verified restores.
+
+**Farm OS domain table, re-measured at `84fa66c` and advanced by this pulse: 11 PRESENT /
+4 PARTIAL / 0 ABSENT.** The remaining partials are domain 5 (canine operations), 9 (workforce and
+operational responsibilities), 13 (reporting and forecasting) and 14 (AI-assisted capture). The
+register's pulse-06 prose (`6 / 8 / 1` at `241ae03c`) is superseded: it predates PR #11, #15 and
+#16, and the repository's own executable audit (`tests/acceptance/domain-contract.ts`) is now the
+source of truth rather than any prose in this file.
+
+**Two harness defects were found and are recorded rather than repaired elsewhere.**
+`tests/unit/audit-coverage.test.ts` matches any `action: "…"` literal in the service layer, so a
+non-audit field named `action` is reported as a phantom audit action — the procurement transition
+field was renamed to `verb` rather than the scan being narrowed. And
+`prisma migrate diff --from-migrations` emits pre-existing shadow-database churn (four aquaculture
+`DROP CONSTRAINT`s and four `RENAME INDEX` statements) that has nothing to do with the change being
+generated; a mechanically generated migration must be read and cut down to its additive set.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `P`'s role and `P`'s resource policy remain product-owned; G6's **deployed** leg is
+unmeasured for both products and Firebase token-signature verification remains BLOCKED; G7, G8, G9
+and G10 are open; no authorised identity has exercised a product workflow; domain 10 has no
+transport. No gate was closed. Domain 8 is `IMPLEMENTED + TESTED` **on an unmerged branch**, which
+is not `DELIVERED`, not `ACCEPTED` and not `COMMISSIONED`.
+
