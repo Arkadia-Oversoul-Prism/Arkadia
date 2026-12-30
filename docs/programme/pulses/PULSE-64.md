@@ -254,3 +254,38 @@ stopped short of (one model, refusing to guess an owner).
 entitlement-source and machine-identity decisions; any deployment or commissioning act.
 **STATUS:** COMPLETE (the bounded move landed on a branch, tested, with controls). Not merged, not
 deployed, not accepted.
+
+---
+
+## 10. CI at the exact head, measured after the report was written
+
+Appended rather than folded into §5, because §5 said "CI is NOT CLAIMED" and this is what makes that
+statement precise.
+
+**Head:** `c25ef2b9e0ba501e53e15a2ab739f8fefe548e5d` (branch
+`prog/pulse-64-register-reconciliation-01`, PR **#880**).
+
+| Check | Result |
+| --- | --- |
+| **`register-integrity`** (the gate this pulse adds) | **success** — its first execution |
+| `test`, `trigger-coverage`, `verdict-step-integrity`, `boot-syntax`, `posture-currency`, `stellar-contract`, `provider-forensics`, `root-doc-deployment-host`, `Full-history secret scan` | success |
+| `console-contract` | in progress at the reading |
+| `native-arkadia-golden-workflow` (N-ATLAS golden) | skipped |
+| `beta-beta-02-hausa`, `bundle-beta-evidence` | **failure** |
+
+**The new gate is runtime-proven, not source-asserted.** `register-integrity` ran and passed on the
+head that introduces it, so the executes-to-selects pair is demonstrated end to end rather than
+described.
+
+**The two failures are the live external provider, and are not attributable to this diff.** The run
+log shows `statuses: {'beta-01-english.json': 'PASS', 'beta-02-hausa.json': 'FAILED'}` — the Hausa
+inference returned FAILED from the N-ATLAS endpoint, and `bundle-beta-evidence` then fails because it
+requires both evidence files to be `PASS`. A correction to a claim made earlier in this pulse: these
+runs are **not** "pre-existing on `main`" at `3716ef77`, because that revision carries **no** beta run
+at all (`18 success, 2 skipped`). What is measured instead is that the outcome varies per head on the
+same base — #879 (green), #874 and #865 (English failed), #878 and #876 (Hausa failed) — which is the
+signature of a provider-side flake, not of a tree. It is the classification register §5.2 has carried
+since pulse 32.
+
+**G5 is therefore CLOSED for this head on the gates that judge it**, with the provider-dependent
+workflow recorded as failing for reasons outside the tree. That is not a production claim.
