@@ -166,6 +166,52 @@ above was taken **without** `DATABASE_URL` exported, and this suite's outcome de
 variable. A local green run of a suite whose inputs include an ambient environment variable is not
 a reproduction of CI. The composition head's CI caught what the local run did not.
 
+**(d) `#22` and the acceptance scenarios disagree about division-less products — an open authority question.**
+The composition head is **not fully green**. Its CI runs `validate-and-test` **success** but
+`validate` **failure** on two e2e nodes:
+
+```
+✖ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger   403 !== 201 at workflows.test.mjs:82
+✖ B. feed batch: ingredients, consumption, output, sale and restricted recipes
+```
+
+Attributed by isolation, not inference:
+
+| tree | e2e |
+| --- | --- |
+| `main` + `#14` | **15 / 15 pass** |
+| `main` + `#14` + `#22` (`d0f4c8d5`) | **13 / 15** — same two nodes |
+| full composition | 13 / 15 |
+
+`workflows.test.mjs:82` is `assert.equal(product.status, 201)`. Scenario A creates a product with
+**no `divisionId`**, as `OPERATIONS_MANAGER`. `#22` routes `sales.createProduct` through
+`resolveRecordDivision`, which refuses exactly that:
+
+```
+if (!hasOrgWideAccess(actor)) {
+  throw new ApiError(403, "This record would belong to no division, and only an
+                            organisation-wide role can create one.");
+}
+```
+
+**This is a deliberate rule on both sides, not a bug on one.** `#22` states the reason in its own
+commit message — `Product.divisionId` is nullable, so a non-org-wide actor could write a row no
+division can guard — and pins it in `tests/atomicity/record-ownership.test.ts:108`
+(`the operations manager cannot create a product with no division`). The e2e scenarios encode the
+previous behaviour and pass on the green base.
+
+The two readings are both defensible and they are not reconcilable by measurement:
+
+- **catalogue is division-owned** — then `#22` is right and the e2e fixtures must name a division;
+- **catalogue is organisation-wide reference data** — then a division-less product is legitimate and
+  `#22` must scope its refusal to operational records rather than the catalogue.
+
+Choosing changes **who may create catalogue entries**, which is a product-authority decision and
+touches the directive's own constraint that the Chief of Operations' responsibilities must not be
+artificially restricted. It was therefore **recorded, not resolved**: no product rule was weakened
+and no acceptance expectation was rewritten. This is the one gate this pulse could not close by
+measurement.
+
 ### 3.4 The Media queue is a linear stack, not competing heads
 
 Every Media draft shares `merge-base` = `df3dd60d`, but they are **stacked**: `#20` → `#21` → `#22`
@@ -249,14 +295,20 @@ TESTS:   tsc 0 errors (was 4); unit 242/242; atomic 149/149 (real PG 17);
          acceptance 24/24 (real PG 17). Negative control: reverting one adoption reddens
          exactly the two guard nodes.
 CI:      farm main f8e10472 = validate failure, validate-and-test failure.
-         Composition head 4a37927 CI pending at time of writing — read it before relying on this.
+         Composition head 1f299d5: validate-and-test SUCCESS, validate FAILURE on two e2e
+         nodes (403 vs 201, division-less product). Attributed by isolation to #22; an open
+         authority question (section 3.3(d)), not resolved here.
 PR:      rhema-farm-os#23 (draft, created this pulse)
 EVIDENCE: this file; PR #23 body; docs/programme/evidence/pulse-67/
 GATES CLOSED: none
 GATES OPEN:  G5 for both products (product mains red, repairs unmerged); G6 deployed leg;
              G7; G8; G9; G10. CONTRACT-01/02 unratified.
-BLOCKERS:  human merge of Farm #14 (or #23) and Media #20 (or the stack). Both product mains
-           are red and stay red until that happens.
+BLOCKERS:  (1) human merge of Farm #14 (or #23) and Media #20 (or the stack); both product
+           mains are red until that happens.
+           (2) AUTHORITY DECISION: is the product catalogue division-owned or organisation-wide
+           reference data? #22 forbids a non-org-wide actor creating a division-less product;
+           e2e scenarios A and B do exactly that and pass on main+#14. The composition head
+           cannot be green until this is decided. Evidence: section 3.3(d).
 NEXT PULSE: compose the Arkadia 20-head queue (#863–#882) and measure main's green state
             survives it.
 AUTHORITY REQUIRED: the two product merges above; contract ratification; any deployment.

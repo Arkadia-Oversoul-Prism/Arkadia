@@ -144,3 +144,76 @@ Media needs a merge order, not a reconciliation.
 - `test:e2e`, `test:backup` for Farm OS — they need the Next build and a backup target.
 - CI on the composition head `4a37927` had not completed at time of writing.
 - Arkadia's own 20-head draft queue was not composed this pulse.
+
+## 7. CI on the composition head — and the two e2e nodes it exposed
+
+CI run on `4a37927` (`validate`): **242 tests, 241 pass, 1 fail** —
+
+```
+not ok 77 - a missing URL is refused rather than defaulted
+  error: 'Missing expected exception (UnsafeDatabaseError).'
+```
+
+`safety.mjs` is **absent on `main`** (introduced by `#21`), so its suite had never executed
+anywhere: `#21`'s CI died at typecheck first. The defect is a default parameter:
+
+```js
+export function assertSafeDatabaseUrl(raw = process.env.DATABASE_URL, env = process.env)
+```
+
+`raw = undefined` reads the **ambient** environment, so a caller supplying `env` is judged against
+the ambient one instead. Reproduced locally by exporting `DATABASE_URL` (241/242); repaired by
+resolving the default from `env`:
+
+```js
+export function assertSafeDatabaseUrl(raw, env = process.env) {
+  const target = inspectDatabaseUrl(raw === undefined ? env.DATABASE_URL : raw, env);
+```
+
+242/242 with `DATABASE_URL` set **and** unset. Fixed in `1f299d5`.
+
+Note for reproduction: the earlier local unit run in §4 was taken **without** `DATABASE_URL`
+exported, which is why it read 242/242 while CI read 241/242. This suite's outcome depends on that
+variable.
+
+## 8. CI on `1f299d5` — `validate` still fails, and it is an authority question
+
+```
+completed/success   validate-and-test
+completed/failure   validate          <- npm run test:e2e
+```
+
+```
+✖ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger   403 !== 201
+✖ B. feed batch: ingredients, consumption, output, sale and restricted recipes
+ℹ tests 15   pass 13   fail 2
+```
+
+Isolation, run locally against the same database:
+
+| tree | e2e |
+| --- | --- |
+| `main` + `#14` (`base14`) | **15 / 15 pass** |
+| `main` + `#14` + `#22` (`d0f4c8d5`) | **13 / 15** — the same two nodes, 403 !== 201 |
+
+`workflows.test.mjs:82` is `assert.equal(product.status, 201)`. The scenario creates a product with
+no `divisionId` as `OPERATIONS_MANAGER`. `#22` routes `sales.createProduct` through
+`resolveRecordDivision`:
+
+```
+git diff 1a0c2ea^ 1a0c2ea -- src/lib/services/sales.ts
+-  if (data.divisionId) await assertDivisionAccess(actor, data.divisionId, "WRITE");
++  const divisionId = await resolveRecordDivision(actor, data.divisionId, "WRITE");
+```
+
+and `resolveRecordDivision` refuses a division-less record for a non-org-wide actor with
+`ApiError(403, "This record would belong to no division, ...")`.
+
+`#22` pins its rule in `tests/atomicity/record-ownership.test.ts:108`
+(`the operations manager cannot create a product with no division`), so this is an **intentional
+rule meeting an existing acceptance expectation**, not a coding error. Both readings are
+defensible — the catalogue may be division-owned (e2e fixtures should name a division) or
+organisation-wide reference data (`#22` should scope its refusal to operational records). The
+choice changes who may create catalogue entries, so it is recorded here as an open authority
+question and was **not** resolved: no product rule was weakened and no acceptance expectation was
+rewritten.
