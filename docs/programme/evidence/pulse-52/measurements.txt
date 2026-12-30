@@ -1,0 +1,180 @@
+Pulse 52 — Farm OS domain 11 (production and harvest records)
+================================================================
+Sandbox: fresh session, 2026-12-30. All three canonical repositories re-read
+from GitHub before any mutation.
+
+PULSE-START STATE (measured, not inherited)
+-------------------------------------------
+Arkadia-Oversoul-Prism/Arkadia         main 3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+Arkadia-Oversoul-Prism/church-media-os main df3dd60db075ccec4069420115932a6929fb193e
+Arkadia-Oversoul-Prism/rhema-farm-os   main f8e10472aac93a4034943d80fb5c46d3fa7bae21
+
+  git ls-remote --heads (all three)          -> the SHAs above
+  gh pr list --state open (Arkadia)          -> 5 drafts: #863 #864 #865 #866 #867
+  gh pr list --state open (church-media-os)  -> 2 drafts: #20 #21
+  gh pr list --state open (rhema-farm-os)    -> 1 draft:  #14
+
+  #863 base 3716ef77 head 4f9a4ebe  MERGEABLE/CLEAN    14 files
+  #864 base 4f9a4ebe head a2e25f05  MERGEABLE/CLEAN    22 files
+  #865 base a2e25f05 head b038fdf1  MERGEABLE/UNSTABLE 23 files
+  #866 base b038fdf1 head ab07a530  MERGEABLE/CLEAN    29 files
+  #867 base 3716ef77 head 0175257c  MERGEABLE/UNSTABLE  3 files
+  => #863-#866 are a STACK (each base is the previous head), not four
+     independent candidates.
+
+FARM OS DOMAIN TABLE, MEASURED FROM EVIDENCE
+--------------------------------------------
+Source: prisma/schema.prisma (model declarations), src/app/api/**/route.ts
+(directory tree), and the test paths declared in tests/acceptance/domain-contract.ts.
+The measurement mirrors domain-contract.ts::measure().
+
+  tree                        PRESENT  PARTIAL  ABSENT
+  f8e10472 (farm main)            8        7        0
+  register section 0.0 / 0.5      7        7        1   <-- STALE
+
+  Per-domain at f8e10472:
+    1  Farm organisation and divisions            PRESENT 6/6
+    2  Land, facilities and infrastructure        PRESENT 3/3   (declared ABSENT)
+    3  Aquaculture                                PRESENT 8/8
+    4  Rabbitry                                   PRESENT 8/8
+    5  Canine operations                          PARTIAL 3/4  models=PedigreeCertificate
+    6  Feed mill                                  PRESENT 9/9
+    7  Inventory and stock                        PARTIAL 4/6  models=InventoryItem routes=inventory
+    8  Procurement and suppliers                  PARTIAL 2/4  models=PurchaseOrder routes=procurement/purchase-orders
+    9  Workforce and operational responsibilities  PARTIAL 6/8  models=Shift routes=shifts
+   10  Finance and costing                        PRESENT 5/5
+   11  Production and harvest records             PARTIAL 2/3  models=HarvestRecord
+   12  Historical data and traceability           PRESENT 7/7
+   13  Reporting and forecasting                  PARTIAL 3/4  models=Forecast
+   14  AI-assisted knowledge capture              PARTIAL 2/3  models=AICaptureSuggestion
+   15  Auditability and data provenance           PRESENT 4/4
+
+  Domain 2 measures PRESENT because PR #11 (feat/facilities-land-register)
+  merged. The contract still declared it ABSENT with a gap, and
+  tests/acceptance/domain-coverage.test.ts pinned
+  `assert.equal(FARM_DOMAINS[2].state, "ABSENT")`, so closing the last gap
+  would have reddened the positive control that exists to prove closing a gap
+  is safe. That is the same test-side literal pin PR #14 repairs for its
+  sibling node.
+
+MOVE SELECTION (directive section F)
+------------------------------------
+  rank 1  security / data integrity
+          F-1 / F-1b credential routes: CLOSED on Arkadia main (pulse 51
+          re-read api/key_routes.py). Not eligible work.
+  rank 2  contract ratification            owner authority -> BLOCKED
+  rank 3  broken build/migration pipelines
+          Media main df3dd60d red, repair #20 green unmerged.
+          Farm main f8e10472 red, repair #14 green unmerged.
+          -> BLOCKED on human merge; nothing new to implement.
+  rank 4  missing universal capabilities
+          ABSENT rows 12 (Governed task execution) and 13 (Human approval
+          checkpoints) are claimed by #863. PARTIAL row 8 is claimed by
+          #864/#865. PARTIAL row 10 (machine identity) is an owner decision
+          (CONTRACT-02 section 4.2 / 13). PARTIAL row 14's recovery half is
+          #866. -> OCCUPIED or BLOCKED.
+  rank 5  missing integration contracts     owner decisions -> BLOCKED
+  rank 6  incomplete product workflows      ELIGIBLE  <-- selected
+  rank 7  acceptance tests                  blocked behind rank 3 for a
+                                            trustworthy verdict
+  rank 8  documentation / operational readiness
+
+Rank 6 selected. Of the seven PARTIAL Farm OS domains, domain 11 is the one
+whose absence is a data-integrity gap and not a missing convenience: the only
+harvest the system could represent was a historical reconstruction.
+
+BOUNDED MOVE
+------------
+Implement Farm OS domain 11 as a primary-source record, in
+Arkadia-Oversoul-Prism/rhema-farm-os, on a branch based on #14's head
+(5aafa0ce) because farm main f8e10472 does not typecheck.
+
+BASE  5aafa0ce9ae91f2fcf36458b6c7a48a1d73789b7  (= farm #14 head)
+HEAD  3fccbadc1a5e752adefdadc8a4282c02e2e1fb59
+PR    Arkadia-Oversoul-Prism/rhema-farm-os #15 (draft, base
+      fix/farmos-proof-script-typecheck-01)
+
+CHANGED PATHS (14)
+  prisma/schema.prisma
+  prisma/migrations/20261230120000_harvest_records/migration.sql   (new)
+  src/lib/harvest-validation.ts                                    (new)
+  src/lib/harvest-metrics.ts                                       (new)
+  src/lib/services/harvests.ts                                     (new)
+  src/app/api/harvests/route.ts                                    (new)
+  src/app/api/harvests/[id]/route.ts                               (new)
+  src/app/api/harvests/[id]/decision/route.ts                      (new)
+  tests/unit/harvest-records.test.ts                               (new)
+  tests/atomicity/harvests.test.ts                                 (new)
+  tests/unit/audit-coverage.test.ts
+  tests/acceptance/domain-contract.ts
+  tests/acceptance/domain-coverage.test.ts
+  docs/programme/DOMAIN-11-PRODUCTION-AND-HARVEST.md               (new)
+
+MEASUREMENTS (this sandbox, node 24.22.3, PostgreSQL 16 via sudo docker)
+-----------------------------------------------------------------------
+  prisma validate                                  schema valid
+  prisma migrate deploy (fresh db, all migrations) all applied
+  prisma generate                                  client generated
+  tsc --noEmit                                     exit 0
+  tests/unit/harvest-records.test.ts               8 passed
+  tests/atomicity/harvests.test.ts                 9 passed
+  tests/unit/*.test.ts                           152 passed, 0 failed
+  tests/atomicity/*.test.ts                       71 passed, 0 failed
+  tests/acceptance/*.test.ts                       9 passed, 0 failed
+  npm run test:e2e                                15 passed, 0 failed
+  npm run build                                   success
+      route manifest: /api/harvests, /api/harvests/[id],
+                      /api/harvests/[id]/decision
+
+  NOTE ON THE FIRST E2E RUN: it reported 12 failures at <1 ms each because
+  TEST_DATABASE_URL was unset in that invocation. Re-run with it set: 15
+  passed. An instant failure is a harness/connection failure, not a product
+  failure; the distinction was checked before anything was changed.
+
+NEGATIVE CONTROLS (live, at the definition, restored byte-identically)
+---------------------------------------------------------------------
+  C1  src/lib/harvest-metrics.ts: the unknown branch also ran
+      `add(recordedByUnit, unit||"unknown", 0); measuredRecords += 1;`
+      -> 1 failed / 7 passed; the only red node was
+         "an unmeasured harvest is counted as unknown, never added as zero"
+      -> restored: sha256sum --check OK
+
+  C2  src/lib/services/harvests.ts: assertOwnOrganisation reduced to
+      `if (!division) throw` (organisation predicate removed)
+      -> 1 failed / 8 passed; the only red node was
+         "another organisation cannot read, decide or list this farm's harvests"
+      -> restored: sha256sum --check OK; suite back to 9 passed
+
+DEFECTS FOUND IN THIS PULSE'S OWN WORK, AND REPAIRED
+----------------------------------------------------
+  1. The first cut of the harvest service used only assertDivisionAccess.
+     That function returns immediately for role ADMIN, so an administrator of
+     a DIFFERENT organisation could read this farm's harvests. Measured: the
+     cross-organisation node failed with "Missing expected rejection". Repaired
+     by scoping every read to the actor's own orgId and concealing a foreign row
+     with 404. Division-within-org stays 403 (repository convention).
+  2. tests/acceptance/domain-coverage.test.ts pinned a live domain's declared
+     state (`FARM_DOMAINS[2].state === "ABSENT"`). Re-derived the contract rows
+     and made that control synthetic, so it can never again be reddened by
+     correctly closing a gap.
+  3. The audit inventory extractor matches `action: "<literal>"`, so a ternary
+     action hid harvest.verify / harvest.dispute from the inventory that exists
+     to catch an unaudited mutation. Both actions are now written as literals.
+
+CI (exact commit 3fccbadc1a5e752adefdadc8a4282c02e2e1fb59)
+---------------------------------------------------------
+  validate                 completed/success
+  validate-and-test        completed/success
+  Vercel Preview Comments  completed/success
+  commit status            Vercel: success (state: success)
+
+  Read again after the run finished: ALL THREE check-runs success. The earlier
+  reading in this file (validate = in_progress) was the state at the time it was
+  written and is superseded by this line, not reconciled with it.
+
+NOT CLAIMED
+-----------
+  - No deployment, no production data access, no credential change, no merge.
+  - G6 deployed leg unmeasured; G7 no authorised identity; G9/G10 open.
+  - CONTRACT-01/02 remain unratified, so no deliverable is ACCEPTED.
+  - Domain 13 (Forecast) and the other six PARTIAL domains are untouched.
