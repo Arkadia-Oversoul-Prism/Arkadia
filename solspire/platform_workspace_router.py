@@ -242,10 +242,17 @@ def get_workspace_audit_verification(
 @router.get("/organisation-workspaces/{workspace_id}/members")
 def list_workspace_members(
     workspace_id: str,
+    status: str = "ACTIVE",
     user: dict = Depends(require_auth),
 ) -> dict:
+    """Administrative read. ``status`` defaults to ACTIVE; ``ALL`` lists every row.
+
+    Suspension removes a member from the default listing, so without this filter
+    an administrator could suspend someone and then be unable to name the
+    membership needed to restore them.
+    """
     try:
-        return {"items": _manager().list_members(workspace_id, user["uid"]),
+        return {"items": _manager().list_members(workspace_id, user["uid"], status),
                 "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
@@ -332,6 +339,27 @@ def revoke_workspace_member(
             workspace_id, membership_id, user["uid"], "REVOKED", _request_id(request)
         )
         return {"ok": True, "status": "REVOKED", "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+@router.post("/organisation-workspaces/{workspace_id}/members/{membership_id}/restore")
+@idempotent
+def restore_workspace_member(
+    workspace_id: str,
+    membership_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """The exit from SUSPENDED. Revocation stays terminal.
+
+    Returns the restored membership rather than a bare status because the caller
+    needs the advanced ``version`` for the next optimistic-concurrency write.
+    """
+    try:
+        membership = _manager().restore_membership(
+            workspace_id, membership_id, user["uid"], _request_id(request)
+        )
+        return {"membership": membership.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

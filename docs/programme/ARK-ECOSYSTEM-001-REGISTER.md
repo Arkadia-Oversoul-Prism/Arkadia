@@ -1394,3 +1394,87 @@ G6's deployed leg is unmeasured for both products and Firebase token-signature v
 BLOCKED; G7, G8, G9 and G10 are open; both product `main` branches stay red until a human merges
 #20 and #14. **No gate was closed.** A projection over an existing row is not an accepted contract,
 and a green branch is not a merge.
+
+## 15. Current authoritative state — measured by pulse 50 (2026-12-30)
+
+**Programme:** `ARK-ECOSYSTEM-001`. **Repository:** `Arkadia-Oversoul-Prism/Arkadia`.
+**Branch:** `prog/pulse-50-membership-restore-01`, stacked on `prog/pulse-49-organisation-entity-01`.
+**Base SHA:** `b038fdf125627afb87dc2267261fce1985e567ff`. **Arkadia `main`:** `3716ef77` (unchanged
+by this pulse; nothing was pushed to it).
+
+**Section numbering note (a defect in this document, not repaired here).** There are two sections
+numbered 13 — pulse 47's and pulse 48's — so pulse 49 took 14 and this pulse takes 15. Renumbering
+another pulse's record would rewrite history that a later reader may already have cited, so the
+collision is recorded rather than silently renumbered. A future pulse may fix the numbering with a
+note; this one did not.
+
+### The move
+
+Directive D.1 item 14 (`Error handling, observability and recovery`) was `PARTIAL` and its stated
+gap was a one-way door: **membership suspension was irreversible**. `change_membership_status`
+accepted only `SUSPENDED` and `REVOKED`, while workspaces and projects both expose `restore` and
+installation suspension exposes `resume`. The only recovery was re-invitation, which **mints a new
+membership id** — splitting one person's audit trail across two rows and orphaning every
+product-side reference to the old id.
+
+The move made suspension reversible in four coupled parts: `restore_membership()` on the manager,
+a `status` filter on the member listing (a suspended row leaves the `ACTIVE` listing, so a restore
+whose subject cannot be named is not a capability), `POST .../members/{membership_id}/restore` on
+the router, and the documented procedure (runbook §6 R-7 + the drill that executes it).
+
+`REVOKED` stays terminal. The platform already made that decision for installations — a revoked
+installation is reinstated as a *new* row, never revived — and reviving a revocation would void the
+act. The restore preserves the membership id, which is the whole value over re-invitation.
+
+### Measured evidence
+
+- Guard suite `tests/test_platform_membership_restore.py`: **17 nodes**; **16 failed / 1 passed** on
+  the un-repaired tree, **17 passed** on the repair (`control-c0-prefix-tree.txt`).
+- Five negative controls, one artifact each, each reddening exactly one node. **C2 had to be
+  rewritten**: disabling only the explicit `REVOKED` branch left it green, because the terminal rule
+  is enforced three times over (explicit branch, `!= "SUSPENDED"` check, and the `UPDATE`'s
+  `WHERE … status='SUSPENDED'`). A single-layer control would have proven nothing.
+- **The repository's own recovery drill caught the fourth part before this pulse committed it**:
+  `pytest tests/test_platform_recovery_drill.py` failed with *"the runbook documents that no
+  membership restore exists; the platform now serves one, so the procedure and the runbook are both
+  stale (observed 200)"*. The runbook binding works because the procedure is executed, not merely
+  described. R-7 and runbook §6 were updated in the same change.
+- **A second documentation defect found while correcting the first.** Runbook §8 limitation 3
+  claimed the audit trail had no read API; `GET .../audit` and `.../audit/verification` have been
+  served since pulse 39 and the matrix row is `PRESENT`. Corrected to what is true: readable and
+  verifiable by a workspace administrator, no bulk export, no cross-workspace read.
+- OpenAPI boundary re-pinned by measurement, not by assumption: **1 added, 0 removed, 0 changed**
+  (414 → 415), the addition `firebase_bearer`. Both count pins and the platform-operation set
+  updated. The fixture was regenerated with `sort_keys=True`, which reproduces the committed file
+  byte-for-byte, so the diff is the addition alone (+8 lines).
+- The new guard is **executed and selected** by `solspire-route-composition.yml` — a step plus both
+  event filters (14 paths each, symmetric). Gate/wiring corpus **425 passed**; architecture
+  **11/11**; CP10 **PASS**.
+- Regression: same `-k` cluster on the base tree and this branch — **1410 → 1429 passed**, failing/
+  error node sets **identical** (`sha256 b8e10be9…`, 2 nodes: the sovereign-reserved CE-01
+  `weaver.autonomy` collection error and the environment-only TypeScript-compiler node). The `+19`
+  is attributed by collection: 17 new nodes plus foundation acceptance 88 → 90.
+
+### Register fields
+
+| Field | Value |
+| --- | --- |
+| Active milestone | Deliverable 1 — Arkadia One universal foundation (D.1 items 1–15) |
+| Completed this pulse | D.1 item 14's recovery half: platform-native membership restore, in place, identity preserved |
+| Outstanding blockers | CONTRACT-01/02 ratification (human); no machine identity (unattended recovery, item 10); product repairs #20 / #14 unmerged; Firebase token-signature verification; no commissioning authority |
+| Dependencies | the new operation depends on the ratification of CONTRACT-02 as a **contract amendment**; the UI surface depends on a console decision, not on this API |
+| Active PRs | #863 (Pulse 47) ← #864 (Pulse 48) ← #865 (Pulse 49) ← **#866 (this pulse)**, all draft, all based on the previous branch |
+| CI evidence | recorded in PULSE-50 §10 against the pushed head; local evidence in `docs/programme/evidence/pulse-50/` |
+| Security findings | none new. The restore is `require_auth` + ADMIN/OWNER in-handler; `ADMIN` may not restore an `ADMIN` (OWNER only); non-members are concealed with `404`, not `403`; a suspended workspace refuses the restore |
+| Migration status | none required — no schema change; `status` already admitted `ACTIVE`/`SUSPENDED`/`REVOKED`/`LEFT` |
+| Acceptance criteria | G1–G5 met for the slice; G6 deployed leg unmeasured; G7–G10 open; the operation is an amendment awaiting owner approval |
+| Last successful pulse | 50 |
+| Next eligible bounded move | rank 4 again: the next unbound universal entity (`Person`, `Asset`, `Resource`, `Production`, `Event`, `Deliverable`), or item 14's observability half — the audit trail is readable but not exportable |
+| Human approval required | contract ratification for the new operation; human merge of the four-PR stack, bottom-up |
+
+**The row stays `PARTIAL`.** What remains is *unattended* recovery: with no machine identity, a
+session cannot be recovered without a human caller — the same absence item 10 records, deferred to
+the owner by CONTRACT-02 §4.2.
+
+**No gate was closed.** A capability that is implemented, tested and wired is `IMPLEMENTED` and
+`TESTED`, not `ACCEPTED`, `DELIVERED` or `COMMISSIONED`. A green branch is not a merge.
