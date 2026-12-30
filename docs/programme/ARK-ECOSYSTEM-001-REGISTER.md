@@ -1226,3 +1226,118 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 27. Current authoritative state — measured by pulse 63 (2026-12-30)
+
+Appended at end-of-file so this record composes by union with the other open
+record PRs. Sections 0.1–0.6, 11–12 and 13–26 are left byte-identical as the
+measurements those pulses took. It is numbered 27 rather than 13 because the
+sections 13–26 that pulses 47–62 wrote live on their own unmerged branches
+(#863–#878); this copy is based on `main`, which stops at §12, and reusing a
+number another open record PR already carries would create two sections with one
+identifier. The gap is the register-currency defect §0.2 recorded, not an
+omission here.
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **16** (#863–#878) | this record PR is the seventeenth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **8** (#14–#21) | **+1 = #22, this pulse's code** |
+
+Re-read at pulse start with `gh api .../commits/main` and `gh pr list`, not carried
+from §26. Arkadia `main` has not moved since pulse 62; both product `main`s are
+still red and both product queues are still entirely unmerged.
+
+### The move (directive §F rank 1 — security and data integrity)
+
+Pulse 62 recommended this item and left it undone; no open head claimed it.
+
+`divisionId` is nullable on `Asset`, `Product`, `Transaction`, `StockMovement`,
+`FinishedGood`, `Media` and `AuditEvent`, and every creation site authorised it
+**only when it was supplied**:
+
+    if (data.divisionId) await assertDivisionAccess(actor, data.divisionId, "WRITE");
+    ...
+    divisionId: data.divisionId,
+
+so an actor without organisation-wide access could omit the field and write a row
+no division can guard. It is unreachable for the actor who wrote it (every
+division-scoped read filter is `divisionId: { in: ids }`, which never matches
+`null`) and unguarded for everyone else (every mutation guard is
+`if (record.divisionId) assertDivisionAccess(...)`). Reachable by the Chief of
+Operations — `OPERATIONS_MANAGER` holds `asset:write`, `sales:write` and
+`ops:write` and is not org-wide — and by any role with `canAccessFinance`.
+
+Repaired in `Arkadia-Oversoul-Prism/rhema-farm-os`, branch
+`fix/farmos-record-division-ownership-01` off `main` `f8e10472`, head `d0f4c8d5`,
+draft PR **#22**:
+
+- `resolveRecordDivision(actor, divisionId, level)` in `src/lib/access.ts` is the
+  single rule: a named division is authorised through the division table; no
+  division is permitted only for an org-wide actor, whose organisation-level
+  record legitimately has none; anything else is `403`.
+- Wired into `finance.createTransaction`, `assets.createAsset`,
+  `sales.createProduct` and `feed.recordIngredientStock`.
+- `tests/unit/record-ownership-paths.test.ts` derives its domain from
+  `prisma/schema.prisma` and `src/lib/services` **at test time**, so a new
+  nullable-division model or a new creation site fails until it is routed through
+  the resolver or registered as structurally owned **with a reason**; a further
+  test asserts every allowlist entry still names a real site.
+
+### Scope was narrowed by measurement, and the reason is recorded
+
+The first draft also refused non-org-wide **reads and mutations** of ownerless
+rows. Merging open farm #20 showed that branch implements the read half
+differently — `withOrgWideRows(ids)` includes `divisionId: null` in every
+org-scoped read, and its comment states that attributing those rows "needs an
+organisation column and a backfill, i.e. a migration". Two competing designs on
+one question is not a merge a human should be asked to adjudicate, so the read
+half was dropped and left to #20. The creation half is complementary: #20 does
+**not** close it, so under #20 an ownerless row can still be created and is then
+shown to the whole organisation.
+
+`media.createMedia` was likewise reverted to its own stricter rule (an ownerless
+upload requires `org:manage`); the shared resolver would have **widened** access
+for an org-wide role lacking that capability.
+
+### Measured
+
+| Measurement | `main` `f8e10472` | branch `d0f4c8d5` |
+| --- | --- | --- |
+| `tsc --noEmit` | 4 errors, `sha256 89b18c0f…` | **identical** (4, same sorted set) |
+| `test:unit` | 144 / 144 | **154 / 154** |
+| `test:atomic` (PostgreSQL 17) | 62 / 62 | **69 / 69** |
+| `test:acceptance` | 23 / 1 | **23 / 1**, same node |
+
+The `+10` and `+7` are attributed by node identity, not inferred: they are exactly
+the new files' nodes. **Live negative control:** restoring the pre-repair
+`createAsset` shape in the real module reddened 2 of 7 atomicity nodes and 1 of 5
+structural nodes, then the file was restored byte-identically (`sha256 3c57854e…`).
+
+**CI is NOT CLAIMED.** Farm `main` is red and `Typecheck` precedes the suites in
+`validate.yml`, so `test:atomic` / `test:e2e` / `test:backup` execute on no branch
+until #14 merges. The atomicity evidence is a local run against a disposable
+container. A correction is recorded rather than smoothed over: the branch's first
+commit said "unit 144 -> 153"; the measured value is **154**, corrected in a
+follow-up commit.
+
+### A queue-level finding worth more than the conflict
+
+Merging open farm #20 into this branch conflicts in three files, and all three
+resolve by union (both sides append a function at the same anchor; the imports
+union). The measurement that matters is that **#20 alone carries 197 typecheck
+errors** (`procurement.ts` 72, `inventory.ts` 43, `harvests.ts` 19,
+`ai-capture.ts` 18 …). It is stacked on the other unmerged domain branches and
+does not stand alone. The farm domain queue therefore cannot land as a stack;
+each head's own compile state has to be measured before a merge order is chosen.
+
+### What has NOT changed
+
+Farm `main` is still red and this branch is **not merged**, so nothing is
+`DELIVERED`. Existing ownerless rows are untouched — no backfill, no data
+mutation; attributing them is the migration #20 records as required. Media OS
+`main` is still red (#20 unmerged). CONTRACT-01 and CONTRACT-02 remain
+unratified. G6's deployed leg is unmeasured for both products, Firebase
+token-signature verification remains BLOCKED, and G7–G10 are open. **No gate was
+closed, no merge was executed, no deployment, no data mutation and no acceptance
+is claimed.** A boundary is not a domain.
