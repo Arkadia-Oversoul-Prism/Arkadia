@@ -1226,3 +1226,63 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+---
+
+## 19. Current authoritative state — measured by pulse 55 (2026-12-30)
+
+Sections 0.1–0.5, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree. It is numbered **19** because 13, 16, 17 and 18
+are already claimed by the four open pulses that append to this file (`#868` §13, `#867` §16, `#869`
+§17, `#870` §18), and `main` stops at §12. Taking 13 would make two sections 13 the moment `#868`
+merges — the duplicate-section defect this file already carries once. The union order on merge is
+the one pulse 54 recorded: keep every section, renumber nothing.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **8** (#863–#870) | 18 runs: 17 `success`, 1 `skipped`, 0 failed |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **4** (#20–#23) | 2 runs, **both `failure`** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **3** (#14–#16) | 3 runs: 2 `failure`, 1 `success` |
+
+**The Arkadia queue is a stack plus four parallel heads, and that is measured, not inferred.**
+`git merge-base` against `3716ef77` puts `#863`–`#866` on one base at 3 / 6 / 8 / 10 commits ahead —
+each contains its predecessor, so they are one stack — while `#867`–`#870` sit at 3 / 2 / 3 / 2
+commits ahead of the same base and contain none of the others. Four of them (`#867`–`#870`) append to
+this file and will collide on the final hunk; the resolution is a union in the order they were
+written.
+
+**Finding — the Media OS domain audit in §2 is stale on four rows, and this pulse says which.**
+§2 records domains **4** (editorial calendar), **10** (publishing/distribution), **12** (finance) as
+`ABSENT` and domain **13** as `PARTIAL (protection)`, all measured against `f53fe438`. At `#22`'s
+head `90a95ec` the tree carries `EditorialEntry` + `20261227120000_editorial_calendar`,
+`DistributionDestination`/`DistributionRecord` + `20261228090000_distribution_records`,
+`Budget`/`BudgetLine`/`CostEntry` + `20261230120000_operational_finance`, and
+`RetentionPolicy`/`DataSubjectRequest`/`RedactionEntry` + `20261230051201_data_protection`. The audit
+was right when it was taken. It is a measurement, not a current state, and the register has been
+read as the latter.
+
+**Domain 3, re-measured at `90a95ec` (row for row, as §2 defines the states).** `PARTIAL`: `Service`
+(a service *event*) and `ProductionTask` existed; nothing carried a creative brief, a deliverable
+list or a project lifecycle. After pulse 55 it is `IMPLEMENTED + TESTED` **on unmerged `#23`** —
+not `ACCEPTED`, not `DELIVERED`.
+
+**What pulse 55 established (detail in [`pulses/PULSE-55.md`](pulses/PULSE-55.md)).** Media OS gained
+`Project`, an append-only `CreativeBrief` revision chain and `ProjectDeliverable` (evidence-bearing
+delivery, second-person acceptance), a declared project lifecycle whose illegal edges are refused
+with a reason, and a nullable `ProductionTask.projectId` that lets planning hang off the project it
+serves. 23 new integration nodes; **257 → 280 passed**, the delta attributed by count and by file;
+`tsc`, `lint` and the production build clean, with `/projects` and `/projects/[id]` emitted as
+routes. Four negative controls each reddened exactly one node and the tree was restored
+byte-identically.
+
+**The one worth reusing.** Control B initially read `23 passed` — the "no brief" node passed *with
+the brief requirement deleted*, because the empty-deliverable guard refused the same transition. A
+node that asserts "this transition was refused" cannot tell two guards apart; it must arrange the
+state so exactly one prerequisite is missing. That is a test-side defect class this register now
+carries one instance of.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main` branches are still red and their repairs (`#20`, `#14`) still
+unmerged; G6's **deployed** leg is unmeasured for both products and Firebase token-signature
+verification remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A branch is not a
+capability, a green head is not a green `main`, and a merge is not an acceptance.
