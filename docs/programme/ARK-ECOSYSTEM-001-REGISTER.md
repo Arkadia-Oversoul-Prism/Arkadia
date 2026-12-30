@@ -1269,6 +1269,13 @@ different small set before being reverted byte-identically. The executable domai
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
 deliverables; G6's **deployed** leg is unmeasured for both products; Firebase token-signature
-verification remains BLOCKED; G8's product-side runbooks are still absent; G5 at pulse 53's own head
-is UNKNOWN until read. **No gate was closed.** A ledger is not an acceptance, and a merge is not a
-delivery.
+verification remains BLOCKED; G8's product-side runbooks are still absent. **No gate was closed.** A
+ledger is not an acceptance, and a merge is not a delivery.
+
+**G5 is green on pulse 53's own product head** `84fa66c3dcbfd5db810280b72077d3bb13193811`: run
+`52677280636`, job `validate`, **15 of 15 steps `success`** — including `Apply and verify every
+checked-in Prisma migration` against a real PostgreSQL 16, `typecheck`, `build`, and the unit,
+acceptance, atomicity, e2e and backup suites. The counts were read from the step logs rather than
+inferred from the job conclusion (`unit 165 pass`, `atomic 83 pass`, `e2e 15 pass`), because a green
+job that executed zero tests is a defect this programme has already recorded. A green product head
+is still not a merged product, and both product `main` branches stay red until #14 and #20 land.

@@ -112,6 +112,27 @@ running by default in this sandbox).
 | `npm run build` | success |
 | domain tally | `9/6/0` → **`10/5/0`** |
 
+### CI on the exact head
+
+`rhema-farm-os` CI is not merely green at `84fa66c3dcbfd5db810280b72077d3bb13193811` — the steps
+are individually green, which is what distinguishes execution from a job conclusion. Run
+`52677280636`, job `validate`, **15 of 15** steps `success`, including:
+
+| Step | Conclusion |
+| --- | --- |
+| `Apply and verify every checked-in Prisma migration` | success — the new migration applies to a real PostgreSQL 16 |
+| `npm run typecheck` | success |
+| `npm run build` | success |
+| `npm run test:unit` | success — log reads `# tests 165 / # pass 165 / # fail 0` |
+| `npm run test:acceptance` | success |
+| `npm run test:atomic` | success — log reads `# tests 83 / # pass 83 / # fail 0` |
+| `npm run test:e2e` | success — log reads `# tests 15 / # pass 15 / # fail 0` |
+| `npm run test:backup` | success |
+
+The counts were read from the step logs, not inferred from the job conclusion: a green job that
+executed zero tests is a defect this programme has recorded before. Arkadia `#869` is green on all
+**7** of its check-runs.
+
 **Four live negative controls**, each planted at the definition so every call site inherits it,
 each reverted byte-identically (`sha256sum -c` → `OK`):
 
@@ -132,8 +153,8 @@ have measured the wrong thing.
 | G1 Architecture | domain 7 declared `PARTIAL` with a gap nobody could action | **closed for the domain** — register, rules, metrics, service and routes; no cross-product write |
 | G2 Implementation | no item register; stock only as a feed/milling side effect | **implemented** — six routes, `/api/inventory` in the build manifest |
 | G3 Security | n/a (no domain) | **enforced** — `ops:write`/`ops:read`, division scope plus organisation scope, concealment as `404`, audited mutations |
-| G4 Testing | no inventory test | **+25 nodes** (13 unit + 12 atomicity), four negative controls |
-| G5 CI | — | **UNKNOWN at this head** until its checks are read. The branch is a draft based on an unmerged head; CI here also inherits whatever #14/#15 carry. |
+| G4 Testing | no inventory test | **+25 nodes** (13 unit + 12 atomicity), four negative controls; executed in CI, not only locally |
+| G5 CI | — | **green on the exact head** `84fa66c`: 3/3 checks, `validate` 15/15 steps, migration applied to PostgreSQL 16, unit/acceptance/atomic/e2e/backup all `success` |
 | G6 Integration | read-only discovery per product | unchanged — this slice does not touch the adapter |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity has exercised the workflow |
 | G8 Documentation | domain record absent | **domain record added**; deployment/recovery runbooks unchanged |
@@ -173,8 +194,10 @@ quantity, unit and provenance rules; derived balance and confirmed balance; reor
 nullable policy; six routes; 25 test nodes; domain record.
 **TESTS:** 165 unit passed; 24 acceptance passed; 83 atomicity passed; `tsc` exit 0; `prisma
 validate` valid; `next build` success. Four live negative controls, each reverted byte-identically.
-**CI:** UNKNOWN at this head until read; the branch is a draft stacked on an unmerged head, and both
-product `main` branches remain red from pre-existing debt (#14/#20 repair them).
+**CI:** **green on the exact head** `84fa66c3dcbfd5db810280b72077d3bb13193811` — 3/3 checks
+(`validate`, `validate-and-test`, `Vercel Preview Comments`), and `validate` is 15/15 steps
+`success` with the reads `unit 165 pass`, `atomic 83 pass`, `e2e 15 pass` taken from the step logs.
+The Arkadia record PR `#869` is green on 7/7.
 **PR:** `rhema-farm-os` **#16**, draft, base `feat/farmos-harvest-records-01` (merge after #14, #15).
 **EVIDENCE:** `docs/programme/evidence/pulse-53/measurements.txt`; the product repository carries
 `docs/programme/DOMAIN-07-INVENTORY-AND-STOCK.md`.
