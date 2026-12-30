@@ -1226,3 +1226,56 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 30. Current authoritative state — measured by pulse 66 (2026-12-30)
+
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/46 measurements; this
+section is the newer reading and supersedes them where they disagree. The identifier is **30** and
+not **13** deliberately: pulses 47, 48 and 52 each authored `## 13.` (measured; reconciled by pulse
+64 on an unmerged head), and pulse 65 claims `## 29.`. Claiming `13` here would have added a fourth
+collision, and claiming `29` would have collided with a head that is already open. `30` is the next
+identifier no open head claims.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **19** (#863–#881) | 18 `success`, 2 `skipped` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **9** (#14–#22) | `validate-and-test` **failure**, `validate` **failure** |
+
+**Two corrections to §12.** The Arkadia queue is **19**, not 12, and **every** pulse-46 blocker that
+named a specific PR is now closed (#852, #855, #856, #857, #858, #860, #861, #862 all merged). What
+remains is the product pipelines, red because their repairs are still unmerged — and both product
+queues are **stacks**, not sets: media #21→#20→#22→#23→#24→#25 and farm #15–#21 on #14. Merging a
+repair without the heads stacked on it strands them.
+
+**What pulse 66 established (detail in [`pulses/PULSE-66.md`](pulses/PULSE-66.md)).** Directive
+section E item 8 requires "failure isolation" to be proven. Section 9 of CONTRACT-02 already pinned
+state independence; nothing measured what the platform returns *when it fails*, and the answer was a
+`text/plain` "Internal Server Error" with **no machine code and no correlation id**. An adapter
+therefore could not satisfy section 8 item 7 (never turn *unavailable* into an empty success), and an
+operator could not correlate one product's failure with anything — so "the platform failed for
+product A" and "the network failed before the platform" were indistinguishable. `PlatformContractRoute`
+now carries an `INTERNAL_ERROR` clause **last** in its catch chain: every failure that already has a
+documented code keeps it, the exception message is logged and never published, and the envelope stays
+scoped to the platform prefix.
+
+Measured: the new guard **19 passed**; the lane and generic CI invariants **446 passed / 1 skipped**;
+the operational proof **12/12 PASS** for Media OS at `df3dd60d` and **14/14 PASS** for Farm OS at
+`f8e10472`, each including the new `platform.failure_isolation` scenario with a caller-supplied
+correlation id. A live negative control — the repair clause removed from the real module — reddens
+exactly the six envelope nodes (**6 failed, 13 passed**) and restores byte-identically
+(`sha256 1cfdb2a3…`). The thirteen that stay green are the isolation assertions: **that half of the
+guard proves a property that already held**, and reporting the whole file as a repair would overstate
+it.
+
+**Composition, measured rather than assumed.** This branch merges `#881` with **zero conflicts** and
+the composed conformance lane reads **117 passed**; it merges `#880` with **zero conflicts**. `#880`
+and `#881` **conflict with each other** on this file's tail — both append a section at end-of-file —
+so the tail is now a three-way append whose only correct resolution is a union. That is the structural
+defect pulse 64 recorded, still open on `main`.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no audit row is written for a failed operation, so failure auditability is a recorded gap;
+`P`'s role and resource policy are product-owned and proven nowhere here; G6's **deployed** leg is
+unmeasured for both products and Firebase token-signature verification remains BLOCKED; G7, G8, G9
+and G10 are open. No gate was closed. A guard is not a capability, and a merge is not an acceptance.

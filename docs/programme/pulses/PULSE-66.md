@@ -157,8 +157,50 @@ correlation id and confirmed that neither refusal moved either product's install
 
 ### 6.3 Full-suite regression, attributed by node identity
 
-See `evidence/pulse-66/regression.txt`. The failing/error **node set** is compared, never the
-counts: passed counts move with the installed dependency set at one SHA.
+Both trees were run in this sandbox, same command, same dependency set, on a **full** (non-shallow)
+clone (`PYTHONPATH=$PWD/archive/legacy_python python -m pytest tests/ -q -rEf
+--continue-on-collection-errors`):
+
+| Tree | Result | Failing/error nodes |
+| --- | --- | --- |
+| `main` `3716ef77` (detached worktree) | 14 failed, **6450** passed, 34 skipped, 2 xfailed, 1 error | **15**, `sha256 551609b6…` |
+| this branch `b7ac4fe3` | 15 failed, **6469** passed, 33 skipped, 2 xfailed, 1 error | **16**, `sha256 dd1dbfd5…` |
+
+`comm -3` is **not** empty, and the single node only on the branch is
+`tests/test_forge_openapi_security_boundary.py::test_forge_uses_the_declared_sovereign_header_not_a_body_secret`.
+It is **not** caused by this change, and the evidence is direct rather than argued:
+
+* it **passes in isolation on both trees** (1 passed each);
+* its full-suite failure is `assert 429 == 403`, with the captured log line
+  `[RL] 429 key=ip:testclient|/api/ path=/api/forge retry=4` — the shared in-memory limiter, keyed
+  by client IP with a wall-clock 60-second window;
+* `tests/test_platform_failure_isolation.py` mounts **no** middleware and sorts **after** this file,
+  so it cannot fill that bucket.
+
+Whether 120 anonymous requests to `api.main.app` land inside one 60-second window depends on machine
+speed and file order, which is why the same node is present in pulse 65's baseline and absent from
+this run's `main` measurement. **The node set is stable up to one known timing artifact; the counts
+are not.** The `+19` is attributed by `--collect-only` (`evidence/pulse-66/collect-new-file.txt`),
+not inferred: the new guard collects exactly **19** nodes, and no workflow file was added.
+
+The fifteen pre-existing nodes on `main` are `tests/test_autonomy.py` (the CE-01 module-vs-package
+collision, sovereign-reserved), `test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate`,
+`test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion`,
+two OpenAPI boundary pins, and ten from `tests/test_mission_lifecycle_adapter_contract.py` (they need
+`web/arkadia_console/node_modules`, an environment-only condition). None of them is touched by this
+pulse.
+
+### 6.4 Composition, measured rather than assumed
+
+`evidence/pulse-66/composition.txt`. This branch merges **#881** with **zero conflicted paths** even
+though both edit `solspire/platform_contract.py` and the same workflow — the response builder is
+private (no `__all__` change) and the new clause sits after #881's negotiation block. The composed
+conformance lane reads **117 passed**. It merges **#880** with zero conflicts too.
+
+**#880 and #881 conflict with each other** on the register's tail, because both append a section at
+end-of-file. That is pre-existing and not caused here; this pulse's own append makes the tail a
+three-way union whose only correct resolution is a union of the appended blocks.
+
 
 ## 7. Gates
 
