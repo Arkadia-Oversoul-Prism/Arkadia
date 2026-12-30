@@ -93,6 +93,8 @@ shared version, and appears in the shared audit trail.
 | `tests/test_platform_entity_envelope.py` | organisation producer added to the fixture, its pinned key set, and the parametrized conformance list |
 | `tests/test_arkadia_one_foundation_acceptance.py` | capability row rewritten (7 → 6 gaps); `_platform_sources()` includes the new module; the envelope journey reads the organisation surface |
 | `tests/test_openapi_security_production_contract.py` | operation inventory 411 → 414; the three new operations added to the platform bearer-boundary set |
+| `tests/fixtures/openapi_auth_boundaries.json` | regenerated: **3 added, 0 removed, 0 reclassified**, all `firebase_bearer` (`24 insertions(+)`) |
+| `tests/test_openapi_boundary_determinism.py` | pin literal and docstring moved to the 414 inventory, recording the `411 -> 414` step |
 | `tests/test_platform_entity_envelope_ci_wiring.py` | the gate is now judged to execute **and** select the organisation oracle too |
 | `.github/workflows/solspire-route-composition.yml` | the oracle added to both `paths` filters and to its own executing step |
 
@@ -142,6 +144,31 @@ A guard that cannot fail is not a guard, so each property was made to fail on pu
 version disagree with any constant, and the control bites. This is recorded rather than quietly
 fixed: the original assertion was not wrong, it was unfalsifiable.
 
+## 6a. Full suite, and the one failure that was this pulse's
+
+One full-suite pass per pulse is the contract, so the baseline is a targeted re-run at base rather
+than a second full pass.
+
+```
+PYTHONPATH=$PWD/archive/legacy_python python -m pytest tests/ -q -rEf --continue-on-collection-errors
+12 failed, 6569 passed, 33 skipped, 2 xfailed, 1 error in 433.84s
+```
+
+Exactly **one** of the 13 nodes was attributable to this pulse:
+`test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary`
+read `assert 414 == 411`, because the pin held a 411-operation inventory and the pulse adds three.
+That is the pin doing its job — "adding an operation is a deliberate act: regenerate this fixture
+and review the diff". The fixture was regenerated as **additions only** (3 added, 0 removed,
+0 reclassified, all `firebase_bearer`), the literal and docstring moved in the same change, and the
+file re-runs **4 passed**.
+
+The other 12 nodes are pre-existing and environment-limited (10 in
+`test_mission_lifecycle_adapter_contract.py` need `web/arkadia_console/node_modules/typescript`,
+1 in `test_ais_w2_living_gate_grove_handoff.py`, and the CE-01 collection error). Proven by node
+identity: the same two files at base `a2e25f05` and on the branch both read **11 failed, 9 passed**,
+and the sorted node lists hash identically (`7219c73d…`). Detail:
+`docs/programme/evidence/pulse-49/REGRESSION.md`.
+
 ## 7. What this does not establish
 
 - **The row stays `PARTIAL`.** Six universal entities still have no contract: `Person`, `Asset`,
@@ -188,6 +215,10 @@ TESTS:       organisation 14 passed; envelope 38; wiring 10; foundation 88;
              collection error; wiring corpus 332; architecture 11/11; py_compile ok;
              CP10 PASS
 CI:          measured on the pushed head — see section 10
+FULL SUITE:  12 failed / 6569 passed / 33 skipped / 2 xfailed / 1 error at
+             845a7b40; 1 of the 13 nodes was this pulse's (the 411-operation
+             boundary pin) and is repaired by regenerating the fixture as
+             additions only; the other 12 are identical at base a2e25f05
 PR:          draft, stacked on #864 (base = prog/pulse-48-universal-entity-envelope-01)
 EVIDENCE:    docs/programme/evidence/pulse-49/ (three control transcripts + EVIDENCE.md),
              docs/programme/pulses/PULSE-49.md, register §14

@@ -18,6 +18,8 @@ pulse 48 left unbuilt. Branch `prog/pulse-49-organisation-entity-01`, stacked on
 | Architecture | `pytest tests/architecture -q` | **11 passed** |
 | Boot code | `python -m py_compile` on every changed module | ok |
 | Mutation boundary | `git status --porcelain \| python scripts/cp10_mutation_boundary_policy.py --judge` | **PASS** |
+| Full suite (one pass, clean tree) | `pytest tests/ -q -rEf --continue-on-collection-errors` | **12 failed / 6569 passed / 33 skipped / 2 xfailed / 1 error** — see `REGRESSION.md` |
+| Boundary pin re-run after fixture regeneration | `pytest tests/test_openapi_boundary_determinism.py -q` | **4 passed** |
 
 The one collection error is CE-01 (`weaver.autonomy` module-vs-package collision), reserved to the
 sovereign and untouched by this pulse.
@@ -69,6 +71,8 @@ projection inherits the manager's scoping rather than re-implementing it.
 | `tests/test_openapi_security_production_contract.py` | 411 → 414; three operations in the bearer-boundary set |
 | `tests/test_platform_entity_envelope_ci_wiring.py` | judges the new oracle's execution **and** selection |
 | `.github/workflows/solspire-route-composition.yml` | both `paths` filters + a dedicated executing step |
+| `tests/fixtures/openapi_auth_boundaries.json` | regenerated: 3 added, 0 removed, 0 reclassified, all `firebase_bearer` |
+| `tests/test_openapi_boundary_determinism.py` | pin literal + docstring moved to the 414 inventory |
 
 `api/main.py` is untouched and stays under the 2600-line budget. No product adapter changed.
 
