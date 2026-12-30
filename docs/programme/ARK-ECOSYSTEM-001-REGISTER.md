@@ -1226,3 +1226,75 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 20. Current authoritative state — measured by pulse 56 (2026-12-30)
+
+Sections 0.1–0.5, 11 and 12 are left byte-identical as the pulse-05/31/32/34/35/37/39/46
+measurements. This section supersedes them where they disagree. Section 12 is the pulse-46 snapshot
+and still describes that pulse's tree, not this one.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **9** (#863–#871) | 18 runs: **17 `success`**, 1 `skipped`, 0 `failure` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **5** (#20, #21, #22, #23, #24) | 2 runs, **both `failure`** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **3** (#14, #15, #16) | 3 runs: `validate` **failure**, `validate-and-test` **failure**, `backup` success |
+
+Arkadia's `main` is green again. **Both product `main`s are still red**, and both are red *only*
+because their repairs sit unmerged on green heads: Media `#20` and Farm `#14` are clean and waiting
+for a human. That is a merge blocker, not a broken pipeline nobody has looked at.
+
+**Correction to §12: the Arkadia queue is nine, not twelve, and not eight.** §12 counted twelve while
+twelve were open; pulses 55 and 56 each measured the queue one short because a pulse cannot count the
+record PR it is about to open. The queue depth is a live measurement, not a constant.
+
+### 20.1 Media OS domain table — re-derived by measurement, not inherited
+
+Pulse 55 recorded that §2's Media table was stale on four rows and deliberately deferred. This pulse
+re-derived all thirteen rows against the tree at `01b60b2` (PR #24) while selecting its move, because
+the ranking of remaining Media work is not trustworthy on a stale audit.
+
+| # | Domain | State | Evidence |
+| --- | --- | --- | --- |
+| 1 | Organisation and workspace management | PRESENT (single workspace) | `Institution`/`Membership`/`Role`; `src/lib/auth/context.ts`; `tests/integration/authorization.test.ts` |
+| 2 | Departments, people, teams and permissions | PRESENT | `Department`/`User`/`Membership`/`Role`; `src/lib/auth/policy.ts`; `/volunteers`, `/settings` |
+| 3 | Production projects and briefs | PRESENT (was PARTIAL) | `Project`/`CreativeBrief`/`ProjectDeliverable`; `src/lib/domain/projects.ts`; `tests/integration/projects.test.ts` |
+| 4 | Editorial calendars and scheduling | PRESENT (register said ABSENT) | `EditorialEntry`; `20261227120000_editorial_calendar`; `src/lib/domain/editorial.ts`; `tests/integration/editorial-calendar.test.ts`; `/calendar` |
+| 5 | Production planning and task management | PRESENT | `ProductionTask`/`TaskNote`; `src/lib/domain/tasks.ts`; `tests/integration/tasks.test.ts` |
+| 6 | Equipment and resource management | PRESENT | `Equipment`/`EquipmentCustody`/`MaintenanceRecord`/`Incident`; `tests/integration/equipment.test.ts` |
+| 7 | Media asset library and metadata | PRESENT | `MediaAsset`/`MediaVersion`; `src/lib/domain/media.ts`; `tests/integration/media.test.ts` |
+| 8 | Post-production workflows | **IMPLEMENTED + TESTED on #24** (was PARTIAL) | `PostProductionRun`/`PostProductionStageRecord`; `20261231090000_post_production`; `src/lib/domain/post-production.ts`; `tests/integration/post-production.test.ts` (27 nodes); `/post-production` |
+| 9 | Review, revision and approvals | PRESENT | `MediaReview`; `src/lib/domain/media.ts`; `tests/integration/media-review.test.ts` |
+| 10 | Publishing and distribution integrations | PARTIAL | `DistributionDestination`/`DistributionRecord`; `tests/integration/distribution.test.ts`. **`DISPATCH_ADAPTER` is `NOT_CONFIGURED`** — deliveries are recorded after they happen; nothing leaves the system |
+| 11 | Reporting and analytics | PRESENT operational / PARTIAL analytics | `src/lib/domain/reports.ts`; `/reports`; no time-series or trend analysis |
+| 12 | Operational finance and costing | PRESENT (register said ABSENT) | `Budget`/`BudgetLine`/`CostEntry`; `20261230120000_operational_finance`; `tests/integration/finance.test.ts` |
+| 13 | Auditability and data protection | PRESENT (was PARTIAL) | `ActivityEvent`; `RetentionPolicy`/`DataSubjectRequest`/`RedactionEntry`; `20261230051201_data_protection`; `tests/integration/data-protection.test.ts` |
+
+At `01b60b2`: **11 PRESENT / 2 PARTIAL / 0 ABSENT**, against §2's pulse-05 figure of 6 / 3 / 3 at an
+older revision. **A stale audit is not a conservative audit — it understated the product by six
+domains**, and domain 10's remaining gap is a *transport*, not a record.
+
+### 20.2 What pulse 56 established
+
+Media domain 8 was not merely thin: **the pipeline did not exist** between an upload and a review, so
+a product that records every review decision could not say who edited, coloured, mixed or finished the
+picture, and a quality-control decision could not be tied to the version it examined.
+[`pulses/PULSE-56.md`](pulses/PULSE-56.md) records the slice: `PostProductionRun` plus append-only
+`PostProductionStageRecord`s, derived on every read into `BLOCKED / PENDING / COMPLETE / STALE` over a
+**dependency graph** (`ingest → edit → {graphics, colour, audio mix} → finish → quality control`), with
+a sign-off bound to a media version and a review handoff that reuses `transitionMedia` so `REVIEW`
+keeps one entry path.
+
+Measured at `8f25b66` → `01b60b2`: baseline **280 passed / 25 files**, branch **307 / 26**; `tsc` and
+`lint` clean; production build `EXIT=0` with both routes emitted; migration additivity checked by grep;
+**five negative controls** each reddening exactly their intended nodes with the module restored to a
+verified sha256. The first control run was invalid — `git checkout --` cannot restore an untracked file,
+so the mutations stacked — and that mis-measurement is recorded rather than quietly re-run.
+
+### 20.3 What has NOT changed
+
+No gate was closed. Domain 8 is `DESIGNED → IMPLEMENTED → TESTED` **on an unmerged branch**; it is not
+`ACCEPTED`, `DELIVERED` or `COMMISSIONED`, and nothing was merged or deployed by this pulse. CONTRACT-01
+and CONTRACT-02 remain unratified, so no deliverable can be `ACCEPTED`; G6's deployed leg, G7, G8, G9
+and G10 are open; no authorised identity has exercised any product workflow. The **Farm OS** domain
+table has still not been re-derived since pulse 06 — Farm's remaining work cannot be ranked until it
+is, which is why that is the recommended next measurement.
