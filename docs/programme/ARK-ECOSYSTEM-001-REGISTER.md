@@ -1226,3 +1226,49 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 17. Current authoritative state — measured by pulse 53 (2026-12-30)
+
+Sections 0.1–0.5, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements;
+this section supersedes them where they disagree. It is appended at end-of-file deliberately and
+numbered **17** because `#867` appends a section **16** and `#868` appends a section **13**; a
+fourth copy of either number would repeat the defect this register already carries, and renumbering
+another pulse's section would rewrite a measurement this pulse did not take.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **6** (#863–#868) | 17 `success`, 1 `skipped`, **0** failed, 0 cancelled |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **2** (#20, #21) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **3** (#14, #15, #16) | `validate-and-test` **failure**, `validate` **failure**, `backup` success |
+
+**The security blockers are closed on `main`.** F-1 (`77f80082`) and F-1b (`58134ab9`) merged on
+2026-12-29 at 15:25:43Z and 15:28:00Z. Directive §F rank 1 is no longer an implementation blocker;
+F-2 (dev-mode unsigned identity) remains an owner decision plus a credential.
+
+**Both product `main` branches are still red and both repairs are still unmerged**, so rank 3 stays
+BLOCKED on human merge. `#21` is based on `#20`'s branch and `#15` on `#14`'s, so each product queue
+is a stack with a fixed merge order: Media **#20 → #21**, Farm **#14 → #15 → #16**.
+
+**What pulse 53 established (detail in [`pulses/PULSE-53.md`](pulses/PULSE-53.md)).** Farm OS domain
+7 (*inventory and stock*, directive §D.3 item 7) had no item register: `StockMovement` keys off
+`Ingredient` or `FinishedGood`, and an asset row tracks custody rather than quantity, so the
+ordinary consumables of running the site — packaging, diesel, gloves, spares — could not be
+recorded at all. `InventoryItem` and `InventoryMovement` are that register, reached through six
+routes under `/api/inventory`.
+
+**The item carries no quantity column.** The balance is the sum of its movements, computed on read,
+so a correction is a new `ADJUSTMENT` row and history is never overwritten. The kind carries the
+sign; quantities are stored to thousandths or refused rather than rounded; the unit is server-owned
+so three kilograms plus two litres is never five of anything; a reconstruction must name its source;
+and a human decision is the only way a movement becomes confirmed stock (`balance` vs
+`verifiedBalance`). Measured: 165 unit, 24 acceptance and 83 atomicity nodes pass, `tsc` exit 0,
+`prisma validate` valid, `next build` success, and four live negative controls each reddened a
+different small set before being reverted byte-identically. The executable domain contract moves
+`9 PRESENT / 6 PARTIAL / 0 ABSENT` → **`10 / 5 / 0`**, and its floor is raised from 9 to 10.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; Firebase token-signature
+verification remains BLOCKED; G8's product-side runbooks are still absent; G5 at pulse 53's own head
+is UNKNOWN until read. **No gate was closed.** A ledger is not an acceptance, and a merge is not a
+delivery.
