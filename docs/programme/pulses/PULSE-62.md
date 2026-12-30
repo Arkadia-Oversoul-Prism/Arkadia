@@ -131,9 +131,15 @@ backup admin connection guarded; e2e harness de-duplicated; two new suites (beha
 structural scan).
 **TESTS:** unit 165/165; atomicity 62/62 on a local PostgreSQL 17; acceptance 23/24 (identical failure
 on `main`); typecheck error set identical to `main` (4/4, `sha256 f6c0fde8…`).
-**CI:** UNKNOWN at this head until its checks are read. Both workflows use loopback database URLs, so
-the guard is CI-compatible; `validate` will nevertheless stay red on the pre-existing acceptance failure
-and typecheck errors until #14 lands.
+**CI:** **measured** at `6540e6f1` (farm PR #21). `validate-and-test` and `validate` are both **failure**,
+for exactly one reason: the `Typecheck` step reports the **same four pre-existing errors** in
+`scripts/arkadia-integration-proof.ts` that `main` carries (run `52757687559`, `52757687547`). CI therefore
+independently corroborates the local 4/4 identical-error-set measurement from a different instrument.
+
+  A consequence worth stating plainly: because `Typecheck` precedes the suites in `validate.yml`,
+  **`test:atomic`, `test:e2e` and `test:backup` do not execute on any branch until #14 lands** — the pipeline
+  is blocked upstream, not by this change. The only evidence for the atomicity path at this head is the
+  local run (62/62 against a real PostgreSQL 17). CI green is **NOT CLAIMED** for this branch.
 **PR:** farm draft PR on `gate/safety-01-farm-database-write-guard`; this Arkadia record PR, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-62/` (`measurements.txt`, `negative-controls.md`,
 `regression.md`).

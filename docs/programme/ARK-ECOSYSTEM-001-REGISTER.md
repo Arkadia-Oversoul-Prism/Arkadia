@@ -1286,6 +1286,13 @@ against a local PostgreSQL 17. Acceptance 23/24 with the single failure identica
 4 errors on both trees with an identical sorted-set `sha256` (`comm -3` empty); all four are in
 `scripts/arkadia-integration-proof.ts`, untouched here and owned by the main-restoration PR #14.
 
+**CI, measured at `6540e6f1` (farm PR #21).** `validate-and-test` and `validate` both fail, and only because
+the `Typecheck` step reports the same four pre-existing errors in `scripts/arkadia-integration-proof.ts`
+that `main` carries — an independent instrument confirming the local 4/4 identical-error-set reading.
+`Typecheck` runs before the suites in `validate.yml`, so **`test:atomic`, `test:e2e` and `test:backup`
+execute on no branch until #14 lands**; the atomicity evidence at this head is local only. CI green is not
+claimed.
+
 **Live control.** The pre-change shape reset a loopback database named `personal_writer` and destroyed
 its sentinel table; the guarded shape refused the same URL and the row survived. Through the real test
 path, `ATOMIC_DATABASE_URL` naming that database made all 62 atomicity nodes fail closed with
