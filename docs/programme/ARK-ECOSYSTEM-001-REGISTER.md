@@ -1226,3 +1226,46 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 16. Current authoritative state — measured by pulse 51 (2026-12-30)
+
+Sections 0.1–0.5, 11 and 12 are left untouched as earlier measurements. **Sections 13–15 are carried
+by the open pulse 47–50 stack** (#863–#866) and are not on `main`; this pulse takes 16 rather than a
+third §13, because the duplicate number is a defect this register already carries twice and adding a
+third would compound it.
+
+**Repository:** `Arkadia-Oversoul-Prism/Arkadia`, branch `prog/pulse-51-mediaos-finance-domain-01`.
+**Base:** `3716ef77bebfd3b60b75a3745cc0af6b1e96f634` (Arkadia `main`; unchanged by this pulse).
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **4**, a stack: #863 → #864 → #865 → #866 | not re-measured this pulse |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **2**: #20 (green) and #21 (this pulse) | `Typecheck, lint, tests, build` **failure**; `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1**: #14 (green) | `validate` **failure**; `validate-and-test` **failure** |
+
+**Security is closed at the handler level.** The F-1 / F-1b finding — credential-mutating and
+credential-reading routes accepting anonymous callers — is repaired on `main`: every route in
+`api/key_routes.py` now resolves `Depends(_require_auth)` or `Depends(_require_sovereign)` (#852
+merged). Writes remain gated by `_require_execution_authority` where they were. This is a
+source-level reading of the merged tree, not a new runtime probe.
+
+**What pulse 51 established (detail in [`pulses/PULSE-51.md`](pulses/PULSE-51.md)).** The register's
+Media OS domain audit (pulse 05, `f53fe438`) named three `ABSENT` domains — 4, 10, 12. Two of them
+arrived afterwards (editorial calendar, #17; distribution, #19/#20), so the audit was stale. Re-audited
+at #20's head, exactly **one** domain remained absent: **12, operational finance and costing**. It is
+now implemented on product PR #21 — `Budget`/`BudgetLine`/`CostEntry` over integer minor units, a
+provenance split that never counts an estimate as spend, one currency per institution with
+foreign-currency rows flagged rather than summed, audited voids that keep the original entry, cost
+refused against a draft or closed budget line, and least-privilege `finance.read`/`finance.manage`.
+
+Measured on that branch, in a disposable `postgres:17` container with the ambient database variables
+removed: **24** finance tests passed, **220** full-suite tests passed (196 before + 24), `tsc` and
+`eslint` clean, `next build` success with `(app)/finance` in the route manifest, and two live negative
+controls (estimate blended into actuals; currency filter removed) that each reddened exactly the
+intended nodes and were reverted byte-identically.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
+deliverables; G6's **deployed** leg is unmeasured for both products; G5 for the new head is UNKNOWN
+until read; both product `main` branches remain red until a human merges #20 and #14. A domain that is
+implemented and tested is not a domain that is accepted, and a green branch is not a merge.
