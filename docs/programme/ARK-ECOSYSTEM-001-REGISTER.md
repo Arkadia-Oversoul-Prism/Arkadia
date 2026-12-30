@@ -1226,3 +1226,77 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 26. Current authoritative state — measured by pulse 62 (2026-12-30)
+
+Appended at end-of-file so this record composes by union with the other open record PRs. Sections
+0.1–0.6, 11–12 and 13–25 are left byte-identical as the measurements those pulses took.
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **15** (#863–#877) | this record PR is the sixteenth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **7** (#14–#20) | **+1 = this pulse's branch** |
+
+Re-read at pulse start with `gh api .../commits/main` and `gh pr list`, not carried from §25. Arkadia
+`main` and both product `main`s have not moved since pulse 61.
+
+### Observation about the programme itself, recorded before the move
+
+Pulses **51–61** (PRs #867–#877) each touched **only** `docs/programme/**`: eleven consecutive pulses
+produced register sections and pulse records and **no** code, test or workflow change in the Arkadia
+repository. The product-domain work those pulses report lives in the product repositories and is
+correctly placed there, but it is all **unmerged**, and both product `main`s are red. A pulse ledger
+that keeps appending status while nothing lands is the failure mode directive §A names ("do not merely
+produce plans ... claims of completion"). This pulse therefore takes the rank-1 data-integrity item
+pulse 61 discovered and left undone, and does it.
+
+### The move (directive §F rank 1 — security and data integrity)
+
+Farm OS shipped a one-command data-loss path. `tests/atomicity/audit.test.ts`,
+`facilities.test.ts` and `historical-import.test.ts` each ran
+
+    execFileSync("npx", ["prisma", "migrate", "reset", "--force", ...], { env: process.env })
+
+so the reset target was whatever `DATABASE_URL` happened to be. This execution environment injects a
+`DATABASE_URL` for an **unrelated remote Neon database**; `prisma/seed.ts` wrote to the same inherited
+target, and `tests/backup/*` could DROP/CREATE databases on any admin URL given to it. Media OS already
+carries a `src/lib/db/safety.ts` for this class; Farm OS had none, and its only host check was inline in
+`tests/e2e/harness.mjs`.
+
+Repaired in `Arkadia-Oversoul-Prism/rhema-farm-os`, branch
+`gate/safety-01-farm-database-write-guard` off `main` `f8e10472`, head `6540e6f1`:
+
+- `src/lib/db/safety.mjs` — one guard, plain ESM plus a `.d.mts` declaration so the TypeScript suites,
+  the `node --test` `.mjs` suites and the tsx seed share a single implementation. Refuses: non-loopback
+  hosts (unless that exact host is named in `RHEMA_FARM_OS_ALLOWED_REMOTE_HOSTS`), known foreign
+  database names even on loopback, the Arkadia connection string, and empty/malformed/non-PostgreSQL
+  URLs.
+- `resetTestDatabase()` is now the only place the reset argv exists, and it binds the **validated** URL
+  to the child rather than passing an ambient environment through.
+- Wired into three atomicity resets, the readers' `migrate deploy`, `prisma/seed.ts`, the backup
+  admin connection, and the e2e harness (which drops its private copy of the check).
+- `tests/unit/destructive-database-paths.test.ts` derives its domain from the repository at test time,
+  so a suite that copies a `migrate reset` fails until it is guarded.
+  `scripts/production-migrations.mjs` keeps its own stricter production-only validation and is asserted
+  to still carry it, so the exemption cannot become a hole.
+
+**Measured.** Unit 165/165 (main 144/144; the `+21` is exactly the two new files). Atomicity 62/62
+against a local PostgreSQL 17. Acceptance 23/24 with the single failure identical on `main`. Typecheck
+4 errors on both trees with an identical sorted-set `sha256` (`comm -3` empty); all four are in
+`scripts/arkadia-integration-proof.ts`, untouched here and owned by the main-restoration PR #14.
+
+**Live control.** The pre-change shape reset a loopback database named `personal_writer` and destroyed
+its sentinel table; the guarded shape refused the same URL and the row survived. Through the real test
+path, `ATOMIC_DATABASE_URL` naming that database made all 62 atomicity nodes fail closed with
+`UnsafeDatabaseError` and the sentinel survived the run. Structural-scan control: a planted unguarded
+reset reddened 2 of 5 nodes and named the file.
+
+### What has NOT changed
+
+Farm `main` is still red and this branch is **not merged**, so nothing is `DELIVERED`. The four
+pre-existing typecheck errors and the one acceptance failure live on `main` and are #14's remit, not
+this branch's. Media OS `main` is still red (#20 unmerged). CONTRACT-01 and CONTRACT-02 remain
+unratified. G6's deployed leg is unmeasured for both products, Firebase token-signature verification is
+still BLOCKED, and G7–G10 are open. **No gate was closed, no merge was executed, no deployment, no data
+mutation and no acceptance is claimed.** A guard removes a data-loss path; it does not deliver a domain.
