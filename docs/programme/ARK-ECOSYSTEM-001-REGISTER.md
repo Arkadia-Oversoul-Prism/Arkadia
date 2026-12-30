@@ -1226,3 +1226,63 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 23. Current authoritative state — measured by pulse 59 (2026-12-30)
+
+Sections 0.1–0.5, 11, 12 and (on their own branches) 13–22 are left byte-identical as the
+measurements those pulses took. This section supersedes them where they disagree, and is appended at
+end-of-file so it composes by union with #872 (#20), #873 (#21) and #874 (#22).
+
+| Repository | `main` | Open drafts | Node in this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **12** (#863–#874) | this record PR is the thirteenth |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **5** (#14–#18) | **#18 = this pulse's slice** |
+
+**Correction to §22.** §22 recorded the farm queue as **4** (#14–#17); it is **5**, because #18 is
+this pulse's slice. A pulse cannot count the slice PR it is about to open, so the stack depth is
+measured on the next wake. Arkadia's queue also moved by the record PR §22 itself named — 11 open at
+the time of writing it, 12 now — for the same reason.
+
+**What pulse 59 established (detail in [`pulses/PULSE-59.md`](pulses/PULSE-59.md)).** Directive
+§D.3 item 14 was `PARTIAL` for a functional reason: the reconstruction pipeline could classify a
+package a person had already exported, and nothing in `src/` could take a note from the pond bank,
+ask a model what it says, and show that answer to somebody who was there. It is now `PRESENT`, and
+`npm run test:acceptance` derives that from evidence rather than from prose.
+
+The design decision worth carrying forward is that **a proposal and a record are different tables,
+not a status on one table**. `AICaptureRun` and `AICaptureSuggestion` are the model's guess; a
+`KnowledgeCapture` exists only because a named human confirmed one, and it stores which values are
+still unknown by name rather than by a null somebody forgot about. `ACCEPT` is **refused** when the
+proposal recorded an unknown — confirming it unchanged would write the fields and drop the absence,
+which is precisely how an unknown becomes a number nobody questioned. And a proposal whose quoted
+evidence is not in the text we sent is refused in full: a provider that cites a sentence nobody
+wrote is not partially trusted.
+
+Measured at `45a03db` → `36f71caa`: unit **181 → 211**, atomicity **103 → 125** (against
+PostgreSQL 16 and a real `node:http` receiver that asserts on what crossed the wire), acceptance
+**24**, `tsc` exit `0`, the migration applied from scratch on an empty database, `npm run build`
+`EXIT=0` with five routes emitted, and at the exact head `validate` + `validate-and-test` +
+`Vercel Preview Comments` + commit status `Vercel` all **success**, with the job log showing the new
+nodes executed rather than skipped. **Five negative controls** reddened exactly their intended nodes
+(1, 2, 1, 2, 3) and every file was restored byte-identically.
+
+**Two defects found here and deliberately not repaired.** `src/lib/access.ts::assertDivisionAccess`
+is org-blind for `ADMIN` and `EXECUTIVE`: an administrator of another farm passes it, so any service
+that trusts it alone can be driven to write into a division whose id the caller learned. This slice
+resolves the actor's organisation itself, as `harvests`, `inventory` and `procurement` already do,
+and the `access.ts` repair is proposed as a separate bounded change because it alters every service.
+Separately, `prisma migrate diff` on Farm OS reports a **48-line residual drift** in `Aquaculture*`
+constraint and index naming that is byte-identical on the base tree — so "this is an empty
+migration" is not achievable there and is not claimed.
+
+**What has NOT changed.** No external capture provider was contacted: the transport is proven
+against a receiver this sandbox ran, so G6 is **open** and a real model needs its own endpoint and
+credential — an operator configuration act, not a repository change. A confirmed capture writes a
+`KnowledgeCapture` and **not** a `HarvestRecord`, a stock movement or a finance transaction; those
+remain domain-owned writes with their own authority. Farm `main` (`f8e10472`) and Media `main`
+(`df3dd60d`) are both still red because their repairs (#14, #20) are green on unmerged heads, so
+**nothing in either product is `DELIVERED`**. CONTRACT-01 and CONTRACT-02 remain unratified, so no
+deliverable can be `ACCEPTED`; G7, G8 (complete), G9 and G10 are open and no authorised identity has
+exercised a capture workflow. Domain 14 is `IMPLEMENTED + TESTED` **on an unmerged branch**. No gate
+was closed, and this register's own PR is subject to the same rule: a merge is not an acceptance.
