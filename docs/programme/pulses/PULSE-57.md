@@ -190,7 +190,7 @@ order in the suite has zero lines, so the rule is only reachable through the pur
 | G2 Implementation | no purchase order; stock only by hand-recorded movement | **implemented** — eight routes, `/api/procurement/*` in the build manifest |
 | G3 Security | n/a (no domain) | **enforced** — `ops:write`/`ops:read`, division scope **plus** organisation scope, concealment as `404`, separation of duties, audited mutations |
 | G4 Testing | no procurement test | **+36 nodes**, five negative controls, executed against real Postgres |
-| G5 CI | — | **UNKNOWN at this head** until its checks are read (farm #17). Local: typecheck, unit, acceptance, atomicity and build all green. |
+| G5 CI | — | **closed for this slice at its head** — farm #17 `45a03db` reads `validate` `success`, `validate-and-test` `success`, `Vercel Preview Comments` `success` (3/3). A green head is not merge authorization. |
 | G6 Integration | read-only discovery per product | unchanged — this slice does not touch the adapter |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity has exercised the workflow |
 | G8 Documentation | domain record absent | **domain record added**; deployment/recovery runbooks unchanged |
@@ -236,11 +236,11 @@ is touched by any other open head**. The register append is end-of-file and pure
 **BOUNDED MOVE:** implement domain 8 — a division-scoped supplier relationship, a purchase order with an approval workflow the requester cannot self-authorise, and a receipt that writes a primary inventory movement naming the order it arrived against
 **IMPLEMENTATION:** 3 models + 1 enum + 1 nullable FK; additive migration; exactness/transition/separation rules; derived line and order progress; 8 operations; 36 test nodes; domain table re-measured
 **TESTS:** unit **181/181** (165 at base, +16 by file); acceptance **24/24** (domain 8 → PRESENT); atomicity **103/103** (83 at base, +20 by file); `tsc` clean; build exit 0 with the migration applied to Postgres 17; five negative controls with sha256-verified restores
-**CI:** farm #17 — **UNKNOWN at this head** until its checks are read. The base `main` is red for pre-existing reasons (#14 repairs it) and the `Vercel` status roll-up reproduces on every head in the stack, so a green check-run set is not a green commit status and neither is a merge.
+**CI:** farm #17 at `45a03db` — **3/3 `success`** (`validate`, `validate-and-test`, `Vercel Preview Comments`), read from `commits/45a03db…/check-runs` at the full SHA. This record PR at `db6424b7` — **7/7 `success`**. The base `main` is red for pre-existing reasons (#14 repairs it), so this is a green *head*, not a green branch base, and a green head is not merge authorization.
 **PR:** farm **#17** (draft, base `feat/farmos-inventory-and-stock-01`, i.e. stacked on #16 → #15 → #14 → `main`); plus this record PR
 **EVIDENCE:** `docs/programme/evidence/pulse-57/` (this repository) and `docs/programme/evidence/pulse-57/` in the farm repository
-**GATES CLOSED:** none. Domain 8 moves `PARTIAL → IMPLEMENTED + TESTED` on an unmerged branch
-**GATES OPEN:** G5 UNKNOWN at head; G6 deployed leg unmeasured; G7, G8, G9, G10 open; CONTRACT-01/02 unratified
+**GATES CLOSED:** none. Domain 8 moves `PARTIAL → IMPLEMENTED + TESTED` on an unmerged branch; G5 is green at that head (3/3) but green CI is not an acceptance gate
+**GATES OPEN:** G6 deployed leg unmeasured; G7, G8, G9, G10 open; CONTRACT-01/02 unratified
 **BLOCKERS:** Media and Farm `main` red pending human merges (`#20 → … → #24`, `#14 → #15 → #16 → #17`); CONTRACT-01/02 unratified; no machine identity; no authorised identity has exercised a product workflow; domain 10 has no transport; the Farm domain table now stands at **11 PRESENT / 4 PARTIAL / 0 ABSENT** and the remaining partials are domains 5, 9, 13 and 14
 **NEXT PULSE:** domain 9 (workforce and operational responsibilities) is the largest remaining partial with no open head — the farm can grant division access and assign tasks but cannot record a shift, a roster or a competency. If a platform slice is preferred instead, the capability matrix on `main` is nine pulses stale and re-deriving it is a measurement no open head claims.
 **AUTHORITY REQUIRED:** human merge of Media `#20 → #21 → #22 → #23 → #24` and Farm `#14 → #15 → #16 → #17`; ratification of CONTRACT-01/02; the machine-identity decision

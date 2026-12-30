@@ -1254,6 +1254,19 @@ paragraph describe trees that no longer exist. §12's "12 open drafts" is now **
 heads is `success`, so the queue is **tree-green and provider-red** — not broken, and not
 merge-ready either. This class is not attributable to the branch and is not repairable by code.
 
+**That classification was corroborated the same session, not argued.** The record PR for this pulse
+(`#873`, head `db6424b7`) carries the *same* three beta jobs and reads **7/7 `success`**, including
+`bundle-beta-evidence`, `beta-beta-01-english` and `beta-beta-02-hausa`. Same workflow, same
+provider, minutes apart, different tree: the jobs pass. A red beta job at #865/#867 is therefore
+evidence about the provider's availability at the moment it ran, never about the commit — and the
+converse also holds, so a green beta job on a docs-only PR proves nothing about the application.
+
+**CI at the two heads this pulse created** (read at the full 40-character SHA, from
+`commits/<sha>/check-runs`): farm `#17` at `45a03db` — `validate` `success`,
+`validate-and-test` `success`, `Vercel Preview Comments` `success` (**3/3**); Arkadia `#873` at
+`db6424b7` — **7/7 `success`**. Both are green *heads* on red *bases* (farm `main` `f8e10472`,
+repaired by unmerged #14), which is precisely why a green head cannot be read as merge readiness.
+
 **What pulse 57 established (detail in [`pulses/PULSE-57.md`](pulses/PULSE-57.md)).** Farm OS
 domain 8 (procurement and suppliers) measured `PARTIAL` at the stack head `84fa66c` with
 `PurchaseOrder` absent and no `procurement/purchase-orders` route, so a farm could hold 400 litres
