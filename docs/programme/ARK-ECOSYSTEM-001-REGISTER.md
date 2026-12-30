@@ -1266,6 +1266,12 @@ read as the latter.
 list or a project lifecycle. After pulse 55 it is `IMPLEMENTED + TESTED` **on unmerged `#23`** —
 not `ACCEPTED`, not `DELIVERED`.
 
+**CI on the code head, measured after the push.** Media `8f25b66` carries **3/3 `success`**
+(`Typecheck, lint, tests, build`, `validate`, `Vercel Preview Comments`). That job is the repository's
+own gate — migrations against an isolated PostgreSQL service, the unit and integration suites, and a
+production build — so the branch is green where it is judged, on a branch cut from a `main` that is
+not.
+
 **What pulse 55 established (detail in [`pulses/PULSE-55.md`](pulses/PULSE-55.md)).** Media OS gained
 `Project`, an append-only `CreativeBrief` revision chain and `ProjectDeliverable` (evidence-bearing
 delivery, second-person acceptance), a declared project lifecycle whose illegal edges are refused
