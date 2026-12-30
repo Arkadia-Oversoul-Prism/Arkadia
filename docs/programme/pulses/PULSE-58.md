@@ -152,9 +152,24 @@ typechecked is the tree I shipped" are different claims.
 
 ### 5.2 CI at the exact head
 
-Recorded in the second commit on this branch, after the checks were read — see the PR body. A
-green head on a red base is still not merge readiness: `feat/mediaos-post-production-domain-01`
-sits on `main` `df3dd60d`, whose `CI` and `validate` are **failure** until #20 merges.
+Read from GitHub at the full 40-character SHA (`evidence/pulse-58/ci.txt`). Head
+`1e78466` (`feat/mediaos-distribution-transport-01`):
+
+| Check | Result |
+| --- | --- |
+| `Typecheck, lint, tests, build` | **pass** (2m23s) |
+| `validate` | **pass** (2m35s) |
+| `Vercel Preview Comments` | pass |
+| `Vercel` | fail — **pre-existing**, not attributable |
+
+The `Vercel` failure was classified rather than assumed: `commits/df3dd60d/status` (product `main`)
+and `commits/01b60b2/status` (this branch's own base, PR #24) both report `Vercel failure`. It is
+the known Preview-environment defect the register carries as blocker 4 (a Preview deployment has no
+`DATABASE_URL`), so it says nothing about this tree.
+
+**A green head on a red base is still not merge readiness.**
+`feat/mediaos-post-production-domain-01` sits on `main` `df3dd60d`, whose `CI` and `validate` are
+**failure** until #20 merges.
 
 ## 6. Gates
 
@@ -164,7 +179,7 @@ sits on `main` `df3dd60d`, whose `CI` and `validate` are **failure** until #20 m
 | G2 Implementation | "nothing leaves the system" | **a delivery leaves the system**, is signed, retried and recorded |
 | G3 Security | no outbound surface existed to attack | credential **name** not secret in the DB; prefix allowlist; HTTPS-only; checksum gate; tenant-scoped; refusal writes nothing |
 | G4 Testing | 0 transport tests | **+24 nodes**, five negative controls |
-| G5 CI | — | **read at the exact head** (§5.2); base is red until #20 merges |
+| G5 CI | — | **pass** on both required checks at `1e78466`; the base is red until #20 merges, and `Vercel` is pre-existing (§5.2) |
 | G6 Integration | read-only Arkadia discovery proven | unchanged — this is a *publishing* transport, not the Arkadia adapter; the deployed leg stays unmeasured |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity, no representative data, no real publisher |
 | G8 / G9 / G10 | OPEN | OPEN |
@@ -202,16 +217,17 @@ which is end-of-file and purely additive.
 **DELIVERABLE:** Media OS (Deliverable 2) — domain 10, publishing and distribution integrations
 **REPOSITORY:** `Arkadia-Oversoul-Prism/church-media-os`
 **BASE SHA:** `01b60b2bc2db9d0fd6ee0a71548ba89d7e814c30` (the Media stack head, PR #24)
-**FINAL SHA:** `598e29d4b74bc44ab13f309955dc7b7d212f8509` (recorded in PR #25; a record cannot
-contain its own hash)
+**FINAL SHA:** `1e78466` on `feat/mediaos-distribution-transport-01` (first head `598e29d`, whose
+`Typecheck` failure is recorded in §5.1; a record cannot contain its own hash)
 **BOUNDED MOVE:** give domain 10 a real, governed publishing transport so an approved version can
 leave the system, with an attempt ledger that distinguishes "we tried" from "it happened".
 **IMPLEMENTATION:** `src/lib/dispatch/transport.ts`, `src/lib/domain/distribution-dispatch.ts`,
 the additive schema + migration, the dispatch action and UI surface, and two new guard files.
 **TESTS:** 24 new (10 unit, 14 integration against a real HTTP receiver); whole suite **331
 passed**; `tsc` and `eslint` clean; migration applied from scratch with zero drift; build `EXIT=0`.
-**CI:** read at the exact head and recorded in §5.2 / the PR body. The base is red until #20 merges,
-so a green head here is not merge readiness.
+**CI:** `Typecheck, lint, tests, build` **pass** and `validate` **pass** at `1e78466`; `Vercel`
+**fail** and pre-existing on `main` and on this branch's own base (§5.2). The base is red until #20
+merges, so a green head here is not merge readiness.
 **PR:** draft, `Arkadia-Oversoul-Prism/church-media-os#25`, base `feat/mediaos-post-production-domain-01`.
 **EVIDENCE:** `docs/programme/evidence/pulse-58/` (start state, the pre-change audit, tests and
 build, the five negative controls).
