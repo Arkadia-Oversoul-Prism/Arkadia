@@ -1270,7 +1270,9 @@ not `ACCEPTED`, not `DELIVERED`.
 (`Typecheck, lint, tests, build`, `validate`, `Vercel Preview Comments`). That job is the repository's
 own gate — migrations against an isolated PostgreSQL service, the unit and integration suites, and a
 production build — so the branch is green where it is judged, on a branch cut from a `main` that is
-not.
+not. The commit **status** roll-up is `failure`, and the failing context is `Vercel`: `failure` on
+media `main` `df3dd60d`, on `#21`'s head and on `#22`'s head as well, so it is pre-existing across the
+stack and not attributable to `#23`.
 
 **What pulse 55 established (detail in [`pulses/PULSE-55.md`](pulses/PULSE-55.md)).** Media OS gained
 `Project`, an append-only `CreativeBrief` revision chain and `ProjectDeliverable` (evidence-bearing
