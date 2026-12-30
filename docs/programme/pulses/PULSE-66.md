@@ -201,6 +201,25 @@ conformance lane reads **117 passed**. It merges **#880** with zero conflicts to
 end-of-file. That is pre-existing and not caused here; this pulse's own append makes the tail a
 three-way union whose only correct resolution is a union of the appended blocks.
 
+### 6.5 CI on this head
+
+Measured at `5abff9e2`, the head this record is committed on:
+
+| Check | Result | Attribution |
+| --- | --- | --- |
+| `adapter-conformance` | **pass** (39 s) | **the gate that now executes this pulse's guard**, and it passed on the head that carries the repair — runtime-proven wiring, not a source-level claim |
+| `test`, `boundary`, `boot-syntax`, `trigger-coverage`, `verdict-step-integrity`, `posture-currency`, `stellar-contract`, `mvp2-validation`, `provider-forensics`, `root-doc-deployment-host`, `Full-history secret scan`, `beta-beta-01-english`, `beta-beta-02-hausa`, `bundle-beta-evidence` | pass | — |
+| `router-composition` | **fail** | **pre-existing.** The failing node is `tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion` ("Error handling, observability and recovery: `test_a_documented_recovery_procedure_is_executed` is not defined here"), which is one of the fifteen nodes that fail on `main` itself. The workflow is path-filtered and `main` `3716ef77` carries **no** run of it, so this pulse's paths surfaced debt that was already there. |
+| `security-metadata` | **fail** | **pre-existing.** `tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary` — "expected the 392-operation inventory, got 399" — also one of `main`'s fifteen nodes. This pulse adds no route to `api.main.app`, so it cannot move that count. |
+
+Both failures are the stale-pin class already recorded in the register, and repairing either would be
+an unrelated scope expansion: the 399-operation inventory is a pin that merged pulses have outgrown,
+and the acceptance-row node names a test that no revision defines. They are **reported, not repaired**.
+
+`main` `3716ef77` carries neither check at all, so "green on `main`" is not available for them as a
+control — the control is the failing-node set of `main`'s full suite, and both nodes are in it.
+
+
 
 ## 7. Gates
 
