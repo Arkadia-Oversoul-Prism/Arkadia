@@ -231,4 +231,34 @@ merge.
 
 ## 10. CI on the pushed head
 
-Filled after the push; see the register section 15 for the measured values.
+Head `3627d2e7ab04e329a818faa932a48e49eb143560`. **22 of 22 check-runs `completed/success`**,
+including `Full-history secret scan`, `router-composition`, `console-contract`, `test`,
+`trigger-coverage`, `verdict-step-integrity`, `boot-syntax`, `baseline-fingerprint` and
+`boundary`.
+
+The gate this pulse wired is the one that matters, and it is **runtime-proven rather than
+source-asserted**. Run `52654538302`, job `162947664703`, step **14**:
+
+```
+Membership restore lifecycle   17 passed in 1.85s
+```
+
+Before this pulse that workflow did not name the suite at all, so a change to the membership
+lifecycle would have run no gate. The step number (14 of 15) is the evidence that the wiring is
+executed, not merely present in the file.
+
+Full suite on this head, measured once:
+
+```
+11 failed, 6589 passed, 33 skipped, 2 xfailed, 1 error in 436.72s
+```
+
+12 failing/error nodes, each independently explained and none attributable to this change:
+
+| Nodes | Cause |
+| --- | --- |
+| 10 × `tests/test_mission_lifecycle_adapter_contract.py` | environment-only: `web/arkadia_console/node_modules/typescript` is absent in this sandbox |
+| `tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate` | a recorded, deliberately-failing stale assertion — its own docstring says so and cites `docs/control-plane/evidence/gate-hygiene-baseline-stale-assertion-repair-living-gate-06/` |
+| `tests/test_autonomy.py` (collection `ERROR`) | CE-01 `weaver.autonomy` module-vs-package collision, reserved to the sovereign |
+
+This pulse did not touch the Living Gate, `api/main.py`, or the mission-lifecycle adapter.

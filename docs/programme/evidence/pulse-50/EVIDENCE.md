@@ -67,3 +67,32 @@ printf 'tests/test_platform_membership_restore.py\nsolspire/platform_workspace_r
 
 `Mutation boundary PASS` (exit 0). The new test file is admitted by the existing `tests/…` rule; no
 allowlist edit was needed.
+
+## CI on the pushed head (runtime, not source-level)
+
+`3627d2e7ab04e329a818faa932a48e49eb143560` — **22 of 22 check-runs `completed/success`**.
+
+The gate this pulse wired is proven by execution, not by reading the workflow file. Run
+`52654538302`, job `162947664703`, step **14** of 15:
+
+```
+Membership restore lifecycle   17 passed in 1.85s
+```
+
+Before this pulse the workflow named neither the suite nor its path, so a change to the membership
+lifecycle would have run no gate at all.
+
+## Full suite (once, on the pushed head)
+
+`full-suite.txt` — `11 failed, 6589 passed, 33 skipped, 2 xfailed, 1 error in 436.72s`.
+`full-suite-failing-nodes.txt` lists the 12 failing/error nodes, each independently explained:
+
+* 10 × `tests/test_mission_lifecycle_adapter_contract.py` — environment-only (no
+  `web/arkadia_console/node_modules/typescript` in this sandbox);
+* `tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate` — a
+  recorded, deliberately-failing stale assertion, per its own docstring and
+  `docs/control-plane/evidence/gate-hygiene-baseline-stale-assertion-repair-living-gate-06/`;
+* `tests/test_autonomy.py` — the CE-01 `weaver.autonomy` module-vs-package collection error,
+  reserved to the sovereign.
+
+This pulse did not touch the Living Gate, `api/main.py`, or the mission-lifecycle adapter.
