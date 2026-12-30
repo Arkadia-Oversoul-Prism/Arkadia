@@ -102,6 +102,28 @@ reverted byte-identically (`sha256sum -c` → `OK`):
 
 A control that reddened nothing, or reddened everything, would have measured the wrong thing.
 
+## 5a. Correction: I read check-runs and not commit statuses, and the provider check is red
+
+Two readings this pulse were incomplete, and both are corrected here rather than left standing.
+
+1. **The product head is not "3/3 green".** `586bfa44` carries three successful **check-runs** *and* a
+   failing **commit status**: `Vercel: failure (Deployment has failed …)`. The same status is `failure`
+   on `main` `df3dd60d` and on the base branch `fix/mediaos-restore-merge-loss-01`, so it is
+   pre-existing deployment configuration and not attributable to this branch — but the first reading
+   of this pulse looked only at `/check-runs` and called the head green. Check-runs and commit statuses
+   are different populations; a verdict needs both. (The same trap is recorded in the Arkadia
+   operating notes for `gh pr checks`, which shows only the latest of each.)
+2. **This record's own PR is not 7/7.** Head `669e2263` was 7/7 `completed/success`. After the
+   correction commit, head `35e1b4f3` is **6/7**: `native-arkadia-golden-workflow` fails on
+   `tests/test_natlas_developer_lab.py::test_native_natlas_route_live_external_gradio` with
+   `ModelUnavailable: N-ATLaS Gradio runtime error: provider emitted error event with null/empty data`
+   (HTTP 503, `raw_data='null'`). That node exists to prove the *external* provider answers; the same
+   check passed on `main` `3716ef77` and on this branch's previous head, and the second commit here
+   changes two markdown files only. Two re-runs were requested (attempt 3 in progress at the time of
+   writing). Classification: **provider-side, not attributable** — and **not** a pass. A docs-only
+   diff cannot make a ZeroGPU admission succeed, and saying "green" because the diff is innocent would
+   be exactly the substitution the contract forbids.
+
 ## 6. Gates
 
 | Gate | Before | After |
@@ -110,7 +132,7 @@ A control that reddened nothing, or reddened everything, would have measured the
 | G2 Implementation | no finance object at all | **implemented** — `/finance` builds and is in the route manifest |
 | G3 Security | n/a (no domain) | **enforced** — least-privilege permission, department scope, tenant concealment, audited mutations |
 | G4 Testing | no finance test | **+24 nodes**, including two negative controls |
-| G5 CI | — | **success, measured** — product PR #21 head `586bfa44`: 3/3 check-runs `completed/success` (`Typecheck, lint, tests, build`, `validate`, `Vercel Preview Comments`); this record's own PR head `669e2263`: 7/7 `completed/success` |
+| G5 CI | — | **PARTIAL, measured** — product #21 head `586bfa44`: 3/3 check-runs `completed/success`, but its only **commit status** is `Vercel: failure`, which is identical on `main` `df3dd60d` and on the base branch (pre-existing, not attributable); this record's PR head `35e1b4f3`: **6/7** check-runs success, the failure being the live external `native-arkadia-golden-workflow` (see §5a) |
 | G6 Integration | read-only discovery per product | unchanged — this slice does not touch the adapter |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity has exercised the workflow |
 | G8 Documentation | domain record absent | **domain record added**; deployment/recovery runbooks unchanged |
@@ -144,14 +166,15 @@ its data model, server-side enforcement, surface, tests and domain record.
 **IMPLEMENTATION:** `Budget`/`BudgetLine`/`CostEntry` + migration; minor-unit money; provenance split;
 currency separation; audited voids; two permissions; `/finance` surface; 24 test nodes.
 **TESTS:** 24 passed (finance), 220 passed (full suite), tsc/eslint clean, `next build` success.
-**CI:** product #21 head `586bfa44` — 3/3 `completed/success`; this record's PR head `669e2263` — 7/7
-`completed/success`, `mergeStateStatus: CLEAN`.
+**CI:** product #21 head `586bfa44` — 3/3 check-runs `completed/success` **and** one `Vercel: failure`
+commit status that `main` and the base branch carry identically; this record's PR head `35e1b4f3` —
+**6/7** check-runs success with the seventh red on a live external provider. Not claimed green.
 **PR:** `church-media-os` **#21**, draft, base `fix/mediaos-restore-merge-loss-01` (merge after #20).
 **EVIDENCE:** `docs/programme/evidence/pulse-51/measurements.txt`; the product repository carries
 `docs/programme/DOMAIN-12-OPERATIONAL-FINANCE.md`.
 **GATES CLOSED:** none.
-**GATES OPEN:** G5 measured green for both heads and stays open for *this* change only in the sense
-that a green run is not a merge; G6 unchanged; G7, G8 (partially), G9, G10 open; CONTRACT-01/02 unratified.
+**GATES OPEN:** G5 is **not** green in full (one provider-side red, one pre-existing Vercel status);
+G6 unchanged; G7, G8 (partially), G9, G10 open; CONTRACT-01/02 unratified.
 **BLOCKERS:** human merges (#863→#866 stack; Media #20 then #21; Farm #14); CONTRACT-01/02
 ratification; the entitlement-source and machine-identity decisions; Firebase token-signature
 verification; no commissioning authority.

@@ -1266,7 +1266,9 @@ intended nodes and were reverted byte-identically.
 
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no authorised identity has exercised a product workflow, so G7 is open for all three
-deliverables; G6's **deployed** leg is unmeasured for both products; G5 was measured green on both
-new heads (product #21 `586bfa44` 3/3, this record's PR 7/7) and still does not constitute a merge; both
-product `main` branches remain red until a human merges #20 and #14. A domain that is
+deliverables; G6's **deployed** leg is unmeasured for both products; G5 is **not** green in full at
+these heads — product #21 `586bfa44` has 3/3 check-runs but a `Vercel: failure` commit status that `main`
+and the base branch carry identically, and this record's PR `35e1b4f3` has 6/7 check-runs with the
+seventh red on the live external `native-arkadia-golden-workflow` (provider 503, two re-runs requested);
+both product `main` branches remain red until a human merges #20 and #14. A domain that is
 implemented and tested is not a domain that is accepted, and a green branch is not a merge.
