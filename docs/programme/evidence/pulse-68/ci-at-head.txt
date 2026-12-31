@@ -1,0 +1,43 @@
+# CI at this head -- measured, not assumed
+# head 068578baf98190b0ea8ccc4b3731b97acb3d56ea (PR #884), read 2026-12-31
+
+## check-runs at the head
+  failure beta-beta-01-english
+  failure bundle-beta-evidence
+  in_progress console-contract
+  skipped native-arkadia-golden-workflow
+  success Full-history secret scan
+  success beta-beta-02-hausa
+  success boot-syntax
+  success identity-governance
+  success posture-currency
+  success provider-forensics
+  success root-doc-deployment-host
+  success router-composition
+  success security-metadata
+  success stellar-contract
+  success test
+
+## the two gates this pulse repairs -- both execute and both pass
+  security-metadata  : success   (red on main's tree, and absent from main's check-runs)
+  router-composition : success   (red on main's tree, and absent from main's check-runs)
+
+## the two reds, attributed
+  bundle-beta-evidence and beta-beta-01-english are the SAME root cause: the live
+  external N-ATLAS provider returned no usable inference for the English beta run.
+  The Hausa run in the same job PASSED, so the workflow machinery is sound and one
+  per-call inference failed.
+
+  evidence from the failing job 163671473218:
+    statuses: {'beta-01-english.json': 'FAILED', 'beta-02-hausa.json': 'PASS'}
+    RUN_FAILED: external runtime did not return usable inference
+
+  intermittency, same workflow, recent runs:
+    2026-12-31T00:21:11Z prog/pulse-68-main-red-gate-recovery-01 068578ba pull_request failure
+    2026-12-30T19:32:12Z prog/pulse-67-product-pipeline-recovery-01 6782ef5a pull_request success
+    2026-12-30T19:20:14Z prog/pulse-67-product-pipeline-recovery-01 24bac7eb pull_request success
+    2026-12-30T17:34:17Z prog/pulse-66-platform-failure-isolation-01 19e7d267 pull_request failure
+
+  success at 6782ef5a and 24bac7eb (the immediately preceding head), failure at
+  19e7d267 and at this head: intermittent, and this branch touches three test files
+  and docs -- nothing the inference call reads.
