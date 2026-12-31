@@ -36,6 +36,19 @@ That closes pulse 16's blocker 2 and is what made this register repairable.
 (seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
 miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 
+**One pre-existing defect was repaired, one was recorded.** The OpenAPI boundary inventory pinned
+**392** operations while the fixture already carried **399** and `main` serves 399, so
+`tests/test_openapi_boundary_determinism.py` and `test_openapi_security_production_contract.py` were
+red on `main` before this change. It was repaired here because this pulse adds twelve operations the
+pin exists to adjudicate: **12 entries added, 0 changed, 0 removed** (all `firebase_bearer`), the
+literal moved `392 → 411`, and the fixture diff is additions-only. Both suites pass, and the
+`security-metadata` check is no longer red on that surface. The matrix's evidence-name defect was
+also repaired, by delegation rather than restatement: one node in the foundation module drives
+`tests/test_platform_recovery_drill.py`'s own extractors, with a live negative control (an invented
+`R-99` procedure in the runbook reddens exactly that node; the runbook restored byte-identically).
+The reason was the gate, not tidiness — on the first CI run the failing matrix step left the new task
+step `skipped`, so the checkpoint had no CI evidence at all.
+
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports
 `adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7
@@ -1227,78 +1240,53 @@ G6's **deployed** leg is unmeasured for both products and Firebase token-signatu
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
 
----
+## 13. Current authoritative state — measured by pulse 47 (2026-12-29)
 
-## 21. Current authoritative state — measured by pulse 57 (2026-12-30)
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree.
 
-Sections 0.1–0.5, 11, 12 and (on their own branches) 13–20 are left byte-identical as the
-measurements those pulses took. This section supersedes them where they disagree.
-
-| Repository | `main` | Open drafts | Measured CI on `main` |
+| Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **10** (#863–#872) | 18 runs: 17 `success`, 1 `skipped`, 0 `failure` |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **5** (#20–#24) | 2 runs, **both `failure`** |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **4** (#14–#17) | `validate` **failure**, `validate-and-test` **failure**, `backup` success |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **0** at pulse start | 12 `success`, 1 `skipped`, **0** failed, **0** cancelled |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, head `c7b34c56`) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, head `5aafa0ce`) | `validate` **failure**, `validate-and-test` **failure** |
 
-**Corrections to §12.** §12 is a pulse-46 snapshot and is now ten pulses old: pulses 47–56 are
-unmerged drafts, so the capability table in §2 and the Farm domain table in §2's Deliverable 3
-paragraph describe trees that no longer exist. §12's "12 open drafts" is now **10**, because #862
-(the pulse-46 record) merged and #851–#861 closed as merged or superseded.
+**Two corrections to §12.** The Arkadia draft queue is **empty**: all twelve heads (#851–#861) were
+merged by a human on 2026-12-29 between 15:25:43Z and 15:34:17Z, which is what moved `main` to
+`3716ef77`. And `main` is **fully green** — the `production-read-only-probe` cancellation §12 recorded
+was repaired by #858 and merged, so it no longer appears at all. F-1 and F-1b are therefore **closed
+on `main`** (source-level), not merely on branches.
 
-**New measurement — two queued heads are red, and neither is red for a reason in the tree.**
-`commits/<head>/check-runs` at #865 (`b038fdf`) reports 3 failures and at #867 (`0175257`) reports
-2. All five are the external N-ATLAS beta jobs (`bundle-beta-evidence`, `beta-beta-01-english`,
-`beta-beta-02-hausa`), failing at `Run external N-ATLAS inference and build evidence` with
-`"status": "FAILED"`, `"reason": "external runtime did not return usable inference"` and
-`"errors": []`. An empty error list means the provider returned nothing. Every other check on both
-heads is `success`, so the queue is **tree-green and provider-red** — not broken, and not
-merge-ready either. This class is not attributable to the branch and is not repairable by code.
+**What pulse 47 established (detail in [`pulses/PULSE-47.md`](pulses/PULSE-47.md)).** Directive D.1
+items 12 and 13 were the last two `ABSENT` capabilities of Deliverable 1. Both are now implemented
+against the versioned platform API:
 
-**That classification was corroborated the same session, not argued.** The record PR for this pulse
-(`#873`, head `db6424b7`) carries the *same* three beta jobs and reads **7/7 `success`**, including
-`bundle-beta-evidence`, `beta-beta-01-english` and `beta-beta-02-hausa`. Same workflow, same
-provider, minutes apart, different tree: the jobs pass. A red beta job at #865/#867 is therefore
-evidence about the provider's availability at the moment it ran, never about the commit — and the
-converse also holds, so a green beta job on a docs-only PR proves nothing about the application.
+- `solspire/platform_task_entity.py` adds the universal **Task** entity (`OPEN` → `IN_PROGRESS` →
+  `READY_FOR_REVIEW` → `COMPLETED`, plus `CANCELLED`) and the **Approval** rows that govern it. The
+  platform owns identity, lifecycle and the checkpoint; no product domain column exists, and the
+  guard asserts the live table's column set so one cannot be added silently.
+- **`COMPLETED` is unreachable without a recorded `APPROVED` decision** that was requested for this
+  task, was decided by a subject **other than the requester**, and was decided **no earlier than the
+  moment the task entered review**. A rejection returns the task to `IN_PROGRESS` and cannot be
+  inherited by a later re-request.
+- Twelve operations on `/api/platform/v1`, 37 new guard nodes, two foundation journeys, and one gate
+  wiring: `solspire-route-composition.yml` both executes and selects the new suite, which no workflow
+  did before.
 
-**CI at the two heads this pulse created** (read at the full 40-character SHA, from
-`commits/<sha>/check-runs`): farm `#17` at `45a03db` — `validate` `success`,
-`validate-and-test` `success`, `Vercel Preview Comments` `success` (**3/3**); Arkadia `#873` at
-`db6424b7` — **7/7 `success`**. Both are green *heads* on red *bases* (farm `main` `f8e10472`,
-repaired by unmerged #14), which is precisely why a green head cannot be read as merge readiness.
+**A pre-existing defect was found and recorded, not repaired.** The capability matrix names
+`test_a_documented_recovery_procedure_is_executed` as evidence for the *Error handling, observability
+and recovery* row, and **no such function exists anywhere in the repository**. The matrix's honesty
+device therefore fails on `main` itself (`1 failed, 70 passed` in a detached worktree at `3716ef77`).
+The property exists — pulse 44's runbook and `scripts/platform_recovery_drill.py` are bound by
+`tests/test_platform_recovery_drill.py` — but the *reference* points at a name that suite never
+carried. It is a separate bounded repair.
 
-**What pulse 57 established (detail in [`pulses/PULSE-57.md`](pulses/PULSE-57.md)).** Farm OS
-domain 8 (procurement and suppliers) measured `PARTIAL` at the stack head `84fa66c` with
-`PurchaseOrder` absent and no `procurement/purchase-orders` route, so a farm could hold 400 litres
-of diesel and answer none of: ordered by whom, approved by whom, against which order, at what
-price. It now has `SupplierEngagement` (the division-scoped tenant boundary, leaving `Supplier`
-untouched), `PurchaseOrder`/`PurchaseOrderLine` with an approval workflow the requester cannot
-self-authorise, and a receipt that writes a `PRIMARY` inventory movement naming the order in the
-same transaction as its audit event. Received quantities are **derived** from the ledger rather
-than stored, so an order and the stock it produced cannot disagree. Measured at `84fa66c` →
-`45a03db`: unit **165 → 181**, acceptance **24** with domain 8 `PARTIAL → PRESENT` (floor 10 → 11),
-atomicity **83 → 103**, `tsc` clean, build exit 0 with the migration applied to PostgreSQL 17, and
-five negative controls each reddening exactly their intended nodes with sha256-verified restores.
-
-**Farm OS domain table, re-measured at `84fa66c` and advanced by this pulse: 11 PRESENT /
-4 PARTIAL / 0 ABSENT.** The remaining partials are domain 5 (canine operations), 9 (workforce and
-operational responsibilities), 13 (reporting and forecasting) and 14 (AI-assisted capture). The
-register's pulse-06 prose (`6 / 8 / 1` at `241ae03c`) is superseded: it predates PR #11, #15 and
-#16, and the repository's own executable audit (`tests/acceptance/domain-contract.ts`) is now the
-source of truth rather than any prose in this file.
-
-**Two harness defects were found and are recorded rather than repaired elsewhere.**
-`tests/unit/audit-coverage.test.ts` matches any `action: "…"` literal in the service layer, so a
-non-audit field named `action` is reported as a phantom audit action — the procurement transition
-field was renamed to `verb` rather than the scan being narrowed. And
-`prisma migrate diff --from-migrations` emits pre-existing shadow-database churn (four aquaculture
-`DROP CONSTRAINT`s and four `RENAME INDEX` statements) that has nothing to do with the change being
-generated; a mechanically generated migration must be read and cut down to its additive set.
-
-**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; `P`'s role and `P`'s resource policy remain product-owned; G6's **deployed** leg is
-unmeasured for both products and Firebase token-signature verification remains BLOCKED; G7, G8, G9
-and G10 are open; no authorised identity has exercised a product workflow; domain 10 has no
-transport. No gate was closed. Domain 8 is `IMPLEMENTED + TESTED` **on an unmerged branch**, which
-is not `DELIVERED`, not `ACCEPTED` and not `COMMISSIONED`.
-
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the Task/Approval entities are a **contract amendment**, recorded as a divergence, not
+ratified; approvals gate task completion **only** (project archive, installation revoke and membership
+revoke still require no approval record, and there is no pending-approval inbox); every task mutation
+is ADMIN/OWNER, so a MEMBER cannot start their own assigned task; F-2 still caps production strength,
+because dev-mode identity is unsigned without a Firebase service account; G6's **deployed** leg is
+unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
+`Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
+envelope. A capability is not a delivery, and a merge is not an acceptance.
