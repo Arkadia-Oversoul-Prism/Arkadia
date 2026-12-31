@@ -1312,3 +1312,63 @@ The Media PRs are a **seven-deep stack** (`#20`→`#26`); `#27` stacks on `#26` 
 eligible move is the **Farm OS counterpart** of this contract: Farm OS has `domain-contract.ts` but
 no regenerable report, and its audited 15-domain tally has never been re-measured against the tree
 the way Media's now is.
+
+## 12.74 Current authoritative state — measured by pulse 74 (2026-12-31)
+
+Sections 0–12.3 are earlier pulses and are left untouched. This section is the newest reading and
+supersedes them where they disagree. It is numbered by **pulse**, not by position, so it cannot
+collide with a sibling head's `§12.N` while the register remains a union-merge target.
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **27** (`#863`–`#889`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **8** (`#20`–`#27`) + `#28` |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **10** (`#14`–`#23`) |
+
+### 12.74.1 The Media build gate was nondeterministic, and that is a defect in its own right
+
+`src/app/layout.tsx` loaded Inter and Newsreader through `next/font/google`, which downloads the font
+CSS and files from `fonts.googleapis.com` **during `next build`**. `#20`–`#25` passed, `#26` and `#27`
+failed on `Typecheck, lint, tests, build`, and the diff `#25`→`#26` contains **no font change** — so
+the failure was neither attributable to the commit nor absent from the tree. Pulse 73 compared `#26`
+against `#26` and concluded "not attributable"; that comparison cannot discriminate, because it is the
+same tree.
+
+A gate that passes or fails on the build runner's reachability of a third party is worse than a
+deterministically red one: a green run is then evidence of nothing, which defeats the programme's own
+rule that a green check is not a proof.
+
+### 12.74.2 The repair, measured with the font hosts blocked
+
+Same machine, same commit `9977ba78`, `fonts.googleapis.com` and `fonts.gstatic.com` resolving to
+`127.0.0.1`:
+
+| Tree | `next build` |
+| --- | --- |
+| base `9977ba78` | **exit 1** — ``Failed to fetch `Inter` from Google Fonts`` |
+| `church-media-os#28` | **exit 0** — `Compiled successfully`, both assets emitted from the repo |
+
+Fonts are vendored as the `latin` subset variable woff2 files that `subsets: ["latin"]` already
+selected, so families, CSS variables and `display: "swap"` are unchanged. `tests/unit/font-build-determinism.test.ts`
+(4 nodes, one a control) fails if any source file imports `next/font/google` or if a declared font is
+missing or not a woff2. Suite measured against a disposable `postgres:17`: base **31 files / 361
+tests**, head **32 / 365** — exactly the new guard. Guard control: pre-repair `layout.tsx` reddens
+**3 of 4** nodes; restored byte-identically.
+
+### 12.74.3 Two unowned deterministic pipeline defects, recorded for selection
+
+* **Farm `#23` `validate`** is red on its own head while `validate-and-test` is **green** on the same
+  head. The log reads `FATAL: database "rhema" does not exist`: the job's PostgreSQL service is
+  created under a different database name than its `DATABASE_URL`. Deterministic, one workflow file,
+  and it is on the composition head a human would merge.
+* **Farm `#21` and `#22`** are red on both jobs on their own heads, while `#14`–`#20` are green.
+  Unowned.
+
+### 12.74.4 What has NOT changed
+
+`main` is **28 pulses behind** the programme: pulses 47–73 exist only on unmerged branches, and pulse
+70 measured **204 of 231** head pairs conflicting on this file. This section is an additive append,
+not a reconciliation; the defect is stated rather than resolved. CONTRACT-01 and CONTRACT-02 remain
+unratified, so no deliverable can be `ACCEPTED`; no deployed origin was contacted (G6's deployed leg
+unmeasured); no authorised identity exercised a product workflow (G7 open); G9 and G10 are open. **No
+gate was closed.** A deterministic build is a precondition for trusting G5, not G5 itself.
