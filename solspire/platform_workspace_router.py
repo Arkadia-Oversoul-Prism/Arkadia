@@ -16,6 +16,7 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_contract import PlatformContractRoute
+from solspire.platform_entity_envelope import attach
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
@@ -125,16 +126,25 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
         from solspire.workspace_manager import get_workspace_manager
         personal = get_workspace_manager().get_for_subject(user["uid"])
         if personal:
-            items.insert(0, {
-                "id": personal.id,
-                "workspace_id": personal.id,
-                "workspace_type": "PERSONAL",
-                "display_name": personal.display_name,
-                "lifecycle": personal.lifecycle.upper(),
-                "created_at": personal.created_at,
-                "updated_at": personal.updated_at,
-                "membership": {"role": "OWNER", "status": "ACTIVE"},
-            })
+            items.insert(0, attach(
+                {
+                    "id": personal.id,
+                    "workspace_id": personal.id,
+                    "workspace_type": "PERSONAL",
+                    "display_name": personal.display_name,
+                    "lifecycle": personal.lifecycle.upper(),
+                    "created_at": personal.created_at,
+                    "updated_at": personal.updated_at,
+                    "membership": {"role": "OWNER", "status": "ACTIVE"},
+                },
+                "WORKSPACE",
+                entity_id=personal.id, workspace_id=personal.id,
+                lifecycle=personal.lifecycle.upper(),
+                # The personal workspace predates the revision counter and is a
+                # read-only projection here; an untracked revision is stated.
+                revision=None,
+                created_by=personal.canonical_subject_ref, source="PLATFORM",
+            ))
         return {"items": items, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
