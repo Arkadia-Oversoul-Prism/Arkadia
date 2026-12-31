@@ -2062,6 +2062,14 @@
       }
     ]
   },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/restore": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke": {
     "classification": "firebase_bearer",
     "security": [

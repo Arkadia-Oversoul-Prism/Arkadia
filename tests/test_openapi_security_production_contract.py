@@ -263,6 +263,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/invitations/{invitation_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/restore"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/ownership-transfer"),
         ("post", "/api/platform/v1/ownership-transfers/{transfer_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/restore"),
@@ -292,7 +293,9 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     # (directive D.1 items 12 and 13): twelve `require_auth` operations, all
     # `firebase_bearer`. 411 -> 414 is the universal Organisation entity
     # (directive D.1 item 8): list, read and rename, all `firebase_bearer`.
-    assert len(operations) == 414, f"Expected captured 414-operation inventory; got {len(operations)}"
+    # 414 -> 415 is the membership restore lifecycle (item 14): one
+    # `require_auth` operation, `firebase_bearer`.
+    assert len(operations) == 415, f"Expected captured 415-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

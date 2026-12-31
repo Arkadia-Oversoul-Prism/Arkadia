@@ -1,0 +1,97 @@
+nohup: ignoring input
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.ss..................................................................... [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 34%]
+........................................................................ [ 39%]
+....................................sss................................. [ 44%]
+........................................................................ [ 49%]
+................Fssss................................................... [ 54%]
+........................................................................ [ 59%]
+.......................................................................s [ 64%]
+.................................s...................................... [ 69%]
+........................................................................ [ 74%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................s....................s.......................... [ 89%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+...                                                                      [100%]
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_autonomy.py ____________________
+ImportError while importing test module '/workspace/project/Arkadia/tests/test_autonomy.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_autonomy.py:2: in <module>
+    from weaver.autonomy import load_autonomy_config, validate_autonomy_config, run_scheduled_once
+E   ImportError: cannot import name 'load_autonomy_config' from 'weaver.autonomy' (/workspace/project/Arkadia/weaver/autonomy/__init__.py)
+=================================== FAILURES ===================================
+________________ test_a_verification_verdict_marks_verify_done _________________
+
+    def test_a_verification_verdict_marks_verify_done():
+        payload = {
+            "state": "ready",
+            "chain": {
+                "event_id": "VE-abc",
+                "chain_digest": "deadbeefcafe",
+                "stages": [
+                    _stage(0, "VOICE_EVENT", "rec-0"),
+                    _stage(8, "EXECUTION", "rec-8", {"status": "completed"}),
+                    _stage(12, "VERIFICATION", "rec-12", {"verification": {"verdict": "VERIFIED"}}),
+                ],
+            },
+        }
+>       lifecycle = _by_stage(_run_adapter(payload))
+                              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mission_lifecycle_adapter_contract.py:255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_mission_lifecycle_adapter_contract.py:66: in _run_adapter
+    emitted = _transpile(ADAPTER)
+              ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ts_source = '/**\n * Mission lifecycle adapter — reads real governed lifecycle state.\n *\n * The backend chain is the canonical s...n  try {\n    return await apiRequest<VoiceEventRecord>(voiceEvent(eventId));\n  } catch {\n    return null;\n  }\n}\n'
+
+    def _transpile(ts_source: str) -> str:
+        """Transpile the real adapter with the repo's TypeScript compiler."""
+        node = shutil.which("node")
+        assert node, "node is required to evaluate the mission lifecycle adapter"
+>       assert TSC.exists(), f"the repository TypeScript compiler is missing at {TSC}"
+E       AssertionError: the repository TypeScript compiler is missing at /workspace/project/Arkadia/web/arkadia_console/node_modules/typescript/lib/typescript.js
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/workspace/project/Arkadia/web/arkadia_console/node_modules/typescript/lib/typescript.js').exists
+
+tests/test_mission_lifecycle_adapter_contract.py:46: AssertionError
+=============================== warnings summary ===============================
+tests/gemini_test.py:11
+  /workspace/project/Arkadia/tests/gemini_test.py:11: FutureWarning: 
+  
+  All support for the `google.generativeai` package has ended. It will no longer be receiving 
+  updates or bug fixes. Please switch to the `google.genai` package as soon as possible.
+  See README for more details:
+  
+  https://github.com/google-gemini/deprecated-generative-ai-python/blob/main/README.md
+  
+    import google.generativeai as genai
+
+tests/test_solspire_ownership.py::test_owner_can_get_and_list_execution
+  /home/openhands/.local/lib/python3.13/site-packages/httpx2/_client.py:1213: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    return self.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_autonomy.py
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+1 failed, 1429 passed, 14 skipped, 5191 deselected, 2 warnings, 1 error in 101.94s (0:01:41)

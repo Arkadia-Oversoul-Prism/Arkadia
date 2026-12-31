@@ -36,6 +36,12 @@ on:
       # `tests/test_platform_entity_envelope_ci_wiring.py` names this file, so
       # dropping the step reddens CI rather than leaving the oracle unexecuted.
       - "tests/test_platform_organisation_entity.py"
+      # The membership restore lifecycle is platform surface
+      # (`solspire/platform_workspace_router.py`, covered by `solspire/**`) and this
+      # gate executes its oracle in its own step, so the oracle must select the gate
+      # by its own path too. Guard: `tests/test_gate_filter_selection.py`
+      # (execution implies selection over the whole workflow corpus).
+      - "tests/test_platform_membership_restore.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -71,6 +77,9 @@ on:
       # See the `pull_request` filter above: this gate executes the Organisation
       # entity oracle, so it must select it on both events.
       - "tests/test_platform_organisation_entity.py"
+      # See the `pull_request` filter above: this gate executes the membership
+      # restore oracle, so it must select it on both events.
+      - "tests/test_platform_membership_restore.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -145,6 +154,13 @@ jobs:
         # conflict, that a non-member is indistinguishable from an absent row, and
         # that a suspended organisation is concealed.
         run: python -m pytest tests/test_platform_organisation_entity.py -q
+      - name: Membership restore lifecycle
+        # Directive D.1 item 14 (recovery). Judges that a SUSPENDED membership is
+        # restored in place - same id, advanced version, audited - that REVOKED is
+        # terminal, that a subject who already holds an ACTIVE membership cannot be
+        # restored into a second one, and that the suspended row stays nameable to
+        # the administrator who has to restore it.
+        run: python -m pytest tests/test_platform_membership_restore.py -q
       - name: Arkadia One foundation CI-wiring guard
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.

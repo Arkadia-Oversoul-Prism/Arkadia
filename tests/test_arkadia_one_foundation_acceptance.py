@@ -351,6 +351,40 @@ def test_a_documented_recovery_procedure_is_executed():
     )
 
 
+def test_a_suspended_member_is_recoverable_without_minting_a_new_membership(lab):
+    """Recovery is a platform capability, not only a documented procedure.
+
+    Suspension used to be a one-way door: ``change_membership_status`` accepted
+    only SUSPENDED or REVOKED, so the recovery path was re-invitation - a new
+    membership row, a new id, and one person's audit trail split in two. The
+    restore transition keeps the identity, and the listing filter makes the
+    suspended row nameable, because a restore whose subject cannot be discovered
+    is not a capability.
+    """
+    lab.act_as("owner-recovery")
+    workspace = lab.create_workspace()
+    membership = lab.admit(workspace["id"], "recover-me@example.com")
+
+    lab.act_as("owner-recovery")
+    lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/suspend"))
+
+    lab.act_as("owner-recovery")
+    suspended = lab.ok(lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/members", params={"status": "SUSPENDED"}))["items"]
+    assert [row["id"] for row in suspended] == [membership["id"]], (
+        "a suspended membership must remain nameable to the administrator who suspended it"
+    )
+
+    lab.act_as("owner-recovery")
+    restored = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/restore"))["membership"]
+
+    assert restored["id"] == membership["id"], "recovery must not mint a new membership"
+    assert restored["status"] == "ACTIVE"
+    assert membership["id"] in [row["id"] for row in lab.members(workspace["id"])]
+
+
 # ---------------------------------------------------------------------------
 # Capability matrix (directive section D, deliverable 1)
 # ---------------------------------------------------------------------------
@@ -527,14 +561,16 @@ CAPABILITIES: tuple[Capability, ...] = (
         "Error handling, observability and recovery", PARTIAL,
         ("test_a_failure_is_distinguishable_by_its_code_not_only_its_status",
          "test_a_request_identifier_survives_into_the_audit_trail",
-         "test_a_documented_recovery_procedure_is_executed"),
-        gap="Typed failures, request correlation and the CONTRACT-02 section 6 "
-            "envelope are implemented and proven. Recovery is procedural, not a "
-            "platform capability: there is no platform-native restore for a "
-            "SUSPENDED membership (recovery is re-invitation, which yields a new "
-            "membership row), and no unattended caller can recover a session "
-            "because no machine identity exists.",
-        gap_detector=lambda: _no_platform_route("/members/{membership_id}/restore"),
+         "test_a_documented_recovery_procedure_is_executed",
+         "test_a_suspended_member_is_recoverable_without_minting_a_new_membership"),
+        gap="Typed failures, request correlation, the CONTRACT-02 section 6 "
+            "envelope and platform-native recovery (workspace, project and "
+            "membership restore) are implemented and proven. What remains is "
+            "*unattended* recovery: no machine identity exists, so a session "
+            "cannot be recovered without a human caller. That is the same "
+            "missing capability item 10 records, and CONTRACT-02 section 4.2 "
+            "defers it to the owner.",
+        gap_detector=lambda: _no_platform_route("/service-accounts"),
     ),
     Capability(
         "Backward-compatible migrations", PRESENT,
