@@ -36,6 +36,19 @@ That closes pulse 16's blocker 2 and is what made this register repairable.
 (seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
 miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 
+**One pre-existing defect was repaired, one was recorded.** The OpenAPI boundary inventory pinned
+**392** operations while the fixture already carried **399** and `main` serves 399, so
+`tests/test_openapi_boundary_determinism.py` and `test_openapi_security_production_contract.py` were
+red on `main` before this change. It was repaired here because this pulse adds twelve operations the
+pin exists to adjudicate: **12 entries added, 0 changed, 0 removed** (all `firebase_bearer`), the
+literal moved `392 → 411`, and the fixture diff is additions-only. Both suites pass, and the
+`security-metadata` check is no longer red on that surface. The matrix's evidence-name defect was
+also repaired, by delegation rather than restatement: one node in the foundation module drives
+`tests/test_platform_recovery_drill.py`'s own extractors, with a live negative control (an invented
+`R-99` procedure in the runbook reddens exactly that node; the runbook restored byte-identically).
+The reason was the gate, not tidiness — on the first CI run the failing matrix step left the new task
+step `skipped`, so the checkpoint had no CI evidence at all.
+
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports
 `adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7
@@ -1227,74 +1240,53 @@ G6's **deployed** leg is unmeasured for both products and Firebase token-signatu
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
 
-## 20. Current authoritative state — measured by pulse 56 (2026-12-30)
+## 13. Current authoritative state — measured by pulse 47 (2026-12-29)
 
-Sections 0.1–0.5, 11 and 12 are left byte-identical as the pulse-05/31/32/34/35/37/39/46
-measurements. This section supersedes them where they disagree. Section 12 is the pulse-46 snapshot
-and still describes that pulse's tree, not this one.
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree.
 
-| Repository | `main` | Open drafts | Measured CI on `main` |
+| Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **9** (#863–#871) | 18 runs: **17 `success`**, 1 `skipped`, 0 `failure` |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **5** (#20, #21, #22, #23, #24) | 2 runs, **both `failure`** |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **3** (#14, #15, #16) | 3 runs: `validate` **failure**, `validate-and-test` **failure**, `backup` success |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **0** at pulse start | 12 `success`, 1 `skipped`, **0** failed, **0** cancelled |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, head `c7b34c56`) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, head `5aafa0ce`) | `validate` **failure**, `validate-and-test` **failure** |
 
-Arkadia's `main` is green again. **Both product `main`s are still red**, and both are red *only*
-because their repairs sit unmerged on green heads: Media `#20` and Farm `#14` are clean and waiting
-for a human. That is a merge blocker, not a broken pipeline nobody has looked at.
+**Two corrections to §12.** The Arkadia draft queue is **empty**: all twelve heads (#851–#861) were
+merged by a human on 2026-12-29 between 15:25:43Z and 15:34:17Z, which is what moved `main` to
+`3716ef77`. And `main` is **fully green** — the `production-read-only-probe` cancellation §12 recorded
+was repaired by #858 and merged, so it no longer appears at all. F-1 and F-1b are therefore **closed
+on `main`** (source-level), not merely on branches.
 
-**Correction to §12: the Arkadia queue is nine, not twelve, and not eight.** §12 counted twelve while
-twelve were open; pulses 55 and 56 each measured the queue one short because a pulse cannot count the
-record PR it is about to open. The queue depth is a live measurement, not a constant.
+**What pulse 47 established (detail in [`pulses/PULSE-47.md`](pulses/PULSE-47.md)).** Directive D.1
+items 12 and 13 were the last two `ABSENT` capabilities of Deliverable 1. Both are now implemented
+against the versioned platform API:
 
-### 20.1 Media OS domain table — re-derived by measurement, not inherited
+- `solspire/platform_task_entity.py` adds the universal **Task** entity (`OPEN` → `IN_PROGRESS` →
+  `READY_FOR_REVIEW` → `COMPLETED`, plus `CANCELLED`) and the **Approval** rows that govern it. The
+  platform owns identity, lifecycle and the checkpoint; no product domain column exists, and the
+  guard asserts the live table's column set so one cannot be added silently.
+- **`COMPLETED` is unreachable without a recorded `APPROVED` decision** that was requested for this
+  task, was decided by a subject **other than the requester**, and was decided **no earlier than the
+  moment the task entered review**. A rejection returns the task to `IN_PROGRESS` and cannot be
+  inherited by a later re-request.
+- Twelve operations on `/api/platform/v1`, 37 new guard nodes, two foundation journeys, and one gate
+  wiring: `solspire-route-composition.yml` both executes and selects the new suite, which no workflow
+  did before.
 
-Pulse 55 recorded that §2's Media table was stale on four rows and deliberately deferred. This pulse
-re-derived all thirteen rows against the tree at `01b60b2` (PR #24) while selecting its move, because
-the ranking of remaining Media work is not trustworthy on a stale audit.
+**A pre-existing defect was found and recorded, not repaired.** The capability matrix names
+`test_a_documented_recovery_procedure_is_executed` as evidence for the *Error handling, observability
+and recovery* row, and **no such function exists anywhere in the repository**. The matrix's honesty
+device therefore fails on `main` itself (`1 failed, 70 passed` in a detached worktree at `3716ef77`).
+The property exists — pulse 44's runbook and `scripts/platform_recovery_drill.py` are bound by
+`tests/test_platform_recovery_drill.py` — but the *reference* points at a name that suite never
+carried. It is a separate bounded repair.
 
-| # | Domain | State | Evidence |
-| --- | --- | --- | --- |
-| 1 | Organisation and workspace management | PRESENT (single workspace) | `Institution`/`Membership`/`Role`; `src/lib/auth/context.ts`; `tests/integration/authorization.test.ts` |
-| 2 | Departments, people, teams and permissions | PRESENT | `Department`/`User`/`Membership`/`Role`; `src/lib/auth/policy.ts`; `/volunteers`, `/settings` |
-| 3 | Production projects and briefs | PRESENT (was PARTIAL) | `Project`/`CreativeBrief`/`ProjectDeliverable`; `src/lib/domain/projects.ts`; `tests/integration/projects.test.ts` |
-| 4 | Editorial calendars and scheduling | PRESENT (register said ABSENT) | `EditorialEntry`; `20261227120000_editorial_calendar`; `src/lib/domain/editorial.ts`; `tests/integration/editorial-calendar.test.ts`; `/calendar` |
-| 5 | Production planning and task management | PRESENT | `ProductionTask`/`TaskNote`; `src/lib/domain/tasks.ts`; `tests/integration/tasks.test.ts` |
-| 6 | Equipment and resource management | PRESENT | `Equipment`/`EquipmentCustody`/`MaintenanceRecord`/`Incident`; `tests/integration/equipment.test.ts` |
-| 7 | Media asset library and metadata | PRESENT | `MediaAsset`/`MediaVersion`; `src/lib/domain/media.ts`; `tests/integration/media.test.ts` |
-| 8 | Post-production workflows | **IMPLEMENTED + TESTED on #24** (was PARTIAL) | `PostProductionRun`/`PostProductionStageRecord`; `20261231090000_post_production`; `src/lib/domain/post-production.ts`; `tests/integration/post-production.test.ts` (27 nodes); `/post-production` |
-| 9 | Review, revision and approvals | PRESENT | `MediaReview`; `src/lib/domain/media.ts`; `tests/integration/media-review.test.ts` |
-| 10 | Publishing and distribution integrations | PARTIAL | `DistributionDestination`/`DistributionRecord`; `tests/integration/distribution.test.ts`. **`DISPATCH_ADAPTER` is `NOT_CONFIGURED`** — deliveries are recorded after they happen; nothing leaves the system |
-| 11 | Reporting and analytics | PRESENT operational / PARTIAL analytics | `src/lib/domain/reports.ts`; `/reports`; no time-series or trend analysis |
-| 12 | Operational finance and costing | PRESENT (register said ABSENT) | `Budget`/`BudgetLine`/`CostEntry`; `20261230120000_operational_finance`; `tests/integration/finance.test.ts` |
-| 13 | Auditability and data protection | PRESENT (was PARTIAL) | `ActivityEvent`; `RetentionPolicy`/`DataSubjectRequest`/`RedactionEntry`; `20261230051201_data_protection`; `tests/integration/data-protection.test.ts` |
-
-At `01b60b2`: **11 PRESENT / 2 PARTIAL / 0 ABSENT**, against §2's pulse-05 figure of 6 / 3 / 3 at an
-older revision. **A stale audit is not a conservative audit — it understated the product by six
-domains**, and domain 10's remaining gap is a *transport*, not a record.
-
-### 20.2 What pulse 56 established
-
-Media domain 8 was not merely thin: **the pipeline did not exist** between an upload and a review, so
-a product that records every review decision could not say who edited, coloured, mixed or finished the
-picture, and a quality-control decision could not be tied to the version it examined.
-[`pulses/PULSE-56.md`](pulses/PULSE-56.md) records the slice: `PostProductionRun` plus append-only
-`PostProductionStageRecord`s, derived on every read into `BLOCKED / PENDING / COMPLETE / STALE` over a
-**dependency graph** (`ingest → edit → {graphics, colour, audio mix} → finish → quality control`), with
-a sign-off bound to a media version and a review handoff that reuses `transitionMedia` so `REVIEW`
-keeps one entry path.
-
-Measured at `8f25b66` → `01b60b2`: baseline **280 passed / 25 files**, branch **307 / 26**; `tsc` and
-`lint` clean; production build `EXIT=0` with both routes emitted; migration additivity checked by grep;
-**five negative controls** each reddening exactly their intended nodes with the module restored to a
-verified sha256. The first control run was invalid — `git checkout --` cannot restore an untracked file,
-so the mutations stacked — and that mis-measurement is recorded rather than quietly re-run.
-
-### 20.3 What has NOT changed
-
-No gate was closed. Domain 8 is `DESIGNED → IMPLEMENTED → TESTED` **on an unmerged branch**; it is not
-`ACCEPTED`, `DELIVERED` or `COMMISSIONED`, and nothing was merged or deployed by this pulse. CONTRACT-01
-and CONTRACT-02 remain unratified, so no deliverable can be `ACCEPTED`; G6's deployed leg, G7, G8, G9
-and G10 are open; no authorised identity has exercised any product workflow. The **Farm OS** domain
-table has still not been re-derived since pulse 06 — Farm's remaining work cannot be ranked until it
-is, which is why that is the recommended next measurement.
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the Task/Approval entities are a **contract amendment**, recorded as a divergence, not
+ratified; approvals gate task completion **only** (project archive, installation revoke and membership
+revoke still require no approval record, and there is no pending-approval inbox); every task mutation
+is ADMIN/OWNER, so a MEMBER cannot start their own assigned task; F-2 still caps production strength,
+because dev-mode identity is unsigned without a Firebase service account; G6's **deployed** leg is
+unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
+`Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
+envelope. A capability is not a delivery, and a merge is not an acceptance.

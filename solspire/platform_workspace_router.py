@@ -19,6 +19,7 @@ from solspire.platform_contract import PlatformContractRoute
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
+from solspire.platform_task_entity import get_task_manager
 
 @asynccontextmanager
 async def _platform_lifespan(app):
@@ -26,6 +27,7 @@ async def _platform_lifespan(app):
     get_organisation_workspace_manager().ensure_schema()
     get_product_registry().ensure_schema()
     get_project_manager().ensure_schema()
+    get_task_manager().ensure_schema()
     yield
 
 
@@ -599,6 +601,236 @@ def archive_project(workspace_id: str, project_id: str, request: Request,
             workspace_id, project_id, user["uid"], _request_id(request)
         )
         return {"project": project.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Task entity and its approval checkpoint
+#
+# Directive section D.1 items 12 and 13: *governed task execution* and *human
+# approval checkpoints*. A task is the platform's unit of work; its completion is
+# gated by a recorded approval that the requester cannot issue themselves. The
+# product keeps the work itself - no footage, animal, harvest or cost is stored
+# here.
+# ---------------------------------------------------------------------------
+
+
+class CreateTaskBody(BaseModel):
+    """No workspace, lifecycle or subject field is accepted.
+
+    ``extra="forbid"`` makes a smuggled ``lifecycle`` or ``workspace_id`` a 422
+    rather than a silently ignored value: the path workspace is the only
+    authority and every task starts ``OPEN``.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    project_id: str | None = Field(default=None, max_length=64)
+    assignee_ref: str | None = Field(default=None, max_length=320)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdateTaskBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=160)
+    assignee_ref: str | None = Field(default=None, max_length=320)
+
+
+class RequestApprovalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class DecideApprovalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["APPROVED", "REJECTED"]
+    rationale: str | None = Field(default=None, max_length=2000)
+
+
+def _tasks():
+    return get_task_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/tasks")
+def list_tasks(workspace_id: str, user: dict = Depends(require_auth)) -> dict:
+    """Every task in the workspace, for any active member."""
+    try:
+        items = _tasks().list_for_workspace(workspace_id, user["uid"])
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks", status_code=201)
+@idempotent
+def create_task(
+    workspace_id: str,
+    body: CreateTaskBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Create a task. Administrative, because it defines a unit of work."""
+    try:
+        task = _tasks().create(
+            workspace_id, user["uid"], body.display_name,
+            project_id=body.project_id, assignee_ref=body.assignee_ref,
+            source_product=body.source_product, external_ref=body.external_ref,
+            request_id=_request_id(request),
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/tasks/{task_id}")
+def get_task(workspace_id: str, task_id: str,
+             user: dict = Depends(require_auth)) -> dict:
+    try:
+        task = _tasks().get(workspace_id, task_id, user["uid"])
+        return {"task": task, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/tasks/{task_id}")
+@idempotent
+def update_task(
+    workspace_id: str,
+    task_id: str,
+    body: UpdateTaskBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        task = _tasks().rename(
+            workspace_id, task_id, user["uid"], body.display_name,
+            body.assignee_ref, expected_version, _request_id(request),
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/start")
+@idempotent
+def start_task(workspace_id: str, task_id: str, request: Request,
+               user: dict = Depends(require_auth)) -> dict:
+    try:
+        task = _tasks().start(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/submit-for-review")
+@idempotent
+def submit_task_for_review(workspace_id: str, task_id: str, request: Request,
+                           user: dict = Depends(require_auth)) -> dict:
+    """Enter review. The stamp this sets is what a later approval must not predate."""
+    try:
+        task = _tasks().submit_for_review(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/cancel")
+@idempotent
+def cancel_task(workspace_id: str, task_id: str, request: Request,
+                user: dict = Depends(require_auth)) -> dict:
+    try:
+        task = _tasks().cancel(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/complete")
+@idempotent
+def complete_task(workspace_id: str, task_id: str, request: Request,
+                  user: dict = Depends(require_auth)) -> dict:
+    """Finish a task. Refused without an approval the requester did not issue."""
+    try:
+        task = _tasks().complete(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/tasks/{task_id}/approvals",
+    status_code=201,
+)
+@idempotent
+def request_task_approval(
+    workspace_id: str,
+    task_id: str,
+    request: Request,
+    body: RequestApprovalBody | None = None,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        approval = _tasks().request_approval(
+            workspace_id, task_id, user["uid"],
+            note=(body.note if body else None), request_id=_request_id(request),
+        )
+        return {"approval": approval.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/tasks/{task_id}/approvals")
+def list_task_approvals(workspace_id: str, task_id: str,
+                        user: dict = Depends(require_auth)) -> dict:
+    try:
+        items = _tasks().list_approvals(workspace_id, task_id, user["uid"])
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/approvals/{approval_id}")
+def get_task_approval(workspace_id: str, approval_id: str,
+                      user: dict = Depends(require_auth)) -> dict:
+    try:
+        approval = _tasks().get_approval(workspace_id, approval_id, user["uid"])
+        return {"approval": approval, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/approvals/{approval_id}/decision"
+)
+@idempotent
+def decide_task_approval(
+    workspace_id: str,
+    approval_id: str,
+    body: DecideApprovalBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Record the human decision. A requester cannot decide their own request."""
+    try:
+        approval = _tasks().decide(
+            workspace_id, approval_id, user["uid"], body.decision,
+            body.rationale, _request_id(request),
+        )
+        return {"approval": approval.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

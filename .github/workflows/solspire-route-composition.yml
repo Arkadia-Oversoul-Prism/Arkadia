@@ -16,6 +16,12 @@ on:
       # from the wiring itself, so removing either line fails CI.
       - "tests/test_arkadia_one_foundation_acceptance.py"
       - "tests/test_arkadia_one_foundation_ci_wiring.py"
+      # The universal Task entity and its approval checkpoint are platform surface
+      # (`solspire/platform_task_entity.py`, covered by `solspire/**`) judged by a
+      # suite this gate executes, so the suite must select the gate by its own path
+      # too. Guard: `tests/test_gate_filter_selection.py` (execution implies
+      # selection over the whole workflow corpus).
+      - "tests/test_platform_task_entity.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -41,6 +47,9 @@ on:
       # from the wiring itself, so removing either line fails CI.
       - "tests/test_arkadia_one_foundation_acceptance.py"
       - "tests/test_arkadia_one_foundation_ci_wiring.py"
+      # See the `pull_request` filter above: this gate executes the task-entity
+      # suite and the payload contract, so it must select both on both events.
+      - "tests/test_platform_task_entity.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -90,6 +99,12 @@ jobs:
         # The composed-platform contract: the fifteen Deliverable-1 capabilities driven
         # through the real router with real authorization, plus the capability matrix.
         run: python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
+      - name: Universal Task entity and approval checkpoint
+        # Directive D.1 items 12 and 13: a task lifecycle on `/api/platform/v1` whose
+        # only path to COMPLETED runs through a recorded approval the requester did
+        # not issue. Judges separation of duties, the review-freshness rule, tenant
+        # concealment and the entity boundary (no product domain columns).
+        run: python -m pytest tests/test_platform_task_entity.py -q
       - name: Arkadia One foundation CI-wiring guard
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.
