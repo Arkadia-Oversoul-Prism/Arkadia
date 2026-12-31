@@ -57,11 +57,16 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 392 operations, each with its recorded boundary.
+    """The whole-app pin: 411 operations, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
     exists for — shows up as a one-line diff instead of a green run.
+
+    The inventory size is the fixture's length and is not restated here. Two gates
+    carried a literal `392` while the fixture held `399` after the platform-projects
+    slice (`3f117dff`), so both gates were red on `main` from that commit onward and
+    neither could tell that the pin it disagreed with was its own duplicate count.
 
     The 367 -> 381 step is the Arkadia Platform organisation-workspace slice. All
     fourteen operations are account-authenticated through `require_auth`, so each
@@ -87,10 +92,22 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     plus an in-handler OWNER/ADMIN check; additions only, both
     `firebase_bearer`. The in-handler role check is authorization, not
     authentication, so the recorded boundary is unchanged in kind.
+
+    The 399 -> 411 step is the universal Task entity and its approval checkpoint
+    (directive D.1 items 12 and 13): twelve operations, all `require_auth`, all
+    pinned `firebase_bearer` with the `FirebaseBearer` scheme. Additions only,
+    with no existing boundary reclassified (measured: 12 added, 0 changed).
+
+    The count literal was **stale before that step**: it read 392 while the
+    fixture already carried 399 entries, because the seven universal-Project
+    operations were added to the fixture without moving the literal. So this pin
+    was red on `main` `3716ef77` for a reason that had nothing to do with the
+    tree it judged, and a red pin is a pin that cannot detect the next silent
+    reclassification. The literal now states the inventory the fixture holds.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 392, f"expected the 392-operation inventory, got {len(live)}"
+    assert len(live) == 411, f"expected the 411-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

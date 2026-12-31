@@ -1,0 +1,12 @@
+
+tests/test_platform_contract_version_negotiation.py:317: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_contract_version_negotiation.py::test_an_unserved_version_is_refused[2]
+FAILED tests/test_platform_contract_version_negotiation.py::test_an_unserved_version_is_refused[v2]
+FAILED tests/test_platform_contract_version_negotiation.py::test_an_unserved_version_is_refused[0]
+FAILED tests/test_platform_contract_version_negotiation.py::test_an_unserved_version_is_refused[1.0]
+FAILED tests/test_platform_contract_version_negotiation.py::test_an_unserved_version_is_refused[latest]
+FAILED tests/test_platform_contract_version_negotiation.py::test_the_refusal_is_in_the_documented_envelope_and_echoes_the_correlation_id
+FAILED tests/test_platform_contract_version_negotiation.py::test_negotiation_runs_before_the_handler_so_a_refused_caller_cannot_mutate
+FAILED tests/test_platform_contract_version_negotiation.py::test_a_negotiation_refusal_precedes_identity_on_a_registered_platform_route
+8 failed, 18 passed in 1.24s

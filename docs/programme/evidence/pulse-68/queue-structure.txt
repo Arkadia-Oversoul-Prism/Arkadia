@@ -1,0 +1,57 @@
+# The 21-head Arkadia draft queue is TWO sibling lines, not one stack
+# Measured 2026-12-31 at main 3716ef77, all 21 PR heads fetched as refs/pull/<n>/head
+
+## ancestry chain (is pr/N an ancestor of pr/N+1?)
+  863 -> 864  ANCESTOR
+  864 -> 865  ANCESTOR
+  865 -> 866  ANCESTOR
+  866 -> 867  NOT ANCESTOR
+  867 -> 868  NOT ANCESTOR
+  868 -> 869  NOT ANCESTOR
+  869 -> 870  NOT ANCESTOR
+  870 -> 871  NOT ANCESTOR
+  871 -> 872  NOT ANCESTOR
+  872 -> 873  NOT ANCESTOR
+  873 -> 874  NOT ANCESTOR
+  874 -> 875  NOT ANCESTOR
+  875 -> 876  NOT ANCESTOR
+  876 -> 877  NOT ANCESTOR
+  877 -> 878  NOT ANCESTOR
+  878 -> 879  NOT ANCESTOR
+  879 -> 880  NOT ANCESTOR
+  880 -> 881  NOT ANCESTOR
+  881 -> 882  NOT ANCESTOR
+  882 -> 883  NOT ANCESTOR
+
+## every head's merge-base with main
+  pr/863 merge-base=3716ef77
+  pr/864 merge-base=3716ef77
+  pr/865 merge-base=3716ef77
+  pr/866 merge-base=3716ef77
+  pr/867 merge-base=3716ef77
+  pr/868 merge-base=3716ef77
+  pr/869 merge-base=3716ef77
+  pr/870 merge-base=3716ef77
+  pr/871 merge-base=3716ef77
+  pr/872 merge-base=3716ef77
+  pr/873 merge-base=3716ef77
+  pr/874 merge-base=3716ef77
+  pr/875 merge-base=3716ef77
+  pr/876 merge-base=3716ef77
+  pr/877 merge-base=3716ef77
+  pr/878 merge-base=3716ef77
+  pr/879 merge-base=3716ef77
+  pr/880 merge-base=3716ef77
+  pr/881 merge-base=3716ef77
+  pr/882 merge-base=3716ef77
+  pr/883 merge-base=3716ef77
+
+## merge-base(pr/866, pr/867) -- the two segments are siblings
+3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+
+## files authored by pulses 47-50, and whether they survive at the tip pr/883
+  solspire/platform_task_entity.py: ABSENT
+  solspire/platform_entity_envelope.py: ABSENT
+  solspire/platform_organisation_entity.py: ABSENT
+  tests/test_platform_task_entity.py: ABSENT
+  tests/test_platform_membership_restore.py: ABSENT

@@ -1,0 +1,85 @@
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.........................F.............................................. [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+.....................s.................................................. [ 29%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+..................................s.................................s... [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+.....................................                                    [100%]
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_autonomy.py ____________________
+ImportError while importing test module '/tmp/pulse76/tests/test_autonomy.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_autonomy.py:2: in <module>
+    from weaver.autonomy import load_autonomy_config, validate_autonomy_config, run_scheduled_once
+E   ImportError: cannot import name 'load_autonomy_config' from 'weaver.autonomy' (/tmp/pulse76/weaver/autonomy/__init__.py)
+=================================== FAILURES ===================================
+_____________________ test_no_firebase_persistence_in_gate _____________________
+
+    def test_no_firebase_persistence_in_gate():
+        """No browser or cloud persistence may be introduced into the gate.
+    
+        FINDING F-01 — this node is a PROXY-INVALIDATION awaiting a sovereign decision, not
+        stale-assertion drift, and it is deliberately left failing here. The gate genuinely
+        carries zero `firebase`/`firestore` references, so its stated intent (no cloud
+        persistence, no silent identity creation) still holds, but the `sessionStorage`
+        proxy no longer measures that intent: `LivingGate.tsx` uses `sessionStorage` for a
+        tab-scoped diagnostic handoff (`arkadia.ais.diagnostic-handoff.v1`). `sessionStorage`
+        IS a browser persistence facility, so the guard is left exactly as `main` carries it
+        rather than re-pinned to permit it — re-pinning would loosen a persistence boundary,
+        which is a governance call, not test hygiene. See
+        `docs/control-plane/evidence/gate-hygiene-baseline-stale-assertion-repair-living-gate-06/EVIDENCE.md`.
+        """
+        src = _r(GATE)
+        assert "localStorage.setItem" not in src
+>       assert "sessionStorage" not in src
+E       AssertionError: assert 'sessionStorage' not in 'import { ap...  </div>;\n}'
+E         
+E         'sessionStorage' is contained here:
+E           nst raw = sessionStorage.getItem(HANDOFF_KEY);
+E         ?           ++++++++++++++
+E               if (!raw) return null;
+E               const parsed = JSON.parse(raw) as DiagnosticHandoff;
+E               return parsed?.version === 1 && parsed?.source === 'future-skills-lab' ? parsed : null;...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_ais_w2_living_gate_grove_handoff.py:141: AssertionError
+=============================== warnings summary ===============================
+tests/gemini_test.py:11
+  /tmp/pulse76/tests/gemini_test.py:11: FutureWarning: 
+  
+  All support for the `google.generativeai` package has ended. It will no longer be receiving 
+  updates or bug fixes. Please switch to the `google.genai` package as soon as possible.
+  See README for more details:
+  
+  https://github.com/google-gemini/deprecated-generative-ai-python/blob/main/README.md
+  
+    import google.generativeai as genai
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_autonomy.py
+FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+1 failed, 1473 passed, 4 skipped, 5261 deselected, 1 warning, 1 error in 93.75s (0:01:33)

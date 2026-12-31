@@ -1,0 +1,46 @@
+npm notice run rhema-farm-os@0.1.0 test:e2e
+npm notice run node --test --test-concurrency=1 tests/e2e/*.test.mjs
+✔ health endpoint reports ready (1550.339082ms)
+✔ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger (176.499984ms)
+✔ B. feed batch: ingredients, consumption, output, sale and restricted recipes (193.438142ms)
+✔ C. fish cohort: cycle, observation, mortality, incident resolution, sale (179.268714ms)
+✔ D. dog record: ownership, health, parentage, litter and reservation (107.134351ms)
+✔ E. daily report: Praise submits, attaches evidence, management retrieves and reviews (120.409709ms)
+✔ F. permissions: restricted recipes, finance, unassigned divisions and anonymous access (54.901685ms)
+✔ G. ownership boundaries: church, unknown, individual and unassigned division (71.349274ms)
+✔ H. financial integrity: validation, attribution, verification and reversal (134.103229ms)
+✔ I. mobile pages render for the operations manager and management (414.345482ms)
+✔ J. feed inventory is isolated by division, including indirect stock movements (583.276608ms)
+✔ K. aquaculture cohort operations: recount, inspections, feeding, treatment, evidence (871.609442ms)
+✔ L. database identity diagnostic is ADMIN-only and returns no secrets (16.187689ms)
+✔ M. historical cycles stay visible but never inflate the active fish total (148.948307ms)
+✔ N. governed historical import previews, approves, archives and surfaces records (379.698306ms)
+✖ O. record ownership: a non-org-wide actor cannot create an ownerless record, an org-wide actor can (10.334109ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7618.369129
+
+✖ failing tests:
+
+test at tests/e2e/workflows.test.mjs:1546:1
+✖ O. record ownership: a non-org-wide actor cannot create an ownerless record, an org-wide actor can (10.334109ms)
+  AssertionError [ERR_ASSERTION]: {"id":"cmyb87fjh00ef3f38ivc7wcdu","divisionId":null,"name":"Ownerless product probe","sku":null,"category":"OTHER","unit":"unit","price":"100","isActive":true,"trackStock":false,"notes":null,"createdAt":"2026-12-31T07:12:01.133Z"}
+  
+  201 !== 403
+  
+      at TestContext.<anonymous> (file:///workspace/project/rhema-farm-os/tests/e2e/workflows.test.mjs:1558:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
