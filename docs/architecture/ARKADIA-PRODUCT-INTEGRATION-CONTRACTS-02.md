@@ -269,6 +269,44 @@ Rules this surface keeps:
 Implementation authority for this amendment is **NONE / HUMAN REVIEW REQUIRED**, consistent
 with §15: it records what was implemented and is not ratification of CONTRACT-02.
 
+### 5.7 Audit chain verification rule — published, amendment pending ratification
+
+§5.6 rule 2 says the chain digest is "`sha256` over the event fields plus its predecessor's
+digest". That is enough for the store to check itself and not enough for a **product**: the
+digest material was unspecified, so an adapter reading `GET .../audit` could only repeat the
+platform's `INTACT` verdict about a store it cannot inspect. §12 asks an integrated product to
+evidence provenance across the boundary, which requires a rule the product can apply.
+
+The rule is published as `solspire/platform_audit_chain.py` (stdlib only: no database, no
+FastAPI, no platform import) and is normative for any client that verifies a trail:
+
+1. **Material.** `json.dumps(material, sort_keys=True, separators=(",", ":"))` over exactly
+   `prev_hash`, `workspace_id`, `seq`, `event_id`, `actor`, `event`, `target`, `details`,
+   `request_id`, `created_at`; digest is `sha256` hex of the UTF-8 bytes. The key set, the
+   separators and the algorithm are pinned as `CHAIN_MATERIAL_KEYS`, `CHAIN_MATERIAL_VERSION = 1`
+   and `CHAIN_ALGORITHM = "sha256"`. Any change to them is a new material version.
+2. **Details are hashed as text.** A client must reproduce the writer's encoding, which is
+   `json.dumps(details or {}, sort_keys=True)`; an already-encoded string is not re-serialised.
+   `created_at` is hashed at full float precision.
+3. **Direction.** The chain links each entry to its predecessor, while the trail is served
+   newest first. Pages are therefore verified oldest first, each page anchored with the
+   `head.entry_hash` of the page below it.
+4. **A verdict is scoped.** `INTACT` is returned only for a page anchored to the chain's
+   beginning or to a caller-supplied digest. A page that reaches neither is `PARTIAL`, and an
+   entry whose stored `details` cannot be decoded is `PARTIAL` with reason `DETAILS_UNPARSABLE`
+   rather than a fabricated break.
+5. **The limit is part of the contract.** The chain is tamper *evident* against an edit,
+   deletion, reordering or removed link within the range a client verifies. It is not tamper
+   *proof* against an attacker who can rewrite the whole chain and whom the client has no
+   independent reason to trust: only a `head` digest the client recorded earlier exposes that.
+   A client that claims more than this is overstating what it checked.
+6. **Conformance.** `tests/fixtures/audit_chain_vectors.json` carries pinned input/expected-digest
+   vectors so a client in any language — including the TypeScript adapters — can prove it
+   implements the same rule. The vectors are one chain, not independent rows.
+
+Implementation authority for this amendment is **NONE / HUMAN REVIEW REQUIRED**, consistent
+with §15: it records what was implemented and is not ratification of CONTRACT-02.
+
 ## 6. Common response and error contract
 
 Successful responses use JSON and include a stable resource identifier and contract version. Error responses use a stable machine code and safe message:

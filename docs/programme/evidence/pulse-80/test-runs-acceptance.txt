@@ -1,0 +1,39 @@
+npm notice run rhema-farm-os@0.1.0 test:acceptance
+npm notice run node --import tsx --test tests/acceptance/*.test.ts
+✔ the Chief of Operations role is an operations role, not a single-division grant (1.49351ms)
+✔ division scope is always a concrete list, and an empty list stays empty (0.2593ms)
+✔ a user may hold access to more than one division (0.56018ms)
+✔ the recorder of a record cannot confirm it: asset:write and asset:verify are separated (0.15386ms)
+✔ the verification service enforces that separation and demands evidence, before touching data (72.458223ms)
+✔ a new record is created unverified: the client cannot supply a verification state (0.8067ms)
+✔ auditability is a first-class record, not a log line (0.5683ms)
+✔ the directive's fifteen domains are declared exactly once, in order (2.18193ms)
+✔ the evidence corpus is real, so the measurement is not trivially empty (0.29775ms)
+✔ every domain measures at or above its declared floor (3.06533ms)
+✔ the measured tally is reported and no domain regressed below the audit baseline (0.49975ms)
+✔ a PRESENT domain resolves every declared item; a domain with no evidence resolves none (0.33061ms)
+✔ negative control: a domain claiming PRESENT without its evidence is reported (0.33648ms)
+✔ negative control: removing real evidence regresses a PRESENT domain and is reported (0.62843ms)
+✔ positive control: a declared gap closes without a false failure when evidence arrives (0.26804ms)
+✔ a gap is mandatory for every domain that is not PRESENT, so absence is never vague (0.45291ms)
+✔ every directive provenance distinction has a named mechanism in the product (2.065929ms)
+✔ the reconstruction package preserves provenance and never promotes without human confirmation (0.63416ms)
+✔ non-operational and reference evidence can never be promoted, whatever its confidence (0.36611ms)
+✔ normalisation is lossless: every source column survives, and nothing is invented (3.08731ms)
+✔ unknown is not zero: an unknown quantity status overrides a numeric literal (0.28171ms)
+✔ an AI-inferred value that is otherwise precise still cannot be promoted silently (0.19011ms)
+✔ negative control: an unmapped source class is rejected before it can be stored (1.4773ms)
+✔ a promoted reconstruction record cannot exist without its provenance and confirmation flag (2.72355ms)
+✔ the Chief of Operations keeps the operational capability set, and it is division-free (1.309689ms)
+✔ the Chief of Operations is not org-wide, so its remit is the union of its division grants (0.22796ms)
+✔ a responsibility can span divisions, because the schema cannot hold one per person (0.60621ms)
+✔ authority never reads a recorded responsibility (0.24904ms)
+✔ the workforce service authorises by capability and division grant (0.24284ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 392.313894

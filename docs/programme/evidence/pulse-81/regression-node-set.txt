@@ -1,0 +1,21 @@
+# regression attribution by failing/error NODE SET, not counts
+
+branch head: e1f1851513a30b23be8774be07dfc9047df3ebd7
+main 3716ef77 targeted re-run of the same 5 files (plus the CE-01 error, which is the same file set):
+
+branch failing nodes: 15
+14
+main failing nodes:   14
+
+--- nodes only on branch ---
+ERROR tests/test_autonomy.py
+--- nodes only on main ---
+
+sha256 of the sorted node set (branch): 3659b0c638a9fb8f5c8ece1c63f018c2ab7104694303dc9002c37cc9cb783f66
+sha256 of the sorted node set (main):   3659b0c638a9fb8f5c8ece1c63f018c2ab7104694303dc9002c37cc9cb783f66
+
+full-suite summary, branch: 14 failed, 6488 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 442.40s (0:07:22)
+targeted summary, main:     14 failed, 82 passed in 7.80s
+
+# note: the 10 mission_lifecycle nodes fail on main identically; they need
+# web/arkadia_console/node_modules/typescript, which this sandbox does not have.

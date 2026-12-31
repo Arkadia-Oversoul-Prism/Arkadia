@@ -1,0 +1,384 @@
+{
+  "base": "main",
+  "base_sha": "3716ef77bebfd3b60b75a3745cc0af6b1e96f634",
+  "composed_sha": "23921d857dd8a418f76c067cf24061cae3238a6b",
+  "resolve_append": [
+    "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+  ],
+  "resolve_sections": [
+    "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+  ],
+  "sequence": [
+    "origin/pr/863",
+    "origin/pr/864",
+    "origin/pr/865",
+    "origin/pr/866",
+    "origin/pr/867",
+    "origin/pr/868",
+    "origin/pr/869",
+    "origin/pr/870",
+    "origin/pr/871",
+    "origin/pr/872",
+    "origin/pr/873",
+    "origin/pr/874",
+    "origin/pr/875",
+    "origin/pr/876",
+    "origin/pr/877",
+    "origin/pr/878",
+    "origin/pr/879",
+    "origin/pr/880",
+    "origin/pr/881",
+    "origin/pr/882",
+    "origin/pr/883",
+    "origin/pr/885",
+    "origin/pr/886",
+    "origin/pr/887",
+    "origin/pr/888",
+    "origin/pr/889",
+    "origin/pr/890",
+    "origin/pr/891"
+  ],
+  "steps": [
+    {
+      "commit": "4f9a4ebe804bd1fb162ebfd4b7b89b32de661368",
+      "conflicted": [],
+      "head": "origin/pr/863",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "4f9a4ebe804bd1fb162ebfd4b7b89b32de661368"
+    },
+    {
+      "commit": "a2e25f05563db4298eafc183c72398acc40a63ae",
+      "conflicted": [],
+      "head": "origin/pr/864",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "a2e25f05563db4298eafc183c72398acc40a63ae"
+    },
+    {
+      "commit": "b038fdf125627afb87dc2267261fce1985e567ff",
+      "conflicted": [],
+      "head": "origin/pr/865",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "b038fdf125627afb87dc2267261fce1985e567ff"
+    },
+    {
+      "commit": "ab07a530608a4cef3502512d3f12c6574934bbc4",
+      "conflicted": [],
+      "head": "origin/pr/866",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "ab07a530608a4cef3502512d3f12c6574934bbc4"
+    },
+    {
+      "commit": "54530a0c21410b36807e9a13914b46c20ce5eea0",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/867",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "0175257c904b4a4807d5067e693743a2c628f972",
+      "unresolved": []
+    },
+    {
+      "commit": "ef94d2d5768509dbfc4b2fc9e3e9367851d0168f",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/868",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "3c94bc1d90e8f47984c445d41240ef8d9b429ac8",
+      "unresolved": []
+    },
+    {
+      "commit": "a15186f5d3289ff9ec0fb3385ffc560fa0933bba",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/869",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "80dbeadf682dd1e909301d0d986bad9257a9ec89",
+      "unresolved": []
+    },
+    {
+      "commit": "92786a5630d4f3a0dd3d290242040f081c3c94e0",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/870",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "3b1ab56b5078724b015bfa93280102d75ee7564b",
+      "unresolved": []
+    },
+    {
+      "commit": "51bf4cd68d200be93280e556e34a2bb531f6531d",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/871",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "bd00e6c1a22e28ffb1d305b2c74312724dd50905",
+      "unresolved": []
+    },
+    {
+      "commit": "9dceca5d0dc9f698202606ea2e63929b1fa3b9fd",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/872",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "60c7b07a5bbbe87b5da9846b86546b8c57ee918f",
+      "unresolved": []
+    },
+    {
+      "commit": "44e007aed67a59342044af12d6c0d5a579360528",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/873",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "b186bbfbc666423c6ee24ac3260f20f455e30979",
+      "unresolved": []
+    },
+    {
+      "commit": "31a18fc3f6788f6db94ee61d0f8b12b9949b1840",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/874",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "0dccca18492648ff6a6750788d4ddcce7d9d0fb5",
+      "unresolved": []
+    },
+    {
+      "commit": "f883891491e49d2a0e269fd6c4a69d0f048f966e",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/875",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "8fc7cf8d510cd3cdddf0f16453bf2f9dbc34900f",
+      "unresolved": []
+    },
+    {
+      "commit": "a2af43b18a7472cc02cb61e782ab51cafaf792bc",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/876",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "57c45e59c73acb95284edde0d5261409156e859a",
+      "unresolved": []
+    },
+    {
+      "commit": "4fe46a4dafe24f26c3faf45aa34be5ecf1ef5ca0",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/877",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "da0019bb7bdfdece0c91ab898bfbf05d6e9b2a1c",
+      "unresolved": []
+    },
+    {
+      "commit": "b726bfe4a71064dd01fe69f9b051c45b88ca29c8",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/878",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "880615a581027081909897b80bf6fb2cd03c5e30",
+      "unresolved": []
+    },
+    {
+      "commit": "dd5e9788f0ec897d9b4b3aecb0d46e8c305d0295",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/879",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "0f5298c3eb2bb1eadda566ef51f2dedfe550b91f",
+      "unresolved": []
+    },
+    {
+      "commit": "14762bb6f4a70409953d548ef4b1e907a31dcc0b",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/880",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "b74e3a366fbc770b9ef2eb5e9aec20e26425917b",
+      "unresolved": []
+    },
+    {
+      "commit": "ef7c4dcf3ff2a8de527d105995dc7ee4bceddaf7",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/881",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "5c4696d00f8344b0856b2a17cfb0468fde6f8222",
+      "unresolved": []
+    },
+    {
+      "commit": "fbb97862c7ab77e4d555f2ccac0ad8c15d861bfb",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/882",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "19e7d267edf4e7065539ca8e959b6c8f370bda5c",
+      "unresolved": []
+    },
+    {
+      "commit": "38cea714f81fbfe75f51bb391d980941dfabffd1",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/883",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "6782ef5a805f0d4ebffbf6822dfe6e81cd7143c9",
+      "unresolved": []
+    },
+    {
+      "commit": "fb410b14902402534195327d593c30a5a43ba263",
+      "conflicted": [],
+      "head": "origin/pr/885",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "104693911d51677e91d34fda424763b0b8ac6dac"
+    },
+    {
+      "commit": "fb410b14902402534195327d593c30a5a43ba263",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/886",
+      "outcome": "UNRESOLVED",
+      "resolved": {},
+      "sha": "c96c38615839cf16b9c6720238581bac4055303b",
+      "tree_restored": true,
+      "unresolved": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ]
+    },
+    {
+      "commit": "fb410b14902402534195327d593c30a5a43ba263",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md",
+        "tests/test_openapi_boundary_determinism.py",
+        "tests/test_openapi_security_production_contract.py"
+      ],
+      "head": "origin/pr/887",
+      "outcome": "UNRESOLVED",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "add669cb2c2547900f2922ce574caff014cb1681",
+      "tree_restored": true,
+      "unresolved": [
+        "tests/test_openapi_boundary_determinism.py",
+        "tests/test_openapi_security_production_contract.py"
+      ]
+    },
+    {
+      "commit": "e3a93fca8eac40db20b1da27e33a57e1751048ed",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/888",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "cea400fdcd4a5d15c8093914d7201300dcf4d99d",
+      "unresolved": []
+    },
+    {
+      "commit": "b12ba07b22976fe7c48f1c3a39656f0ff5deffc7",
+      "conflicted": [
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md"
+      ],
+      "head": "origin/pr/889",
+      "outcome": "RESOLVED_APPEND_ONLY",
+      "resolved": {
+        "docs/programme/ARK-ECOSYSTEM-001-REGISTER.md": "RESOLVED_APPEND_ONLY"
+      },
+      "sha": "da5f373708c0385963636a70e0e8c92d1bc2310e",
+      "unresolved": []
+    },
+    {
+      "commit": "025e8e2bba0fbdc9c2103fe34c6e2557bdb3a7fc",
+      "conflicted": [],
+      "head": "origin/pr/890",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "c4898f98e836aedd240b2c27608a05e8b7151eda"
+    },
+    {
+      "commit": "23921d857dd8a418f76c067cf24061cae3238a6b",
+      "conflicted": [],
+      "head": "origin/pr/891",
+      "outcome": "CLEAN",
+      "resolved": {},
+      "sha": "4dc9d09f7aa26c047354d818a38de72b898efb4d"
+    }
+  ],
+  "tests": null,
+  "unresolved_steps": [
+    "origin/pr/886",
+    "origin/pr/887"
+  ]
+}

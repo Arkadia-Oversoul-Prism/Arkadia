@@ -1,0 +1,50 @@
+Register coverage of the composed tree — every composed pulse has a section
+========================================================================
+
+Pulse 68 (#884) is EXCLUDED from the composition (pulse 70's classification,
+carried forward and re-measured: #884's head is red on
+native-arkadia-golden-workflow, an external-provider job). Its count is 0 by
+construction, not by loss.
+
+pulse    mentions
+47       11
+48       7
+49       3
+50       1
+51       3
+52       3
+53       4
+54       4
+55       3
+56       3
+57       3
+58       2
+59       3
+60       2
+61       4
+62       2
+63       2
+64       6
+65       3
+66       2
+67       2
+68       0
+69       3
+70       7
+71       5
+72       3
+73       3
+74       9
+75       5
+
+headings in the composed register: 46
+
+Duplicate numbered section identifiers in the composed register:
+## 0.4 Current authoritative state
+(the single duplicate, ## 0.4, is pre-existing on main from pulses 33/34 and is not
+ introduced by this composition)
+
+The register conflict on #887-#889 was resolved by section identity
+(RESOLVED_SECTION_UNION). Sections appended: 12.1 (#887), 12.2 (#888), 12.3 (#889).
+Sections superseded (kept the accumulated reconciled body): 0.4, 7, 8 — the
+stale pulse-05 blocker/next-move blocks that every later pulse already supersedes.

@@ -1,0 +1,29 @@
+Pulse 80 — live negative control, Farm OS domain 9
+
+Two defects were planted AT THE DEFINITION in src/lib/workforce-rules.ts so that every call site
+inherited them:
+
+  1. COVER_STATES = new Set(["CONFIRMED", "COMPLETED"]) -> new Set(["CONFIRMED", "COMPLETED", "INVITED"])
+  2. the null-requiredHeadcount branch returned state: "FILLED", shortfall: 0
+     (pre-repair: state: "UNKNOWN", required: null, shortfall: null)
+
+UNIT RESULT (npm run test:unit)
+  tests 279 / pass 277 / fail 2
+  FAILED: an invitation is not cover, and neither is a decline or a no-show
+  FAILED: a shift with no recorded headcount reports unknown cover, not full cover
+
+ATOMICITY RESULT (tests/atomicity/workforce.test.ts)
+  tests 10 / pass 7 / fail 3
+  FAILED: a shift with no recorded headcount reports unknown cover rather than full cover
+  FAILED: an invitation is not cover until the assignee confirms, and only the assignee may confirm
+  FAILED: the roster states its own unknown, and every mutation is audited
+
+Each control reddened the nodes that assert the property it violates, and no others. A control that
+reddened every node, or none, would have proved the wrong thing.
+
+RESTORE
+  cp /tmp/rules.bak src/lib/workforce-rules.ts
+  sha256 src/lib/workforce-rules.ts
+    d9d49abe48482f1bafaa8254c4dc867ae5c6f7f16a14870d73e3f9b0d3f9621e
+  npm run test:unit                          -> tests 279 / pass 279 / fail 0
+  tests/atomicity/workforce.test.ts          -> tests 10 / pass 10 / fail 0

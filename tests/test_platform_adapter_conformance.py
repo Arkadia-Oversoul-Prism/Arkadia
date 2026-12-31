@@ -148,8 +148,16 @@ def test_control_unsupported_contract_version(declaration, facts):
 
 
 def test_control_missing_correlation_header(declaration, facts):
+    # This control drops every contract header at once. Before the contract-header
+    # requirement was derived from `CONTRACT_REQUEST_HEADERS` it reported only the
+    # correlation code, because the correlation header was the only one judged --
+    # which is how a manifest could declare a contract-version header the platform
+    # never read and still be reported conformant.
     declaration["request_headers"] = ["Authorization", "Accept"]
-    assert codes(check_declaration(declaration, facts)) == ["CORRELATION_HEADER_ABSENT"]
+    assert codes(check_declaration(declaration, facts)) == [
+        "CONTRACT_HEADER_ABSENT",
+        "CORRELATION_HEADER_ABSENT",
+    ]
 
 
 def test_control_read_only_not_declared(declaration, facts):

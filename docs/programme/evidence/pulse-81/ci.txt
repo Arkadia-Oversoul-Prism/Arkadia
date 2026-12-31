@@ -1,0 +1,35 @@
+# CI at branch head e1f18515 (full 40-char SHA), read from commits/<sha>/check-runs
+
+21
+Full-history secret scan: completed/success
+audit-chain: completed/success
+baseline-fingerprint: completed/success
+beta-beta-01-english: completed/success
+beta-beta-02-hausa: completed/success
+boot-syntax: completed/success
+boundary: completed/success
+bundle-beta-evidence: completed/success
+console-contract: in_progress/null
+mvp2-validation: completed/success
+native-arkadia-golden-workflow: completed/success
+persistence-contract: completed/success
+posture-currency: completed/success
+provider-forensics: completed/success
+root-doc-deployment-host: completed/success
+router-composition: completed/failure
+security-metadata: completed/failure
+stellar-contract: completed/success
+test: completed/success
+trigger-coverage: completed/success
+verdict-step-integrity: completed/success
+
+# the two failures are BASE-TREE debt, proven in a clean worktree at main 3716ef77:
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+
+# neither gate ran on main itself at 3716ef77:
+  (neither appears in main's 24 check-runs)
+
+# and the open queue already repairs both: composed tree (branch + #892 640e6e1d)
+  pytest tests/test_openapi_boundary_determinism.py tests/test_arkadia_one_foundation_acceptance.py -> 94 passed
