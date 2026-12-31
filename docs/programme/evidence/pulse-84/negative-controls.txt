@@ -1,0 +1,59 @@
+Pulse 84 — live negative controls
+=================================
+Every control edits the REAL file, runs the REAL suite, and restores the file
+byte-identically (sha256 recorded before and after). No synthetic fixture is used for
+the workflow controls, because a synthetic fixture proves only that the detector agrees
+with itself.
+
+Control 1 — narrow the real gate back to the measured pre-repair filter
+------------------------------------------------------------------------
+File:  .github/workflows/architecture-budget.yml
+Edit:  remove the two added lines `      - "**/*.py"` and `      - "*.py"`
+Run:   python -m pytest tests/test_architecture_budget_ci_wiring.py -q -rEf
+Result: 1 failed, 15 passed
+        FAILED tests/test_architecture_budget_ci_wiring.py::test_a_gate_selects_the_whole_python_corpus
+Restore: sha256 e10e1b57ac31e776ac1754b46f68da4668e322cfb2956cf4fdef92ecf9dffa97 before == after
+After restore: 16 passed
+
+Control 2 — drop only the root-level selector (`*.py`)
+------------------------------------------------------
+Edit:  remove only `      - "*.py"`
+Run:   python -m pytest tests/test_architecture_budget_ci_wiring.py -q -rEf
+Result: 1 failed, 15 passed, and the report names exactly the two root modules:
+
+  no workflow both executes the architecture suite and is selected by every tracked .py
+  change; defects per candidate:
+    architecture-budget.yml: ['2 tracked .py path(s) unselected by every paths filter,
+      e.g. conftest.py'];
+    provider-routing.yml: ['829 tracked .py path(s) unselected by every paths filter,
+      e.g. alxai/__init__.py']
+
+  This is the control that proves `**/*.py` alone is not a substitute: a leading `**/`
+  still requires a separator, so the root modules are unselected without `*.py`.
+Restore: byte-identical; after restore 16 passed.
+
+Control 3 — restore the evidence artifact to a `.py` name
+---------------------------------------------------------
+Edit:  cp docs/programme/evidence/pulse-82/legacy-db-probe.py.txt \
+          docs/programme/evidence/pulse-82/legacy-db-probe.py
+Run:   python -m pytest tests/architecture -q -rEf
+Result: 1 failed, 10 passed
+        FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+        • docs/programme/evidence/pulse-82/legacy-db-probe.py: Layer 5 imports from
+          Layer 2: 'solspire.organisation_workspace_manager' (violation of ADR-015)
+Restore: rm the .py copy; after restore 11 passed.
+
+  This proves the architecture suite detects the exact defect the rename removes, so the
+  repair is a repair and not a suppression: the assertion still fires the moment the
+  artifact is named as Python again.
+
+Control 4 — the artifact still runs after the rename
+-----------------------------------------------------
+Run:  python - < docs/programme/evidence/pulse-82/legacy-db-probe.py.txt
+Result: reproduces pulse 82's recorded evidence —
+        columns: [... 'created_at', 'updated_at', 'version']
+        get_for_subject -> {'id': 'ws1', ..., 'membership': {'id': 'm1', 'role': 'OWNER', ...}}
+        i.e. the column was added in place and the original row survived.
+  Content is byte-identical across the rename
+  (sha256 7fb42b29e07bfdc41b168ea36ebe9da77b2af8c4661c35a309bc35ea6328013f before == after),
+  so the evidence is preserved verbatim and remains executable.

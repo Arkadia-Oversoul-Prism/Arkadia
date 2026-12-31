@@ -17,10 +17,27 @@ name: Architecture Budget
 # `tests/test_architecture_budget_ci_wiring.py` derives the executed domain from the
 # guards' own sources and fails when this filter stops selecting `api/**` or the
 # architecture assertions themselves.
+#
+# The filter selects the whole tracked Python corpus, not the API surface alone.
+# `tests/architecture/LAYER_MAP.py` assigns a layer to `solspire`, `kernel`, `lab`,
+# `knowledge`, `providers`, `persistence`, `web`, `app`, `docs` and `.agents` as well as
+# `api`, so any of those trees can invert an import direction. Measured at `main`
+# `3716ef77`: this filter selected **53** of **920** tracked `.py` files, leaving **187**
+# layer-mapped files able to violate ADR-015 with the suite executed nowhere — which is
+# exactly how `docs/programme/evidence/pulse-82/legacy-db-probe.py` (layer 5 importing
+# `solspire.organisation_workspace_manager`, layer 2) came to sit in an open draft that no
+# architecture gate selected.
+#
+# `**/*.py` crosses directories but still requires a separator, so the two root-level
+# modules (`conftest.py`, `github_corpus.py`) are reached by `*.py`. A leading `**/` is
+# not a substitute for both; `tests/test_architecture_budget_ci_wiring.py` asserts each
+# half of that pair with a negative control, so dropping either reddens the guard.
 on:
   pull_request:
     paths:
       - ".github/workflows/architecture-budget.yml"
+      - "**/*.py"
+      - "*.py"
       - "api/**"
       - "tests/architecture/**"
       - "tests/test_architecture_budget_ci_wiring.py"
@@ -28,6 +45,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/architecture-budget.yml"
+      - "**/*.py"
+      - "*.py"
       - "api/**"
       - "tests/architecture/**"
       - "tests/test_architecture_budget_ci_wiring.py"

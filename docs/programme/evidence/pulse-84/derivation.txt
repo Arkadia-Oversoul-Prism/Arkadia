@@ -1,0 +1,41 @@
+main: tracked .py=920  selected=53  unselected=867
+    solspire       layer 2  65
+    lab            layer 2  60
+    kernel         layer 2  23
+    knowledge      layer 3  19
+    providers      layer 3  8
+    web            layer 0  5
+    docs           layer 5  3
+    app            layer 0  2
+    persistence    layer 4  2
+    total layer-mapped unselected: 187
+
+stack tip (branch base): tracked .py=926  selected=53  unselected=873
+    solspire       layer 2  65
+    lab            layer 2  60
+    kernel         layer 2  23
+    knowledge      layer 3  19
+    providers      layer 3  8
+    web            layer 0  5
+    docs           layer 5  4
+    persistence    layer 4  3
+    app            layer 0  2
+    total layer-mapped unselected: 189
+
+this branch: tracked .py=925  selected=925  unselected=0
+
+control: **/*.py alone: tracked .py=925  selected=923  unselected=2
+    unselected: ['conftest.py', 'github_corpus.py']
+
+--- whole-suite execution surface (recorded for the next bounded move) --------------
+Workflows containing a whole-suite `pytest tests/` step, and whether each selects `solspire/**`:
+  provider-routing.yml    selects_solspire=False   steps: baseline (continue-on-error=True), judge (False)
+  sg-02-fe-2-v.yml        selects_solspire=False   steps: CP10-B broader backend regression (continue-on-error=True)
+Workflows whose pull_request filter selects `solspire/**`: 10
+  executive-office-identity-governance.yml, openapi-security-metadata.yml,
+  platform-adapter-conformance.yml, prism-execution-workevent-governance.yml,
+  schema-migration-contract.yml, solspire-postgres-persistence.yml,
+  solspire-project-execution.yml, solspire-r3-validation.yml,
+  solspire-route-composition.yml, weaver-mvp2-validation.yml
+None of those ten contains a whole-suite step.
+=> a change to the 65 layer-mapped `solspire` modules executes the full suite nowhere.

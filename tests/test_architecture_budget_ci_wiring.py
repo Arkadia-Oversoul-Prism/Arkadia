@@ -24,6 +24,16 @@ The invariant is stated over **every** workflow, not against one file:
    revision on demand.
 4. An executing step must be able to fail the run: no step- or job-level
    `continue-on-error`, and no `if: false`.
+5. Such a workflow must be selected by a change to **any** tracked `.py` file. The
+   suite judges the whole layer-mapped corpus (`solspire`, `kernel`, `lab`, `knowledge`,
+   `providers`, `persistence`, `web`, `app`, `docs`, `.agents` as well as `api`), so an
+   API-only filter leaves every other tree able to invert an import direction with the
+   suite executed nowhere. Measured at `main` `3716ef77`: the filter selected 53 of 920
+   tracked `.py` files, leaving 187 layer-mapped files unjudged, and
+   `docs/programme/evidence/pulse-82/legacy-db-probe.py` (layer 5 importing
+   `solspire.organisation_workspace_manager`, layer 2) sat in an open draft that no
+   architecture gate selected. The corpus is derived from `git ls-files` at test time, so
+   a new module is judged without editing this guard.
 
 The detector is proven against each form it claims to catch (negative controls), so
 rewriting a workflow cannot silently disarm the boundary.
@@ -39,6 +49,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -273,6 +284,48 @@ def _candidates() -> list[tuple[Path, dict]]:
     return out
 
 
+# ------------------------------------------------------------ corpus coverage
+#
+# The suite judges the whole layer-mapped corpus, so a gate that executes it must be
+# selected by a change to any tracked `.py` file — not only by the API surface. The
+# corpus is derived from `git ls-files` at test time rather than restated, so a new
+# module is judged by the same rule without editing this guard.
+
+
+def _tracked_python() -> list[str]:
+    """Every tracked `.py` path."""
+    out = subprocess.run(
+        ["git", "ls-files", "--", "*.py"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return sorted(line.strip() for line in out.splitlines() if line.strip())
+
+
+def _unselected_python(trigger_block: dict, corpus: list[str]) -> list[str]:
+    """Tracked `.py` paths no declared `paths` filter selects."""
+    return [p for p in corpus if not _selected(trigger_block, p)]
+
+
+def _corpus_defects(workflow: dict) -> list[str]:
+    """Defects that stop a workflow from judging the whole Python corpus."""
+    if not _effective_invocations(workflow):
+        return ["no effective step executes the architecture suite"]
+    trigger = _trigger_block(workflow)
+    defects: list[str] = []
+    if not _is_dispatchable(trigger):
+        defects.append("no workflow_dispatch: the corpus cannot be judged on demand")
+    missing = _unselected_python(trigger, _tracked_python())
+    if missing:
+        defects.append(
+            f"{len(missing)} tracked .py path(s) unselected by every paths filter, "
+            f"e.g. {missing[0]}"
+        )
+    return defects
+
+
 # ------------------------------------------------------------------------ tests
 
 
@@ -333,6 +386,8 @@ def _workflow(
 
 _GOOD_PATHS = [
     ".github/workflows/example.yml",
+    "**/*.py",
+    "*.py",
     "api/**",
     "tests/architecture/**",
 ]
@@ -393,3 +448,79 @@ def test_glob_matching_covers_the_concrete_paths_the_invariant_names():
     exact = {"pull_request": {"paths": ["api/main.py"]}}
     assert _selected(exact, "api/main.py")
     assert not _selected(exact, "api/other.py")
+
+
+# ------------------------------------------------- corpus coverage assertions
+
+
+def test_the_python_corpus_is_derived_and_not_empty():
+    """The invariant is measured against the live tracked corpus, not a typed list."""
+    corpus = _tracked_python()
+    assert len(corpus) > 500, f"corpus looks wrong: {len(corpus)} tracked .py files"
+    assert "tests/architecture/test_layer_boundaries.py" in corpus
+
+
+def test_a_gate_selects_the_whole_python_corpus():
+    """Some workflow must execute the suite *and* be selected by any tracked `.py` change.
+
+    `LAYER_MAP` assigns layers to `solspire`, `kernel`, `lab`, `knowledge`, `providers`,
+    `persistence`, `web`, `app`, `docs` and `.agents` as well as `api`, so a filter that
+    selects only the API surface leaves every other tree able to invert an import
+    direction with the suite executed nowhere.
+    """
+    clean = [path.name for path, workflow in _candidates() if not _corpus_defects(workflow)]
+    assert clean, (
+        "no workflow both executes the architecture suite and is selected by every "
+        "tracked .py change; defects per candidate: "
+        + "; ".join(
+            f"{path.name}: {_corpus_defects(workflow)}"
+            for path, workflow in _candidates()
+        )
+    )
+
+
+def test_corpus_audit_is_silent_on_the_widened_shape():
+    """Positive control: the repaired filter shape must audit clean."""
+    assert (
+        _corpus_defects(_workflow(_GOOD_PATHS, "python -m pytest tests/architecture -q"))
+        == []
+    )
+
+
+def test_corpus_audit_flags_the_measured_pre_repair_shape():
+    """Negative control: the shape measured at `main` `3716ef77` must be reported.
+
+    It selected 53 of 926 tracked `.py` files. The report must name a path in a
+    layer-mapped tree the filter did not select, so the control cannot pass on a
+    technicality.
+    """
+    shape = _workflow(
+        [".github/workflows/example.yml", "api/**", "tests/architecture/**"],
+        "python -m pytest tests/architecture -q",
+    )
+    defects = _corpus_defects(shape)
+    assert any("unselected" in d for d in defects), defects
+    missing = _unselected_python(_trigger_block(shape), _tracked_python())
+    assert any(p.startswith("solspire/") for p in missing), missing[:5]
+
+
+def test_a_leading_double_star_alone_does_not_reach_a_root_module():
+    """`**/*.py` crosses directories but still needs a separator.
+
+    Both halves of the selector are load-bearing: without `*.py` the two root modules
+    are unselected, and a guard that accepted `**/*.py` alone would leave them unjudged.
+    """
+    nested_only = {"pull_request": {"paths": ["**/*.py"]}}
+    assert _selected(nested_only, "api/main.py")
+    assert _selected(nested_only, "solspire/project_store.py")
+    assert not _selected(nested_only, "conftest.py")
+    assert _selected({"pull_request": {"paths": ["*.py"]}}, "conftest.py")
+
+    shape = _workflow(
+        [".github/workflows/example.yml", "**/*.py", "tests/architecture/**"],
+        "python -m pytest tests/architecture -q",
+    )
+    defects = _corpus_defects(shape)
+    assert any("unselected" in d for d in defects), (
+        "a lone `**/*.py` must not be reported as covering the corpus: " + str(defects)
+    )
