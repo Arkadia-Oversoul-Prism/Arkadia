@@ -1,0 +1,26 @@
+Pulse 83 — measured commands and outcomes (2026-12-31, this sandbox)
+
+$ pytest tests/test_schema_currency_report.py -q
+..............                                                           [100%]
+14 passed in 0.24s
+
+$ pytest tests/test_schema_migration_ci_wiring.py -q
+..........                                                               [100%]
+10 passed in 0.13s
+
+$ pytest tests/test_schema_migrations.py -q
+................................                                         [100%]
+32 passed in 1.26s
+
+$ pytest tests/test_m02a_ci_gate_integrity.py tests/architecture -q
+=========================== short test summary info ============================
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+1 failed, 90 passed in 2.40s
+
+$ pytest tests/test_ci_gate_trigger_coverage.py tests/test_workflow_injection_boundary.py tests/test_gate_filter_selection.py -q
+......................................................................   [100%]
+358 passed in 3.52s
+
+$ python scripts/cp10_mutation_boundary_policy.py --judge
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+exit=0

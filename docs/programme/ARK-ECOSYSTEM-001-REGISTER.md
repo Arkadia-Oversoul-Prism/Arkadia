@@ -1288,3 +1288,55 @@ deployment-time migration check and is the next bounded slice. No deployed datab
 so no deployed database is claimed current. G5 is UNKNOWN at this head, G6's deployed leg is
 unmeasured, G7–G10 are open. No gate was closed, nothing was merged, nothing was deployed, and
 nothing is accepted.
+
+## 12.83 Current authoritative state — measured by pulse 83 (2026-12-31)
+
+Measured at Arkadia `main` `3716ef77bebfd3b60b75a3745cc0af6b1e96f634` (PR #862, pulse 46). Detail in
+[`pulses/PULSE-83.md`](pulses/PULSE-83.md). End-of-file and purely additive: no line an earlier pulse
+wrote is rewritten, so it composes by union with the other open register appends.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **36** (#863–#898) | 20 `success`, 4 `skipped`, **0 `failure`** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate` **failure**, `validate-and-test` **failure** |
+
+**One correction to §12.82.** It recorded **35** open Arkadia drafts; the count is **36** (#863–#898).
+The register is not the queue; `gh pr list --state open` is.
+
+**Rank 1 stays closed, re-read rather than inherited.** `pulls/852` and `pulls/856` are
+`merged: true`, and every route in `api/key_routes.py` carries `_require_auth` or `_require_sovereign`.
+F-1 and F-1b are done.
+
+**What pulse 83 established — a database could be migrated but never asked whether it needed to be.**
+Pulse 82 built the repair path; nothing could answer the prior question, so there was no
+deployment-time migration check and no way to distinguish "already current" from "the repair silently
+did nothing". There now is one, and it is read-only by construction (`mode=ro`), with exit codes a
+deploy step can consume: **0** current, **1** pending, **2** unknown, **3** the check itself failed.
+
+Two stores had to change for that verdict to be *true*. `solspire/project_manager.py` and
+`solspire/project_store.py` connect with raw `sqlite3.connect`, so the substrate never reconciled
+them, and they carried their later columns in **hand-written `ALTER`s** — one of which caught
+`sqlite3.OperationalError` and discarded it. A derived report reads declarations, so it would have
+called those databases current while they were missing four columns the store reads on every
+repository read. Both tables now declare their whole shape and the `ALTER`s are gone; a guard reddens
+if one returns.
+
+**The substrate pulse 82 landed was executed by no workflow.** `grep -rn "schema_migrations"
+.github/workflows/` returned **0 matches** on `main`: 427 lines of new guards had never run under CI.
+That is the third instance of the class already recorded for the baseline-fingerprint and boot-syntax
+guards, and it is the reason this pulse ships a gate rather than only a capability.
+`.github/workflows/schema-migration-contract.yml` executes all three suites and the wiring guard that
+judges it, including a control that doctoring the real file to `echo python -m pytest …` reddens it.
+
+**What has NOT changed.** CONTRACT-01/02 remain unratified, so no deliverable can be `ACCEPTED`. No
+deployed database was inspected, so no deployed database is claimed current. `solspire/project_db.py`
+is deliberately unconverted: its path is PostgreSQL-only and carries an `ALTER COLUMN … TYPE … USING`
+retype, which the additive classifier refuses by design, so converting it needs a separately
+authorised non-additive migration. The report proves structure, never values. G5 gained an execution
+surface and G8 advanced; G6's deployed leg, G7, G9 and G10 remain open. No gate was closed, nothing
+was merged, nothing was deployed, nothing is accepted.
+
+**Dependency recorded because it is binding:** this pulse's branch is stacked on **#898**, whose head
+`98c63858` is its base. The migration runner it reports on does not exist on `main`. Merge order is
+human-only: **#898 first**, then this branch.

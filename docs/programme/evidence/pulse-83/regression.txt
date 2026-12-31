@@ -1,0 +1,46 @@
+Full-suite regression — pulse 83
+================================
+Both trees were run in THIS sandbox, with the same command, the same dependency
+set and the same interpreter:
+
+  PYTHONPATH=<tree>/archive/legacy_python python -m pytest <tree>/tests \
+      -q -rEf --continue-on-collection-errors -p no:cacheprovider
+
+The comparison base is #898's head 98c63858, NOT main: this branch is stacked on
+#898 and the substrate it reports on does not exist on main. Comparing against
+main would have attributed #898's changes to this pulse.
+
+BASE   (detached worktree at 98c63858, the branch's own base):
+EXIT=1
+16 failed, 6480 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 419.92s (0:06:59)
+
+BRANCH (prog/pulse-83-schema-currency-report):
+EXIT=1
+15 failed, 6516 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 408.65s (0:06:48)
+
+FAILING/ERROR NODE SET: base=17 branch=16
+sha256 base:   a97df1c0dcbb5dc076bf8dae5156110756bfcf3734c165127cf177e696f5f15f
+sha256 branch: 6375b90ca6b75e6e49f63989e7d0c5ccd9d0e7979e5832c31d1a4cb5f1d637be
+
+comm -3 (base <-> branch):
+  FAILED tests/test_forge_openapi_security_boundary.py::test_forge_uses_the_declared_sovereign_header_not_a_body_secret
+
+That line is indented on the BASE side, so it is the only asymmetric node and it
+is one the branch does NOT fail: the branch recovers it. The node passes in
+isolation on the branch (`1 passed in 0.83s`), which places it in the
+order-dependent class already recorded for this repository - the branch adds
+three test files, which changes collection order.
+
+ZERO nodes fail on the branch that pass on the base. No pre-existing failure was
+masked.
+
+Both trees carry `tests/architecture/test_layer_boundaries.py::test_no_layer_inversions`.
+That node is present on the BASE too, so it is attributable to #898 and not to
+this pulse; see PULSE-83.md section 5.2.
+
+COLLECTED (--collect-only, per file):
+  tests/test_schema_currency_report.py  -> 14 nodes (new)
+  tests/test_schema_migration_ci_wiring.py -> 10 nodes (new)
+The `+36 passed` between the two runs is not the new node count alone (24); the
+remainder is the recovered forge node plus nodes that skipped on one run and
+executed on the other. The claim that holds is the node-set comparison above.

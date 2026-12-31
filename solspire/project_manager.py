@@ -4,8 +4,23 @@ import json, logging, os, sqlite3, time, uuid
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from persistence.schema_migrations import reconcile_additive_columns
+
 logger = logging.getLogger("solspire.project_manager")
 _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(os.environ.get("SOLSPIRE_DATA_DIR", "data"), "solspire_projects.db")
+
+#: The whole shape of the root table, declared once. Columns added in later
+#: revisions belong here rather than in a hand-written ``ALTER``: an ``ALTER``
+#: that catches ``OperationalError`` cannot tell "already present" from any
+#: other failure, and it is invisible to the currency report because it is not
+#: part of the declaration.
+_SCHEMA: tuple[str, ...] = (
+    """CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+        created_at REAL NOT NULL, updated_at REAL NOT NULL,
+        metadata TEXT NOT NULL DEFAULT '{}', conversations TEXT NOT NULL DEFAULT '[]',
+        owner_uid TEXT, deleted_at REAL)""",
+)
 
 @dataclass
 class Project:
@@ -21,13 +36,14 @@ class Project:
         return asdict(self)
 
 def ensure_projects_table(conn: sqlite3.Connection) -> None:
-    conn.execute("""CREATE TABLE IF NOT EXISTS projects (
-        id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
-        created_at REAL NOT NULL, updated_at REAL NOT NULL,
-        metadata TEXT NOT NULL DEFAULT '{}', conversations TEXT NOT NULL DEFAULT '[]')""")
-    for column_sql in ("ALTER TABLE projects ADD COLUMN owner_uid TEXT", "ALTER TABLE projects ADD COLUMN deleted_at REAL"):
-        try: conn.execute(column_sql)
-        except sqlite3.OperationalError: pass
+    for statement in _SCHEMA:
+        conn.execute(statement)
+    reconcile_additive_columns(conn, _SCHEMA)
+
+
+def declared_schema() -> tuple[str, ...]:
+    """The projects table as this store declares it, for the currency report."""
+    return _SCHEMA
 
 def _db():
     if os.environ.get("DATABASE_URL", "").strip():

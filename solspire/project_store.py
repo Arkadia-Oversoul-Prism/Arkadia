@@ -14,6 +14,8 @@ import time
 import uuid
 from typing import Any, Iterator
 
+from persistence.schema_migrations import reconcile_additive_columns
+
 logger = logging.getLogger("solspire.project_store")
 
 _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
@@ -47,12 +49,13 @@ def _db():
         conn.close()
 
 
-def _migrate(conn: sqlite3.Connection) -> None:
-    # Root table first: the manager owns its DDL, and the corpus must be
-    # restorable on a cold start where only the store has been touched.
-    from solspire.project_manager import ensure_projects_table
-    ensure_projects_table(conn)
-    conn.execute("""
+#: The store's own tables, declared once. A column added in a later revision
+#: belongs in this declaration: ``CREATE TABLE IF NOT EXISTS`` is a no-op on an
+#: existing table, so :func:`reconcile_additive_columns` derives what is absent
+#: and adds it. A hand-written ``ALTER`` here would be invisible to the currency
+#: report, because the report reads declarations and nothing else.
+_SCHEMA: tuple[str, ...] = (
+    """
         CREATE TABLE IF NOT EXISTS project_conversations (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL,
@@ -62,8 +65,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             created_at  REAL NOT NULL,
             updated_at  REAL NOT NULL
         )
-    """)
-    conn.execute("""
+    """,
+    """
         CREATE TABLE IF NOT EXISTS project_files (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL,
@@ -73,8 +76,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             created_at  REAL NOT NULL,
             updated_at  REAL NOT NULL
         )
-    """)
-    conn.execute("""
+    """,
+    """
         CREATE TABLE IF NOT EXISTS project_repositories (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL,
@@ -82,10 +85,14 @@ def _migrate(conn: sqlite3.Connection) -> None:
             repo        TEXT NOT NULL,
             branch      TEXT NOT NULL DEFAULT 'main',
             label       TEXT NOT NULL DEFAULT '',
-            created_at  REAL NOT NULL
+            created_at  REAL NOT NULL,
+            verified_state TEXT,
+            verified_at REAL,
+            verified_permissions TEXT,
+            default_branch TEXT
         )
-    """)
-    conn.execute("""
+    """,
+    """
         CREATE TABLE IF NOT EXISTS project_tasks (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL,
@@ -97,8 +104,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             created_at  REAL NOT NULL,
             updated_at  REAL NOT NULL
         )
-    """)
-    conn.execute("""
+    """,
+    """
         CREATE TABLE IF NOT EXISTS project_memory (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL,
@@ -108,8 +115,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             created_at  REAL NOT NULL,
             updated_at  REAL NOT NULL
         )
-    """)
-    conn.execute("""
+    """,
+    """
         CREATE TABLE IF NOT EXISTS project_events (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL,
@@ -118,28 +125,25 @@ def _migrate(conn: sqlite3.Connection) -> None:
             data        TEXT NOT NULL DEFAULT '{}',
             created_at  REAL NOT NULL
         )
-    """)
-    _ensure_repository_authorization_columns(conn)
+    """,
+)
 
 
-#: Repository authorization readings. SQLite has no ADD COLUMN IF NOT EXISTS,
-#: so these are added through a PRAGMA-guarded helper; the Postgres schema
-#: carries the same columns via its own idempotent ALTERs.
-_REPOSITORY_AUTH_COLUMNS = {
-    "verified_state": "TEXT",
-    "verified_at": "REAL",
-    "verified_permissions": "TEXT",
-    "default_branch": "TEXT",
-}
+def declared_schema() -> tuple[str, ...]:
+    """This store's tables plus the root table it depends on, for the report."""
+    from solspire.project_manager import declared_schema as projects_schema
+
+    return (*projects_schema(), *_SCHEMA)
 
 
-def _ensure_repository_authorization_columns(conn: sqlite3.Connection) -> None:
-    existing = {
-        row[1] for row in conn.execute("PRAGMA table_info(project_repositories)").fetchall()
-    }
-    for column, ddl in _REPOSITORY_AUTH_COLUMNS.items():
-        if column not in existing:
-            conn.execute(f"ALTER TABLE project_repositories ADD COLUMN {column} {ddl}")
+def _migrate(conn: sqlite3.Connection) -> None:
+    # Root table first: the manager owns its DDL, and the corpus must be
+    # restorable on a cold start where only the store has been touched.
+    from solspire.project_manager import ensure_projects_table
+    ensure_projects_table(conn)
+    for statement in _SCHEMA:
+        conn.execute(statement)
+    reconcile_additive_columns(conn, _SCHEMA)
 
 
 # ── Durable-corpus mirror hooks (M01) ─────────────────────────────────────────
