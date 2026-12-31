@@ -2873,3 +2873,88 @@ check standing between the Media queue and a green build gate.
 draft is still unmerged; the `#884`/`#885` queue-structure decision is the owner's; G6's **deployed**
 leg, G7, G8, G9 and G10 are open. **No gate was closed.** A trend is not a forecast, and a green
 branch is not a delivered product.
+## 12.3 Correction and extension — measured by pulse 73 (2026-12-31)
+
+> **Append-only.** Nothing above this line is rewritten. Subordinate numbering (`12.3`) rather than a
+> new `## 13`-line section, because the open queue already carries `§13`–`§32` and a second
+> `§13` on `main` would manufacture the duplicate-identifier composition defect pulse 70 built a
+> resolver for. `§12.1` and `§12.2` live on `#887` and `#888`; this section composes by union.
+
+### 12.3.1 Three inherited claims were wrong
+
+| Claim | Re-measured | Correction |
+| --- | --- | --- |
+| Pulse 46 is the latest; the queue is 12 drafts `#851`–`#861` | `gh pr list --state open` | Pulse 46 **merged** as `#862` (`3716ef77`). The queue is **26** drafts `#863`–`#888` — pulses 47–72 |
+| `main` is green | `commits/<full sha>/check-runs` | 18 success / 2 skipped / **0** failure, **and** `main` is red on **3 of its own gate nodes**. Both OpenAPI gates are path-filtered and `3716ef77` selected neither, so an absent run reads like a pass. Repair `#887`, unmerged |
+| Media OS `main` is red | `tsc --noEmit` locally | Confirmed — 40+ `TS2305`. The `#19` merge discarded the distribution schema and validators. `#20` repairs it; this pulse verified `#20`'s head is `tsc` **exit 0** |
+
+### 12.3.2 The measured `main` baseline, fully classified
+
+`14 failed, 6451 passed, 33 skipped, 2 xfailed, 1 error` — 15 failing/error nodes, `sha256 5516f9b4…`:
+
+* 1 CE-01 collection error (`weaver.autonomy`), sovereign-reserved;
+* 1 F-01 `test_no_firebase_persistence_in_gate` — a **sovereign decision**, not stale drift;
+* 10 `test_mission_lifecycle_adapter_contract.py` — environment-only (`web/arkadia_console/node_modules`);
+* 3 gate nodes repaired by `#887`.
+
+No node on `main` is unowned tree debt. `main`'s red set is fully classified.
+
+### 12.3.3 DELIVERABLE 2 — the Media OS domain table is now executable, and two of its numbers were wrong
+
+Media OS carried **no** `tests/acceptance/` directory, so §I item 2 had no artifact and the domain
+table below could not notice work that landed after it was written. `church-media-os#27` adds a
+thirteen-domain contract that resolves each state from the tree at test time.
+
+| Tree | Tally |
+| --- | --- |
+| Media tip `eb494e07` | **13 PRESENT / 0 PARTIAL / 0 ABSENT** |
+| Media `main` `df3dd60d` | **7 / 3 / 3**, exit 1 — domains 3 and 8 below their audited floor |
+
+The `main` result is the `#19` merge loss expressed as a **regression below the audited floor**, with
+the missing models, services, actions and tests named. Repairs are on the unmerged `#23` and `#24`.
+
+**Two corrections to the DELIVERABLE 2 table above:**
+
+1. Its prose summary reads *"6 PRESENT, 3 PARTIAL, 3 ABSENT"*. `6 + 3 + 3 = 12`, and the table has
+   **thirteen** rows; **four** of them are `PARTIAL` (3, 8, 11, 13). The correct audited tally is
+   **`6 / 4 / 3`**. The summary is off by one `PARTIAL`.
+2. Domain 4 (editorial calendars) is recorded above as `ABSENT`. It measures **`PRESENT`** on
+   `main` today — `EditorialEntry`, `src/lib/domain/editorial.ts`, `editorial-window.ts`,
+   `src/app/actions/editorial.ts`, and two tests. The audit was measured at `f53fe438` and work
+   landed after it.
+
+Both are now pinned by test rather than by prose: `AUDITED_TALLY` is **derived** from the thirteen
+rows so the tally and the table cannot disagree, and `REGISTER_STATED_TALLY` keeps the prose value
+verbatim so the discrepancy stays visible and falsifiable.
+
+**G5 is `NOT CLAIMED`.** At `church-media-os#27`'s head `9977ba78`, `validate` passes but
+`Typecheck, lint, tests, build` fails — after reaching `Production build`, so typecheck, lint and the
+suite all passed and only `next build` failed on a `next/font` Google-Fonts loader error. The base head
+`eb494e07` carries the **identical** failure in run `52901461303` without that commit, so it is not
+attributable to the change. Measured across the stack, `#20`–`#25` are **success** on that job and
+`#26` is **failure** — which corrects pulse 72's claim that all six pre-existing Media heads were
+green, and means `#26` carries an unowned rank-3 build defect that no open head repairs.
+
+**`13/13` is `TESTED`, not `ACCEPTED`.** `PRESENT` means a model, a server path and a test resolve
+under the programme's own definition carried from the pulse-05 audit. It is not a statement about
+product quality, no authorised human exercised a workflow against representative data (G7), and no
+deployed Media OS origin was contacted (G6's deployed leg).
+
+### 12.3.4 Queue state, measured at the end of pulse 73
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| Arkadia | `3716ef77` | **26** (`#863`–`#888`) |
+| church-media-os | `df3dd60d` | **7** (`#20`–`#26`) + `#27` |
+| rhema-farm-os | `f8e10472` | **10** (`#14`–`#23`) |
+
+The Media PRs are a **seven-deep stack** (`#20`→`#26`); `#27` stacks on `#26` because a branch off a
+`main` that does not typecheck cannot produce a trustworthy verdict.
+
+### 12.3.5 Next eligible bounded move
+
+§F rank 3 remains the highest-ranked blocker and remains **BLOCKED on human merge** (`#887`, media
+`#20`, farm `#14`). Ranks 1 and 2 are owner authority; 4 and 5 are claimed by open heads. The next
+eligible move is the **Farm OS counterpart** of this contract: Farm OS has `domain-contract.ts` but
+no regenerable report, and its audited 15-domain tally has never been re-measured against the tree
+the way Media's now is.
