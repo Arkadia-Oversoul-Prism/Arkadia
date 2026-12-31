@@ -1226,3 +1226,61 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 12.81 Current authoritative state — measured by pulse 81 (2026-12-31)
+
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements;
+this section is the newer reading and supersedes them where they disagree. It is appended at
+end-of-file and numbered `12.81` rather than `13` or `33`: the unmerged queue already carries
+`§12.1`–`§12.80` plus top-level `§13`–`§32`, so either would manufacture a duplicate heading when the
+queue merges. Detail in [`pulses/PULSE-81.md`](pulses/PULSE-81.md).
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **34** (#863–#896) | 20 `success`, 2 `skipped`, 0 `failure` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate-and-test` **failure**, `validate` **failure** |
+
+**A counting method was wrong, and it was this pulse's own.** The first read of the Arkadia queue
+returned **20** drafts because the command was `gh pr list --limit 40 | tail -20`; the API returned
+34 rows and the pipe truncated them. Pulses 67–80 exist (#883–#896). §12.80's 33 was correct at its
+revision. Read a count from the API's `length`, never from a post-processed stream — the same class
+as the abbreviated-SHA query that silently returns zero runs.
+
+**What pulse 81 established.** Directive §E item 7 — "provenance and audit trails" across the
+boundary — was the last unproven clause of section E, and nothing measured it. The chain existed and
+the store could grade itself, but the digest material was never specified, so a product adapter could
+only repeat the platform's `INTACT` verdict about a store it cannot read. The rule is now published
+in `solspire/platform_audit_chain.py` (stdlib only, import set asserted by AST), CONTRACT-02 §5.7
+makes it normative, four chained vectors pin it for a client in any language, and a 17-node guard
+verifies a live trail **over HTTP from the response body alone**. The load-bearing case is now
+measured: an edited page is caught by the client while the platform's own verdict stays `INTACT`.
+
+The rule's limits are part of it rather than left implicit: a page that cannot be anchored is
+`PARTIAL`, never `INTACT`; undecodable `details` are `PARTIAL` / `DETAILS_UNPARSABLE` rather than a
+fabricated break; and a chain rewritten consistently from the genesis reads clean unless the client
+pinned a `head` digest earlier. The trails are served newest-first while the chain links backwards,
+so pages verify oldest-first — a property this pulse had to derive from a failing test, not from the
+contract, and which §5.7 now states.
+
+**Measured, with controls.** 27 passed (guard + wiring) on this branch and on the composed tree
+(#892 `640e6e1d` merged in, zero conflicts); 652 passed / 8 skipped / 1 pre-existing CE-01 collection
+error for the platform, organisation, workspace and foundation-acceptance suites on that composed
+tree; CP10 boundary **PASS** over the six new paths. Two controls, both live and both restored
+byte-identically: the store's digest rule altered at its definition → **8 failed, 9 passed**; the
+store removed from the gate's `paths` filter → **3 failed, 7 passed**. The branch merges with zero
+conflicts into five measured heads (#864, #866, #886, #892, #896).
+
+**A repair measured and not taken.** Delegating the store's private `_audit_entry_hash` to the
+published rule would be one implementation instead of two — and it conflicted on **four of four**
+open heads that touch `solspire/organisation_workspace_manager.py`. Adding a fifth conflict surface
+to the file every entity slice modifies is the cost this register already records, so the edit was
+reverted and the agreement is executed instead of structural. Promoting it is a bounded follow-on.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED` and §5.7 is recorded, not ratified. No adapter consumes the rule: both product `main`s are
+still red and their repairs (#20, #14) are still unmerged, and both queues are stacks, so the
+consumer half of §E item 7 is BLOCKED on a human merge. The chain has no signed head, so a client
+that pins `head` has nowhere the platform can vouch for it to live — recorded as an owner decision
+rather than invented. G6's deployed leg, G7, G8, G9 and G10 are open. No gate was closed. A verifier
+is not an integration, and a merge is not an acceptance.
