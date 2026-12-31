@@ -1226,3 +1226,55 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 12.80 Current authoritative state — measured by pulse 80 (2026-12-31)
+
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements; this
+section supersedes them where they disagree. It is appended at end-of-file and numbered `12.80` rather
+than `13`: `main` stops at §12 while the unmerged queue already carries `§12.1`–`§12.79` plus
+top-level §13–§32, so claiming §13 here would manufacture a duplicate heading when the queue merges.
+Detail in [`pulses/PULSE-80.md`](pulses/PULSE-80.md).
+
+| Repository | `main` | Open drafts | Note |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **33** (`#863`–`#895`) | `main` is the pulse-46 merge (#862); `main`'s check-runs are 20 `success` / 2 `skipped` / 0 `failure` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (`#20`–`#29`) | `main` red; `#20` is its green repair, unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (`#14`–`#27`) | `main` red; `#27` is this pulse, stacked on `#26` |
+
+**One inherited blocker is closed, not pending.** Pulses 46–79 recorded the security repairs F-1 and
+F-1b as unmerged rank-1 blockers. Both are `merged: true` (`#852`, `#856`), as are every other PR in
+`#851`–`#862`. Directive §F rank 1 therefore has nothing open at this revision.
+
+**What pulse 80 established.** Farm OS domain 9 (workforce and operational responsibilities) was the
+programme's only remaining `PARTIAL` product domain, and no open head claimed it — the decisive
+constraint at a 33-head Arkadia queue is an *unclaimed* slice, not merely the §F ranking. The gap was
+re-derived from the executable contract at the queue top `68eebc5` rather than trusted: no `Shift`
+model existed and no route served a roster.
+
+The domain now exists — 7 models, 6 enums, an additive migration and 11 routes — and the four
+properties that decide whether a workforce record is truthful are enforced in code: an invitation is
+not cover; a shift with no recorded headcount reports `UNKNOWN` rather than `FILLED` or zero (unknown
+is not zero); a `CLAIMED` competency never satisfies a requirement and a lapse is decided at read time;
+and a `COMPLETED` training record supports an assessment without ever becoming one. Grading competence
+is reported on an assignment and never refuses it, because refusing would hide an unverified
+competence rather than record it.
+
+The authority constraint was handled structurally rather than by prose: `ORGANISATION`-scoped
+responsibilities carry no division, the schema has no uniqueness on `userId`, and `access.ts`,
+`permissions.ts` and `session.ts` are asserted silent on the concept — so recording a responsibility
+provably cannot extend or narrow the Chief of Operations' cross-division remit.
+
+**Measured, with a control.** Base `68eebc5` reproduced pulse 79's numbers exactly (unit 271 /
+acceptance 24 / atomicity 182), so the deltas are attributable: **279 / 29 / 192**, e2e **16 → 17**,
+typecheck clean, build exits 0 and emits all eleven routes. Two defects planted *at the definition*
+reddened exactly two unit and three atomicity nodes, then the file was restored byte-identically
+(`sha256 d9d49abe…`). Farm now measures **15 PRESENT / 0 PARTIAL / 0 ABSENT**.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; G5 is `pending` at the product head rather than green; G6's deployed leg, G7, G8, G9 and
+G10 are open. Both product `main` branches are still red because their repairs are unmerged.
+
+**The durable-memory defect §0.2 named has grown to 34 pulses.** `main` carries pulse records to 46;
+the programme is at 80. Every record from 47 onward is reachable only by knowing which of 33 Arkadia
+branches to read. This is a finding about the pulse model, recorded here rather than repaired by
+writing a competing register copy — a 34th copy would be the same defect.
