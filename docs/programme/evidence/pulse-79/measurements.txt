@@ -1,0 +1,102 @@
+Pulse 79 — measurement log
+==========================
+
+Subject      : rhema-farm-os PR #26 (Farm OS domain 13, reporting and forecasting)
+Base         : 3769966 (PR #25 head)
+Head         : 68eebc519593902de2b3c7058c38f41425a0c799
+Date         : 2026-12-31
+
+Local environment
+-----------------
+node          : v24.22.3
+npm           : 12.2.2
+prisma        : 6.19.3
+postgres      : 17 (disposable container, `sudo docker run postgres:17`)
+DATABASE_URL  : overridden explicitly; the sandbox injects an unrelated value, so both
+                DATABASE_URL and TEST_DATABASE_URL were pointed at the disposable container
+                for every run below.
+
+Local results
+-------------
+prisma validate                    : The schema at prisma/schema.prisma is valid
+prisma migrate deploy              : All migrations applied, including
+                                     20270103120000_farm_forecasts
+npm run typecheck                  : 0 errors
+npm run test:unit                  : tests 271 / pass 271 / fail 0
+                                     (baseline at 3769966: 258 -> +13 = the new rules file)
+npm run test:acceptance            : tests 24 / pass 24 / fail 0
+                                     (domain contract green with domain 13 declared PRESENT)
+tests/atomicity/*.test.ts          : tests 182 / pass 182 / fail 0
+                                     (baseline at 3769966: 170 -> +12 = the new database file)
+tests/e2e/*.test.mjs               : tests 16 / pass 16 / fail 0
+npm run build                      : success; route manifest includes
+                                     /api/forecasts and /api/forecasts/[id]
+
+Negative controls (each restored byte-identically afterwards)
+-------------------------------------------------------------
+A. src/lib/services/forecasting.ts — removed the `quantityStatus === "UNKNOWN"` arm of the
+   harvest exclusion.
+   -> atomicity: pass 10 / fail 2
+      ✖ a well-observed division yields a projection derived from its own harvest records
+      ✖ the stored basis carries the daily sample and the rows that were excluded
+   Restored; file re-verified identical to its committed content.
+
+B. src/lib/forecast-rules.ts — made assessBasis return `usable: true` unconditionally.
+   -> atomicity: pass 11 / fail 1
+      ✖ a barely observed division records an insufficient basis instead of projecting a number
+   -> unit rules: pass 10 / fail 3
+      ✖ a basis with too few observed days produces no projection at all
+      ✖ a basis with enough days but too little coverage produces no projection
+      ✖ a basis window with no days at all is undecidable rather than empty
+   Restored; file re-verified identical to its committed content.
+
+CI (exact head 68eebc5)
+-----------------------
+check-runs, all completed:
+  validate                -> success
+  validate-and-test       -> success
+  Vercel Preview Comments -> success
+
+Step log of `validate` (run 52954450862), read rather than the job conclusion:
+
+  Apply and verify every checked-in Prisma migration
+    Applying migration `20270103120000_farm_forecasts`
+    └─ 20270103120000_farm_forecasts/
+
+  Run npm run build
+    ├ ƒ /api/forecasts          366 B   103 kB
+    ├ ƒ /api/forecasts/[id]     366 B   103 kB
+
+  Run npm run test:unit
+    # tests 271   # pass 271   # fail 0
+
+  Run npm run test:acceptance
+    # tests 24    # pass 24    # fail 0
+
+  Run npm run test:atomic
+    # Subtest: generating a forecast writes no operational record
+    ok 97 - generating a forecast writes no operational record
+    # Subtest: every generated forecast carries exactly one audit event naming its division
+    ok 98 - every generated forecast carries exactly one audit event naming its division
+    # Subtest: a role without operational write cannot generate a forecast
+    ok 100 - a role without operational write cannot generate a forecast
+    # Subtest: a manager cannot forecast a division they do not hold
+    ok 101 - a manager cannot forecast a division they do not hold
+    # Subtest: a forecast from another division is not readable through the id
+    ok 103 - a forecast from another division is not readable through the id
+    # tests 182   # pass 182   # fail 0
+
+  Run npm run test:e2e
+    # tests 16    # pass 16    # fail 0
+
+Why the log matters
+-------------------
+`ci.yml` (`validate-and-test`) runs only typecheck, unit and acceptance. The 182 database nodes and
+the build are executed by `validate.yml` alone, so a green `validate-and-test` would have said
+nothing about them. Both were read.
+
+Not claimed
+-----------
+No merge, no deployment, no production data mutation, no credential change, no acceptance. The
+container was disposable and was removed with it. `PRESENT` means the domain contract's evidence
+resolves; it is not an acceptance.

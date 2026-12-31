@@ -1,0 +1,25 @@
+✔ health endpoint reports ready (1665.381987ms)
+✔ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger (191.957463ms)
+✔ B. feed batch: ingredients, consumption, output, sale and restricted recipes (212.93447ms)
+✔ C. fish cohort: cycle, observation, mortality, incident resolution, sale (206.185901ms)
+✔ D. dog record: ownership, health, parentage, litter and reservation (116.806409ms)
+✔ E. daily report: Praise submits, attaches evidence, management retrieves and reviews (130.690328ms)
+✔ F. permissions: restricted recipes, finance, unassigned divisions and anonymous access (59.830095ms)
+✔ G. ownership boundaries: church, unknown, individual and unassigned division (80.839512ms)
+✔ H. financial integrity: validation, attribution, verification and reversal (140.158397ms)
+✔ I. mobile pages render for the operations manager and management (430.663051ms)
+✔ J. feed inventory is isolated by division, including indirect stock movements (619.618283ms)
+✔ K. aquaculture cohort operations: recount, inspections, feeding, treatment, evidence (933.027674ms)
+✔ L. database identity diagnostic is ADMIN-only and returns no secrets (16.919128ms)
+✔ M. historical cycles stay visible but never inflate the active fish total (150.700277ms)
+✔ N. governed historical import previews, approves, archives and surfaces records (385.635234ms)
+✔ O. record ownership: a non-org-wide actor cannot create an ownerless record, an org-wide actor can (68.084044ms)
+✔ P. workforce: a roster is staffed by invitation and confirmation, and an unstated headcount stays unknown (94.083831ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7887.392565

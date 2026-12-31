@@ -1,0 +1,8 @@
+E         Right contains one more item: 'CORRELATION_HEADER_ABSENT'
+E         Use -v to get more diff
+
+tests/test_platform_adapter_conformance.py:157: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_contract_version_negotiation.py::test_a_manifest_that_omits_a_contract_header_is_flagged[x-arkadia-contract-version]
+FAILED tests/test_platform_adapter_conformance.py::test_control_missing_correlation_header
+2 failed, 55 passed in 1.26s

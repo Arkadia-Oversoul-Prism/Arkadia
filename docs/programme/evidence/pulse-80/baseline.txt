@@ -1,0 +1,33 @@
+Pulse 80 — baseline and head measurements, Farm OS
+
+Environment: disposable postgres:17 container (sudo dockerd, docker run postgres:17),
+node v24.22.3, npm run typecheck clean.
+The base revision reproduced pulse 79's recorded numbers exactly (271 / 24 / 182), which is what
+makes the deltas attributable.
+
+BASE REVISION 68eebc5 (farm queue top = PR #26 head)
+  unit        271 pass / 0 fail
+  acceptance   24 pass / 0 fail
+  atomicity   182 pass / 0 fail
+
+HEAD 0959ffc (branch feat/farmos-workforce-domain-09)
+  unit        279 pass / 0 fail   (+8  tests/unit/workforce-rules.test.ts)
+  acceptance   29 pass / 0 fail   (+5  tests/acceptance/workforce-authority.test.ts)
+  atomicity   192 pass / 0 fail   (+10 tests/atomicity/workforce.test.ts)
+  e2e          17 pass / 0 fail   (+1  workflows.test.mjs test P, baseline 16)
+
+BUILD
+  npm run build  exit 0; all eleven routes emitted, read from the build output:
+    /api/competencies, /api/competencies/[id]/assess, /api/responsibilities, /api/roster,
+    /api/shifts, /api/shifts/[id], /api/shifts/[id]/assignments,
+    /api/shifts/[id]/assignments/respond, /api/shifts/[id]/cancel,
+    /api/shifts/[id]/publish, /api/training-records
+
+MIGRATION
+  prisma migrate diff -> reduced to the new objects only (the six pre-existing aquaculture
+  foreign keys that the diff churns were deliberately excluded, so the migration is additive).
+  After applying it, a further diff reports no drift beyond that pre-existing noise.
+
+DOMAIN CONTRACT
+  before: 14 PRESENT / 1 PARTIAL (domain 9) / 0 ABSENT
+  after:  15 PRESENT / 0 PARTIAL / 0 ABSENT

@@ -1,0 +1,4 @@
+/tmp/main-suite.log:14 failed, 6450 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 454.30s (0:07:34)
+/tmp/branch-suite.log:11 failed, 6455 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 450.31s (0:07:30)
+main:   14 failed, 6450 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 454.30s (0:07:34)
+branch: 11 failed, 6455 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 450.31s (0:07:30)

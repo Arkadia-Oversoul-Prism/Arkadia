@@ -1,0 +1,20 @@
+# Reproduced on main 3716ef77 in a detached worktree (/tmp/compose), 2026-12-31
+# command: PYTHONPATH=<tree>/archive/legacy_python python -m pytest <suites> -q
+
+## security-metadata gate suites
+E       AssertionError: expected the 392-operation inventory, got 399
+E       assert 399 == 392
+E        +  where 399 = len({'GET /api/codex/personal': {'security': [], 'classification': 'anonymous_no_auth_guard'}, 'GET /api/me': {'security':...l_firebase_bearer'}, 'PATCH /api/me': {'security': [{'FirebaseBearer': []}], 'classification': 'firebase_bearer'}, ...})
+E       AssertionError: Expected captured 392-operation inventory; got 399
+E       assert 399 == 392
+E        +  where 399 = len([('GET', '/api/codex/personal', {'summary': 'Get Sovereign Codex Public', 'description': 'Legacy public sovereign code...limit', 'in': 'query', 'required': False, 'schema': {'type': 'integer', 'default': 20, 'title': 'Limit'}}], ...}), ...])
+FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+2 failed, 3 passed in 1.68s
+
+## router-composition gate suite
+E               AssertionError: Error handling, observability and recovery: test_a_documented_recovery_procedure_is_executed is not defined here
+E               assert False
+E                +  where False = callable(None)
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+1 failed, 70 passed in 4.85s

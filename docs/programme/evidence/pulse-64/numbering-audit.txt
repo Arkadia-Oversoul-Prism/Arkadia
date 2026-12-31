@@ -1,0 +1,36 @@
+# Pulse 64 — section-number audit
+
+## 1. What each open head authored
+pulse 47  #863  authored §13  <-- COLLISION
+pulse 48  #864  authored §13  <-- COLLISION
+pulse 49  #865  authored §14
+pulse 50  #866  authored §15
+pulse 51  #867  authored §16
+pulse 52  #868  authored §13  <-- COLLISION
+pulse 53  #869  authored §17
+pulse 54  #870  authored §18
+pulse 55  #871  authored §19
+pulse 56  #872  authored §20
+pulse 57  #873  authored §21
+pulse 58  #874  authored §22
+pulse 59  #875  authored §23
+pulse 60  #876  authored §24
+pulse 61  #877  authored §25
+pulse 62  #878  authored §26
+pulse 63  #879  authored §27
+
+authored identifiers used more than once: {'13': 3}
+
+## 2. Pre-existing duplicates on main 3716ef77 (measured, NOT repaired)
+headings: 18
+duplicates: {'0.4': 2, '7': 2, '8': 2}
+unused integers 1..12: [1, 9]
+
+## 3. Reconciled register (this branch)
+headings: 36
+duplicates: {'0.4': 2, '7': 2, '8': 2}
+
+## 4. Reassignments (only the genuinely ambiguous ones)
+pulse 48: §13 -> §13.1   (collided with pulse 47)
+pulse 52: §13 -> §16.1   (collided with pulses 47 and 48)
+all other 15 heads keep the number their pulse chose
