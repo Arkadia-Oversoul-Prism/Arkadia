@@ -1277,6 +1277,18 @@ open heads that touch `solspire/organisation_workspace_manager.py`. Adding a fif
 to the file every entity slice modifies is the cost this register already records, so the edit was
 reverted and the agreement is executed instead of structural. Promoting it is a bounded follow-on.
 
+**CI at the branch head `e1f18515`, and what two red checks are.** 21 check-runs: `audit-chain`
+**success** — the new gate executes the guard in CI, so this is a runtime-proven wiring, not a source
+claim — plus 17 further `success`. `router-composition` and `security-metadata` are **failure**, and
+they are `main`'s debt: neither gate ran on `main` at `3716ef77` (their path filters were not
+triggered by the pulse-46 merge), and both fail on assertions in the base tree — a
+**392**-operation pin against a **399**-operation composition, and a foundation-acceptance row that
+demands a function which does not exist. Measured in a clean worktree at `main`: identical nodes.
+Measured on the composed tree (this branch + #892): those two files are **94 passed**, so the queue
+already repairs them. Full-suite failing/error node set on this branch is **identical** to `main`'s
+(`sha256 3659b0c6…`, `comm -3` empty). Nothing in that debt was repaired here: the pins are touched
+by #863–#892.
+
 **What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED` and §5.7 is recorded, not ratified. No adapter consumes the rule: both product `main`s are
 still red and their repairs (#20, #14) are still unmerged, and both queues are stacks, so the

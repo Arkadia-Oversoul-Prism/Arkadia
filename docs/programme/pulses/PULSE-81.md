@@ -135,8 +135,30 @@ rather than dropped.
 | both together on the *composed* tree (#640e6e1d merged in, 0 conflicts) | **27 passed** |
 | `pytest tests/ -k "platform or organisation or workspace or foundation_acceptance" --continue-on-collection-errors` on the composed tree | **652 passed, 8 skipped, 1 error** — the error is the sovereign-reserved CE-01 `weaver.autonomy` module/package collision |
 | `python scripts/cp10_mutation_boundary_policy.py --judge` over the six new paths | **PASS** (exit 0) |
+| `pytest tests/ -q -rEf --continue-on-collection-errors` (full suite, this branch) | **14 failed, 6488 passed, 33 skipped, 2 xfailed, 1 error** — failing/error **node set identical** to `main` `3716ef77` re-measured over the same files, `sha256 3659b0c6…` on both sides, `comm -3` empty |
+| CI at head `e1f18515` | 21 check-runs: **`audit-chain` success** (the new gate executes the guard in CI), 17 further `success`; `router-composition` and `security-metadata` **failure — proven base-tree debt**, see §5.1 |
 
 Files: `docs/programme/evidence/pulse-81/`.
+
+### 5.1 The two red checks are `main`'s debt, not this branch's
+
+This branch touches `solspire/**`, which selects two gates that **never ran on `main`** at
+`3716ef77` — neither `router-composition` nor `security-metadata` appears among `main`'s 24
+check-runs. Both fail on assertions that live in the **base tree**:
+
+* `test_openapi_boundary_determinism::test_every_composed_operation_keeps_its_adjudicated_boundary`
+  pins a **392**-operation inventory; the app composes **399**. This branch adds **zero** routes.
+* `test_arkadia_one_foundation_acceptance::test_no_row_claims_progress_without_an_executable_assertion`
+  demands a function, `test_a_documented_recovery_procedure_is_executed`, that does not exist.
+
+Measured in a clean worktree at `main` `3716ef77`: **both fail identically** (`2 failed, 73 passed`;
+`test_openapi_security_production_contract` fails on the same 399-vs-392 accounting). And measured on
+the composed tree (this branch + #892 `640e6e1d`): the same two files are **94 passed** — the open
+queue already repairs both. So this branch's red is (a) not caused by it, (b) already repaired by a
+PR ahead of it in the queue, and (c) a fresh instance of the recorded class *"a path-filtered gate's
+red can surface on an unrelated PR — the failing assertion can live in the base tree"*. The pins are
+touched by #863–#892, so nothing was repaired here.
+
 
 ## 6. Negative controls (live, at the definition, restored byte-identically)
 
@@ -197,11 +219,15 @@ chained cross-language conformance vectors; `.github/workflows/platform-audit-ch
 **TESTS:** 27 passed (guard + wiring); 27 passed on the composed tree; 652 passed / 8 skipped / 1
 pre-existing collection error on the composed platform suites; two live negative controls (8 failed
 / 9 passed; 3 failed / 7 passed) restored byte-identically.
-**CI:** UNKNOWN at this head until read; the gate executes the guard and selects every input it reads.
+**CI:** read at head `e1f18515` (full 40-char SHA): 21 check-runs, **`audit-chain` success** — the new
+gate executes the guard in CI — and 17 further success. `router-composition` and `security-metadata`
+are **failure**, proven base-tree debt in a clean `main` worktree (§5.1) and already repaired by the
+open queue, which composes the same two files at 94 passed. Nothing was repaired here.
 **PR:** draft, this branch, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-81/`.
 **GATES CLOSED:** none.
-**GATES OPEN:** G1/G2/G3/G4 advanced; G5 UNKNOWN at head; G6 advanced-not-closed (the rule is
+**GATES OPEN:** G1/G2/G3/G4 advanced; G5 **advanced** — the executing gate is green at the exact head
+(`audit-chain`), and the two red checks are base-tree debt the queue repairs; G6 advanced-not-closed (the rule is
 implemented, no adapter consumes it); G7, G8, G9, G10 open; CONTRACT-01/02 unratified, so no
 deliverable can be `ACCEPTED`.
 **BLOCKERS:** rank 3 — both product `main`s are red and their repairs are green and unmerged, so no
