@@ -733,6 +733,14 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/approvals/{approval_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/audit": {
     "classification": "firebase_bearer",
     "security": [
@@ -782,6 +790,30 @@
     ]
   },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/tasks": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}/approvals": {
     "classification": "firebase_bearer",
     "security": [
       {
@@ -1429,6 +1461,14 @@
       }
     ]
   },
+  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "PATCH /api/provider-keys/{provider}/reset-quota": {
     "classification": "firebase_bearer_sovereign",
     "security": [
@@ -1974,6 +2014,14 @@
       }
     ]
   },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/approvals/{approval_id}/decision": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/invitations": {
     "classification": "firebase_bearer",
     "security": [
@@ -2087,6 +2135,54 @@
     ]
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/suspend": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/tasks": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}/approvals": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}/cancel": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}/complete": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}/start": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}/submit-for-review": {
     "classification": "firebase_bearer",
     "security": [
       {
