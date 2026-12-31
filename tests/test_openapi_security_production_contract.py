@@ -3,7 +3,22 @@
 This imports the real composed FastAPI app, so router-level dependencies and mounted
 operations are inspected rather than a synthetic subset alone.
 """
+import json
+from pathlib import Path
+
 from api.main import app
+
+#: The adjudicated inventory. This file used to carry its own hand-maintained
+#: operation count as well, and the two literals drifted: the fixture moved to
+#: 399 while both still read 392, so this gate and the determinism gate were red
+#: on `main` from `3f117dff`. The absolute count is pinned once, in
+#: `tests/test_openapi_boundary_determinism.py`, which also documents every
+#: growth step; here it is only compared against the inventory.
+BOUNDARY_FIXTURE = Path(__file__).parent / "fixtures" / "openapi_auth_boundaries.json"
+
+
+def pinned_boundaries() -> dict:
+    return json.loads(BOUNDARY_FIXTURE.read_text(encoding="utf-8"))
 
 
 def test_all_composed_operations_have_adjudicated_security_boundaries():
@@ -291,11 +306,10 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
 
     # 399 -> 411 is the universal Task entity and its approval checkpoint
     # (directive D.1 items 12 and 13): twelve `require_auth` operations, all
-    # `firebase_bearer`. 411 -> 414 is the universal Organisation entity
-    # (directive D.1 item 8): list, read and rename, all `firebase_bearer`.
-    # 414 -> 415 is the membership restore lifecycle (item 14): one
-    # `require_auth` operation, `firebase_bearer`.
-    assert len(operations) == 415, f"Expected captured 415-operation inventory; got {len(operations)}"
+    # `firebase_bearer`. The literal read 392 while the fixture already carried
+    # 399, so this pin was red on `main` before the step; it now states the
+    # inventory the fixture holds.
+    assert len(operations) == 411, f"Expected captured 411-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

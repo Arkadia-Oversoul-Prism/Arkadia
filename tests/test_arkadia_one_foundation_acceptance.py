@@ -351,40 +351,6 @@ def test_a_documented_recovery_procedure_is_executed():
     )
 
 
-def test_a_suspended_member_is_recoverable_without_minting_a_new_membership(lab):
-    """Recovery is a platform capability, not only a documented procedure.
-
-    Suspension used to be a one-way door: ``change_membership_status`` accepted
-    only SUSPENDED or REVOKED, so the recovery path was re-invitation - a new
-    membership row, a new id, and one person's audit trail split in two. The
-    restore transition keeps the identity, and the listing filter makes the
-    suspended row nameable, because a restore whose subject cannot be discovered
-    is not a capability.
-    """
-    lab.act_as("owner-recovery")
-    workspace = lab.create_workspace()
-    membership = lab.admit(workspace["id"], "recover-me@example.com")
-
-    lab.act_as("owner-recovery")
-    lab.ok(lab.client.post(
-        f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/suspend"))
-
-    lab.act_as("owner-recovery")
-    suspended = lab.ok(lab.client.get(
-        f"{WORKSPACES}/{workspace['id']}/members", params={"status": "SUSPENDED"}))["items"]
-    assert [row["id"] for row in suspended] == [membership["id"]], (
-        "a suspended membership must remain nameable to the administrator who suspended it"
-    )
-
-    lab.act_as("owner-recovery")
-    restored = lab.ok(lab.client.post(
-        f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/restore"))["membership"]
-
-    assert restored["id"] == membership["id"], "recovery must not mint a new membership"
-    assert restored["status"] == "ACTIVE"
-    assert membership["id"] in [row["id"] for row in lab.members(workspace["id"])]
-
-
 # ---------------------------------------------------------------------------
 # Capability matrix (directive section D, deliverable 1)
 # ---------------------------------------------------------------------------
@@ -425,9 +391,6 @@ def _platform_sources() -> str:
         "solspire/platform_workspace_router.py",
         "solspire/platform_product_registry.py",
         "solspire/platform_task_entity.py",
-        "solspire/platform_project_entity.py",
-        "solspire/platform_entity_envelope.py",
-        "solspire/platform_organisation_entity.py",
         "solspire/organisation_workspace_manager.py",
     )
     return "\n".join(
@@ -508,19 +471,15 @@ CAPABILITIES: tuple[Capability, ...] = (
     ),
     Capability(
         "Universal entity contracts", PARTIAL,
-        ("test_every_universal_entity_carries_the_shared_envelope",),
-        gap="Every universal entity the platform has now publishes one versioned "
-            "envelope instead of its own shape: the organisation, the workspace, "
-            "the project, the task, the approval and the two platform records that "
-            "carry them (membership, installation), through "
-            "solspire/platform_entity_envelope.py. Organisation is published as a "
-            "projection over the workspace row it is stored as "
-            "(solspire/platform_organisation_entity.py), not as a second store, so "
-            "the two views cannot disagree about the same organisation. Six of the "
-            "directive's entities still have no universal contract at all - Person, "
-            "Asset, Resource, Production, Event and Deliverable.",
-        gap_detector=lambda: ("entity_envelope" in _platform_sources().lower()
-                              and _unbound_universal_types() > 0),
+        ("test_a_project_is_created_and_moves_through_its_own_lifecycle",),
+        gap="Project, Task and Approval now have platform entities: an "
+            "identity, a lifecycle, a workspace scope and a product reference "
+            "the platform never dereferences. The other six the directive names "
+            "- Person, Asset, Resource, Production, Event, Deliverable - still "
+            "have no universal contract, and there is no shared entity envelope "
+            "binding the three that exist.",
+        gap_detector=lambda: (_no_platform_route("/entities")
+                              and "universal_entity" not in _platform_sources().lower()),
     ),
     Capability(
         "Versioned platform API under /api/platform/v1", PRESENT,
@@ -578,6 +537,42 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_the_store_ddl_contains_no_destructive_statement"),
     ),
 )
+
+
+# ---------------------------------------------------------------------------
+# Recovery evidence for capability 14
+# ---------------------------------------------------------------------------
+
+
+def test_a_documented_recovery_procedure_is_executed():
+    """The recovery third of capability 14, delegated to the module that owns it.
+
+    The matrix requires a row's evidence to be executable *in this file*, and pulse
+    44 bound the runbook to the service in `tests/test_platform_recovery_drill.py`.
+    Restating that binding here would create a second copy free to drift, so this
+    node loads that module and drives its own extractors. If either the runbook or
+    the drill moves, this fails.
+
+    The citation existed without this definition from `f02eda54` (pulse 44) until
+    this commit: the row named a node nobody had written, so capability 14 claimed
+    recovery evidence that no assertion produced. `main` was red on
+    `router-composition` from that merge onward whenever the gate ran.
+    """
+    import importlib.util
+
+    path = REPO_ROOT / "tests" / "test_platform_recovery_drill.py"
+    spec = importlib.util.spec_from_file_location("_pulse68_recovery_drill", path)
+    drill_tests = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drill_tests)
+
+    assert drill_tests.RUNBOOK.exists(), f"the runbook is missing: {drill_tests.RUNBOOK}"
+    documented = set(drill_tests._documented_procedures(
+        drill_tests.RUNBOOK.read_text(encoding="utf-8")))
+    executed = set(drill_tests._drill_procedures())
+    assert documented, "the runbook documents no procedure; the extractor is broken"
+    assert documented <= executed, (
+        f"documented but not executed by the drill: {sorted(documented - executed)}"
+    )
 
 
 # ---------------------------------------------------------------------------
