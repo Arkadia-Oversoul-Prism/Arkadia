@@ -210,7 +210,16 @@ eight adjudicated entries in the boundary fixture plus the two count literals co
 **TESTS:** 18 passed (guard); 22 passed (gate wiring, +1); 11 passed (architecture); 100 passed /
 1 skipped (nine related platform suites); four live source controls + two live wiring controls, each
 reddening exactly its node, both files restored byte-identically; CP10 PASS.
-**CI:** UNKNOWN at this head until its check-runs are read.
+**CI:** measured at `d465863c` (the head carrying the pin repair). **21 of 22 completed
+`success`** — including `security-metadata`, which was **red** at `bbc3c3f5` and is the gate the pin
+repair unreddened, and `adapter-conformance`, which is the gate that executes the new guard. **One
+failure: `router-composition`**, on
+`test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion`
+— a capability row demands a node (`test_a_documented_recovery_procedure_is_executed`) that the file
+does not define. That node fails on `main` in a stashed worktree too, and `router-composition` runs on
+**no** `main` commit (main carries 18 check-run names, this one is not among them), so the gate is red
+because the tree is red, not because this branch broke it. Not repaired: it is a different surface
+from this move and is named as the next bounded candidate.
 **PR:** draft, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-86/` (`production-guard.txt`, `gate-wiring.txt`,
 `architecture.txt`, `controls.txt`, `authorisation-surface.txt`, `regression.txt`).
