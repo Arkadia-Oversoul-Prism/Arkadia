@@ -218,3 +218,38 @@ ratification of CONTRACT-01/02; the entitlement-source and machine-identity deci
 or commissioning act.
 **STATUS:** COMPLETE (the bounded move landed on a branch, tested, with controls). Not merged, not
 deployed, not accepted.
+
+---
+
+## 10. Post-push CI measurement — G5 is green on the gate that was red
+
+Read after `church-media-os#28` was pushed, at head `78059e7c`, and it **supersedes the `UNKNOWN`
+recorded in §9**. Nothing above is rewritten.
+
+| Check | Base `eb494e07` / `9977ba78` | This head `78059e7c` |
+| --- | --- | --- |
+| `Typecheck, lint, tests, build` | **failure** | **pass** (2m26s) |
+| `validate` | pass | **pass** (2m35s) |
+| `Vercel` (commit status, not a check-run) | failure | **failure** — identical, therefore pre-existing |
+
+The job's own step list is the evidence, not the conclusion. All eleven substantive steps ran and
+succeeded, including the one that was failing:
+
+```
+7 Typecheck: success      9 Apply migrations to the isolated PostgreSQL service: success
+8 Lint: success          10 Unit and integration tests: success
+                         11 Production build: success
+```
+
+and the build log reads `✓ Compiled successfully in 10.5s`. This is not a skipped step read as a
+pass.
+
+`Vercel` is a **commit status**, not a check-run, so a `check-runs` query does not see it — which is
+why §9's table listed three checks and `gh pr checks` lists four. It fails identically at `eb494e07`,
+`9977ba78` and `78059e7c`, so it is a property of the Preview project configuration and not of this
+change. Recorded rather than dismissed, because "pre-existing" is a claim that needs the same
+measurement as any other.
+
+**G5 at this head is `PASS` for the two gates the repository defines.** That is a statement about one
+head on one branch, not about the Media stack: `main` `df3dd60d` still does not typecheck until a
+human merges `#20`.
