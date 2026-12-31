@@ -118,6 +118,48 @@ and 10 integration nodes in `tests/integration/reports.test.ts`, which are the t
 Evidence: `evidence/pulse-72/media-suite.txt`, `media-static.txt`, `media-build-tail.txt`,
 `media-negative-controls.txt`.
 
+### CI at the submitted head, read rather than inferred
+
+`church-media-os#26` head `eb494e07` — three checks:
+
+| Check | Result | Classification |
+| --- | --- | --- |
+| `validate` | **success** | — |
+| `Typecheck, lint, tests, build` | **failure** | **NOT ATTRIBUTABLE** — see below |
+| `Vercel Preview Comments` / `Vercel` status | success / **failure** | `failure` on the base `1e78466a` **and** on `main` `df3dd60d` — pre-existing |
+
+The failing step is the **last** one, `Production build`, and the error is a build-time fetch of
+Google Fonts:
+
+```
+An error occurred in `next/font`.
+TypeError: Cannot read properties of null (reading '1')
+  at .../@next/font/dist/google/loader.js:122:78
+  at async nextFontGoogleFontLoader (.../loader.js:104:33)
+```
+
+Every step before it passed in the same job — install, `db:generate`, `typecheck`, `lint`,
+`db:migrate`, and **349 tests**. Three independent facts put the failure outside this diff:
+
+1. the failing file is `src/app/layout.tsx` (`next/font/google` for Inter and Newsreader), which this
+   diff does not touch;
+2. the build has an **unconditional** build-time dependency on that CDN, and the **base** tree
+   `1e78466a` fails the same step when the host is unreachable — reproduced locally by pointing
+   `fonts.googleapis.com` and `fonts.gstatic.com` at `127.0.0.1`, then restored;
+3. the base's CI passed this same job at `2026-12-30T09:18Z`, so the fetch normally succeeds; today
+   the runner receives an unparseable response rather than no response.
+
+The job was re-run **once** — not until green — and failed identically at `04:33:14Z` vs `04:29:53Z`.
+
+**Not measured, and therefore not claimed:** that the base would also fail this job on the GitHub
+runner *today*. `ci.yml` carries no `workflow_dispatch`, and this pulse deliberately did not open a
+control PR to force an execution at the base revision, because a duplicate head is exactly what §H
+forbids without a documented reason. The bounded repair — self-hosting the two families with
+`next/font/local` so the product build has no third-party CDN dependency — is **proposed, not
+performed**: it is a separate slice, and this pulse's move is complete without it.
+
+Evidence: `evidence/pulse-72/media-ci-classification.txt`.
+
 ## 6. Negative controls
 
 Four plants, each restored to a verified sha256 (`report-series.ts` `3dc00f42…`, `reports.ts`
@@ -144,7 +186,7 @@ this programme has already been bitten by a green that meant nothing.
 | G2 Implementation | reporting could count only | **trend + series on `/reports`** |
 | G3 Security | — | every new query is tenant-scoped; control 2 proves the isolation node detects its absence |
 | G4 Testing | domain 11 had **no test** | **+18 nodes**, four controls |
-| G5 CI | — | **UNKNOWN at this head** until read; the Media stack's other six heads are 3/3 `success` |
+| G5 CI | — | **FAILED on one check, NOT ATTRIBUTABLE.** `validate` green; `Production build` fails on a Google Fonts fetch that the base tree also needs and that this diff does not touch. A green gate is not claimed |
 | G6 Integration | — | unchanged by this slice |
 | G7 Operational acceptance | OPEN | **OPEN** — no authorised identity, no representative data |
 | G8 Operations | — | the read model's `unavailable` list now declares the trend's definition and that it is not a forecast |
@@ -180,7 +222,9 @@ tests.
 Momentum card, 18 test nodes.
 **TESTS:** Media suite **349 passed / 30 files** (baseline 331 / 28); `tsc` and `eslint` clean;
 production build `exit=0`. Four negative controls.
-**CI:** Media PR #26 head `eb494e07` — read after this record was written; see the PR.
+**CI:** Media PR #26 head `eb494e07` — `validate` success; `Typecheck, lint, tests, build` **failure**
+at the `Production build` step on a build-time Google Fonts fetch, classified **NOT ATTRIBUTABLE**
+with three independent measurements, one re-run, and one leg explicitly left unmeasured (§5).
 **PR:** [`church-media-os#26`](https://github.com/Arkadia-Oversoul-Prism/church-media-os/pull/26),
 draft, base `feat/mediaos-distribution-transport-01`; plus this Arkadia record.
 **EVIDENCE:** `docs/programme/evidence/pulse-72/` · this record
@@ -190,8 +234,11 @@ unratified.
 **BLOCKERS:** every Arkadia merge (#863–#887), the two product repairs (media #20, farm #14), the
 `#884`/`#885` queue-structure decision, and CONTRACT ratification are human decisions. Rank 3 is
 BLOCKED on those, not on engineering.
-**NEXT PULSE:** give Media OS the executable domain contract Farm OS already has
-(`tests/acceptance/domain-contract.ts` resolves each domain's state from `schema.prisma`,
+**NEXT PULSE:** two candidates, in rank order. **Rank 3 first:** self-host Media OS's two font families
+with `next/font/local`, so the product build stops depending on a third-party CDN — today that
+dependency reddens the build step of every Media head, and it is the only check standing between this
+queue and a green gate. **Then rank 6:** give Media OS the executable domain contract Farm OS already
+has (`tests/acceptance/domain-contract.ts` resolves each domain's state from `schema.prisma`,
 `src/app/api/**/route.ts` and the test tree), so the 13-domain claim is measured rather than typed.
 **AUTHORITY REQUIRED:** every merge; ratification; the queue-structure decision; the
 `test_no_firebase_persistence_in_gate` governance call; any deployment or commissioning act.

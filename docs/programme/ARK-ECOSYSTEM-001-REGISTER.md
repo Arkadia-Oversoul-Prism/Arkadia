@@ -1278,6 +1278,20 @@ control, and that is recorded rather than quietly re-run.
 is claimed by no open head, and `tests/integration/` held no `reports.test.ts` at all. A stale audit
 is not a conservative audit, and a table is not a gap list.
 
+**CI at the submitted head was read, not inferred.** Media #26 `eb494e07`: `validate` **success**;
+`Typecheck, lint, tests, build` **failure** at the last step, `Production build`, on a build-time
+`next/font` fetch of Google Fonts (`TypeError: Cannot read properties of null (reading '1')` in
+`@next/font/dist/google/loader.js`). Every earlier step in the same job passed, including the 349
+tests. Classified **NOT ATTRIBUTABLE**, on three measurements: the failing file
+(`src/app/layout.tsx`) is untouched by the diff; the base tree `1e78466a` fails the same step when the
+CDN is unreachable (reproduced locally, then restored); and Vercel is `failure` on the base **and** on
+`main`, so the second builder's red is pre-existing. Re-run once, not until green — identical failure.
+**One leg is left unmeasured rather than assumed:** whether the base would also fail this job on the
+runner *today*. `ci.yml` has no `workflow_dispatch`, and no control PR was opened to force it. The
+bounded repair — self-host the two families with `next/font/local` — is proposed, not performed, and
+is the recommended next move ahead of the domain contract, because that one external fetch is the only
+check standing between the Media queue and a green build gate.
+
 **What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; both product `main`s stay red until #20 and #14 are merged by a human; every Arkadia
 draft is still unmerged; the `#884`/`#885` queue-structure decision is the owner's; G6's **deployed**
