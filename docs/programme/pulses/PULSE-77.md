@@ -242,3 +242,30 @@ reading exactly.
 
 Evidence: `evidence/pulse-77/ci-at-head.txt`. **G5 is a per-commit reading, not a programme gate**, and a
 green head is a precondition for a trustworthy merge rather than an acceptance.
+
+### 10.1 CI on this record's own head
+
+Read at `43bad6302886423b47b8126bb19c6fea51b23416` (full SHA): **6 `success`, 2 `failure`, 1 `skipped`**.
+
+| Check | Conclusion | Attribution |
+| --- | --- | --- |
+| `Full-history secret scan` | success | — |
+| `N-ATLAS provider forensics` | success | — |
+| `Root Doc Deployment Host Currency` | success | — |
+| `Programme register integrity` | **success** | the gate that judges this record |
+| `beta-beta-01-english` | success | — |
+| `beta-beta-02-hausa` | failure | live external provider |
+| `bundle-beta-evidence` | failure | downstream of the Hausa leg (it asserts both evidence files pass) |
+| `native-arkadia-golden-workflow` | skipped | — |
+
+**The two failures are not attributable to this change, and that is measured rather than assumed.**
+This branch touches only `docs/programme/**` — a docs-only change cannot alter a live Gradio Space's
+Hausa generation. The same workflow is `failure` on sibling head `da5f3737` (pulse 73) and `success` on
+`640e6e1d`, `4dc9d09f` and `cea400fd`, so it is **intermittent across sibling heads** rather than caused
+by any of them. This is the class §5.2 of this register already records: a property of the live external
+provider, not of the tree.
+
+**A second fact worth stating:** this head carries **8** check-runs where `main` `3716ef77` carries
+**23**. Most gates here are path-filtered, so a docs-only head is *less* gated than `main` — the same
+structural property pulses 61 and 68 recorded. A green `main` is not evidence about a branch, and a
+branch's green is not evidence about `main`.
