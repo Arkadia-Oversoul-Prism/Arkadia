@@ -1,0 +1,24 @@
+CI on the pushed head ca9d22e975954f2cef2e4c1f155f667628d02165 (PR #864)
+
+    router-composition      pass    <- the gate this pulse wired; its new step executed
+    test                    pass
+    trigger-coverage        pass
+    console-contract        pass
+    boundary / adapter-conformance / persistence-contract / mvp2-validation /
+    security-metadata / stellar-contract / boot-syntax / posture-currency /
+    root-doc-deployment-host / provider-forensics / verdict-step-integrity   pass
+    Full-history secret scan pass
+    beta-beta-02-hausa      pass
+
+Two checks failed on the first run and were re-run rather than reconciled by argument:
+
+    beta-beta-01-english    fail -> pass
+    bundle-beta-evidence    fail -> pass
+
+`n-atlas-external-beta.yml` has **no `paths` filter** (it runs on every pull request) and calls a
+live external N-ATLAS runtime. Its first-run evidence bundle recorded
+`"reason": "external runtime did not return usable inference", "errors": []` for beta-01 while
+**beta-02 passed in the same run** - the same runner, credentials and workflow - and
+`gh run rerun 52574820486 --failed` then produced `pass` for both. That is external-runtime
+intermittency, proven by re-execution, and it is not attributable to a diff that touches no
+N-ATLAS file.

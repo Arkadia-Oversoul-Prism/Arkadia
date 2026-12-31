@@ -1,0 +1,30 @@
+# Pulse 66 — composition measured, not assumed
+# Merges performed in detached worktrees; zero conflicted paths unless stated.
+
+## branch b7ac4fe3 + #881 (prog/pulse-65-contract-version-negotiation-01)
+git merge --no-edit origin/prog/pulse-65-contract-version-negotiation-01
+-> Auto-merging completed; 'git diff --name-only --diff-filter=U' empty (ZERO conflicts)
+-> composed conformance lane:
+   pytest tests/test_platform_failure_isolation.py tests/test_platform_contract_version_negotiation.py \
+          tests/test_platform_adapter_conformance.py tests/test_platform_cross_product_isolation.py \
+          tests/test_platform_adapter_conformance_ci_wiring.py
+   -> 117 passed
+Both pulses edit solspire/platform_contract.py and the same workflow, and still merge
+cleanly because this pulse's response builder is PRIVATE (_internal_error_response,
+no __all__ change) and its clause sits after #881's negotiation block.
+
+## branch b7ac4fe3 + #880 (prog/pulse-64-register-reconciliation-01)
+git merge --no-edit origin/prog/pulse-64-register-reconciliation-01
+-> Auto-merging docs/programme/ARK-ECOSYSTEM-001-REGISTER.md; ZERO conflicted paths
+
+## #880 + #881 — PRE-EXISTING conflict, not caused by this pulse
+Both append a section at end-of-file of docs/programme/ARK-ECOSYSTEM-001-REGISTER.md:
+CONFLICT (content): Merge conflict in docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+This pulse's own append makes the tail a three-way union. The only correct
+resolution is a union of the appended blocks (28, 29, 30) — no line an earlier
+pulse wrote may be rewritten.
+
+## Identifier claimed
+This pulse appends '## 30.' rather than '## 13.': pulses 47, 48 and 52 each
+authored '## 13.' (reconciled by #880) and pulse 65 claims '## 29.'. 30 is the
+next identifier no open head claims, so it cannot add a fourth collision.

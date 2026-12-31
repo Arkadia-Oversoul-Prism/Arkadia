@@ -1,0 +1,5 @@
+# sha256 of solspire/platform_contract.py (the REPAIRED module)
+# measured immediately before, and immediately after, the live negative control
+# that removed the INTERNAL_ERROR clause and restored it. Identical == byte-identical.
+1cfdb2a3d4963bc82f37fd8c8dd9b5ecd0d366c505b56531f07563e2c456d3c6  solspire/platform_contract.py
+1cfdb2a3d4963bc82f37fd8c8dd9b5ecd0d366c505b56531f07563e2c456d3c6  solspire/platform_contract.py
