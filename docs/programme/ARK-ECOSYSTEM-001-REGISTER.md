@@ -3018,3 +3018,70 @@ not a reconciliation; the defect is stated rather than resolved. CONTRACT-01 and
 unratified, so no deliverable can be `ACCEPTED`; no deployed origin was contacted (G6's deployed leg
 unmeasured); no authorised identity exercised a product workflow (G7 open); G9 and G10 are open. **No
 gate was closed.** A deterministic build is a precondition for trusting G5, not G5 itself.
+
+---
+
+## 12.75 Current authoritative state — measured by pulse 75 (2026-12-31)
+
+Purely additive. No line an earlier pulse wrote is rewritten; where this section contradicts a
+recorded claim, the contradiction is stated here and the older text is left standing.
+
+### 12.75.1 Queue, re-read from GitHub
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **28** (`#863`–`#890`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **9** (`#20`–`#28`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **10** (`#14`–`#23`) + `#24` this pulse |
+
+`main` has not moved since pulse 46, so it remains **29 pulses behind** the programme. Both product
+`main`s remain red; their repairs (`#20`, `#14`) remain green and unmerged, so rank 3's two largest
+instances stay BLOCKED on human authority.
+
+### 12.75.2 A correction to §12.74.3 — the Farm `#23` `validate` failure was not a database name
+
+§12.74.3 recorded that the job's PostgreSQL service "is created under a different database name than
+its `DATABASE_URL`". Measured, that is wrong. `gh api .../actions/jobs/163512469137` shows steps 7, 8
+("Create isolated migration validation database", "Apply and verify every checked-in Prisma
+migration") and 9–13 **success**; the red step is **14, `npm run test:e2e`**. The
+`FATAL: database "rhema" does not exist` lines are the service container's own
+`pg_isready -U rhema` health probe (pg_isready defaults the database to the role name) interleaved
+into the job log, and the health check passes.
+
+The real failure is an assertion — `403 !== 201` at `tests/e2e/workflows.test.mjs:82` and `:130`.
+`#22`'s `resolveRecordDivision` refuses a division-less record for a non-org-wide actor, and the e2e
+suite created three products and one ingredient-stock movement with no `divisionId` as the Chief of
+Operations. Both endpoints accept an optional `divisionId`, so the caller was stale, not the rule
+over-broad.
+
+Two consecutive pulses have now recorded a cause that a single additional read disproved (pulse 73:
+"not attributable", by comparing a tree to itself; pulse 74: a workflow configuration error, from
+container log noise). The lesson is procedural, not incidental: **read the failing step and its
+assertion before naming a cause.**
+
+### 12.75.3 What pulse 75 changed
+
+| Change | Path (`rhema-farm-os`) |
+| --- | --- |
+| Four creation sites name their division (RAB, FEED, AQUA, FEED) | `tests/e2e/workflows.test.mjs` |
+| Two assertions carry their response body instead of `403 !== 201` | same |
+| Node **O**: the ownership rule observed over HTTP, both polarities, with "no row left behind" | same |
+
+Measured locally against disposable PostgreSQL: typecheck 0, build 0, unit **242**, acceptance
+**24**, atomic **149**, e2e **base 2 failed → head 16 passed**, backup **14** (client/server major
+match required `postgres:17` in this sandbox; CI installs client tools explicitly). The base failure
+was reproduced before any edit at the same node ids and line numbers CI reported.
+
+Live negative control: `resolveRecordDivision` patched **at its definition** to drop the org-wide
+check reddens **exactly one** node — the new one — with `201 !== 403`, and no other node moves. The
+file was restored byte-identically (`sha256sum -c` → OK) and the suite returned to 16 passed.
+
+### 12.75.4 What has NOT changed
+
+No programme gate was closed. `main` is 29 pulses behind; CONTRACT-01/02 remain unratified, so no
+deliverable can be `ACCEPTED`; no deployed origin was contacted (G6's deployed leg unmeasured); no
+authorised identity exercised a product workflow (G7 open); G9 and G10 are open. Farm `#21` and
+`#22` are red on their own heads and **no pulse has read their failing steps** — `#22` is expected to
+be this same e2e defect, `#21` is not explained by it, and neither expectation is evidence.
+This section is an append, not a reconciliation; the register's currency defect (§12.74.4) is
+unchanged.

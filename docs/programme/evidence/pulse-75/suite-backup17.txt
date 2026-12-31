@@ -1,0 +1,26 @@
+npm notice run rhema-farm-os@0.1.0 test:backup
+npm notice run node --test --test-concurrency=1 tests/backup/*.test.mjs
+NOTICE:  database "rhema_backup_test" does not exist, skipping
+NOTICE:  database "rhema_restore_test" does not exist, skipping
+✔ backup set contains database, media, metadata and checksums (288.663282ms)
+✔ restore brings back matching database rows and media bytes (2264.633283ms)
+✔ restore rejects a missing media archive before touching the database (1791.677059ms)
+✔ restore rejects an invalid media checksum before touching the database (1586.673118ms)
+✔ restore rejects a missing database dump (1540.907452ms)
+✔ restore rejects a corrupt database dump even when its checksum matches (1618.214425ms)
+✔ restore rejects a missing checksum file (1610.909186ms)
+✔ restore rejects an incorrect target confirmation (1758.749411ms)
+✔ restore refuses an automated restore without the non-production flag (1745.339383ms)
+✔ restore rejects an absolute-path archive entry (1683.285229ms)
+✔ restore rejects a parent-directory traversal entry (1659.569591ms)
+✔ restore rejects a symlink archive entry (1654.618571ms)
+✔ restore rejects a media byte-count mismatch (1809.974097ms)
+✔ a failed media swap rolls the database back and keeps the old media (2536.917017ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25521.002094
