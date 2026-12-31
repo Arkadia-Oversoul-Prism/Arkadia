@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from persistence import durable
+from solspire.platform_entity_envelope import attach
 from solspire.organisation_workspace_manager import (
     WorkspaceConflict,
     WorkspaceInvalid,
@@ -97,10 +98,16 @@ class ProductInstallation:
 
     def to_dict(self) -> dict[str, Any]:
         # `installed_by` stays in the durable row and the audit trail; it is not
-        # projected to ordinary workspace members.
+        # projected to ordinary workspace members. The envelope states that
+        # withholding rather than leaving the actor to look merely absent.
         data = asdict(self)
         data.pop("installed_by", None)
-        return data
+        return attach(
+            data, "INSTALLATION",
+            entity_id=self.id, workspace_id=self.workspace_id,
+            lifecycle=self.state, revision=self.version,
+            created_by=None, source="PLATFORM", visibility="WITHHELD",
+        )
 
 
 class ProductNotRegistered(WorkspaceInvalid):

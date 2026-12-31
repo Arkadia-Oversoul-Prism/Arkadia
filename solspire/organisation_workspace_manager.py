@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from persistence import durable
+from solspire.platform_entity_envelope import attach
 
 _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
     os.environ.get("SOLSPIRE_DATA_DIR", "data"), "solspire_projects.db"
@@ -141,7 +142,11 @@ class OrganisationWorkspace:
         # because existing consumers read it.
         payload["workspace_type"] = "ORGANISATION"
         payload["workspace_id"] = self.id
-        return payload
+        return attach(
+            payload, "WORKSPACE",
+            entity_id=self.id, workspace_id=self.id, lifecycle=self.lifecycle,
+            revision=self.version, created_by=self.created_by, source="PLATFORM",
+        )
 
 @dataclass(frozen=True)
 class WorkspaceMembership:
@@ -156,7 +161,12 @@ class WorkspaceMembership:
     version: int
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        return attach(
+            asdict(self), "MEMBERSHIP",
+            entity_id=self.id, workspace_id=self.workspace_id,
+            lifecycle=self.status, revision=self.version,
+            created_by=self.created_by, source="PLATFORM",
+        )
 
 def _now() -> float:
     return time.time()
