@@ -1,0 +1,37 @@
+LIVE NEGATIVE CONTROL — reconciliation disabled at its definition
+==================================================================
+Change applied to the real tree (persistence/durable.py::_reconcile): the body
+
+    reconcile_additive_columns(conn, schema)
+    conn.commit()
+    _reconciled.add(key)
+
+was reduced to
+
+    _reconciled.add(key)
+
+so every call site inherits the disabled behaviour (the control is planted at
+the definition, not at one call site).
+
+Observed:
+
+  FAILED tests/test_schema_migrations.py::test_a_legacy_database_is_upgraded_in_place
+  FAILED tests/test_schema_migrations.py::test_legacy_rows_are_readable_after_the_repair
+  FAILED tests/test_schema_migrations.py::test_a_migrated_legacy_database_converges_on_a_fresh_one
+  FAILED tests/test_schema_migrations.py::test_reconciling_is_idempotent
+  4 failed, 28 passed in 0.43s
+
+The four that redden are exactly the four nodes that assert the repair works.
+The 28 that stay green are the additive-only, fail-closed, ordering, recording
+and parser nodes, which do not depend on connect() reconciling.
+
+Restoration:
+
+  persistence/durable.py: OK        (sha256 verified against the pre-control value)
+  --- restored byte-identically ---
+
+Suite after restoration: 32 passed.
+
+The in-suite control `test_without_reconciliation_the_legacy_read_fails` drives
+the same defect through monkeypatch, so the guard cannot be disarmed by deleting
+this live experiment.

@@ -1,0 +1,13 @@
+MAIN   (detached worktree at main 3716ef77):
+EXIT=1
+15 failed, 6449 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 413.97s (0:06:53)
+
+BRANCH (prog/pulse-82-backward-compatible-migrations):
+15 failed, 6482 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 402.37s (0:06:42)
+
+FAILING/ERROR NODE SET: main=16 branch=16
+sha256 main:   dd1dbfd5dd1205353d5e0463404adaf8ccfb8dd52399c5a9187dacc54c6df486
+sha256 branch: dd1dbfd5dd1205353d5e0463404adaf8ccfb8dd52399c5a9187dacc54c6df486
+comm -3: (empty = identical)
+
+COLLECTED: main 6499 -> branch 6531 (+32 = the new test file)
