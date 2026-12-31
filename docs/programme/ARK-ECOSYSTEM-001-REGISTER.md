@@ -2803,3 +2803,73 @@ is genuine unowned tree debt. That last node is the next bounded move.
 queue-structure decision is the owner's; G5 is unmeasured for this branch until CI runs; G6's
 deployed leg, G7, G8, G9 and G10 are open. **No gate was closed.** A repaired pin is not a repaired
 pipeline, and a merge is not an acceptance.
+## 12.2 Current authoritative state — measured by pulse 72 (2026-12-31)
+
+Section 12 is left untouched as the pulse-46 measurement and §12.1 as pulse 71's. This section is
+subordinate to §12 for the same reason §12.1 was: the open queue's branches carry §13–§32, and a
+second §13 on `main`'s line would manufacture the duplicate-identifier composition defect pulse 70
+built a resolver for. A section number is not worth a conflict.
+
+**This register on `main` still stops at pulse 46 while the open queue reaches pulse 71.** The
+standing defect pulse 31 recorded is now 26 pulses deep. Reading `main` tells you about pulse 46,
+not about the programme.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **25** (#863–#887) | 18 `success`, 3 `skipped`, 0 `failure` — **and misleading**: the two gates that are red did not run at this revision |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **7** (#20–#26) | `Typecheck, lint, tests, build` **failure**, `validate` **failure**; repair #20 unmerged — **every one of the six pre-existing heads is 3/3 `success`**, so the stack is green and `main` is red |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **10** (#14–#23) | `validate` **failure**, `validate-and-test` **failure**; repair #14 unmerged |
+
+**Correction to §12.1.** It records 24 open Arkadia drafts; the live count is **25**, because #887 is
+pulse 71's own branch. A queue count taken while the pulse's own PR is open is off by one, in the same
+direction, every pulse.
+
+**The move §12.1 recommended was not eligible.** It named
+`test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate` as "the one genuine
+unowned tree-debt node on `main`". The node's own docstring says the opposite — it is a
+**proxy-invalidation awaiting a sovereign decision**, deliberately left failing, because re-pinning it
+would loosen a persistence boundary. It is `HUMAN_AUTHORITY_REQUIRED`, not unowned debt. A
+recommendation to repair it would have been an agent widening a governance boundary.
+
+**What pulse 72 established** (detail in [`pulses/PULSE-72.md`](pulses/PULSE-72.md)). Media OS
+domain 11 — *reporting and analytics* — could report *how many* and not *which way*: every figure on
+`/reports` was one window aggregate, so `published: 3` could not distinguish a recovering month from a
+collapsing one, and the domain carried **no test at all**. It now carries a time series: a pure
+bucketing module (`src/lib/domain/report-series.ts`) that assigns each instant by the institution's
+calendar day and compares the window's second half with its first, five measures wired into the read
+model, and a **Momentum** card on `/reports`. Two rules are pinned by tests rather than by prose: a
+bucket boundary is the institution's day and not UTC's, and a window with no observations in its first
+half reports `UNKNOWN` with a null percentage rather than `FLAT 0%`. The series is not a second
+opinion — each measure's total is asserted equal to the aggregate it explains, to the sum of its
+buckets, and to the sum of the trend's two halves.
+
+Measured at `1e78466a` → `eb494e07`: suite **331 → 349 passed** (28 → 30 files, exactly the 18 new
+nodes), `tsc` and `eslint` clean, production build `exit=0` with `/reports` emitted, four negative
+controls each reddening exactly their intended nodes. A fifth attempt at a control was a
+non-terminating loop that OOMed instead of failing and was replaced; a control that hangs is not a
+control, and that is recorded rather than quietly re-run.
+
+**The measurement that decided the domain was not the register's table.** §20.1 records Media at
+11 PRESENT / 2 PARTIAL; the deciding facts were that domain 10 is closed by #25's transport, domain 11
+is claimed by no open head, and `tests/integration/` held no `reports.test.ts` at all. A stale audit
+is not a conservative audit, and a table is not a gap list.
+
+**CI at the submitted head was read, not inferred.** Media #26 `eb494e07`: `validate` **success**;
+`Typecheck, lint, tests, build` **failure** at the last step, `Production build`, on a build-time
+`next/font` fetch of Google Fonts (`TypeError: Cannot read properties of null (reading '1')` in
+`@next/font/dist/google/loader.js`). Every earlier step in the same job passed, including the 349
+tests. Classified **NOT ATTRIBUTABLE**, on three measurements: the failing file
+(`src/app/layout.tsx`) is untouched by the diff; the base tree `1e78466a` fails the same step when the
+CDN is unreachable (reproduced locally, then restored); and Vercel is `failure` on the base **and** on
+`main`, so the second builder's red is pre-existing. Re-run once, not until green — identical failure.
+**One leg is left unmeasured rather than assumed:** whether the base would also fail this job on the
+runner *today*. `ci.yml` has no `workflow_dispatch`, and no control PR was opened to force it. The
+bounded repair — self-host the two families with `next/font/local` — is proposed, not performed, and
+is the recommended next move ahead of the domain contract, because that one external fetch is the only
+check standing between the Media queue and a green build gate.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main`s stay red until #20 and #14 are merged by a human; every Arkadia
+draft is still unmerged; the `#884`/`#885` queue-structure decision is the owner's; G6's **deployed**
+leg, G7, G8, G9 and G10 are open. **No gate was closed.** A trend is not a forecast, and a green
+branch is not a delivered product.
