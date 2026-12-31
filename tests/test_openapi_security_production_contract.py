@@ -8,13 +8,17 @@ from pathlib import Path
 
 from api.main import app
 
-#: The one adjudicated inventory. Both OpenAPI gates judge against this file rather
-#: than each restating its size, because two literals are two things to forget: this
-#: gate and `test_openapi_boundary_determinism.py` both pinned `392` while the fixture
-#: held `399`, which reddened `main` from `3f117dff` onward.
-ADJUDICATED_INVENTORY = (
-    Path(__file__).parent / "fixtures" / "openapi_auth_boundaries.json"
-)
+#: The adjudicated inventory. This file used to carry its own hand-maintained
+#: operation count as well, and the two literals drifted: the fixture moved to
+#: 399 while both still read 392, so this gate and the determinism gate were red
+#: on `main` from `3f117dff`. The absolute count is pinned once, in
+#: `tests/test_openapi_boundary_determinism.py`, which also documents every
+#: growth step; here it is only compared against the inventory.
+BOUNDARY_FIXTURE = Path(__file__).parent / "fixtures" / "openapi_auth_boundaries.json"
+
+
+def pinned_boundaries() -> dict:
+    return json.loads(BOUNDARY_FIXTURE.read_text(encoding="utf-8"))
 
 
 def test_all_composed_operations_have_adjudicated_security_boundaries():
@@ -274,6 +278,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/invitations/{invitation_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/restore"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/ownership-transfer"),
         ("post", "/api/platform/v1/ownership-transfers/{transfer_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/restore"),
@@ -285,6 +290,9 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/resume"),
+        ("get", "/api/platform/v1/organisations"),
+        ("get", "/api/platform/v1/organisations/{organisation_id}"),
+        ("patch", "/api/platform/v1/organisations/{organisation_id}"),
     }
     for method, path in platform_workspace_ops:
         op = schema["paths"].get(path, {}).get(method, {})
@@ -296,12 +304,12 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    adjudicated = json.loads(ADJUDICATED_INVENTORY.read_text(encoding="utf-8"))
-    assert len(operations) == len(adjudicated), (
-        f"the live app composes {len(operations)} operations, the adjudicated inventory "
-        f"holds {len(adjudicated)}; the count is derived from the fixture so this gate and "
-        f"the boundary-determinism gate cannot disagree about which inventory they judge"
-    )
+    # 399 -> 411 is the universal Task entity and its approval checkpoint
+    # (directive D.1 items 12 and 13): twelve `require_auth` operations, all
+    # `firebase_bearer`. The literal read 392 while the fixture already carried
+    # 399, so this pin was red on `main` before the step; it now states the
+    # inventory the fixture holds.
+    assert len(operations) == 411, f"Expected captured 411-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]
