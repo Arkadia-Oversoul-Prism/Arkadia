@@ -1,0 +1,189 @@
+Pulse 71 — negative controls and gate measurements
+Base: Arkadia main 3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+Branch: prog/pulse-71-main-gate-inventory-derivation
+
+=====================================================================
+A. THE DEFECT, MEASURED ON main BEFORE ANY EDIT
+=====================================================================
+
+$ PYTHONPATH=$PWD/archive/legacy_python python -m pytest \
+    tests/test_openapi_boundary_determinism.py \
+    tests/test_openapi_security_production_contract.py \
+    tests/test_arkadia_one_foundation_acceptance.py -q -rEf
+
+3 failed, 73 passed in 6.82s
+
+FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+
+The first two, in full:
+
+  E  AssertionError: expected the 392-operation inventory, got 399
+  E  assert 399 == 392
+  E   + where 399 = len({'GET /api/codex/personal': ..., ...})
+
+The fixture is not wrong. It holds 399 entries and matches the live app exactly:
+
+  live 399 pin 399
+  === NEW (0) ===
+  === GONE (0) ===
+  === RECLASSIFIED (0) ===
+
+The literal `392` was the stale thing. It is duplicated in two files while the
+adjudicated inventory lives in one.
+
+=====================================================================
+B. FIXTURE HISTORY — the 392 -> 399 step was an adjudication, not a blind regenerate
+=====================================================================
+
+$ git log --oneline -5 -- tests/fixtures/openapi_auth_boundaries.json
+3f117dff Pulse 43 — the eight-open-head queue composes, measured rather than assumed (#859)
+4a0d9a79 Pulse 39 — the platform audit trail becomes readable and tamper-evident (#855)
+...
+
+$ for c in 3f117dff 4a0d9a79; do git show $c:...json | python -c "import json,sys;print(len(json.load(sys.stdin)))"; done
+399
+392
+
+Content diff 392 -> 399:
+
+  added 7 removed 0
+    + GET   /api/platform/v1/organisation-workspaces/{workspace_id}/projects                        firebase_bearer
+    + GET   /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}           firebase_bearer
+    + PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}           firebase_bearer
+    + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/projects                        firebase_bearer
+    + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/archive   firebase_bearer
+    + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/restore   firebase_bearer
+    + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend   firebase_bearer
+  reclassified: 4
+    GET /api/keys/pool        anonymous_no_auth_guard      -> firebase_bearer_sovereign
+    GET /api/tts/keys         anonymous_no_auth_guard      -> firebase_bearer_sovereign
+    GET /api/provider-keys    anonymous_no_auth_guard      -> firebase_bearer_sovereign
+    GET /api/keys             optional_firebase_bearer     -> firebase_bearer
+
+All seven additions are account-authenticated; all four reclassifications are
+tightenings. No boundary was loosened, so the fixture is a valid adjudication and
+the repair belongs in the tests, not in the fixture.
+
+=====================================================================
+C. THE THIRD NODE — a capability row naming an assertion that never existed
+=====================================================================
+
+$ grep -rn "test_a_documented_recovery_procedure_is_executed" tests/ docs/
+tests/test_arkadia_one_foundation_acceptance.py:394:  "test_a_documented_recovery_procedure_is_executed"),
+
+$ grep -rn "def test_a_documented_recovery_procedure_is_executed" . --include=*.py
+(no output)
+
+$ git log --oneline -S "test_a_documented_recovery_procedure_is_executed" \
+      -- tests/test_arkadia_one_foundation_acceptance.py
+f02eda54 Pulse 44 — the capability gap audit abstained on `main`, and recovery had no detector (#860)
+
+$ git grep -n "test_a_documented_recovery_procedure_is_executed" f02eda54 -- '*.py'
+f02eda54:tests/test_arkadia_one_foundation_acceptance.py:394:  "test_a_documented_recovery_procedure_is_executed"),
+
+Exactly one commit ever mentions the name, and it is a reference, never a
+definition. Capability row 14 therefore claimed evidence that did not exist, and
+the matrix's own honesty guard caught it — the guard worked; the claim was wrong.
+
+The recovery *detector* pulse 44 described does exist on main:
+
+  tests/test_platform_recovery_drill.py      PRESENT (183 lines)
+  scripts/platform_recovery_drill.py         PRESENT (523 lines)
+  docs/operations/PLATFORM-ADAPTER-RUNBOOK.md PRESENT (306 lines)
+
+$ python -m pytest tests/test_platform_recovery_drill.py -q
+10 passed in 0.56s
+
+So the row's evidence was misnamed, not missing: the executable assertion simply
+had no home in the module the matrix checks.
+
+=====================================================================
+D. NEGATIVE CONTROLS — each repair proved able to fail
+=====================================================================
+
+Control 1 — restore the stale literal in test_openapi_boundary_determinism.py:
+  FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+  1 failed, 3 passed in 1.69s
+
+Control 2 — restore the stale literal in test_openapi_security_production_contract.py:
+  FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+  1 failed in 1.35s
+
+Control 3 — delete the new recovery assertion from the acceptance module:
+  FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+  1 failed, 70 passed in 5.45s
+  (proves the row's evidence binding is live, not decorative)
+
+Control 4 — plant a declared procedure that fails in the drill's PROCEDURES:
+  FAILED tests/test_arkadia_one_foundation_acceptance.py::test_a_documented_recovery_procedure_is_executed
+  E    - PASS
+  E    + FAIL
+  1 failed in 0.72s
+  (proves the recovery assertion detects a broken drill, not merely a missing name)
+
+Every control was restored byte-identically and verified:
+
+$ sha256sum -c /tmp/pre.sha
+tests/test_openapi_boundary_determinism.py: OK
+tests/test_openapi_security_production_contract.py: OK
+tests/test_arkadia_one_foundation_acceptance.py: OK
+
+$ sha256sum -c  (drill)
+scripts/platform_recovery_drill.py: OK
+
+=====================================================================
+E. AFTER THE REPAIR
+=====================================================================
+
+$ python -m pytest <the three gate suites> -q -rEf
+77 passed in 7.26s          (was 3 failed, 73 passed; +1 is the new assertion)
+
+$ python -m pytest tests/architecture -q
+11 passed in 2.87s
+
+$ python -m py_compile api/main.py
+(compiles)
+
+$ git diff --name-only | python scripts/cp10_mutation_boundary_policy.py --judge
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+exit 0
+
+=====================================================================
+F. FULL-SUITE REGRESSION — same command, same dependency set, one pass each
+=====================================================================
+
+Command (both trees):
+  PYTHONPATH=<tree>/archive/legacy_python python -m pytest tests/ -q -rEf \
+      --continue-on-collection-errors
+
+main   3716ef77: 14 failed, 6450 passed, 34 skipped, 2 xfailed, 1 error in 454.30s
+branch (this):   11 failed, 6455 passed, 33 skipped, 2 xfailed, 1 error in 450.31s
+
+Failing/error node sets (the load-bearing comparison, not the counts):
+
+  main   : 15 nodes  sha256 eca4bf9fa1dfcc4cd6ab5174db83f6c59ec0feb1b74f71bcedd82482326a0157
+  branch : 12 nodes  sha256 ecabb0fd2952b81a6ccc60bb96fcbd60fa0bcd713a4adb2d111de36273170c8d
+
+  only on main (repaired by this branch) — 3:
+    tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+    tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+    tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+
+  only on branch (regressions) — 0
+
+Attribution of the +5 passed: 3 repaired nodes + 1 new assertion = 4, and the
+remaining +1 is the 34 -> 33 skipped variance between two runs at different
+instants (the same residual the register records for pulse 44). It is not claimed
+as a repair.
+
+Corroboration worth recording: the branch's 12-node set hashes to
+ecabb0fd2952b81a6ccc60bb96fcbd60fa0bcd713a4adb2d111de36273170c8d, which is
+byte-identical to the fingerprint pulse 70 recorded for its 22-head composed tree
+(11 failed, 6686 passed, 12 nodes, ecabb0fd...). A three-file branch off main now
+reaches the same failing-node set as that composition, independently. That is a
+cross-check on both measurements, not a claim that this branch replaces it.
+
+The remaining 12 nodes are pre-existing debt on main and are NOT repaired here.
+They are not attributable to this change and were not touched.
