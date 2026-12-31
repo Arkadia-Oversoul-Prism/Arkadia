@@ -1,0 +1,44 @@
+CI read at the Farm head, 2026-12-31, full 40-char SHA (an abbreviated SHA returns
+total_count 0 silently and reads as "no runs").
+
+head_sha = 376996639cc087425f8b59810e99bd4da8119338
+
+Two runs at this head, both pull_request, both success:
+
+  52946520726  .github/workflows/validate.yml  success   job "validate"          20/20 steps
+  52946520772  .github/workflows/ci.yml        success   job "validate-and-test"  12/12 steps
+
+validate.yml steps, in order:
+  Set up job / Initialize containers / checkout / setup-node / npm ci
+  Install PostgreSQL 16 client tools
+  Create isolated migration validation database
+  Apply and verify every checked-in Prisma migration
+  npm run typecheck
+  npm run build
+  npm run test:unit
+  npm run test:acceptance
+  npm run test:atomic
+  npm run test:e2e
+  npm run test:backup
+  (post actions, stop containers, complete) -- all success
+
+Step-log evidence that the new database nodes actually EXECUTED (not merely that the
+job concluded success):
+
+  ok 73 - the person who recorded a claim cannot verify it
+  ok 80 - a verification granted while current stops reading as current once the
+          certificate lapses
+
+Unit totals from the ci.yml step log: tests 258 / pass 258 / fail 0.
+Acceptance totals: tests 24 / pass 24 / fail 0.
+
+WHY BOTH RUNS MATTER. ci.yml runs only typecheck + unit + acceptance. The atomicity
+and e2e suites -- 21 of this pulse's 37 new nodes -- are executed by validate.yml
+alone. A green "validate-and-test" is therefore NOT evidence that the database guard
+ran; the check that carries it is "validate". Reading only the first run's conclusion
+would have produced a true statement about the wrong half of the evidence.
+
+check-runs at this head: 3 total, 3 success, 0 non-success.
+
+Arkadia record head 7df0b6e8363fc9a361fa749202d7ebbaefd0a1ca: 8 check-runs,
+8 success, 0 non-success (includes "register-integrity" and "Full-history secret scan").

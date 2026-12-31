@@ -1,0 +1,18 @@
+=== typecheck ===
+exit=1
+=== unit ===
+ℹ tests 258
+ℹ pass 258
+ℹ fail 0
+=== acceptance ===
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+typecheck exit=0
+ℹ tests 170
+ℹ pass 170
+ℹ fail 0
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+build exit=0

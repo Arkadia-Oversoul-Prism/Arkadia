@@ -1,0 +1,12 @@
+✖ the recorder of a claim cannot decide it (0.72236ms)
+ℹ tests 16
+ℹ pass 15
+ℹ fail 1
+✖ failing tests:
+✖ the recorder of a claim cannot decide it (0.72236ms)
+✖ the person who recorded a claim cannot verify it (12.179379ms)
+ℹ tests 20
+ℹ pass 19
+ℹ fail 1
+✖ failing tests:
+✖ the person who recorded a claim cannot verify it (12.179379ms)
