@@ -13,6 +13,7 @@ on:
       - "solspire/platform_contract.py"
       - "solspire/platform_product_registry.py"
       - "solspire/platform_workspace_router.py"
+      - "solspire/platform_production_entity.py"
       - "scripts/arkadia_adapter_conformance.py"
       - "scripts/derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance.py"
@@ -20,6 +21,7 @@ on:
       - "tests/test_platform_adapter_conformance_ci_wiring.py"
       - "tests/test_platform_integration_proof.py"
       - "tests/test_platform_cross_product_isolation.py"
+      - "tests/test_platform_production_entity.py"
       - "scripts/platform_integration_proof.py"
       - "tests/fixtures/adapter_conformance/**"
       - ".github/workflows/platform-adapter-conformance.yml"
@@ -30,6 +32,7 @@ on:
       - "solspire/platform_contract.py"
       - "solspire/platform_product_registry.py"
       - "solspire/platform_workspace_router.py"
+      - "solspire/platform_production_entity.py"
       - "scripts/arkadia_adapter_conformance.py"
       - "scripts/derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance.py"
@@ -37,6 +40,7 @@ on:
       - "tests/test_platform_adapter_conformance_ci_wiring.py"
       - "tests/test_platform_integration_proof.py"
       - "tests/test_platform_cross_product_isolation.py"
+      - "tests/test_platform_production_entity.py"
       - "scripts/platform_integration_proof.py"
       - "tests/fixtures/adapter_conformance/**"
       - ".github/workflows/platform-adapter-conformance.yml"
@@ -78,3 +82,10 @@ jobs:
         # proof harness drives one product per run; this is the only surface that
         # builds the two-product configuration and asserts independence.
         run: python -m pytest -q tests/test_platform_cross_product_isolation.py
+      - name: Execute the universal Production entity guard
+        # Directive section D.1 names Production among the universal entities and
+        # sections D.2/D.3 require "project and production discovery" from both
+        # adapters. This guard is the only surface that asserts the entity's
+        # workspace-scoped parent reference and its non-reversible completion, so
+        # without this step a change to the entity executes no gate that judges it.
+        run: python -m pytest -q tests/test_platform_production_entity.py

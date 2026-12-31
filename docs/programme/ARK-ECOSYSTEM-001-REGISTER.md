@@ -1226,3 +1226,52 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 12.86 Current authoritative state — measured by pulse 86 (2026-12-31)
+
+Appended, not inserted, and numbered `12.86` rather than `13` because `12.82`, `12.83`, `12.84` and
+`12.85` already exist on unmerged heads (#898, #899, #900, #901). Continuing their numbering keeps the
+sequence monotonic whichever of those merges first, and rewriting a section another pulse measured is
+the defect this register carries elsewhere. §0.1–§0.6 and §11–§12.85 are left untouched as their own
+pulses' measurements; this section supersedes them where they disagree.
+
+| Repository | `main` | Open drafts | Measured this pulse |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **39** (#863–#901) | `main` green: 14 `success`, `weaver_evolution` skipped, no failure |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `validate` + `Typecheck, lint, tests, build` **failure**; #20 green and mergeable |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate` + `validate-and-test` **failure**; #14 green and mergeable |
+
+**What pulse 86 established (detail in [`pulses/PULSE-86.md`](pulses/PULSE-86.md)).** Directive §D.1
+names eleven universal entities. Measured on `main` at `3716ef77`, only **Workspace** and **Project**
+had a platform identity; `Task` and `Organisation` exist only on unmerged heads (#863/#864/#865).
+`Production` — the one entity that **both** read-only proof lists require (§D.2 item 5 and §D.3 item 5
+both read "project and production discovery") and that **no** open head implemented — now has one:
+`solspire/platform_production_entity.py` plus eight operations on the platform router, guarded by 18
+nodes and executed by `platform-adapter-conformance.yml`.
+
+Two invariants are specific to this entity rather than inherited from Project. **The parent project
+reference is workspace-scoped**, so a production cannot be pointed at another tenant's project id and
+a foreign project is the same `404` as an absent one. **Completion is a recorded fact, not a toggle**:
+`COMPLETED` is reachable from `ACTIVE` only and `ARCHIVED` is its only exit. Four live source controls
+and two live wiring controls each reddened exactly their intended node, with both files restored
+byte-identically.
+
+**One inherited claim corrected rather than repeated.** §12 (pulse 46) records the Arkadia draft
+queue as twelve deep; it is **39** deep, and `main`'s register is 39 pulses stale because every pulse
+appends to an unmerged branch. The directive's §B durable-memory requirement is therefore met only
+*within* the queue, not on `main`. This pulse records that condition; it does not repair it, because
+the register is appended by 40 open heads.
+
+**Also recorded, not repaired:** two openapi tests fail on a captured-inventory pin
+(`len(operations) == 392`) on `main` itself — `main` composes **399** and this branch **407**. The
+delta is exactly the eight operations added here, every one adjudicated `firebase_bearer`, so no
+unadjudicated surface was added. The pin was already seven operations stale before this change and is
+left to a separate bounded repair.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main`s are red with green, mergeable, unmerged repairs, so directive §F
+rank 3 stays BLOCKED on human merge and not on engineering; the adapters do not yet call the new
+routes, so §D.2/§D.3 proof item 5 remains unproven by execution; F-2 (dev-mode JWT verification) is
+open and is an authorization-model decision reserved to the owner; G6's deployed leg, G7, G8, G9 and
+G10 are open. No gate was closed. A universal entity is a substrate, not a capability, and a merge is
+not a delivery.

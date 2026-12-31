@@ -1,0 +1,11 @@
+== adjudicated boundary for the eight new operations (composed application) ==
+GET    /api/platform/v1/organisation-workspaces/{workspace_id}/productions                                  -> firebase_bearer  security=[{'FirebaseBearer': []}]
+POST   /api/platform/v1/organisation-workspaces/{workspace_id}/productions                                  -> firebase_bearer  security=[{'FirebaseBearer': []}]
+GET    /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}                  -> firebase_bearer  security=[{'FirebaseBearer': []}]
+PATCH  /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}                  -> firebase_bearer  security=[{'FirebaseBearer': []}]
+POST   /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/archive          -> firebase_bearer  security=[{'FirebaseBearer': []}]
+POST   /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/complete         -> firebase_bearer  security=[{'FirebaseBearer': []}]
+POST   /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/resume           -> firebase_bearer  security=[{'FirebaseBearer': []}]
+POST   /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/suspend          -> firebase_bearer  security=[{'FirebaseBearer': []}]
+
+composed operations on this branch: 407   (main: 399   captured-inventory pin: 392)

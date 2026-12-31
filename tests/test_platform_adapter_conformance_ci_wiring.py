@@ -27,6 +27,8 @@ DERIVATION_SUITE = "tests/test_derive_adapter_manifest.py"
 WIRING_GUARD = "tests/test_platform_adapter_conformance_ci_wiring.py"
 PROOF_SUITE = "tests/test_platform_integration_proof.py"
 PROOF_HARNESS = "scripts/platform_integration_proof.py"
+PRODUCTION_ENTITY = "solspire/platform_production_entity.py"
+PRODUCTION_GUARD = "tests/test_platform_production_entity.py"
 FIXTURE_GLOB = "tests/fixtures/adapter_conformance/**"
 
 #: Everything the oracle's verdict is a function of. A change to any of these can
@@ -43,6 +45,8 @@ GUARD_INPUTS: tuple[str, ...] = (
     DERIVATION_SUITE,
     PROOF_SUITE,
     PROOF_HARNESS,
+    PRODUCTION_ENTITY,
+    PRODUCTION_GUARD,
     FIXTURE_GLOB,
 )
 
@@ -179,6 +183,17 @@ def test_the_gate_executes_the_derivation_suite_its_manifest_depends_on(gate):
 def test_the_gate_executes_the_operational_proof_guards(gate):
     """A proof whose guards run nowhere is decoration, however good the proof is."""
     assert any(_invokes_pytest_on(step, PROOF_SUITE) for _, _, step in _all_steps(gate))
+
+
+def test_the_gate_executes_the_universal_production_entity_guard(gate):
+    """A guard for a universal entity that no workflow runs is decoration.
+
+    The entity is an input to both adapters' "project and production discovery"
+    proof, so its guard belongs to this gate rather than to a new one.
+    """
+    assert any(
+        _invokes_pytest_on(step, PRODUCTION_GUARD) for _, _, step in _all_steps(gate)
+    )
 
 
 def test_the_proof_suite_is_executed_by_this_gate_and_no_other():
