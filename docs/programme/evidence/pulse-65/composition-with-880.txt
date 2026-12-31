@@ -1,0 +1,68 @@
+# Composition of pulse 65 (dd54861b) with #880 (b74e3a36)
+
+Both heads append to docs/programme/ARK-ECOSYSTEM-001-REGISTER.md at end-of-file, which is the
+single append anchor pulse 64 measured and repaired. The conflict is therefore expected, and it was
+measured rather than assumed: a detached worktree at this branch's head was merged with #880's head.
+
+## The merge
+
+$ git worktree add --detach /tmp/compose65 dd54861b
+$ git merge --no-edit origin/prog/pulse-64-register-reconciliation-01
+Auto-merging docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+CONFLICT (content): Merge conflict in docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ git diff --name-only --diff-filter=U
+docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+
+One conflicted file, and it is the one both heads intentionally append to. No code file conflicts,
+because this branch touches solspire/platform_contract.py,
+solspire/platform_adapter_conformance.py, tests/test_platform_contract_version_negotiation.py,
+tests/test_platform_adapter_conformance.py and
+.github/workflows/platform-adapter-conformance.yml -- none of which any open head touches.
+
+## The resolution is a union, and it is the union pulse 53 and pulse 54 already specified
+
+#880's sections 13-28 are kept in place, and section 29 is appended after section 28:
+
+$ grep -nE "^## 2[6-9]\." docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+2138:## 26. Current authoritative state -- measured by pulse 62 (2026-12-30)
+2219:## 27. Current authoritative state -- measured by pulse 63 (2026-12-30)
+2334:## 28. Current authoritative state -- measured by pulse 64 (2026-12-30)
+2416:## 29. Current authoritative state -- measured by pulse 65 (2026-12-30)
+
+$ grep "^## " docs/programme/ARK-ECOSYSTEM-001-REGISTER.md | sort | uniq -d
+(no output -- every heading identifier is unique)
+
+No judgement call is required: no pulse's section supersedes another's, and no line an earlier pulse
+wrote is rewritten.
+
+## The composed tree passes #880's own guard
+
+#880 adds tests/test_programme_register_structure.py (12 nodes) and
+tests/test_programme_register_ci_wiring.py (16 nodes), which between them assert heading
+uniqueness, one current-state section per pulse, a record file for every named pulse, and a
+chronological sequence. Run on the composed tree, with section 29 present:
+
+$ python3 -m pytest -q tests/test_programme_register_structure.py tests/test_programme_register_ci_wiring.py
+28 passed in 0.61s
+
+## This branch's own lane is unaffected by the composition
+
+$ python3 -m pytest -q tests/test_platform_contract_version_negotiation.py \
+    tests/test_platform_adapter_conformance.py tests/test_platform_adapter_conformance_ci_wiring.py
+78 passed in 2.77s
+
+## Merge order
+
+Either order works. If #880 lands first, this branch needs one union resolution at the register's
+end-of-file. If this branch lands first, #880 needs the same union. Neither order leaves a duplicate
+heading or a superseded measurement, because section 29 cites sections 13-28 as #880's and adds no
+numbering that collides with them.
+
+## Provenance note
+
+The worktree above was created at `dd54861b`, which is this branch head before one docs-only amend
+that added this evidence file. The code, tests and workflow in both commits are byte-identical, so
+the composition result applies to the pushed head; the earlier SHA is recorded rather than
+substituted.

@@ -1,0 +1,33 @@
+# Pulse 66 — full-suite regression, attributed by node identity
+# Clone is NOT shallow (git rev-parse --is-shallow-repository -> false), so the
+# AGENTS.md adjudication nodes behave identically on both trees.
+
+## main 3716ef77 (detached worktree /tmp/probe/wt-main)
+14 failed, 6450 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 419.20s (0:06:59)
+nodes: 15  sha256 551609b6440c05e996a737a0ed46aac8371302c57ed09d6781e776a4c4049982
+
+## branch b7ac4fe3
+15 failed, 6469 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 411.39s (0:06:51)
+nodes: 16  sha256 dd1dbfd5dd1205353d5e0463404adaf8ccfb8dd52399c5a9187dacc54c6df486
+
+## comm -3 (left = main only, right = branch only)
+	FAILED tests/test_forge_openapi_security_boundary.py::test_forge_uses_the_declared_sovereign_header_not_a_body_secret
+
+## The one node only on the branch
+tests/test_forge_openapi_security_boundary.py::test_forge_uses_the_declared_sovereign_header_not_a_body_secret
+passes IN ISOLATION on BOTH trees (1 passed each). Its full-suite failure is:
+
+WARNING  arkadia.rate_limit:rate_limit.py:190 [RL] 429 key=ip:testclient|/api/ path=/api/forge retry=4
+
+-> a 429 from the shared in-memory limiter, keyed by client IP with a
+   wall-clock 60s window. Whether 120 anonymous requests to api.main.app land
+   inside one window depends on machine speed and file order, so the node is
+   intermittent under the full suite and independent of this change:
+   tests/test_platform_failure_isolation.py mounts no middleware and runs
+   AFTER this file alphabetically, so it cannot fill that bucket.
+
+## Delta attribution
+branch +19 passed == 19 nodes collected by the new guard (see collect-new-file.txt).
+main skipped 34 vs branch 33: the same timing artifact, a node that skipped on
+one run and executed on the other. Neither count is load-bearing; only the node
+set is.

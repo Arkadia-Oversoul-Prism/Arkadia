@@ -31,12 +31,19 @@ import sqlite3
 import threading
 from typing import Any, Iterable, Sequence
 
+from persistence.schema_migrations import (
+    reconcile_additive_columns,
+    split_statements,
+)
+
 #: Advisory lock key. Any stable int64 works; this one is the ASCII of "ARKADIA".
 ADVISORY_LOCK_KEY = 0x41524B41444941
 
 _lock = threading.Lock()
 #: Stores whose schema has already been materialised in this process.
 _ready: set[str] = set()
+#: Stores whose declared DDL has already been reconciled with a live database.
+_reconciled: set[str] = set()
 
 #: SQLite type affinities mapped onto their PostgreSQL equivalents.
 _TYPE_MAP: tuple[tuple[re.Pattern[str], str], ...] = (
@@ -252,6 +259,33 @@ def _qmark_to_pyformat(sql: str) -> str:
     return "".join(out)
 
 
+def _reconcile(conn: Any, schema: Sequence[str], key: str) -> None:
+    """Close the gap ``CREATE TABLE IF NOT EXISTS`` leaves on existing tables.
+
+    A table that already exists is not touched by its ``CREATE`` statement, so a
+    column added to a store's declared DDL later is absent from every database
+    created before it and the store fails to read its own historical rows. The
+    repair is derived from the DDL the store already declares, so no store has to
+    carry a second description of its schema.
+
+    A store that declares no ``CREATE TABLE`` (a schema that is only indexes, or
+    a caller passing a bare statement list) is left alone, and an addition that
+    would need a value SQLite cannot supply raises rather than being guessed.
+
+    Reconciling is a schema read per table, so it is remembered per store for the
+    life of the process the same way the PostgreSQL DDL is: a store's declared
+    schema cannot change without the process changing.
+    """
+    if key in _reconciled:
+        return
+    with _lock:
+        if key in _reconciled:
+            return
+        reconcile_additive_columns(conn, schema)
+        conn.commit()
+        _reconciled.add(key)
+
+
 def _materialise_postgres_schema(raw: Any, key: str, schema: Sequence[str]) -> None:
     """Create the store's tables once per process, under an advisory lock.
 
@@ -277,9 +311,10 @@ def _materialise_postgres_schema(raw: Any, key: str, schema: Sequence[str]) -> N
 
 
 def reset_schema_cache() -> None:
-    """Forget materialised schemas. Test seam only."""
+    """Forget materialised schemas and reconciled stores. Test seam only."""
     with _lock:
         _ready.clear()
+        _reconciled.clear()
 
 
 def _store_key(db_path: str, schema: Sequence[str], key: str | None) -> str:
@@ -303,12 +338,7 @@ def _split_statements(schema: Sequence[str]) -> list[str]:
     containing many (``ew_*`` declares fourteen in a single string). ``sqlite3``
     executes one statement per ``execute`` call, so both shapes must be split.
     """
-    statements: list[str] = []
-    for entry in schema:
-        for part in entry.split(";"):
-            if part.strip():
-                statements.append(part.strip())
-    return statements
+    return split_statements(schema)
 
 
 def table_shapes(schema: Sequence[str]) -> dict[str, dict[str, Any]]:
@@ -458,6 +488,8 @@ def connect(
             ) from exc
         raw = psycopg.connect(os.environ["DATABASE_URL"].strip(), row_factory=dict_row)
         _materialise_postgres_schema(raw, store_key, schema)
+        reconcile_additive_columns(raw, schema, dialect="postgres")
+        raw.commit()
         return PgConnection(raw, table_shapes(schema))
 
     directory = os.path.dirname(os.path.abspath(db_path))
@@ -477,6 +509,7 @@ def connect(
             if not statement.upper().startswith("ALTER TABLE"):
                 raise
     conn.commit()
+    _reconcile(conn, schema, store_key)
     return conn
 
 

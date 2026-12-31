@@ -1,0 +1,266 @@
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFF.............F                                                      [100%]
+=================================== FAILURES ===================================
+__________ test_an_unexpected_failure_returns_the_documented_envelope __________
+
+bench = <test_platform_failure_isolation.Bench object at 0x7483756a2660>
+exploding = {'ids': {'1c055e5f-a6f4-4e92-b632-2ade0e66f92d'}}
+
+    def test_an_unexpected_failure_returns_the_documented_envelope(bench, exploding):
+        farm, _ = bench.two_products()
+        exploding["ids"].add(farm["id"])
+    
+        response = bench.transition(farm["id"], "suspend")
+    
+        assert response.status_code == 500, response.text
+>       body = response.json()
+               ^^^^^^^^^^^^^^^
+
+tests/test_platform_failure_isolation.py:217: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:846: in json
+    return jsonlib.loads(self.content, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x74837814d010>
+s = 'Internal Server Error', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/usr/local/lib/python3.13/json/decoder.py:363: JSONDecodeError
+___________________ test_the_failure_is_json_not_plain_text ____________________
+
+bench = <test_platform_failure_isolation.Bench object at 0x748375666350>
+exploding = {'ids': {'5bd59f2e-22a1-4424-b0c0-ee05377791c1'}}
+
+    def test_the_failure_is_json_not_plain_text(bench, exploding):
+        farm, _ = bench.two_products()
+        exploding["ids"].add(farm["id"])
+    
+        response = bench.transition(farm["id"], "suspend")
+    
+>       assert response.headers["content-type"].startswith("application/json"), (
+            "an adapter cannot branch on error.code when the body is text/plain")
+E       AssertionError: an adapter cannot branch on error.code when the body is text/plain
+E       assert False
+E        +  where False = <built-in method startswith of str object at 0x7483743b9390>('application/json')
+E        +    where <built-in method startswith of str object at 0x7483743b9390> = 'text/plain; charset=utf-8'.startswith
+
+tests/test_platform_failure_isolation.py:230: AssertionError
+_____ test_the_failure_response_echoes_the_correlation_id_the_caller_sent ______
+
+bench = <test_platform_failure_isolation.Bench object at 0x748374d3df90>
+exploding = {'ids': {'6bf21730-6d1a-4b4e-ad10-64657a850d1a'}}
+
+    def test_the_failure_response_echoes_the_correlation_id_the_caller_sent(bench, exploding):
+        farm, _ = bench.two_products()
+        exploding["ids"].add(farm["id"])
+    
+        response = bench.transition(farm["id"], "suspend", headers={"X-Request-Id": "REQ-isolation-1"})
+    
+>       assert response.headers["x-request-id"] == "REQ-isolation-1"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_failure_isolation.py:241: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Headers({'content-length': '21', 'content-type': 'text/plain; charset=utf-8'})
+key = 'x-request-id'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: https://tools.ietf.org/html/rfc7230#section-3.2.2
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'x-request-id'
+
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:338: KeyError
+____________ test_a_failure_without_a_correlation_id_still_gets_one ____________
+
+bench = <test_platform_failure_isolation.Bench object at 0x748375723a80>
+exploding = {'ids': {'682e0190-a7a1-400a-9fb8-c3afa7cb7b7f'}}
+
+    def test_a_failure_without_a_correlation_id_still_gets_one(bench, exploding):
+        farm, _ = bench.two_products()
+        exploding["ids"].add(farm["id"])
+    
+        response = bench.transition(farm["id"], "suspend")
+    
+>       generated = response.headers["x-request-id"]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_failure_isolation.py:251: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Headers({'content-length': '21', 'content-type': 'text/plain; charset=utf-8'})
+key = 'x-request-id'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: https://tools.ietf.org/html/rfc7230#section-3.2.2
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'x-request-id'
+
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:338: KeyError
+___________ test_the_failure_does_not_publish_the_exception_message ____________
+
+bench = <test_platform_failure_isolation.Bench object at 0x748374cca3f0>
+exploding = {'ids': {'14fda2dc-34bd-4296-8194-e53d2b16cf93'}}
+
+    def test_the_failure_does_not_publish_the_exception_message(bench, exploding):
+        farm, _ = bench.two_products()
+        exploding["ids"].add(farm["id"])
+    
+        response = bench.transition(farm["id"], "suspend")
+    
+        assert "sup3rs3cret" not in response.text
+        assert "db.internal" not in response.text
+>       assert response.json()["error"]["message"] != SECRET_IN_MESSAGE
+               ^^^^^^^^^^^^^^^
+
+tests/test_platform_failure_isolation.py:264: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:846: in json
+    return jsonlib.loads(self.content, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x74837814d010>
+s = 'Internal Server Error', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/usr/local/lib/python3.13/json/decoder.py:363: JSONDecodeError
+_______________ test_the_platform_envelope_is_not_a_vacuous_true _______________
+
+bench = <test_platform_failure_isolation.Bench object at 0x748374099910>
+exploding = {'ids': {'5a1b1b1c-30b4-4fe3-885a-0a05ce5df342'}}
+
+    def test_the_platform_envelope_is_not_a_vacuous_true(bench, exploding):
+        """Both polarities in one measurement, so neither can be inferred.
+    
+        The same app answers the same planted failure two ways: envelope on the
+        platform prefix, uncoded on the sibling route. That contrast is the property;
+        either observation alone would pass on a broken detector.
+        """
+        farm, _ = bench.two_products()
+        exploding["ids"].add(farm["id"])
+    
+        platform_response = bench.transition(farm["id"], "suspend")
+        sibling_response = bench.client.get("/not-the-platform")
+    
+        assert platform_response.status_code == sibling_response.status_code == 500
+>       assert platform_response.json()["error"]["code"] == INTERNAL_CODE
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_failure_isolation.py:430: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:846: in json
+    return jsonlib.loads(self.content, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x74837814d010>
+s = 'Internal Server Error', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/usr/local/lib/python3.13/json/decoder.py:363: JSONDecodeError
+=========================== short test summary info ============================
+FAILED tests/test_platform_failure_isolation.py::test_an_unexpected_failure_returns_the_documented_envelope
+FAILED tests/test_platform_failure_isolation.py::test_the_failure_is_json_not_plain_text
+FAILED tests/test_platform_failure_isolation.py::test_the_failure_response_echoes_the_correlation_id_the_caller_sent
+FAILED tests/test_platform_failure_isolation.py::test_a_failure_without_a_correlation_id_still_gets_one
+FAILED tests/test_platform_failure_isolation.py::test_the_failure_does_not_publish_the_exception_message
+FAILED tests/test_platform_failure_isolation.py::test_the_platform_envelope_is_not_a_vacuous_true
+6 failed, 13 passed in 1.93s

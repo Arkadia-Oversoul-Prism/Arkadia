@@ -1,0 +1,22 @@
+# Pulse 64 — the authored register section each open head contributes
+# extracted as the LAST '## ' section of that head's register blob,
+# and asserted to name the expected pulse before it was used
+
+pulse  pr     authored  bytes   sha256 (authored section, heading included)
+   47  #863   §13        3887  69527570e8d0dbfd95168d11ed6ceabfea2dbfdec0353c19012f6fd009fb6249
+   48  #864   §13        4239  aa5ed56a4fadb0dee9ae0ea5936ad806b5aef44fade4ac7d637b7d64ab063466
+   49  #865   §14        3533  9a8532e665a307c4e1962d9d1c85e26842489161d029be6522ad4d4aceef842b
+   50  #866   §15        7072  6b455339d42fde7bc067d7f0dedbb353458325143e8ce27f491d4e7846ef3cfd
+   51  #867   §16        3619  f908514860715fdefb4367b6894c445fa8e10f16ed97052182a0ce83d7ecae6d
+   52  #868   §13        3307  dcb2f1a1b9ddeda0b0c58539acfcee808a9a20c0ac254a3206582e64878b0993
+   53  #869   §17        4149  da64a2527aa7cf19479135db663ba245aed116c353105d5204369e4410437bd6
+   54  #870   §18        4015  cce1128ce7eff5d95ebfd0b9f7918cb88a5e005405241723ae29f723a4559669
+   55  #871   §19        4911  762a88a681e405eb8f899b68b612e2838c6f1b42cb5a5ad32a26c620021ac104
+   56  #872   §20        6390  83b9f1144e60a255b57f2031c6b5875beb93015ec62f82d834115d51b1823bb0
+   57  #873   §21        5777  5e8fcd9f3bc3d50953bc863630ce7359af37d13c10afb2c94078b10611a02921
+   58  #874   §22        4228  a42d25af26634eb4d978318519d319f2cc50100513b9150cdc0ecf56bfb15af6
+   59  #875   §23        4673  e1c9d1a3c7e5b6c8aff8e5ac923a2e9960d7d35d57556eceaed1175980456101
+   60  #876   §24        5657  383189d0f7a6c504598a3beaae46a6ddd6a5b9cf6ec8046d0c005fbe60c5c4bd
+   61  #877   §25        4773  ba37c286a8a4a5b0d0b39bb791cc879e6abd5eb4231ce3e80216843c1ab3e940
+   62  #878   §26        5566  4fcf84edf0177fbf0251744c3870f54c903dc6c9b8300547399787676c5b71d3
+   63  #879   §27        6429  cd0ddf052863f23657a391645fcf1162ab1d58aea2fa01c1f91fcb86ee4ddd5a

@@ -1,0 +1,207 @@
+# C1 - the single-ACTIVE-row invariant removed
+# command: pytest tests/test_platform_membership_restore.py -q -rEf -k 'already_holds_an_active'
+# expected: the node below reddens, and only it
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_restoring_when_the_subject_already_holds_an_active_membership_is_refused _
+
+lab = <test_platform_membership_restore.Lab object at 0x7a30f4132120>
+
+    def test_restoring_when_the_subject_already_holds_an_active_membership_is_refused(lab):
+        """Re-invitation mints a second row. Restoring the first must not create two.
+    
+        ``workspace_memberships`` carries a partial unique index over
+        ``(workspace_id, subject_ref) WHERE status='ACTIVE'``, so the naive update
+        would surface as an IntegrityError rather than a typed refusal - and if the
+        index were ever dropped, it would silently admit two ACTIVE rows for one
+        person and split their authority.
+        """
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        original = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], original["id"])
+    
+        replacement = lab.admit(workspace["id"], MEMBER)
+        assert replacement["id"] != original["id"]
+    
+        lab.act_as(OWNER)
+>       refused = lab.restore(workspace["id"], original["id"])
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_membership_restore.py:348: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_platform_membership_restore.py:111: in restore
+    return self.client.post(
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_client.py:1213: in post
+    return self.request(
+/home/openhands/.local/lib/python3.13/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_client.py:803: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_client.py:1000: in send
+    raise exc
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_client.py:994: in send
+    response.read()
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:892: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:908: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_models.py:963: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/httpx2/_client.py:138: in __iter__
+    yield from self._stream
+/home/openhands/.local/lib/python3.13/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/usr/local/lib/python3.13/contextlib.py:627: in close
+    self.__exit__(None, None, None)
+/usr/local/lib/python3.13/contextlib.py:619: in __exit__
+    raise exc
+/usr/local/lib/python3.13/contextlib.py:604: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/home/openhands/.local/lib/python3.13/site-packages/anyio/from_thread.py:275: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/applications.py:1226: in __call__
+    await super().__call__(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/openhands/.local/lib/python3.13/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/openhands/.local/lib/python3.13/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:3217: in app
+    await route.handle(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:2101: in handle
+    await self.original_router.handle(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:3308: in handle
+    await included_router._handle_selected(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:2132: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:1430: in handle
+    await app(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:204: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/openhands/.local/lib/python3.13/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/openhands/.local/lib/python3.13/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:187: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+solspire/platform_contract.py:174: in contract_handler
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:792: in app
+    raw_response = await run_endpoint_function(
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/routing.py:415: in run_endpoint_function
+    return await run_in_threadpool(
+/home/openhands/.local/lib/python3.13/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/anyio/to_thread.py:61: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+/home/openhands/.local/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2667: in run_sync_in_worker_thread
+    return future.result()
+           ^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:971: in _run_job
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/openhands/.local/lib/python3.13/site-packages/fastapi/telemetry/_api.py:251: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+solspire/platform_idempotency.py:232: in wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+solspire/platform_workspace_router.py:359: in restore_workspace_member
+    membership = _manager().restore_membership(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <solspire.organisation_workspace_manager.OrganisationWorkspaceManager object at 0x7a30f4759010>
+workspace_id = '46c448cb-5c2f-4d33-9896-4a086460ee5f'
+membership_id = '6cb052da-4bb4-41ef-9751-832a3d1ec481'
+actor = 'owner-restore-1', request_id = None
+
+    def restore_membership(self, workspace_id: str, membership_id: str, actor: str,
+                           request_id: str | None = None) -> WorkspaceMembership:
+        """Return a SUSPENDED membership to ACTIVE, keeping its identity.
+    
+        Suspension is the reversible half of the membership lifecycle, mirroring
+        workspace restore and installation resume. Without it the only recovery
+        was re-invitation, which mints a new row and splits one person's audit
+        trail across two membership ids.
+    
+        ``REVOKED`` is terminal: revocation withdraws access deliberately, and
+        the platform already reinstates a revoked product installation as a *new*
+        installation rather than reviving it. Reviving a revocation would void
+        the act.
+        """
+        with self._db() as conn:
+            self._bump_workspace(conn, workspace_id)
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(actor_role)
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships WHERE id=? AND workspace_id=?""",
+                (membership_id, workspace_id),
+            ).fetchone()
+            if not target:
+                raise WorkspaceNotFound("Membership not found")
+            if target["status"] == "REVOKED":
+                raise WorkspaceConflict(
+                    "A revoked membership is terminal; re-invite to restore access"
+                )
+            if target["status"] != "SUSPENDED":
+                raise WorkspaceConflict("Membership is not suspended")
+            if actor_role == "ADMIN" and target["role"] == "ADMIN":
+                raise WorkspaceForbidden("Only the OWNER may restore an ADMIN")
+            #  workspace_memberships admits one ACTIVE row per (workspace, subject)
+            #  through a partial unique index. A re-invitation after suspension
+            #  mints a second row, so restoring the first would either violate the
+            #  index (IntegrityError) or, if the index were ever dropped, leave one
+            #  person with two live memberships. Refuse as a typed conflict.
+            already_active = conn.execute(
+                """SELECT id FROM workspace_memberships
+                   WHERE workspace_id=? AND subject_ref=? AND status='ACTIVE'""",
+                (workspace_id, target["subject_ref"]),
+            ).fetchone()
+            if already_active:
+                pass  # CONTROL C1
+>           changed = conn.execute(
+                """UPDATE workspace_memberships SET status='ACTIVE',updated_at=?,version=version+1
+                   WHERE id=? AND workspace_id=? AND status='SUSPENDED'""",
+                (_now(), membership_id, workspace_id),
+            )
+E           sqlite3.IntegrityError: UNIQUE constraint failed: workspace_memberships.workspace_id, workspace_memberships.subject_ref
+
+solspire/organisation_workspace_manager.py:650: IntegrityError
+=========================== short test summary info ============================
+FAILED tests/test_platform_membership_restore.py::test_restoring_when_the_subject_already_holds_an_active_membership_is_refused
+1 failed, 16 deselected in 0.91s
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

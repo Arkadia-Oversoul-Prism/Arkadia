@@ -1,0 +1,14 @@
+# Control C1 — the organisation step is deleted from the real gate
+# mutation: remove 'run: python -m pytest tests/test_platform_organisation_entity.py -q'
+#           from .github/workflows/solspire-route-composition.yml
+
+tests/test_platform_entity_envelope_ci_wiring.py:205: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_entity_envelope_ci_wiring.py::test_the_wired_gate_also_executes_and_selects_the_organisation_oracle[solspire-route-composition.yml]
+1 failed, 9 passed in 5.84s
+--- restored. diff vs the pulse's own change (19 insertions expected):
+ .github/workflows/solspire-route-composition.yml | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+--- restored run:
+..........                                                               [100%]
+10 passed in 5.76s

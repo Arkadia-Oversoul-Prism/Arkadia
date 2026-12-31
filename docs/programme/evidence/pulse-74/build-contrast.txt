@@ -1,0 +1,6 @@
+Failed to compile.
+Failed to fetch `Inter` from Google Fonts.
+Failed to fetch `Newsreader` from Google Fonts.
+ ✓ Compiled successfully in 7.2s
+Route (app)                                 Size  First Load JS
+BUILD_EXIT=0

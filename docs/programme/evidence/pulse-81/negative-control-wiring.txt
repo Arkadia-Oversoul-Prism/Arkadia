@@ -1,0 +1,7 @@
+# live negative control: the store removed from the gate's paths filter (both events)
+# file sha256 before == after restoration: cc80db4a8432024ba8ae08c1a9cd3fe419937299ad631289574349d1d22dc42b
+
+FAILED tests/test_platform_audit_chain_ci_wiring.py::test_every_workflow_that_names_the_guard_selects_its_inputs
+FAILED tests/test_platform_audit_chain_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[pull_request]
+FAILED tests/test_platform_audit_chain_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[push]
+3 failed, 7 passed in 0.63s

@@ -16,10 +16,15 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_contract import PlatformContractRoute
+from solspire.platform_entity_envelope import attach
+from solspire.platform_organisation_entity import (
+    NotAnOrganisation, organisation_from_workspace,
+)
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_production_entity import get_production_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
+from solspire.platform_task_entity import get_task_manager
 
 @asynccontextmanager
 async def _platform_lifespan(app):
@@ -27,7 +32,7 @@ async def _platform_lifespan(app):
     get_organisation_workspace_manager().ensure_schema()
     get_product_registry().ensure_schema()
     get_project_manager().ensure_schema()
-    get_production_manager().ensure_schema()
+    get_task_manager().ensure_schema()
     yield
 
 
@@ -125,16 +130,25 @@ def list_my_workspaces(user: dict = Depends(require_auth)) -> dict:
         from solspire.workspace_manager import get_workspace_manager
         personal = get_workspace_manager().get_for_subject(user["uid"])
         if personal:
-            items.insert(0, {
-                "id": personal.id,
-                "workspace_id": personal.id,
-                "workspace_type": "PERSONAL",
-                "display_name": personal.display_name,
-                "lifecycle": personal.lifecycle.upper(),
-                "created_at": personal.created_at,
-                "updated_at": personal.updated_at,
-                "membership": {"role": "OWNER", "status": "ACTIVE"},
-            })
+            items.insert(0, attach(
+                {
+                    "id": personal.id,
+                    "workspace_id": personal.id,
+                    "workspace_type": "PERSONAL",
+                    "display_name": personal.display_name,
+                    "lifecycle": personal.lifecycle.upper(),
+                    "created_at": personal.created_at,
+                    "updated_at": personal.updated_at,
+                    "membership": {"role": "OWNER", "status": "ACTIVE"},
+                },
+                "WORKSPACE",
+                entity_id=personal.id, workspace_id=personal.id,
+                lifecycle=personal.lifecycle.upper(),
+                # The personal workspace predates the revision counter and is a
+                # read-only projection here; an untracked revision is stated.
+                revision=None,
+                created_by=personal.canonical_subject_ref, source="PLATFORM",
+            ))
         return {"items": items, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
@@ -229,10 +243,17 @@ def get_workspace_audit_verification(
 @router.get("/organisation-workspaces/{workspace_id}/members")
 def list_workspace_members(
     workspace_id: str,
+    status: str = "ACTIVE",
     user: dict = Depends(require_auth),
 ) -> dict:
+    """Administrative read. ``status`` defaults to ACTIVE; ``ALL`` lists every row.
+
+    Suspension removes a member from the default listing, so without this filter
+    an administrator could suspend someone and then be unable to name the
+    membership needed to restore them.
+    """
     try:
-        return {"items": _manager().list_members(workspace_id, user["uid"]),
+        return {"items": _manager().list_members(workspace_id, user["uid"], status),
                 "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
@@ -322,6 +343,27 @@ def revoke_workspace_member(
     except WorkspaceError as exc:
         _raise(exc)
 
+@router.post("/organisation-workspaces/{workspace_id}/members/{membership_id}/restore")
+@idempotent
+def restore_workspace_member(
+    workspace_id: str,
+    membership_id: str,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """The exit from SUSPENDED. Revocation stays terminal.
+
+    Returns the restored membership rather than a bare status because the caller
+    needs the advanced ``version`` for the next optimistic-concurrency write.
+    """
+    try:
+        membership = _manager().restore_membership(
+            workspace_id, membership_id, user["uid"], _request_id(request)
+        )
+        return {"membership": membership.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
 @router.post("/organisation-workspaces/{workspace_id}/ownership-transfer")
 @idempotent
 def transfer_workspace_ownership(
@@ -376,6 +418,90 @@ def suspend_organisation_workspace(
         return {"ok": True, "status": "SUSPENDED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Organisation entity
+#
+# An organisation is stored as a workspace of class ORGANISATION (CONTRACT-02
+# section 5.2) and has always been readable through /organisation-workspaces.
+# Directive D.1 names Organisation as a universal entity of its own, so it is
+# published here as a projection over that same row rather than as a second
+# store: the entity module reads the payload the workspace surface returns, so
+# the two views cannot disagree about identity, name, lifecycle or revision.
+# Routes are declared in this module for the reason recorded at the Project
+# section below - a nested ``include_router`` is not flattened into the composed
+# route table by this FastAPI version.
+# ---------------------------------------------------------------------------
+
+
+class UpdateOrganisationBody(BaseModel):
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+def _organisation(payload: dict) -> dict:
+    """Project a workspace payload, refusing anything that is not an organisation."""
+    try:
+        return organisation_from_workspace(payload)
+    except NotAnOrganisation as exc:
+        # Unreachable through the manager, which only reads the organisation
+        # table. It is a 500 rather than a silent relabel if that ever changes.
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "organisation_projection_failed", "message": str(exc)},
+        )
+
+
+@router.get("/organisations")
+def list_organisations(user: dict = Depends(require_auth)) -> dict:
+    """Every active organisation the caller is an active member of."""
+    try:
+        items = _manager().list_for_subject(user["uid"])
+        return {"items": [_organisation(item) for item in items],
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisations/{organisation_id}")
+def get_organisation(organisation_id: str,
+                     user: dict = Depends(require_auth)) -> dict:
+    """One organisation. A non-member is refused exactly as an absent one."""
+    try:
+        payload = _manager().get_for_subject(organisation_id, user["uid"])
+        return {"organisation": _organisation(payload),
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisations/{organisation_id}")
+@idempotent
+def rename_organisation(
+    organisation_id: str,
+    body: UpdateOrganisationBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Rename through the audited workspace operation, then re-read the projection.
+
+    Delegating rather than writing means the organisation surface inherits the
+    existing authority rule (ADMIN or OWNER), the existing optimistic-concurrency
+    check and the existing ``WORKSPACE_UPDATED`` audit event - one mutation, two
+    views - instead of a second write path with its own rules.
+    """
+    try:
+        _manager().update_display_name(
+            organisation_id, user["uid"], body.display_name, expected_version,
+            _request_id(request),
+        )
+        payload = _manager().get_for_subject(organisation_id, user["uid"])
+        return {"organisation": _organisation(payload),
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
 
 @router.get("/products")
 def list_platform_products(user: dict = Depends(require_auth)) -> dict:
@@ -605,153 +731,232 @@ def archive_project(workspace_id: str, project_id: str, request: Request,
         _raise(exc)
 
 
-class CreateProductionBody(BaseModel):
-    """A production names its own scope and, optionally, its parent project.
+# ---------------------------------------------------------------------------
+# The universal Task entity and its approval checkpoint
+#
+# Directive section D.1 items 12 and 13: *governed task execution* and *human
+# approval checkpoints*. A task is the platform's unit of work; its completion is
+# gated by a recorded approval that the requester cannot issue themselves. The
+# product keeps the work itself - no footage, animal, harvest or cost is stored
+# here.
+# ---------------------------------------------------------------------------
 
-    ``extra="forbid"`` keeps a client-supplied workspace or subject from being
-    silently ignored: the path workspace is the only authority, and a smuggled
-    field is a 422 rather than a value the platform quietly drops.
+
+class CreateTaskBody(BaseModel):
+    """No workspace, lifecycle or subject field is accepted.
+
+    ``extra="forbid"`` makes a smuggled ``lifecycle`` or ``workspace_id`` a 422
+    rather than a silently ignored value: the path workspace is the only
+    authority and every task starts ``OPEN``.
     """
     model_config = ConfigDict(extra="forbid")
 
     display_name: str = Field(min_length=1, max_length=160)
     project_id: str | None = Field(default=None, max_length=64)
+    assignee_ref: str | None = Field(default=None, max_length=320)
     source_product: str | None = Field(default=None, max_length=80)
     external_ref: str | None = Field(default=None, max_length=200)
 
 
-class UpdateProductionBody(BaseModel):
-    display_name: str = Field(min_length=1, max_length=160)
+class UpdateTaskBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=160)
+    assignee_ref: str | None = Field(default=None, max_length=320)
 
 
-def _productions():
-    return get_production_manager()
+class RequestApprovalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str | None = Field(default=None, max_length=2000)
 
 
-@router.get("/organisation-workspaces/{workspace_id}/productions")
-def list_productions(workspace_id: str, project_id: str | None = None,
-                     user: dict = Depends(require_auth)) -> dict:
-    """Every production in the workspace, for any active member.
+class DecideApprovalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    ``project_id`` narrows the read to one project's output, which is the shape a
-    read-only adapter needs for "project and production discovery" (directive
-    sections D.2 and D.3).
-    """
+    decision: Literal["APPROVED", "REJECTED"]
+    rationale: str | None = Field(default=None, max_length=2000)
+
+
+def _tasks():
+    return get_task_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/tasks")
+def list_tasks(workspace_id: str, user: dict = Depends(require_auth)) -> dict:
+    """Every task in the workspace, for any active member."""
     try:
-        items = _productions().list_for_workspace(
-            workspace_id, user["uid"], project_id=project_id
-        )
+        items = _tasks().list_for_workspace(workspace_id, user["uid"])
         return {"items": items, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.post("/organisation-workspaces/{workspace_id}/productions", status_code=201)
+@router.post("/organisation-workspaces/{workspace_id}/tasks", status_code=201)
 @idempotent
-def create_production(
+def create_task(
     workspace_id: str,
-    body: CreateProductionBody,
+    body: CreateTaskBody,
     request: Request,
     user: dict = Depends(require_auth),
 ) -> dict:
-    """Create a production. Administrative, because it defines a unit of output."""
+    """Create a task. Administrative, because it defines a unit of work."""
     try:
-        production = _productions().create(
+        task = _tasks().create(
             workspace_id, user["uid"], body.display_name,
-            project_id=body.project_id, source_product=body.source_product,
-            external_ref=body.external_ref, request_id=_request_id(request),
+            project_id=body.project_id, assignee_ref=body.assignee_ref,
+            source_product=body.source_product, external_ref=body.external_ref,
+            request_id=_request_id(request),
         )
-        return {"production": production.to_dict(),
-                "contract_version": CONTRACT_VERSION}
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.get("/organisation-workspaces/{workspace_id}/productions/{production_id}")
-def get_production(workspace_id: str, production_id: str,
-                   user: dict = Depends(require_auth)) -> dict:
+@router.get("/organisation-workspaces/{workspace_id}/tasks/{task_id}")
+def get_task(workspace_id: str, task_id: str,
+             user: dict = Depends(require_auth)) -> dict:
     try:
-        production = _productions().get(workspace_id, production_id, user["uid"])
-        return {"production": production, "contract_version": CONTRACT_VERSION}
+        task = _tasks().get(workspace_id, task_id, user["uid"])
+        return {"task": task, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.patch("/organisation-workspaces/{workspace_id}/productions/{production_id}")
+@router.patch("/organisation-workspaces/{workspace_id}/tasks/{task_id}")
 @idempotent
-def rename_production(
+def update_task(
     workspace_id: str,
-    production_id: str,
-    body: UpdateProductionBody,
+    task_id: str,
+    body: UpdateTaskBody,
     request: Request,
     expected_version: int = Header(..., alias="If-Match"),
     user: dict = Depends(require_auth),
 ) -> dict:
     try:
-        production = _productions().rename(
-            workspace_id, production_id, user["uid"], body.display_name,
-            expected_version, _request_id(request),
+        task = _tasks().rename(
+            workspace_id, task_id, user["uid"], body.display_name,
+            body.assignee_ref, expected_version, _request_id(request),
         )
-        return {"production": production.to_dict(),
-                "contract_version": CONTRACT_VERSION}
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/suspend")
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/start")
 @idempotent
-def suspend_production(workspace_id: str, production_id: str, request: Request,
-                       user: dict = Depends(require_auth)) -> dict:
+def start_task(workspace_id: str, task_id: str, request: Request,
+               user: dict = Depends(require_auth)) -> dict:
     try:
-        production = _productions().suspend(
-            workspace_id, production_id, user["uid"], _request_id(request)
+        task = _tasks().start(
+            workspace_id, task_id, user["uid"], _request_id(request)
         )
-        return {"production": production.to_dict(),
-                "contract_version": CONTRACT_VERSION}
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/resume")
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/submit-for-review")
 @idempotent
-def resume_production(workspace_id: str, production_id: str, request: Request,
+def submit_task_for_review(workspace_id: str, task_id: str, request: Request,
+                           user: dict = Depends(require_auth)) -> dict:
+    """Enter review. The stamp this sets is what a later approval must not predate."""
+    try:
+        task = _tasks().submit_for_review(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/cancel")
+@idempotent
+def cancel_task(workspace_id: str, task_id: str, request: Request,
+                user: dict = Depends(require_auth)) -> dict:
+    try:
+        task = _tasks().cancel(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/tasks/{task_id}/complete")
+@idempotent
+def complete_task(workspace_id: str, task_id: str, request: Request,
+                  user: dict = Depends(require_auth)) -> dict:
+    """Finish a task. Refused without an approval the requester did not issue."""
+    try:
+        task = _tasks().complete(
+            workspace_id, task_id, user["uid"], _request_id(request)
+        )
+        return {"task": task.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/tasks/{task_id}/approvals",
+    status_code=201,
+)
+@idempotent
+def request_task_approval(
+    workspace_id: str,
+    task_id: str,
+    request: Request,
+    body: RequestApprovalBody | None = None,
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        approval = _tasks().request_approval(
+            workspace_id, task_id, user["uid"],
+            note=(body.note if body else None), request_id=_request_id(request),
+        )
+        return {"approval": approval.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/tasks/{task_id}/approvals")
+def list_task_approvals(workspace_id: str, task_id: str,
+                        user: dict = Depends(require_auth)) -> dict:
+    try:
+        items = _tasks().list_approvals(workspace_id, task_id, user["uid"])
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/approvals/{approval_id}")
+def get_task_approval(workspace_id: str, approval_id: str,
                       user: dict = Depends(require_auth)) -> dict:
     try:
-        production = _productions().resume(
-            workspace_id, production_id, user["uid"], _request_id(request)
-        )
-        return {"production": production.to_dict(),
-                "contract_version": CONTRACT_VERSION}
+        approval = _tasks().get_approval(workspace_id, approval_id, user["uid"])
+        return {"approval": approval, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/complete")
+@router.post(
+    "/organisation-workspaces/{workspace_id}/approvals/{approval_id}/decision"
+)
 @idempotent
-def complete_production(workspace_id: str, production_id: str, request: Request,
-                        user: dict = Depends(require_auth)) -> dict:
-    """Record the output as finished. A suspended production must be resumed first."""
+def decide_task_approval(
+    workspace_id: str,
+    approval_id: str,
+    body: DecideApprovalBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Record the human decision. A requester cannot decide their own request."""
     try:
-        production = _productions().complete(
-            workspace_id, production_id, user["uid"], _request_id(request)
+        approval = _tasks().decide(
+            workspace_id, approval_id, user["uid"], body.decision,
+            body.rationale, _request_id(request),
         )
-        return {"production": production.to_dict(),
-                "contract_version": CONTRACT_VERSION}
-    except WorkspaceError as exc:
-        _raise(exc)
-
-
-@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/archive")
-@idempotent
-def archive_production(workspace_id: str, production_id: str, request: Request,
-                       user: dict = Depends(require_auth)) -> dict:
-    """Terminal. Archiving is not deletion: references stay valid."""
-    try:
-        production = _productions().archive(
-            workspace_id, production_id, user["uid"], _request_id(request)
-        )
-        return {"production": production.to_dict(),
-                "contract_version": CONTRACT_VERSION}
+        return {"approval": approval.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

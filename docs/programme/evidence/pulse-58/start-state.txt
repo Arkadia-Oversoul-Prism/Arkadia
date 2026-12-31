@@ -1,0 +1,40 @@
+# Pulse 58 — pulse-start re-verification (2026-12-30)
+
+Observed at 2026-12-30T09:16:26Z
+
+## Arkadia-Oversoul-Prism/Arkadia
+$ gh api repos/Arkadia-Oversoul-Prism/Arkadia/commits/main
+3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+$ gh pr list --state open
+#873 draft=true CLEAN b186bbfbc666423c6ee24ac3260f20f455e30979 prog/pulse-57-farmos-procurement-01
+#872 draft=true CLEAN 60c7b07a5bbbe87b5da9846b86546b8c57ee918f prog/pulse-56-mediaos-post-production-01
+#871 draft=true CLEAN bd00e6c1a22e28ffb1d305b2c74312724dd50905 prog/pulse-55-mediaos-production-projects-01
+#870 draft=true CLEAN 3b1ab56b5078724b015bfa93280102d75ee7564b prog/pulse-54-mediaos-data-protection-01
+#869 draft=true CLEAN 80dbeadf682dd1e909301d0d986bad9257a9ec89 prog/pulse-53-farmos-inventory-01
+#868 draft=true CLEAN 3c94bc1d90e8f47984c445d41240ef8d9b429ac8 prog/pulse-52-farmos-harvest-domain-01
+#867 draft=true UNSTABLE 0175257c904b4a4807d5067e693743a2c628f972 prog/pulse-51-mediaos-finance-domain-01
+#866 draft=true CLEAN ab07a530608a4cef3502512d3f12c6574934bbc4 prog/pulse-50-membership-restore-01
+#865 draft=true UNSTABLE b038fdf125627afb87dc2267261fce1985e567ff prog/pulse-49-organisation-entity-01
+#864 draft=true CLEAN a2e25f05563db4298eafc183c72398acc40a63ae prog/pulse-48-universal-entity-envelope-01
+#863 draft=true CLEAN 4f9a4ebe804bd1fb162ebfd4b7b89b32de661368 prog/pulse-47-governed-task-execution-01
+
+## Arkadia-Oversoul-Prism/church-media-os
+$ gh api repos/Arkadia-Oversoul-Prism/church-media-os/commits/main
+df3dd60db075ccec4069420115932a6929fb193e
+$ gh pr list --state open
+#25 draft=true UNSTABLE 598e29d4b74bc44ab13f309955dc7b7d212f8509 feat/mediaos-distribution-transport-01
+#24 draft=true UNSTABLE 01b60b2bc2db9d0fd6ee0a71548ba89d7e814c30 feat/mediaos-post-production-domain-01
+#23 draft=true UNSTABLE 8f25b66e47e03df0051a2f2764b93f7f6cbac50a feat/mediaos-production-projects-01
+#22 draft=true UNSTABLE 90a95ecb7746ad0665f046404424c9e90ac23bfb feat/mediaos-data-protection-domain-01
+#21 draft=true UNSTABLE 586bfa441fca942de90fb77635ae03013a409a78 feat/mediaos-finance-costing-domain-01
+#20 draft=true UNSTABLE c7b34c563844b74d629ccdbc2418ab901cfaf838 fix/mediaos-restore-merge-loss-01
+
+## Arkadia-Oversoul-Prism/rhema-farm-os
+$ gh api repos/Arkadia-Oversoul-Prism/rhema-farm-os/commits/main
+f8e10472aac93a4034943d80fb5c46d3fa7bae21
+$ gh pr list --state open
+#17 draft=true CLEAN 45a03dbeb27ccd1fc8149df6a0bddf86d7885d2c feat/farmos-procurement-and-suppliers-01
+#16 draft=true CLEAN 84fa66c3dcbfd5db810280b72077d3bb13193811 feat/farmos-inventory-and-stock-01
+#15 draft=true CLEAN 3fccbadc1a5e752adefdadc8a4282c02e2e1fb59 feat/farmos-harvest-records-01
+#14 draft=true CLEAN 5aafa0ce9ae91f2fcf36458b6c7a48a1d73789b7 fix/farmos-proof-script-typecheck-01
+

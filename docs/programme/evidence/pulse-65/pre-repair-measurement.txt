@@ -1,0 +1,25 @@
+# Pre-repair probe on base main 3716ef77
+$ grep -rn "Contract-Version" --include=*.py solspire/ api/ kernel/
+(exit 1 — zero matches: no platform code read the header)
+
+$ python -c 'conformance oracle verdict on both committed manifests'
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+church-media-os.json: declaring NO contract-version header -> findings []
+rhema-farm-os.json: declaring NO contract-version header -> findings []
+
+# Post-repair probe on this branch
+$ grep -rn "CONTRACT_VERSION_HEADER" --include=*.py solspire/ | head
+solspire/platform_adapter_conformance.py:101:        CONTRACT_VERSION_HEADER,
+solspire/platform_adapter_conformance.py:145:        contract_version_header=CONTRACT_VERSION_HEADER,
+solspire/platform_contract.py:37:CONTRACT_VERSION_HEADER = "x-arkadia-contract-version"
+solspire/platform_contract.py:43:CONTRACT_REQUEST_HEADERS: tuple[str, ...] = (REQUEST_ID_HEADER, CONTRACT_VERSION_HEADER)
+solspire/platform_contract.py:113:    raw = (request.headers.get(CONTRACT_VERSION_HEADER) or "").strip()
+solspire/platform_contract.py:255:    "PLATFORM_PREFIX", "REQUEST_ID_HEADER", "CONTRACT_VERSION_HEADER",
+
+$ python - (oracle verdict, same manifest mutation)
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+church-media-os.json: declaring NO contract-version header -> findings ['CONTRACT_HEADER_ABSENT']
+rhema-farm-os.json: declaring NO contract-version header -> findings ['CONTRACT_HEADER_ABSENT']
+
+church-media-os.json: as committed -> findings []
+rhema-farm-os.json: as committed -> findings []
