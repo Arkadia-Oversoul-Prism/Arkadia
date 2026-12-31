@@ -1,0 +1,22 @@
+# Pulse 57 — farm OS domain 8 (procurement and suppliers)
+
+base 84fa66c3dcbfd5db810280b72077d3bb13193811 (farm #16 head)
+env   node v24.22.3, postgres 17.12 (disposable container, port 55432)
+
+## npx prisma validate
+The schema at prisma/schema.prisma is valid 🚀
+
+## npm run typecheck
+npm notice run tsc --noEmit
+## npm run test:unit
+ℹ tests 181
+ℹ pass 181
+ℹ fail 0
+## npm run test:acceptance
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+## npm run test:atomic
+ℹ tests 103
+ℹ pass 103
+ℹ fail 0

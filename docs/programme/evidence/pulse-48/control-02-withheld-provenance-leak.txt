@@ -1,0 +1,4 @@
+FAILED tests/test_platform_entity_envelope.py::test_every_live_entity_carries_a_conformant_envelope[installation]
+FAILED tests/test_platform_entity_envelope.py::test_an_installation_states_that_it_withholds_its_actor
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope
+3 failed, 118 passed in 9.84s
