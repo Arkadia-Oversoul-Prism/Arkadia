@@ -1226,3 +1226,65 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 12.82 Current authoritative state — measured by pulse 82 (2026-12-31)
+
+Measured at Arkadia `main` `3716ef77bebfd3b60b75a3745cc0af6b1e96f634` (PR #862, pulse 46). Detail in
+[`pulses/PULSE-82.md`](pulses/PULSE-82.md). This section is end-of-file and purely additive: no line
+an earlier pulse wrote is rewritten, so it composes by union with the other open register appends.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **35** (#863–#897) | 20 `success`, 4 `skipped`, **0 `failure`** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate` **failure**, `validate-and-test` **failure** |
+
+**Rank 1 is closed and this pulse confirmed it by reading the surface, not the prose.** `pulls/852`
+and `pulls/856` are `merged: true`, and `api/key_routes.py` on `main` now carries `_require_auth` or
+`_require_sovereign` on every one of its 21 routes. F-1 and F-1b are done.
+
+**Rank 3 is BLOCKED, and this is the binding constraint on Deliverables 2 and 3.** Both product
+`main`s are red; both repairs (#20, #14) are green on their own heads and unmerged; and each product
+queue is a stack, so draining it is a merge *chain*, not a merge. No product branch can produce a
+trustworthy verdict until a human merges those two heads.
+
+**What pulse 82 established — required capability 15 was absent.** Directive §D requires
+"backward-compatible migrations". There was no migration mechanism at all: no `schema_migrations`
+table, no `PRAGMA user_version`, no applied-migration record anywhere in the repository
+(`grep -rn "schema_migrations\|PRAGMA user_version\|applied_migrations"` → 0 matches). The platform
+store could not read its own history — measured on `main`, a database whose
+`organisation_workspaces` table predates the `version` column produced
+`IndexError: No item with that key` from `get_for_subject`, because `CREATE TABLE IF NOT EXISTS` is a
+no-op on a table that already exists and `ensure_schema()` therefore added nothing.
+
+It now has a real path. `persistence/schema_migrations.py` provides an ordered, recorded runner
+(`apply_migrations`, versions recorded per store, never re-applied, duplicates refused) and a
+**derived** additive reconciliation (`reconcile_additive_columns`) that closes the `IF NOT EXISTS`
+gap from the DDL each store already declares — so no store carries a second description of its own
+schema. Both paths are guarded by `classify()`: `DROP`, `RENAME`, `ALTER COLUMN`, `DELETE`, `REPLACE`
+and anything unrecognised are refused, so a migration that could discard data cannot be expressed
+there at all. Refusal is all-or-nothing: a `NOT NULL` column with no `DEFAULT` on a populated table
+raises `UnsafeMigration` naming the column and alters nothing.
+
+Reconciliation runs from the single `durable.connect` funnel every store already uses, on both
+dialects, once per store per process. **No store file was edited** — deliberately, because
+`solspire/organisation_workspace_manager.py` is touched by four open heads and pulse 81 measured
+four-of-four conflicts on it. The repair reaches it anyway because it is derived rather than
+declared per store. Measured: a legacy database is upgraded in place, its rows are preserved, and
+`get_for_subject` returns the original workspace; connect latency is 0.33 ms.
+
+**Two things this pulse did not claim.** The first cut of the column parser split a `CREATE TABLE`
+body on `","`, which tears `CHECK(role IN ('OWNER','ADMIN'))` in two and emitted invalid SQL on the
+platform store's own schema — caught only because the guard runs the real store rather than a
+synthetic table. And the `+33 passed` delta is `+32` new nodes plus **one** node that skipped on the
+`main` run and executed on the branch; that node is in neither failing set and is not counted as a
+fix. The failing/error node set is **identical** on both trees (16 nodes, `sha256 dd1dbfd5…`,
+`comm -3` empty), which is the claim that holds.
+
+**What has NOT changed.** CONTRACT-01/02 remain unratified, so no deliverable can be `ACCEPTED`. The
+two inline `ALTER TABLE` call sites (`solspire/project_store.py`, `solspire/project_db.py`) were not
+converted, so no database can yet *report* whether it is current — that is the prerequisite for any
+deployment-time migration check and is the next bounded slice. No deployed database was inspected,
+so no deployed database is claimed current. G5 is UNKNOWN at this head, G6's deployed leg is
+unmeasured, G7–G10 are open. No gate was closed, nothing was merged, nothing was deployed, and
+nothing is accepted.
