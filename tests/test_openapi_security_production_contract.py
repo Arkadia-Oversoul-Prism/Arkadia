@@ -278,6 +278,7 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/invitations/{invitation_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/revoke"),
+        ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/restore"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/ownership-transfer"),
         ("post", "/api/platform/v1/ownership-transfers/{transfer_id}/accept"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/restore"),
@@ -289,6 +290,9 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/revoke"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend"),
         ("post", "/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/resume"),
+        ("get", "/api/platform/v1/organisations"),
+        ("get", "/api/platform/v1/organisations/{organisation_id}"),
+        ("patch", "/api/platform/v1/organisations/{organisation_id}"),
     }
     for method, path in platform_workspace_ops:
         op = schema["paths"].get(path, {}).get(method, {})

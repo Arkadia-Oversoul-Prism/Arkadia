@@ -400,6 +400,18 @@ def _platform_sources() -> str:
     )
 
 
+def _unbound_universal_types() -> int:
+    """Universal entities with no envelope producer, from the contract module.
+
+    Imported rather than restated: the vocabulary and the bound set belong to
+    ``solspire.platform_entity_envelope``, and a copy here would drift away from
+    the module the payloads are actually produced by.
+    """
+    from solspire.platform_entity_envelope import BOUND_TYPES, UNIVERSAL_TYPES
+
+    return len([name for name in UNIVERSAL_TYPES if name not in BOUND_TYPES])
+
+
 def _no_platform_route(fragment: str) -> bool:
     return not any(fragment in path for _, path in _published_routes())
 
@@ -508,14 +520,16 @@ CAPABILITIES: tuple[Capability, ...] = (
         "Error handling, observability and recovery", PARTIAL,
         ("test_a_failure_is_distinguishable_by_its_code_not_only_its_status",
          "test_a_request_identifier_survives_into_the_audit_trail",
-         "test_a_documented_recovery_procedure_is_executed"),
-        gap="Typed failures, request correlation and the CONTRACT-02 section 6 "
-            "envelope are implemented and proven. Recovery is procedural, not a "
-            "platform capability: there is no platform-native restore for a "
-            "SUSPENDED membership (recovery is re-invitation, which yields a new "
-            "membership row), and no unattended caller can recover a session "
-            "because no machine identity exists.",
-        gap_detector=lambda: _no_platform_route("/members/{membership_id}/restore"),
+         "test_a_documented_recovery_procedure_is_executed",
+         "test_a_suspended_member_is_recoverable_without_minting_a_new_membership"),
+        gap="Typed failures, request correlation, the CONTRACT-02 section 6 "
+            "envelope and platform-native recovery (workspace, project and "
+            "membership restore) are implemented and proven. What remains is "
+            "*unattended* recovery: no machine identity exists, so a session "
+            "cannot be recovered without a human caller. That is the same "
+            "missing capability item 10 records, and CONTRACT-02 section 4.2 "
+            "defers it to the owner.",
+        gap_detector=lambda: _no_platform_route("/service-accounts"),
     ),
     Capability(
         "Backward-compatible migrations", PRESENT,
@@ -1037,6 +1051,58 @@ def test_a_project_is_created_and_moves_through_its_own_lifecycle(lab):
     listed = lab.ok(lab.client.get(f"{WORKSPACES}/{workspace['id']}/projects"))["items"]
     assert [item["id"] for item in listed] == [created["id"]]
     assert listed[0]["lifecycle"] == "ARCHIVED"
+
+
+def test_every_universal_entity_carries_the_shared_envelope(lab):
+    """Directive D.1 item 8: one envelope, every entity, checked through the API.
+
+    A contract that only a unit test can see is a contract the products cannot
+    use, so this drives the real router and reads the payloads an adapter would
+    receive. The envelope's own rules are enforced by
+    ``solspire.platform_entity_envelope.violations``, and the declared bound set
+    is compared against the types these payloads actually declare - a type cannot
+    be claimed bound while nothing emits it.
+    """
+    from solspire.platform_entity_envelope import (
+        BOUND_TYPES, ENVELOPE_KEY, UNIVERSAL_TYPES, violations,
+    )
+
+    lab.act_as(_subject())
+    workspace = lab.create_workspace("Envelope")
+    installation = lab.install(workspace["id"])
+    project = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/projects",
+        json={"display_name": "Envelope series"}), 201)["project"]
+    task = lab.task(workspace["id"])
+    lab.task_verb(workspace["id"], task["id"], "start")
+    lab.task_verb(workspace["id"], task["id"], "submit-for-review")
+    approval = lab.request_approval(workspace["id"], task["id"])
+
+    owner_membership = next(
+        row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
+    )
+    # The Organisation entity is a projection over the same row as WORKSPACE, so
+    # it is read from its own surface rather than derived from the workspace.
+    organisation = lab.ok(
+        lab.client.get(f"{PLATFORM}/organisations/{workspace['id']}"))["organisation"]
+    payloads = {
+        "ORGANISATION": organisation,
+        "WORKSPACE": workspace,
+        "MEMBERSHIP": owner_membership,
+        "INSTALLATION": installation,
+        "PROJECT": project,
+        "TASK": task,
+        "APPROVAL": approval,
+    }
+    for expected_type, payload in payloads.items():
+        assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"
+        body = payload[ENVELOPE_KEY]
+        assert violations(body) == [], f"{expected_type}: {violations(body)}"
+        assert body["type"] == expected_type
+        assert body["id"] == payload["id"]
+
+    observed = {payload[ENVELOPE_KEY]["type"] for payload in payloads.values()}
+    assert observed & set(UNIVERSAL_TYPES) == set(BOUND_TYPES)
 
 
 def test_a_project_is_concealed_from_a_foreign_organisation(lab):
