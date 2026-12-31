@@ -63,6 +63,11 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     diff. The point is that a *silent* reclassification — the defect this file
     exists for — shows up as a one-line diff instead of a green run.
 
+    The inventory size is the fixture's length and is not restated here. Two gates
+    carried a literal `392` while the fixture held `399` after the platform-projects
+    slice (`3f117dff`), so both gates were red on `main` from that commit onward and
+    neither could tell that the pin it disagreed with was its own duplicate count.
+
     The 367 -> 381 step is the Arkadia Platform organisation-workspace slice. All
     fourteen operations are account-authenticated through `require_auth`, so each
     is pinned as `firebase_bearer` with the `FirebaseBearer` scheme; the fixture

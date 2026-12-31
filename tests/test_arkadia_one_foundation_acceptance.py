@@ -1241,6 +1241,42 @@ def test_a_request_identifier_survives_into_the_audit_trail(lab):
     assert created[0]["request_id"] == "req-create-1"
 
 
+def test_a_documented_recovery_procedure_is_executed():
+    """Capability 14's recovery leg: the runbook's procedures actually run.
+
+    ``docs/operations/PLATFORM-ADAPTER-RUNBOOK.md`` documents seven recovery
+    procedures and ``scripts/platform_recovery_drill.py`` executes each against the
+    real ``/api/platform/v1`` router over a disposable store;
+    ``tests/test_platform_recovery_drill.py`` binds the two sides so neither can list
+    a procedure the other lacks. This assertion is the acceptance suite's own reading
+    of that evidence: recovery is claimed here because it was executed, not because a
+    document exists. The capability row may not name this assertion unless it stays
+    executable — which is what the matrix's evidence check enforces.
+    """
+    import sys
+
+    scripts = REPO_ROOT / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    import platform_recovery_drill
+
+    declared = {procedure.identifier for procedure in platform_recovery_drill.PROCEDURES}
+    assert declared, "the drill declares no procedures, so this evidence would be empty"
+
+    outcome = platform_recovery_drill.drill()
+    assert outcome["verdict"] == platform_recovery_drill.PASS, (
+        f"the documented recovery drill did not pass ({outcome['verdict']}): "
+        f"{outcome.get('reason', '')} "
+        f"{[r for r in outcome['procedures'] if r['verdict'] != platform_recovery_drill.PASS]}"
+    )
+
+    executed = {result["identifier"] for result in outcome["procedures"]}
+    assert executed == declared, (
+        f"documented procedures that did not execute: {sorted(declared - executed)}; "
+        f"executed but undeclared: {sorted(executed - declared)}"
+    )
+
+
 def test_the_audit_trail_records_actor_event_and_request_id(lab):
     owner = lab.act_as(_subject())
     workspace = lab.create_workspace("Audited")
