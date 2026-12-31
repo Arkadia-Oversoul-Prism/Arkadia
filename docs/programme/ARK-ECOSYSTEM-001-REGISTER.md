@@ -1226,3 +1226,48 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 12.1 Current authoritative state — measured by pulse 71 (2026-12-31)
+
+Section 12 is left untouched as the pulse-46 measurement. This section is subordinate to it
+(§12.1, not §13) on purpose: the open queue's branches carry §13–§32, and introducing another §13 on
+`main`'s line would manufacture exactly the duplicate-identifier composition defect that pulse 70
+had to build a resolver for. A section number is not worth a conflict.
+
+**This register on `main` stops at pulse 46 while the open queue reaches pulse 70.** That is the
+standing defect pulse 31 already recorded, now 24 pulses deep: records 47–70 exist only on unmerged
+branches, and `#886` (`prog/pulse-70-queue-integration-and-register-serialization`) carries the
+newest copy. Reading `main` therefore tells you about pulse 46, not about the programme.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **24** (#863–#886) | 18 `success`, 2 `skipped`, 0 `failure` — **and misleading**: the two gates that are red did not run at this revision |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | `Typecheck, lint, tests, build` **failure**, `validate` **failure**; repair #20 unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **10** (#14–#23) | `validate` **failure**, `validate-and-test` **failure**; repair #14 unmerged |
+
+**What pulse 71 established** (detail in [`pulses/PULSE-71.md`](pulses/PULSE-71.md)). `main` was red
+on its **own** gate pins, and had been since `3f117dff` / `f02eda54`. Two OpenAPI gates asserted a
+`392`-operation inventory while the adjudicated fixture held `399` and matched the live app exactly —
+the literal was duplicated in two files, so neither gate could tell that the pin it disagreed with
+was its own stale copy. The inventory size is now derived from the single fixture. Separately,
+capability row 14 listed `test_a_documented_recovery_procedure_is_executed`, a name that appears in
+exactly one commit and has **never** been defined in any tree: the matrix's honesty guard caught a
+false progress claim, and the row is now bound to an assertion that actually executes the recovery
+drill (`PASS` plus `declared == executed`).
+
+Measured: three gate suites **77 passed** (was 3 failed / 73 passed); architecture **11 passed**;
+CP10 boundary **PASS**; full suite `main` **14F/6450P/1E → 15 nodes** vs branch **11F/6455P/1E → 12
+nodes**, `only on branch: 0`. Four negative controls, each restored byte-identically. The branch's
+12-node set hashes to `ecabb0fd…`, byte-identical to pulse 70's composed-tree fingerprint — an
+independent cross-check on both measurements, not a replacement for the composition.
+
+Of `main`'s 12 remaining failures, **10 are environment-only** (`test_mission_lifecycle_adapter_contract.py`
+needs `web/arkadia_console/node_modules/typescript`), **1 is the sovereign-reserved CE-01**
+`weaver.autonomy` collision, and **1** (`test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate`)
+is genuine unowned tree debt. That last node is the next bounded move.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main`s stay red until #20 and #14 are merged by a human; the #884/#885
+queue-structure decision is the owner's; G5 is unmeasured for this branch until CI runs; G6's
+deployed leg, G7, G8, G9 and G10 are open. **No gate was closed.** A repaired pin is not a repaired
+pipeline, and a merge is not an acceptance.

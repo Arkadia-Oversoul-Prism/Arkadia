@@ -57,11 +57,16 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 392 operations, each with its recorded boundary.
+    """The whole-app pin: every composed operation, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
     exists for — shows up as a one-line diff instead of a green run.
+
+    The inventory size is the fixture's length and is not restated here. Two gates
+    carried a literal `392` while the fixture held `399` after the platform-projects
+    slice (`3f117dff`), so both gates were red on `main` from that commit onward and
+    neither could tell that the pin it disagreed with was its own duplicate count.
 
     The 367 -> 381 step is the Arkadia Platform organisation-workspace slice. All
     fourteen operations are account-authenticated through `require_auth`, so each
@@ -90,7 +95,10 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 392, f"expected the 392-operation inventory, got {len(live)}"
+    assert len(live) == len(pinned), (
+        f"the live app composes {len(live)} operations, the adjudicated fixture holds "
+        f"{len(pinned)}; regenerate the fixture and review the diff"
+    )
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

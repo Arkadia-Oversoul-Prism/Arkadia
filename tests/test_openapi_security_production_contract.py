@@ -3,7 +3,18 @@
 This imports the real composed FastAPI app, so router-level dependencies and mounted
 operations are inspected rather than a synthetic subset alone.
 """
+import json
+from pathlib import Path
+
 from api.main import app
+
+#: The one adjudicated inventory. Both OpenAPI gates judge against this file rather
+#: than each restating its size, because two literals are two things to forget: this
+#: gate and `test_openapi_boundary_determinism.py` both pinned `392` while the fixture
+#: held `399`, which reddened `main` from `3f117dff` onward.
+ADJUDICATED_INVENTORY = (
+    Path(__file__).parent / "fixtures" / "openapi_auth_boundaries.json"
+)
 
 
 def test_all_composed_operations_have_adjudicated_security_boundaries():
@@ -285,7 +296,12 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 392, f"Expected captured 392-operation inventory; got {len(operations)}"
+    adjudicated = json.loads(ADJUDICATED_INVENTORY.read_text(encoding="utf-8"))
+    assert len(operations) == len(adjudicated), (
+        f"the live app composes {len(operations)} operations, the adjudicated inventory "
+        f"holds {len(adjudicated)}; the count is derived from the fixture so this gate and "
+        f"the boundary-determinism gate cannot disagree about which inventory they judge"
+    )
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]
