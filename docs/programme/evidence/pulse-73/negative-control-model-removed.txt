@@ -1,0 +1,97 @@
+npm notice run church-media-os@0.1.0 npx
+npm notice run 'vitest' run tests/acceptance
+
+ RUN  v3.2.7 /tmp/media
+
+ ❯ tests/acceptance/domain-coverage.test.ts (12 tests | 2 failed) 17ms
+   ✓ the Media OS domain contract > declares the directive's thirteen domains exactly once, in order 2ms
+   ✓ the Media OS domain contract > reads a corpus that is real, so the measurement is not trivially empty 0ms
+   ✓ the Media OS domain contract > measures every domain at or above its audited floor 1ms
+   ✓ the Media OS domain contract > reports the measured tally and has not regressed below the pulse-05 audit 1ms
+   × the Media OS domain contract > holds the tally measured at this contract's base revision 7ms
+     → the measured tally moved away from the base revision's 13/0/0
+
+  1. Organisation and workspace management: audited PRESENT, measured PRESENT
+  2. Departments, people, teams and permissions: audited PRESENT, measured PRESENT
+  3. Production projects and briefs: audited PARTIAL, measured PRESENT
+  4. Editorial calendars and scheduling: audited ABSENT, measured PARTIAL (absent: models: EditorialEntry)
+  5. Production planning and task management: audited PRESENT, measured PRESENT
+  6. Equipment and resource management: audited PRESENT, measured PRESENT
+  7. Media asset library and metadata: audited PRESENT, measured PRESENT
+  8. Post-production workflows: audited PARTIAL, measured PRESENT
+  9. Review, revision and approvals: audited PRESENT, measured PRESENT
+  10. Publishing and distribution integrations: audited ABSENT, measured PRESENT
+  11. Reporting and analytics: audited PARTIAL, measured PRESENT
+  12. Operational finance and costing: audited ABSENT, measured PRESENT
+  13. Auditability and data protection: audited PARTIAL, measured PRESENT: expected { PRESENT: 12, PARTIAL: 1, ABSENT: +0 } to deeply equal { Object (PRESENT, PARTIAL, ...) }
+   ✓ the Media OS domain contract > records the register's prose tally as inconsistent with its own thirteen rows 0ms
+   ✓ the Media OS domain contract > resolves every declared item for a domain it measures PRESENT 2ms
+   ✓ the Media OS domain contract > declares a derived domain as derived, so an absent model is stated and not forgotten 0ms
+   × the contract can fail, which is what makes it evidence > a domain loses PRESENT when one of its declared models is removed from the corpus 1ms
+     → expected 'PARTIAL' to be 'PRESENT' // Object.is equality
+   ✓ the contract can fail, which is what makes it evidence > a domain loses PRESENT when one of its declared tests is removed from the tree 0ms
+   ✓ the contract can fail, which is what makes it evidence > an empty corpus measures every domain ABSENT, so no domain passes by default 0ms
+   ✓ the contract can fail, which is what makes it evidence > the floor detector reports a domain that falls below its audited state 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/acceptance/domain-coverage.test.ts > the Media OS domain contract > holds the tally measured at this contract's base revision
+AssertionError: the measured tally moved away from the base revision's 13/0/0
+
+  1. Organisation and workspace management: audited PRESENT, measured PRESENT
+  2. Departments, people, teams and permissions: audited PRESENT, measured PRESENT
+  3. Production projects and briefs: audited PARTIAL, measured PRESENT
+  4. Editorial calendars and scheduling: audited ABSENT, measured PARTIAL (absent: models: EditorialEntry)
+  5. Production planning and task management: audited PRESENT, measured PRESENT
+  6. Equipment and resource management: audited PRESENT, measured PRESENT
+  7. Media asset library and metadata: audited PRESENT, measured PRESENT
+  8. Post-production workflows: audited PARTIAL, measured PRESENT
+  9. Review, revision and approvals: audited PRESENT, measured PRESENT
+  10. Publishing and distribution integrations: audited ABSENT, measured PRESENT
+  11. Reporting and analytics: audited PARTIAL, measured PRESENT
+  12. Operational finance and costing: audited ABSENT, measured PRESENT
+  13. Auditability and data protection: audited PARTIAL, measured PRESENT: expected { PRESENT: 12, PARTIAL: 1, ABSENT: +0 } to deeply equal { Object (PRESENT, PARTIAL, ...) }
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "ABSENT": 0,[22m
+[32m-   "PARTIAL": 0,[39m
+[32m-   "PRESENT": 13,[39m
+[31m+   "PARTIAL": 1,[39m
+[31m+   "PRESENT": 12,[39m
+[2m  }[22m
+
+ ❯ tests/acceptance/domain-coverage.test.ts:109:7
+    107|       counts,
+    108|       `the measured tally moved away from the base revision's 13/0/0\n…
+    109|     ).toEqual(BASELINE_TALLY);
+       |       ^
+    110|     expect(counts.PRESENT).toBeGreaterThanOrEqual(BASELINE_TALLY.PRESE…
+    111|     expect(counts.PARTIAL).toBeLessThanOrEqual(BASELINE_TALLY.PARTIAL);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/acceptance/domain-coverage.test.ts > the contract can fail, which is what makes it evidence > a domain loses PRESENT when one of its declared models is removed from the corpus
+AssertionError: expected 'PARTIAL' to be 'PRESENT' // Object.is equality
+
+Expected: [32m"P[7mRESENT[27m"[39m
+Received: [31m"P[7mARTIAL[27m"[39m
+
+ ❯ tests/acceptance/domain-coverage.test.ts:160:46
+    158|   it("a domain loses PRESENT when one of its declared models is remove…
+    159|     const domain = MEDIA_DOMAINS.find((candidate) => candidate.id === …
+    160|     expect(measure(domain, corpus).measured).toBe("PRESENT");
+       |                                              ^
+    161| 
+    162|     const withoutEditorial = new Set(corpus.models);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 10 passed (12)
+   Start at  05:21:47
+   Duration  314ms (transform 47ms, setup 20ms, collect 36ms, tests 17ms, environment 0ms, prepare 103ms)
+
