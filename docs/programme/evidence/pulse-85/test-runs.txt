@@ -1,0 +1,21 @@
+PULSE 85 -- test runs (2026-12-31, sandbox python 3.13, requirements.txt installed)
+
+1) new guard
+...ssssss....s......s.s....s....                                         [100%]
+22 passed, 10 skipped in 7.23s
+
+2) workflow / gate-filter guard suites (must not regress from the widened filter)
+....................                                                     [100%]
+524 passed in 6.46s
+
+3) architecture suite
+...........                                                              [100%]
+11 passed in 2.14s
+
+4) the 44 previously-unreachable test files, executed directly
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+810 passed, 2 skipped, 2 warnings in 32.12s
+
+5) CP10 mutation boundary
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+exit=0

@@ -3,6 +3,28 @@ name: Provider Routing Verification
 on:
   pull_request:
     paths:
+      # This workflow is the only *judging* whole-suite surface in the repository:
+      # its `Judge the candidate suite against the merge-base baseline` step runs
+      # `pytest tests/` and exits with a differential verdict, so pre-existing debt
+      # does not redden an unrelated pull request. That makes it the correct home for
+      # corpus-wide selection -- a narrow gate such as `architecture-budget.yml` runs
+      # the 2 s architecture suite, not the ~6 400 tests that exercise the modules.
+      #
+      # Measured at `main` `3716ef77`: seven top-level source trees had tracked tests
+      # importing them and **no** workflow that both selected a change to the tree and
+      # executed one of those tests in a step that can fail -- `kernel` (20 test files),
+      # `scripts` (12), `runtime_worker` (5), `spiral_grove` (5), `alxai`,
+      # `execution_authority`, `growth`. Nineteen of the 23 tracked `kernel/*.py`
+      # modules, including `kernel/tts.py`, were named by no filter at all. A change to
+      # the Oracle voice engine therefore ran a compile-only check and nothing else.
+      #
+      # Both glob forms are kept as defence in depth. GitHub's minimatch semantics for
+      # a leading `**/` are not measurable from this repository, so neither form is
+      # claimed to be necessary on its own; `tests/test_whole_suite_tree_selection.py`
+      # derives the corpus from `git ls-files -- '*.py'` at test time and fails if the
+      # filter stops selecting all of it, whichever form disappears.
+      - "**/*.py"
+      - "*.py"
       - ".github/workflows/provider-routing.yml"
       - "scripts/provider_routing_gate.py"
       - "scripts/baseline_fingerprint.py"

@@ -1,0 +1,20 @@
+LIVE NEGATIVE CONTROL -- the two glob lines removed from the real workflow
+file: .github/workflows/provider-routing.yml
+
+FAILED tests/test_whole_suite_tree_selection.py::test_the_corpus_is_selected_by_a_judging_whole_suite_gate
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[alxai]
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[execution_authority]
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[growth]
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[kernel]
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[runtime_worker]
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[scripts]
+FAILED tests/test_whole_suite_tree_selection.py::test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it[spiral_grove]
+FAILED tests/test_whole_suite_tree_selection.py::test_no_tree_with_importing_tests_is_uncovered_anywhere
+9 failed, 13 passed, 10 skipped in 7.29s
+
+RESTORED -- sha256 before and after:
+cb97ff2177910339118e5f0f8caf3dface26ac9bc76a725bd907c38a6c45ab53  /tmp/pr.bak2
+cb97ff2177910339118e5f0f8caf3dface26ac9bc76a725bd907c38a6c45ab53  .github/workflows/provider-routing.yml
+
+...ssssss....s......s.s....s....                                         [100%]
+22 passed, 10 skipped in 7.05s

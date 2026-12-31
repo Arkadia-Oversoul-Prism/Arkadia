@@ -1,0 +1,30 @@
+Pulse 85 -- derivation (reproduce by re-running this snippet from the repo root)
+base: main 3716ef77 ; branch adds the provider-routing.yml glob selection
+
+tracked .py files                                   : 920
+top-level source trees (excl. tests/, archive/)      : 27
+workflows with a pull_request trigger                : 54
+
+PRE-REPAIR uncovered trees (importing tests, no judging gate selecting them):
+  alxai                  importing test files:   1
+  execution_authority    importing test files:   1
+  growth                 importing test files:   1
+  kernel                 importing test files:  20
+  runtime_worker         importing test files:   5
+  scripts                importing test files:  12
+  spiral_grove           importing test files:   5
+  distinct files (union)  44  (sum over trees 45)
+
+POST-REPAIR uncovered trees:
+  NONE
+
+provider-routing.yml selection, repaired:
+  selected=True  kernel/tts.py
+  selected=True  scripts/platform_integration_proof.py
+  selected=True  runtime_worker/server.py
+  selected=True  spiral_grove/x.py
+  selected=True  alxai/_shared.py
+  selected=True  execution_authority/x.py
+  selected=True  growth/x.py
+  selected=True  conftest.py
+  selected=True  solspire/platform_workspace_router.py
