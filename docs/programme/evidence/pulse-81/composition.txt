@@ -1,0 +1,12 @@
+# composition measured in a detached worktree at this branch head
+# git merge --no-commit --no-ff <open head>; zero unmerged files means no textual conflict
+
+a2e25f05563db4298eafc183c72398acc40a63ae  conflicts=0
+ab07a530608a4cef3502512d3f12c6574934bbc4  conflicts=0
+c96c38615839cf16b9c6720238581bac4055303b  conflicts=0
+640e6e1d927ce0714663713ad6fc226fbaf127a8  conflicts=0
+84394f698dfe7fcb40955d49ced60fcf67bdcfa3  conflicts=0
+
+# composed tree (#640e6e1d = pulse 76 queue composition head) guard run
+...........................                                              [100%]
+27 passed in 2.12s

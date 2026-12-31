@@ -1,0 +1,13 @@
+# live negative control: the store's own digest rule altered at its definition
+# change: json.dumps(..., sort_keys=True, separators=(',', ':')) -> json.dumps(..., sort_keys=True)
+# file sha256 before == after restoration: 81030715369025d21e5db61ab032c80b4d71b29f701c9b843a8b7a21594fc9e7
+
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_client_reproduces_every_digest_the_store_wrote
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_client_verifies_a_live_trail_from_the_response_alone
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_removed_link_in_the_response_is_caught
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_deleted_entry_is_a_sequence_gap_not_a_silent_shorter_trail
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_page_served_newest_first_cannot_be_anchored_until_the_page_below_it
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_consistent_rewrite_is_invisible_to_the_page_and_caught_by_a_pinned_head
+FAILED tests/test_platform_audit_chain_verifiability.py::test_a_new_entry_is_bound_to_the_prefix_the_client_already_verified
+FAILED tests/test_platform_audit_chain_verifiability.py::test_details_that_cannot_be_decoded_are_unverifiable_not_a_break
+8 failed, 9 passed in 1.41s

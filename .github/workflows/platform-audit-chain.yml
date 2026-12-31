@@ -1,0 +1,60 @@
+name: Platform audit chain verifiability
+
+# CONTRACT-02 section 5.6 rule 2 fixes a tamper-evident chain over every audit
+# write, and section 12 asks an integrated product to evidence provenance across
+# the boundary. The chain was verifiable only by the store that wrote it: the
+# digest rule was never specified, so a product adapter could do no better than
+# repeat the platform's own `INTACT` verdict about a store it cannot inspect.
+#
+# `solspire/platform_audit_chain.py` publishes that rule in a form a client can
+# apply to a JSON trail page, and this gate executes the suite that judges the
+# published rule against the real router over HTTP - including the case where the
+# returned page is edited and the platform itself is still healthy. It also runs
+# its own wiring guard, because a guard no workflow executes is decoration.
+
+on:
+  pull_request:
+    paths:
+      - "solspire/platform_audit_chain.py"
+      - "solspire/organisation_workspace_manager.py"
+      - "solspire/platform_workspace_router.py"
+      - "tests/test_platform_audit_chain_verifiability.py"
+      - "tests/test_platform_audit_chain_ci_wiring.py"
+      - "tests/fixtures/audit_chain_vectors.json"
+      - ".github/workflows/platform-audit-chain.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "solspire/platform_audit_chain.py"
+      - "solspire/organisation_workspace_manager.py"
+      - "solspire/platform_workspace_router.py"
+      - "tests/test_platform_audit_chain_verifiability.py"
+      - "tests/test_platform_audit_chain_ci_wiring.py"
+      - "tests/fixtures/audit_chain_vectors.json"
+      - ".github/workflows/platform-audit-chain.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install pytest
+      - name: Execute the published-rule and cross-boundary guard
+        # This is the gate. It proves the rule a client applies reproduces the
+        # digests the store wrote, and that an edited page is caught while the
+        # platform still reports the trail as intact.
+        run: python -m pytest -q tests/test_platform_audit_chain_verifiability.py
+      - name: Execute this gate's own wiring guard
+        run: python -m pytest -q tests/test_platform_audit_chain_ci_wiring.py
