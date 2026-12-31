@@ -135,6 +135,51 @@ them is the next bounded move, not this one.
 
 ---
 
+## 0.2.1 The queue does not compose by append — measured by pulse 69, 2026-12-31
+
+**This section is inserted at a mid-file anchor on purpose.** Every pulse since 47 has recorded its
+authoritative state by appending a block at end-of-file, so those twenty-two blocks are mutually
+exclusive insertions at one position: git reports every pair as a conflict even though each branch is
+individually mergeable. That is measured, not argued (below), and it is why this entry is not an
+append. A register that can only receive one pulse at a time is not durable programme memory.
+
+Two head shapes exist in the queue opened after pulse 46, both re-read from GitHub at pulse start:
+`#863 -> #866` is a four-head stack, and `#867`–`#884` are eighteen independent heads off `main`.
+
+| Measurement (pulse 69, base `main` `3716ef77`) | Result |
+| --- | --- |
+| sequential merge of all 22 heads, no help | **18 of 22 conflict**, every one of them on this file, 17 of them on *nothing but* this file |
+| the same 22, letting the composition oracle union pure end-of-file appends | **21 compose**; only `#884` remains unresolved, on two test files as well as this one |
+| the three gates that are red on `main` (`security-metadata` ×2, `router-composition`) run on that composed tree | **95 passed** |
+| full suite, composed tree | **16 failed / 6666 passed / 1 error** vs `main`'s **14 failed / 6451 passed / 1 error** |
+| node identity | **+3 repaired** (the gates `main` is red on), **−5 introduced**, all in `tests/test_programme_register_structure.py` |
+| ordering | the stack must merge first and in its own order; the eighteen siblings union in any order |
+
+Three findings the composition produced that no individual pull request could observe:
+
+1. **The queue does not compose green as it stands.** `#880` (pulse 64) adds
+   `tests/test_programme_register_structure.py` *and* a 1,186-line append that reproduces pulses
+   47–63's blocks; on `main` + `#880` alone the guard passes (**12 passed**), and composed with
+   `#863`–`#883` it fails on **5 nodes** because each block then exists twice. A branch cannot observe
+   a defect whose effect is a function of its siblings.
+2. **`#884` is stale, not merely conflicting.** It re-pins the composed-operation inventory at `399`
+   and restores a recovery assertion; the composed queue already pins **415** operations and already
+   defines `test_a_documented_recovery_procedure_is_executed`, because later pulses added platform
+   operations. Merging it would move the pin backwards.
+3. **`main`'s red gates are repaired by the queue itself**, before `#884` exists. The queue is not a
+   repair for `#884`; `#884` is a duplicate of a repair already in the queue.
+
+The harness is `scripts/programme_queue_composition.py` (guards:
+`tests/test_programme_queue_composition.py`, 14 nodes) and the decision record is
+[`QUEUE-COMPOSITION-01.md`](QUEUE-COMPOSITION-01.md). It is read-only: it composes in a throw-away
+detached worktree and never pushes. It resolves a conflict only when the incoming side is the merge
+base plus a tail — a mid-file edit, a deletion, or a path outside the allowlist fails closed.
+
+Measured here; **no merge, no deployment, no data mutation, no acceptance.** Which line supersedes
+which remains the owner's decision, and the merge itself remains human-only (GOV-03/GOV-04).
+
+---
+
 ## 0.3 Current authoritative state — measured by pulse 32, 2026-12-29
 
 Sections 0.1 and 0.2 are left untouched as the pulse-05 and pulse-31 measurements; this section
