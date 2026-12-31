@@ -1,0 +1,29 @@
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...F.................................................................... [ 86%]
+...........                                                              [100%]
+=================================== FAILURES ===================================
+_________ test_no_row_claims_progress_without_an_executable_assertion __________
+
+    def test_no_row_claims_progress_without_an_executable_assertion():
+        """A PRESENT or PARTIAL row must name a real test in this module."""
+        for row in CAPABILITIES:
+            if row.state not in (PRESENT, PARTIAL):
+                assert row.gap, f"{row.required}: a gap must be stated, not implied"
+                assert row.gap_detector is not None, f"{row.required}: a gap must be observable"
+                assert not row.evidence, f"{row.required}: a gap row claims evidence"
+                continue
+            assert row.evidence, f"{row.required}: progress must name evidence"
+            for name in row.evidence:
+                assertion = globals().get(name)
+>               assert callable(assertion), f"{row.required}: {name} is not defined here"
+E               AssertionError: Error handling, observability and recovery: test_a_documented_recovery_procedure_is_executed is not defined here
+E               assert False
+E                +  where False = callable(None)
+
+tests/test_arkadia_one_foundation_acceptance.py:526: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+1 failed, 82 passed in 9.02s
