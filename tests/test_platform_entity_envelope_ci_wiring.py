@@ -36,6 +36,11 @@ ROOT = Path(__file__).resolve().parents[1]
 GUARD = "tests/test_platform_entity_envelope.py"
 JUDGE = "tests/test_platform_entity_envelope_ci_wiring.py"
 
+#: A second oracle executed by the same gate. It is judged here rather than by a
+#: fourth near-identical guard because a wiring guard that covers one of two steps
+#: in the same job lets the other be deleted while staying green.
+ORGANISATION_ORACLE = "tests/test_platform_organisation_entity.py"
+
 
 def _detectors():
     """The foundation wiring guard's detectors, loaded by path.
@@ -184,3 +189,25 @@ def test_the_wired_gate_is_dispatchable(workflow):
         f"{workflow.name} has no workflow_dispatch, so the oracle cannot be executed "
         "against an exact revision that changes nothing under solspire/"
     )
+
+
+@pytest.mark.parametrize("workflow", _wired(), ids=lambda path: path.name)
+def test_the_wired_gate_also_executes_and_selects_the_organisation_oracle(workflow):
+    """The Organisation entity's behavioural oracle sits in the same job.
+
+    A gate that judges the envelope suite while an adjacent step in the same job
+    can be deleted is only half a gate: the deleted step's property would be
+    asserted by nothing, and ``main`` would stay green.
+    """
+    import yaml
+
+    loaded = yaml.safe_load(workflow.read_text(encoding="utf-8")) or {}
+    assert names(loaded, ORGANISATION_ORACLE), (
+        f"{workflow.name} does not name {ORGANISATION_ORACLE} in a pytest step"
+    )
+    for event in ("pull_request", "push"):
+        assert DETECTORS.selects(DETECTORS.selected_paths(loaded, event),
+                                 ORGANISATION_ORACLE), (
+            f"{workflow.name} executes {ORGANISATION_ORACLE} but does not select it "
+            f"on {event}"
+        )

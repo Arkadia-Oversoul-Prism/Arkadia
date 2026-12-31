@@ -393,6 +393,7 @@ def _platform_sources() -> str:
         "solspire/platform_task_entity.py",
         "solspire/platform_project_entity.py",
         "solspire/platform_entity_envelope.py",
+        "solspire/platform_organisation_entity.py",
         "solspire/organisation_workspace_manager.py",
     )
     return "\n".join(
@@ -475,13 +476,14 @@ CAPABILITIES: tuple[Capability, ...] = (
         "Universal entity contracts", PARTIAL,
         ("test_every_universal_entity_carries_the_shared_envelope",),
         gap="Every universal entity the platform has now publishes one versioned "
-            "envelope instead of its own shape: the workspace, the project, the "
-            "task, the approval and the two platform records that carry them "
-            "(membership, installation), through "
-            "solspire/platform_entity_envelope.py. Seven of the directive's "
-            "entities still have no universal contract at all - Organisation "
-            "(modelled today as a workspace of class ORGANISATION, so it carries "
-            "the WORKSPACE envelope and no distinct entity of its own), Person, "
+            "envelope instead of its own shape: the organisation, the workspace, "
+            "the project, the task, the approval and the two platform records that "
+            "carry them (membership, installation), through "
+            "solspire/platform_entity_envelope.py. Organisation is published as a "
+            "projection over the workspace row it is stored as "
+            "(solspire/platform_organisation_entity.py), not as a second store, so "
+            "the two views cannot disagree about the same organisation. Six of the "
+            "directive's entities still have no universal contract at all - Person, "
             "Asset, Resource, Production, Event and Deliverable.",
         gap_detector=lambda: ("entity_envelope" in _platform_sources().lower()
                               and _unbound_universal_types() > 0),
@@ -1048,7 +1050,12 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
     owner_membership = next(
         row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
     )
+    # The Organisation entity is a projection over the same row as WORKSPACE, so
+    # it is read from its own surface rather than derived from the workspace.
+    organisation = lab.ok(
+        lab.client.get(f"{PLATFORM}/organisations/{workspace['id']}"))["organisation"]
     payloads = {
+        "ORGANISATION": organisation,
         "WORKSPACE": workspace,
         "MEMBERSHIP": owner_membership,
         "INSTALLATION": installation,

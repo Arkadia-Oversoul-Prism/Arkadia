@@ -57,7 +57,7 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 411 operations, each with its recorded boundary.
+    """The whole-app pin: 414 operations, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
@@ -88,6 +88,14 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     `firebase_bearer`. The in-handler role check is authorization, not
     authentication, so the recorded boundary is unchanged in kind.
 
+    The 411 -> 414 step is the universal Organisation entity (directive D.1
+    item 8, the first of the seven entities pulse 48 left unbuilt): list, read
+    and rename, all `require_auth`, all pinned `firebase_bearer` with the
+    `FirebaseBearer` scheme. Additions only, with no existing boundary
+    reclassified (measured: 3 added, 0 removed, 0 changed). The rename also
+    enforces ADMIN/OWNER in-handler, which is authorization, not authentication,
+    so the recorded boundary is unchanged in kind.
+
     The 399 -> 411 step is the universal Task entity and its approval checkpoint
     (directive D.1 items 12 and 13): twelve operations, all `require_auth`, all
     pinned `firebase_bearer` with the `FirebaseBearer` scheme. Additions only,
@@ -102,7 +110,7 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 411, f"expected the 411-operation inventory, got {len(live)}"
+    assert len(live) == 414, f"expected the 414-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

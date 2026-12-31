@@ -821,6 +821,22 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisations": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisations/{organisation_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/products": {
     "classification": "firebase_bearer",
     "security": [
@@ -1462,6 +1478,14 @@
     ]
   },
   "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/tasks/{task_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/platform/v1/organisations/{organisation_id}": {
     "classification": "firebase_bearer",
     "security": [
       {
