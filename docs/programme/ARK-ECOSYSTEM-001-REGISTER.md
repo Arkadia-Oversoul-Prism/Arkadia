@@ -1271,8 +1271,8 @@ reddened exactly two unit and three atomicity nodes, then the file was restored 
 (`sha256 d9d49abe…`). Farm now measures **15 PRESENT / 0 PARTIAL / 0 ABSENT**.
 
 **What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; G5 is `pending` at the product head rather than green; G6's deployed leg, G7, G8, G9 and
-G10 are open. Both product `main` branches are still red because their repairs are unmerged.
+`ACCEPTED`; G5 is green at the product head `0959ffc` (4/4 checks) but the PR is a draft and unmerged,
+so no pipeline is repaired; G6's deployed leg, G7, G8, G9 and G10 are open. Both product `main` branches are still red because their repairs are unmerged.
 
 **The durable-memory defect §0.2 named has grown to 34 pulses.** `main` carries pulse records to 46;
 the programme is at 80. Every record from 47 onward is reachable only by knowing which of 33 Arkadia

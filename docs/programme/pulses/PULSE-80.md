@@ -163,7 +163,7 @@ and a diff after applying it reports no new drift.
 | G2 Implementation | no shift, competency, training or responsibility model or route | **+7 models, +11 routes**, all in the production build |
 | G3 Security | the authority model was undocumented for this domain | **pinned** — capability + division grant per act, foreign tenant rows concealed, responsibility provably not an authority source |
 | G4 Testing | no workforce test anywhere | **+24 nodes** (8 unit, 5 acceptance, 10 atomicity) **+1 e2e workflow** |
-| G5 CI | — | product PR #27: `validate-and-test` **pass**; `validate` pending at the time of writing, recorded rather than assumed |
+| G5 CI | — | product PR #27: **4/4 checks pass** (`validate`, `validate-and-test`, Vercel, Vercel Preview Comments), `mergeStateStatus: CLEAN`, `isDraft: true`. This record's own PR: **7/7 checks pass**, `CLEAN`, draft |
 | G6 Integration | read-only discovery proven per product | unchanged here |
 | G7 Operational acceptance | OPEN | **OPEN** — the e2e path is a synthetic seeded identity, not an authorised operator with representative data |
 | G8 Operations | — | `DOMAIN-09-WORKFORCE.md` records the authorisation matrix and the honesty rules |
@@ -182,7 +182,10 @@ CONTRACT-02 are unratified.
 - No workforce UI exists. These are domain and API surfaces; a roster screen is separate work.
 - The migration has been applied to a disposable test database only. Applying it to a real database is
   a separate, authorised act.
-- `validate` was still pending at the end of the pulse and is recorded as pending, not as green.
+- **G5 is green on the exact submitted head `0959ffc`, and that is still not a merge.** An earlier draft of
+  this record said `validate` was "pending at the time of writing"; it completed `pass` in 2m57s and the
+  claim was corrected rather than left standing. A green head is evidence about one tree, not
+  authorisation, and this PR is a draft by policy.
 
 ## 9. Queue state at the end of this pulse (measured)
 
@@ -214,14 +217,15 @@ operational responsibilities — with the honesty properties enforced rather tha
 service; the executable contract updated to `PRESENT`; two inventory tests extended; domain doc.
 **TESTS:** unit 271→279; acceptance 24→29; atomicity 182→192; e2e 16→17; typecheck clean; build exits 0
 and emits all 11 routes.
-**CI:** product PR #27 — `validate-and-test` pass, `validate` pending at end of pulse (recorded, not
-assumed).
+**CI:** product PR #27 — **4/4 checks pass** on `0959ffc`, `CLEAN`, draft; this PR — **7/7 checks
+pass** on `cc90e0ff`, `CLEAN`, draft. Green CI is not merge authority.
 **PR:** `rhema-farm-os#27` (draft, stacked on #26); this record's PR in Arkadia (draft).
 **EVIDENCE:** `docs/programme/evidence/pulse-80/`; product PR #27; `docs/programme/DOMAIN-09-WORKFORCE.md`
 in the product repository.
 **GATES CLOSED:** none.
-**GATES OPEN:** G5 (pending at this head); G7, G8, G9, G10 open; CONTRACT-01/02 unratified. G1/G2/G3/G4
-advanced for domain 9.
+**GATES OPEN:** G5 green at the submitted head but the PR is a draft and unmerged, so the *programme*
+gate is not closed (a green head is not a merged pipeline); G7, G8, G9, G10 open; CONTRACT-01/02
+unratified. G1/G2/G3/G4 advanced for domain 9.
 **BLOCKERS:** §F rank 3 — both product `main`s are red and their repairs (#20 media, #14 farm) are
 unmerged; rank 2 — contract ratification is owner authority; rank 4 — every remaining Arkadia
 capability row is claimed by one of 33 open heads.
