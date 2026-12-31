@@ -29,6 +29,13 @@ on:
       # (execution implies selection over the whole workflow corpus).
       - "tests/test_platform_entity_envelope.py"
       - "tests/test_platform_entity_envelope_ci_wiring.py"
+      # The universal Organisation entity is platform surface
+      # (`solspire/platform_organisation_entity.py`, covered by `solspire/**`) and
+      # this gate executes its behavioural oracle in its own step, so the oracle
+      # must select the gate by its own path too. Guard:
+      # `tests/test_platform_entity_envelope_ci_wiring.py` names this file, so
+      # dropping the step reddens CI rather than leaving the oracle unexecuted.
+      - "tests/test_platform_organisation_entity.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -61,6 +68,9 @@ on:
       # oracle and the payload contract, so it must select both on both events.
       - "tests/test_platform_entity_envelope.py"
       - "tests/test_platform_entity_envelope_ci_wiring.py"
+      # See the `pull_request` filter above: this gate executes the Organisation
+      # entity oracle, so it must select it on both events.
+      - "tests/test_platform_organisation_entity.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -126,6 +136,15 @@ jobs:
         # The wiring guard is executed here too: a gate that judges a suite without
         # being judged by it can drop the step and stay green.
         run: python -m pytest tests/test_platform_entity_envelope.py tests/test_platform_entity_envelope_ci_wiring.py -q
+      - name: Universal Organisation entity
+        # Directive D.1 item 8, the first of the seven unbuilt universal entities:
+        # an organisation is stored as a workspace of class ORGANISATION, so its
+        # entity is a projection over that same row rather than a second store.
+        # Judges that the two views agree, that a rename through the organisation
+        # surface is the audited workspace mutation, that a stale If-Match is a
+        # conflict, that a non-member is indistinguishable from an absent row, and
+        # that a suspended organisation is concealed.
+        run: python -m pytest tests/test_platform_organisation_entity.py -q
       - name: Arkadia One foundation CI-wiring guard
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.

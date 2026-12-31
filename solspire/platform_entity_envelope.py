@@ -66,11 +66,12 @@ ENVELOPE_VERSION = "1.0"
 ENVELOPE_KEY = "entity_envelope"
 
 #: The directive's ten universal entities, plus the two containers they live in.
-#: ``ORGANISATION`` is modelled as a *workspace* of class ``ORGANISATION``
-#: (CONTRACT-02 section 5.2), so an organisation entity carries the ``WORKSPACE``
-#: envelope and discriminates itself with ``workspace_type``; the vocabulary
-#: keeps the name so the directive's list is visible, and the type stays unbound
-#: until a distinct organisation entity exists.
+#: ``ORGANISATION`` is stored as a *workspace* of class ``ORGANISATION``
+#: (CONTRACT-02 section 5.2), so the workspace surface keeps carrying the
+#: ``WORKSPACE`` envelope and discriminating itself with ``workspace_type``. The
+#: distinct Organisation entity is a projection over that same row
+#: (``solspire/platform_organisation_entity.py``) and publishes its own
+#: ``ORGANISATION`` envelope, which is why both names are bound.
 UNIVERSAL_TYPES: tuple[str, ...] = (
     "ORGANISATION",
     "WORKSPACE",
@@ -95,7 +96,9 @@ ENTITY_TYPES: tuple[str, ...] = UNIVERSAL_TYPES + PLATFORM_RECORD_TYPES
 #: claim, and ``tests/test_platform_entity_envelope.py`` proves it in both
 #: directions: every type named here has a producer that emits a conformant
 #: envelope, and every producer that emits one is named here.
-BOUND_TYPES: tuple[str, ...] = ("WORKSPACE", "PROJECT", "TASK", "APPROVAL")
+BOUND_TYPES: tuple[str, ...] = (
+    "ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL",
+)
 
 #: Where an entity's record originated. ``UNKNOWN`` is a first-class value: a
 #: record whose origin is not recorded must say so rather than claim the platform.

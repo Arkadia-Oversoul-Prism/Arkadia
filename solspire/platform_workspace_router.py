@@ -17,6 +17,9 @@ from solspire.organisation_workspace_manager import (
 )
 from solspire.platform_contract import PlatformContractRoute
 from solspire.platform_entity_envelope import attach
+from solspire.platform_organisation_entity import (
+    NotAnOrganisation, organisation_from_workspace,
+)
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
@@ -386,6 +389,90 @@ def suspend_organisation_workspace(
         return {"ok": True, "status": "SUSPENDED", "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Organisation entity
+#
+# An organisation is stored as a workspace of class ORGANISATION (CONTRACT-02
+# section 5.2) and has always been readable through /organisation-workspaces.
+# Directive D.1 names Organisation as a universal entity of its own, so it is
+# published here as a projection over that same row rather than as a second
+# store: the entity module reads the payload the workspace surface returns, so
+# the two views cannot disagree about identity, name, lifecycle or revision.
+# Routes are declared in this module for the reason recorded at the Project
+# section below - a nested ``include_router`` is not flattened into the composed
+# route table by this FastAPI version.
+# ---------------------------------------------------------------------------
+
+
+class UpdateOrganisationBody(BaseModel):
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+def _organisation(payload: dict) -> dict:
+    """Project a workspace payload, refusing anything that is not an organisation."""
+    try:
+        return organisation_from_workspace(payload)
+    except NotAnOrganisation as exc:
+        # Unreachable through the manager, which only reads the organisation
+        # table. It is a 500 rather than a silent relabel if that ever changes.
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "organisation_projection_failed", "message": str(exc)},
+        )
+
+
+@router.get("/organisations")
+def list_organisations(user: dict = Depends(require_auth)) -> dict:
+    """Every active organisation the caller is an active member of."""
+    try:
+        items = _manager().list_for_subject(user["uid"])
+        return {"items": [_organisation(item) for item in items],
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisations/{organisation_id}")
+def get_organisation(organisation_id: str,
+                     user: dict = Depends(require_auth)) -> dict:
+    """One organisation. A non-member is refused exactly as an absent one."""
+    try:
+        payload = _manager().get_for_subject(organisation_id, user["uid"])
+        return {"organisation": _organisation(payload),
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisations/{organisation_id}")
+@idempotent
+def rename_organisation(
+    organisation_id: str,
+    body: UpdateOrganisationBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Rename through the audited workspace operation, then re-read the projection.
+
+    Delegating rather than writing means the organisation surface inherits the
+    existing authority rule (ADMIN or OWNER), the existing optimistic-concurrency
+    check and the existing ``WORKSPACE_UPDATED`` audit event - one mutation, two
+    views - instead of a second write path with its own rules.
+    """
+    try:
+        _manager().update_display_name(
+            organisation_id, user["uid"], body.display_name, expected_version,
+            _request_id(request),
+        )
+        payload = _manager().get_for_subject(organisation_id, user["uid"])
+        return {"organisation": _organisation(payload),
+                "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
 
 @router.get("/products")
 def list_platform_products(user: dict = Depends(require_auth)) -> dict:
