@@ -1,0 +1,56 @@
+name: Programme register integrity
+
+# The programme register (`docs/programme/ARK-ECOSYSTEM-001-REGISTER.md`) is the
+# programme's durable memory; directive section B requires it to be updated at
+# every successful pulse.
+#
+# Measured at `main` `3716ef77`, nothing judged it. No workflow selected
+# `docs/programme/**` at all, so a change to the canonical register ran no gate.
+# That is how two defects lived there unnoticed: all 17 open pulse heads appended
+# a section at end-of-file, so #867-#879 each conflicted with every sibling on one
+# path (#863-#866 compose — they are a stack), and pulses 47, 48 and 52 each
+# authored the same section number `13`.
+#
+# The guard's domain is the register and the pulse records it cites, so the filter
+# names `docs/programme/**` rather than the one file the defect happened to be in.
+# `tests/test_programme_register_ci_wiring.py` asserts this gate selects itself and
+# its guard, so neither can be narrowed away without reddening a test.
+
+on:
+  pull_request:
+    paths:
+      - 'docs/programme/**'
+      - 'tests/test_programme_register_structure.py'
+      - 'tests/test_programme_register_ci_wiring.py'
+      - '.github/workflows/programme-register-integrity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/programme/**'
+      - 'tests/test_programme_register_structure.py'
+      - 'tests/test_programme_register_ci_wiring.py'
+      - '.github/workflows/programme-register-integrity.yml'
+  # A path-filtered gate never runs at a revision that touches none of its inputs.
+  # Dispatch lets the invariant be executed against an exact revision.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  register-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install pytest pyyaml
+      - name: Verify register structure and this gate's own selection
+        run: >-
+          python -m pytest
+          tests/test_programme_register_structure.py
+          tests/test_programme_register_ci_wiring.py
+          -q

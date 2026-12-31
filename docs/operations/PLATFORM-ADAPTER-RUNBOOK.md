@@ -241,22 +241,25 @@ Symptom: a person who should have access receives `404` for the workspace.
 
 Cause: `POST .../members/{membership_id}/suspend`.
 
-**There is no platform-native restore for a membership.** The platform exposes only the transitions
-to `SUSPENDED` and `REVOKED`; no `restore` operation exists under `members/{membership_id}`, and the
-drill asserts that absence so this paragraph cannot silently become false.
+Recovery: restore the same membership.
 
-Recovery: re-invite the same address and have the person accept.
+1. Find the membership id. A suspended row is no longer in the default listing, so read
+   `GET /api/platform/v1/organisation-workspaces/{workspace_id}/members?status=SUSPENDED` (the
+   default is `ACTIVE`; `ALL` lists every state). The listing is administrator-only.
+2. Call `POST /api/platform/v1/organisation-workspaces/{workspace_id}/members/{membership_id}/restore`
+   as an `OWNER` or `ADMIN`. The response is the restored membership, carrying the advanced
+   `version`.
 
-1. `POST /api/platform/v1/organisation-workspaces/{workspace_id}/invitations` with the person's
-   address and role.
-2. Hand the one-time acceptance token to the person over a channel you control. The platform has no
-   delivery provider; the creation response says so (`delivery: "MANUAL_SECURE_HANDOFF_REQUIRED"`)
-   and the token is shown **once**.
-3. The person calls `POST /api/platform/v1/invitations/{invitation_id}/accept` with the token.
+The restore keeps the membership **id**, so the audit trail, the product-side references and the
+person's history stay attached to one row. Only an `OWNER` may restore an `ADMIN`; an `ADMIN`
+attempting it is refused with `403`.
 
-Re-admission produces a **new** membership row; the suspended one stays in history. Anything the
-product attached to the old membership id must be re-established. A revoked member recovers the
-same way, with the same new-row consequence.
+A **revoked** membership cannot be restored (`409`). Revocation withdraws access deliberately, and
+reviving it would make the act meaningless; recovery is re-invitation, which yields a **new**
+membership row and re-establishes anything attached to the old id.
+
+If the workspace itself is suspended the restore is refused with `404`, because every membership
+transition requires an `ACTIVE` workspace. Restore the workspace first (§6 R-1), then the member.
 
 ## 7. Concealment rules an operator must not misread
 
@@ -272,11 +275,13 @@ revoked or never-installed product. Consequently:
 
 ## 8. Known limitations — state them to a caller, do not improvise
 
-1. **No membership restore.** Recovery is re-invitation (§6 R-7) and yields a new membership.
+1. **A revoked membership cannot be restored.** Suspension is reversible (§6 R-7) and keeps the
+   membership id; revocation is terminal, and recovery is re-invitation, which yields a new
+   membership.
 2. **No machine identity.** An unattended adapter cannot call the platform (§4).
-3. **The audit trail has no read API.** Audit rows exist and carry actor, event, target and
-   `request_id`, but an operator can only read them from the store. A read/export surface is
-   tracked in the programme register, not delivered here.
+3. **The audit trail is readable, not exportable.** `GET .../{workspace_id}/audit` pages the
+   records and `GET .../{workspace_id}/audit/verification` proves the chain, both for a workspace
+   administrator only. There is no bulk export and no cross-workspace read.
 4. **No entitlement source.** Any workspace `OWNER`/`ADMIN` may install any registered product; the
    catalogue is not an entitlement model.
 5. **No rate limiting.** `429` is a reserved code in the error contract with no policy behind it.

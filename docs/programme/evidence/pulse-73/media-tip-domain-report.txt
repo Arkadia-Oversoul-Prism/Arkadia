@@ -1,0 +1,19 @@
+npm notice run church-media-os@0.1.0 npx
+npm notice run 'tsx' tests/acceptance/report.ts
+| # | Domain | Audited | Measured | Evidence | Still absent |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Organisation and workspace management | PRESENT | PRESENT | 8/8 |  |
+| 2 | Departments, people, teams and permissions | PRESENT | PRESENT | 8/8 |  |
+| 3 | Production projects and briefs | PARTIAL | PRESENT | 6/6 |  |
+| 4 | Editorial calendars and scheduling | ABSENT | PRESENT | 6/6 |  |
+| 5 | Production planning and task management | PRESENT | PRESENT | 9/9 |  |
+| 6 | Equipment and resource management | PRESENT | PRESENT | 8/8 |  |
+| 7 | Media asset library and metadata | PRESENT | PRESENT | 9/9 |  |
+| 8 | Post-production workflows | PARTIAL | PRESENT | 5/5 |  |
+| 9 | Review, revision and approvals | PRESENT | PRESENT | 4/4 |  |
+| 10 | Publishing and distribution integrations | ABSENT | PRESENT | 9/9 |  |
+| 11 | Reporting and analytics | PARTIAL | PRESENT | 5/5 |  |
+| 12 | Operational finance and costing | ABSENT | PRESENT | 8/8 |  |
+| 13 | Auditability and data protection | PARTIAL | PRESENT | 8/8 |  |
+
+measured: 13 PRESENT / 0 PARTIAL / 0 ABSENT  (audited at f53fe438: 6 / 4 / 3)

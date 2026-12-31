@@ -1,0 +1,13 @@
+# Negative control 1 -- the operation-count pin
+# Edit applied to the real file: 'assert len(live) == 399' -> '== 392' (the pre-repair literal)
+FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+1 failed, 4 passed in 1.65s
+
+# Restored byte-identically:
+a075c8abfcdbb1de58b3d5e638d91187dbab4c95fcbb3b0e71373cd6ab496f17  tests/test_openapi_boundary_determinism.py
+a075c8abfcdbb1de58b3d5e638d91187dbab4c95fcbb3b0e71373cd6ab496f17  /tmp/nc1.bak
+5 passed in 1.61s
+
+# NOTE: the production-contract node stays GREEN under this control, because the
+# repair removed its hand-maintained literal. That is the de-duplication working:
+# the absolute count is now pinned in exactly one file.

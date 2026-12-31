@@ -1,0 +1,36 @@
+Regression measurement — pulse 48 (branch ca9d22e9) vs base 4f9a4ebe (pulse 47 head)
+
+FULL SUITE, branch, dirty working tree (the run started before the pulse's changes were
+committed, so `git status` was non-empty for its whole duration):
+
+    PYTHONPATH=$PWD/archive/legacy_python python3 -m pytest tests/ -q -rEf \
+        --continue-on-collection-errors
+    13 failed, 6548 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 427.50s (0:07:07)
+
+Two of those nodes are a working-tree artifact, not code:
+tests/test_d9_offline_demonstration.py::test_the_demonstration_left_this_repository_untouched
+tests/test_d9_offline_demonstration.py::test_the_demonstration_passes_every_assertion
+Both assert a clean repository, so an uncommitted pulse fails them by construction. They pass
+on the committed tree (see below) and are not attributable to this change.
+
+NODE-SET COMPARISON, same environment, same four files that failed on the branch, clean trees
+on both sides (base measured in `git worktree add --detach /tmp/wt-base 4f9a4ebe`):
+
+    branch (ca9d22e9): 11 failed, 17 passed, 1 error
+    base   (4f9a4ebe): 11 failed, 17 passed, 1 error
+    comm -3 -> empty
+    sha256(nodes-branch-clean.txt) = 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+    sha256(nodes-base.txt)         = 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
+
+12 nodes, identical on both trees:
+
+    ERROR   tests/test_autonomy.py
+            (CE-01 module-vs-package collision: `weaver/autonomy` package shadows
+             `weaver/autonomy.py`. Sovereign-reserved; not touched here.)
+    FAILED  tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+    FAILED  tests/test_mission_lifecycle_adapter_contract.py  (10 nodes)
+            (environment-only: the adapter needs `web/arkadia_console/node_modules/typescript`,
+             which is not installed in this sandbox.)
+
+No node exists only on the branch. No node exists only on the base. Zero regression by node
+identity, which is the only environment-independent claim available here.

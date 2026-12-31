@@ -1,0 +1,22 @@
+# Pulse 58 — CI at the exact head (read from GitHub, full 40-char SHA)
+
+Head: 1e78466 (fix commit on feat/mediaos-distribution-transport-01)
+$ gh pr checks 25 --repo Arkadia-Oversoul-Prism/church-media-os
+Vercel	fail	0	https://vercel.com/arkadia-prism/church-media-os/3MXprgVStdfrDXmwGxxA7MbgGHGW	Deployment has failed — run this Vercel CLI command: npx vercel inspect dpl_3MXprgVStdfrDXmwGxxA7MbgGHGW --logs
+Typecheck, lint, tests, build	pass	2m23s	https://github.com/Arkadia-Oversoul-Prism/church-media-os/actions/runs/52719658241/job/163161949008	
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+validate	pass	2m35s	https://github.com/Arkadia-Oversoul-Prism/church-media-os/actions/runs/52719658222/job/163161948405	
+
+First head 598e29d failed the Typecheck step (TS2352 x3 in tests/unit/dispatch-transport.test.ts);
+the repair is commit 1e78466 — see PULSE-58.md section 5.1.
+
+## Vercel is pre-existing, not attributable to this head
+$ gh api repos/.../commits/df3dd60d.../status   # main
+failure
+Vercel failure
+$ gh api repos/.../commits/01b60b2.../status   # PR #24 head
+failure
+Vercel failure
+
+Vercel fails on main and on the parent head as well, so it is the known Preview
+environment defect (register blocker 4), not this branch.

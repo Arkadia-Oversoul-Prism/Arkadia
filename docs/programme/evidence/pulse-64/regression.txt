@@ -1,0 +1,48 @@
+# Pulse 64 — full-suite regression, attributed by node identity
+
+Both trees run in this sandbox with the same command and dependency set:
+  PYTHONPATH=<tree>/archive/legacy_python python -m pytest tests/ -q -rEf --continue-on-collection-errors
+
+## Totals
+  main   3716ef77: 14 failed, 6450 passed, 34 skipped, 2 xfailed, 8 warnings, 1 error in 464.69s (0:07:44)
+  branch c5eb6717: 14 failed, 6489 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 417.81s (0:06:57)
+
+## Failing/error node sets
+  main   : 15 nodes  sha256 551609b6440c05e996a737a0ed46aac8371302c57ed09d6781e776a4c4049982
+  branch : 15 nodes  sha256 551609b6440c05e996a737a0ed46aac8371302c57ed09d6781e776a4c4049982
+
+## comm -3 (nodes only on one side)
+  (empty) — identical node set
+
+## The +38 collected nodes, attributed per file by --collect-only
+  +12  tests/test_programme_register_structure.py      (new: the structural guard)
+  +16  tests/test_programme_register_ci_wiring.py      (new: the gate guard)
+   +4  tests/test_ci_gate_trigger_coverage.py          (one more workflow to scan)
+   +2  tests/test_ci_suite_collection_continuation.py  (same)
+   +1  tests/test_gate_filter_selection.py             (new test file to select)
+   +1  tests/test_workflow_default_branch_monitoring.py (same)
+   +1  tests/test_workflow_injection_boundary.py        (same)
+   +1  tests/test_workflow_pr_base_selection.py         (same)
+  ----
+  +38 total collected (6499 -> 6537)
+
+The 10 generic nodes are gained by construction: three-plus suites parametrise over
+'.github/workflows/*.yml' and over tracked test files, so adding one workflow and two
+test modules adds nodes those suites never wrote. They are not new coverage.
+
+## The 15 pre-existing failing/error nodes (identical on both trees)
+ERROR tests/test_autonomy.py
+FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
+FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries

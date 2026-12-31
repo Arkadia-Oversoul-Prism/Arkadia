@@ -1,0 +1,33 @@
+# Full-suite regression, both trees in this sandbox, same command and dependency set
+# PYTHONPATH=<tree>/archive/legacy_python python -m pytest tests/ -q -rEf --continue-on-collection-errors
+
+## main 3716ef77 (/tmp/compose)
+EXIT=1
+14 failed, 6451 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 450.75s (0:07:30)
+
+## branch prog/pulse-68-main-red-gate-recovery-01 (/tmp/repair)
+11 failed, 6455 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 448.91s (0:07:28)
+
+## node-set comparison
+  main   nodes=15  sha256=c89a887fb4b07dcfb9b7def55b419ee5a421ad9fc7cafb7f4935cfb4c015a295
+  branch nodes=12  sha256=267d99339409c8cef6a98fc0b2e7f70df253ffe664e80379c7729ed68744c37d
+  ONLY ON MAIN (repaired by this branch):
+   - tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+   - tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+   - tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+  ONLY ON BRANCH (regressions):
+  (empty list above = zero regression)
+
+  the remaining nodes, identical on both trees:
+   = tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+   = tests/test_autonomy.py
+   = tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+   = tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+   = tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+   = tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+   = tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+   = tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+   = tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+   = tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+   = tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+   = tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
