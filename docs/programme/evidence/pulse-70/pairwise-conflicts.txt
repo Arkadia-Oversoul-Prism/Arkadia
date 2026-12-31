@@ -1,0 +1,6 @@
+pairwise composition over the 22 queue heads (#863-#883, #885) at main 3716ef77
+command: git merge-tree --write-tree pr/A pr/B for all 231 unordered pairs
+result: 27 clean, 204 conflicted; every conflicted pair reports
+  CONFLICT (content): Merge conflict in docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+This is the append-anchor class: each head inserts its authoritative-state block at
+the same end-of-file position, so two insertions at one position are mutually exclusive.

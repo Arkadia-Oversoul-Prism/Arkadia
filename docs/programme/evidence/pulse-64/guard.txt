@@ -1,0 +1,3 @@
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+............................                                             [100%]
+28 passed in 1.13s

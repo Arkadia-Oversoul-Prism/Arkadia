@@ -1,0 +1,39 @@
+# Pulse 64 — register composition matrix, measured at main 3716ef77
+
+## 1. Each head merged alone against main
+#863 CLEAN
+#864 CLEAN
+#865 CLEAN
+#866 CLEAN
+#867 CLEAN
+#868 CLEAN
+#869 CLEAN
+#870 CLEAN
+#871 CLEAN
+#872 CLEAN
+#873 CLEAN
+#874 CLEAN
+#875 CLEAN
+#876 CLEAN
+#877 CLEAN
+#878 CLEAN
+#879 CLEAN
+
+## 2. Sequential composition in PR order
+#863 merged
+#864 merged
+#865 merged
+#866 merged
+#867 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#868 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#869 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#870 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#871 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#872 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#873 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#874 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#875 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#876 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#877 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#878 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 
+#879 CONFLICT: docs/programme/ARK-ECOSYSTEM-001-REGISTER.md 

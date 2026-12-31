@@ -1,0 +1,34 @@
+# C4 - the listing status filter ignored (every state returned as ACTIVE)
+# command: pytest tests/test_platform_membership_restore.py -q -rEf -k 'discover_the_suspended_rows'
+# expected: exactly the named node reddens, and no other node changes
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_an_administrator_can_discover_the_suspended_rows_to_restore _______
+
+lab = <test_platform_membership_restore.Lab object at 0x7149138de120>
+
+    def test_an_administrator_can_discover_the_suspended_rows_to_restore(lab):
+        """Suspension hides the member from the only listing surface; restore needs it."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+    
+        suspended = lab.ok(lab.members(workspace["id"], "SUSPENDED"))["items"]
+>       assert [row["id"] for row in suspended] == [membership["id"]]
+E       AssertionError: assert ['d1a4d6c7-4d...dd40df6c58bd'] == ['bdb18915-4a...dd40df6c58bd']
+E         
+E         At index 0 diff: 'd1a4d6c7-4dc4-4a82-b256-bb81b474f5da' != 'bdb18915-4a4d-4746-b1ca-dd40df6c58bd'
+E         Left contains one more item: 'bdb18915-4a4d-4746-b1ca-dd40df6c58bd'
+E         Use -v to get more diff
+
+tests/test_platform_membership_restore.py:479: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_membership_restore.py::test_an_administrator_can_discover_the_suspended_rows_to_restore
+1 failed, 16 deselected in 0.54s
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
