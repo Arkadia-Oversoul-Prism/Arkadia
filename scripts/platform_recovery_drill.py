@@ -24,9 +24,9 @@ Boundaries this drill does not cross, by construction:
   only, which is the documented dev-mode path; token-signature verification is
   therefore **not** what this proves. Server-side authorization, concealment,
   idempotent replay and state recovery are.
-* **It cannot restore what the platform cannot restore.** ``R-7`` asserts the
-  absence of a membership-restore operation rather than assuming one; that is
-  the point of the procedure, not a gap in the drill.
+* **It restores only what the platform restores.** ``R-7`` drives the membership
+  restore and then proves the limit of it: a *revoked* membership refuses the
+  restore, so revocation cannot be undone through this procedure.
 """
 from __future__ import annotations
 
@@ -379,8 +379,8 @@ def r6_stale_version_reread_then_retry(drill: Drill) -> str:
     return "a stale If-Match conflicts with a request id; re-reading the version makes the retry succeed"
 
 
-def r7_suspended_membership_reinvitation(drill: Drill) -> str:
-    """A suspended membership has no platform restore; recovery is re-invitation."""
+def r7_suspended_membership_restore(drill: Drill) -> str:
+    """A suspended membership is restored in place; a revoked one is not."""
     owner = f"owner-{uuid.uuid4().hex[:8]}"
     member = f"member-{uuid.uuid4().hex[:8]}"
     email = f"{member}@example.com"
@@ -400,27 +400,46 @@ def r7_suspended_membership_reinvitation(drill: Drill) -> str:
     concealed = drill.read_workspace(workspace["id"]).status_code
 
     drill.act_as(owner)
-    restore = drill.client.post(f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/restore")
+    restored = drill.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/restore")
+    _require(restored.status_code == 200, f"the membership restore failed: {restored.text}")
+    restored_body = restored.json()["membership"]
     _require(
-        restore.status_code == 404,
-        "the runbook documents that no membership restore exists; the platform now serves one, "
-        f"so the procedure and the runbook are both stale (observed {restore.status_code})",
+        restored_body["id"] == membership["id"],
+        "the restore minted a new membership; recovery must preserve the identity",
+    )
+    drill.act_as(member, email)
+    visible = drill.read_workspace(workspace["id"]).status_code
+
+    drill.act_as(owner)
+    drill.expect(
+        drill.client.post(f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/revoke"),
+        200,
+        "revoke membership",
+    )
+    terminal = drill.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/restore")
+    _require(
+        terminal.status_code == 409,
+        "a revoked membership must stay terminal; reviving it would void the revocation "
+        f"(observed {terminal.status_code})",
     )
     reinvitation = drill.invite(workspace["id"], email)
     drill.act_as(member, email)
     readmitted = drill.accept(reinvitation)
-    visible = drill.read_workspace(workspace["id"]).status_code
 
     _require(concealed == 404, f"a suspended member must be concealed, got {concealed}")
+    _require(visible == 200, f"the restored member cannot read the workspace: {visible}")
     _require(
         readmitted["id"] != membership["id"],
-        "re-admission must be a new membership; a suspended one is not resurrected",
+        "re-admission after revocation must be a new membership; a revoked one is not resurrected",
     )
-    _require(visible == 200, f"the re-admitted member cannot read the workspace: {visible}")
-    drill.detail["R-7"] = {"suspended": membership["id"], "readmitted": readmitted["id"],
-                           "restore_route": 404}
-    return ("a suspended member is concealed, no restore operation exists, and re-invitation "
-            "produces a new active membership")
+    drill.detail["R-7"] = {"suspended": membership["id"], "restored": restored_body["id"],
+                           "restore_route": 200, "revoked_restore_route": 409,
+                           "readmitted": readmitted["id"]}
+    return ("a suspended member is concealed and then restored in place with the same "
+            "membership id, while a revoked membership refuses the restore and recovers "
+            "only by re-invitation")
 
 
 @dataclass(frozen=True)
@@ -437,7 +456,7 @@ PROCEDURES: tuple[Procedure, ...] = (
     Procedure("R-4", "Mutation retried after a timeout", r4_idempotent_replay),
     Procedure("R-5", "Mutation rejected, then corrected", r5_failed_attempt_releases_the_key),
     Procedure("R-6", "Write refused because the version moved", r6_stale_version_reread_then_retry),
-    Procedure("R-7", "Member suspended by mistake", r7_suspended_membership_reinvitation),
+    Procedure("R-7", "Member suspended by mistake", r7_suspended_membership_restore),
 )
 
 

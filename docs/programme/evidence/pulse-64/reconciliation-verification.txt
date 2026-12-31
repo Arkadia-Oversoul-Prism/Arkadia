@@ -1,0 +1,29 @@
+# Pulse 64 — every absorbed section body is byte-identical to its authored source
+# comparison excludes the heading line only; 17 heads, 68 evidence files, 17 pulse records
+
+pulse  heading      body sha256 (source)                                       identical
+   47  §13          36034c9524f5d8e2455b7845d5450a66f8395e9d125be4e69c77f63e1e0671b6  True
+   48  §13          09dc0c7cf15ed1dcb60c9e651745aece846159196775198696345b274eb68f9a  True
+   49  §14          193f89fb7aa5622953f93b10c9652727efa66577a05e6685f53dbf7524c47259  True
+   50  §15          89946ffc8935e794c2c61401346db72db9951f4d680cc712b72194bbf7682ce3  True
+   51  §16          79814416303a6244470c1cbeffb0f5788b0014e8cbb33af32da5fdf9a06a68ef  True
+   52  §16          9048835062418d3efe448e25e16cf9556c0fbe45627df31f9872f29c24f5c4ed  True
+   53  §17          8f7223818683f1a6fa58b61ad6efc8332fb65d886993528adb42c15d2ffdf321  True
+   54  §18          dd8e3537f61f9b6fa9f83f8c7f0016a7a8d5ace5b2228612a72a0633b1148695  True
+   55  §19          bdbf8668100e336445639c1344a3140dc4f80ecc068cd80f0f7dbe6a632ef480  True
+   56  §20          ac1726a1b09e23f08b4eb68694c4a712f628efdc0eaf8289ae2a0721e2b4eb15  True
+   57  §21          d0df2768c1a375a19584b36ba0c79cafbe7de60f1b2f47e234922539ed7e7c62  True
+   58  §22          dfd8cd208506f1c5efd9cc1a5743c146fc693dbe12320102108ddb52ab5da84c  True
+   59  §23          1c83ea20b74015ee62042f56e4861a2365653dec60f5668c1a279a2d76cb632d  True
+   60  §24          917cc613656d9818a03632bf717b1e85be13779d89ef4d43f39831e5633f6c3d  True
+   61  §25          64f8061441c7e935f3f591064cd2d23427685420d2e341313e3ec69bf8a72843  True
+   62  §26          958e82b830639a386864921aafb1e581d77aa24a15dab86fcef53f45566869fe  True
+   63  §27          218ca35cafbfe9e3b9594cf227866a8e8aea82690801cb4c85b296c6a71c03bb  True
+
+all bodies byte-identical: True
+
+## The only bytes that differ from the authored text
+pulse 48: '## 13. Current authoritative state — measured by pulse 48'
+       -> '## 13.1. Current authoritative state — measured by pulse 48'
+pulse 52: '## 13. Current authoritative state — measured by pulse 52'
+       -> '## 16.1. Current authoritative state — measured by pulse 52'

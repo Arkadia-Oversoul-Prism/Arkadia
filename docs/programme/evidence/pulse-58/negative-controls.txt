@@ -1,0 +1,44 @@
+### baseline hashes
+853d167b73a55668309d768c9d161eb7f6c62005a003d4fa94022e1001334516  src/lib/dispatch/transport.ts
+6d0171d1d9747c1a03ae5102eba2d5cfe5a6171a0ed28f080073e9d31f3bc904  src/lib/domain/distribution-dispatch.ts
+692d2f724e1932868efb21a2ca285472c312cf6e67200931fb1255d14a58c91e  src/lib/domain/guards.ts
+
+### NC1 omit the x-mediaos-signature header (transport.ts)
+   × dispatching an approved version > transmits the version, records the delivery the destination acknowledged, and keeps the secret out of the body 154ms
+     → expected false to be true // Object.is equality
+      Tests  1 failed | 13 skipped (14)
+853d167b73a55668309d768c9d161eb7f6c62005a003d4fa94022e1001334516  src/lib/dispatch/transport.ts
+
+### NC2 a failed delivery records a delivery anyway (distribution-dispatch.ts)
+→ 376 await expect(prisma.distributionDispatchAttempt.create(
+   × dispatching an approved version > records nothing when the destination refuses the delivery 73ms
+     → expected { …(17) } to be an instance of AppError
+   × dispatching an approved version > gives up after three attempts and records the failure rather than a delivery 835ms
+     → promise resolved "{ …(17) }" instead of rejecting
+   × dispatching an approved version > abandons a destination that stops answering, and does not wait forever 1574ms
+     → promise resolved "{ …(17) }" instead of rejecting
+      Tests  3 failed | 11 passed (14)
+6d0171d1d9747c1a03ae5102eba2d5cfe5a6171a0ed28f080073e9d31f3bc904  src/lib/domain/distribution-dispatch.ts
+
+### NC3 allow a non-approved version (distribution-dispatch.ts)
+   × refusals that write nothing > refuses a non-approved version and a disabled destination 146ms
+     → promise resolved "{ …(17) }" instead of rejecting
+      Tests  1 failed | 13 skipped (14)
+6d0171d1d9747c1a03ae5102eba2d5cfe5a6171a0ed28f080073e9d31f3bc904  src/lib/domain/distribution-dispatch.ts
+
+### NC4 drop the tenant predicate in findDistributionDestination (guards.ts)
+   × refusals that write nothing > keeps destinations tenant-scoped 189ms
+     → promise resolved "{ …(17) }" instead of rejecting
+      Tests  1 failed | 13 skipped (14)
+692d2f724e1932868efb21a2ca285472c312cf6e67200931fb1255d14a58c91e  src/lib/domain/guards.ts
+
+### NC5 retry every status (transport.ts isRetryable)
+→ 376 await expect(prisma.distributionDispatchAttempt.create(
+   × dispatching an approved version > records nothing when the destination refuses the delivery 831ms
+     → expected [ { signatureOk: true, …(3) }, …(2) ] to have a length of 1 but got 3
+   × retry classification > does not retry a 4xx refusal 8ms
+     → expected 3 to be 1 // Object.is equality
+      Tests  2 failed | 22 passed (24)
+853d167b73a55668309d768c9d161eb7f6c62005a003d4fa94022e1001334516  src/lib/dispatch/transport.ts
+
+### after restore

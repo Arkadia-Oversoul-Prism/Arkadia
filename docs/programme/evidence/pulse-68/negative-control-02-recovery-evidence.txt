@@ -1,0 +1,10 @@
+# Negative control 2 -- the recovery evidence definition
+# Edit applied to the real file: 'def test_a_documented_recovery_procedure_is_executed(' -> 'def _disabled_recovery_evidence('
+E               AssertionError: Error handling, observability and recovery: test_a_documented_recovery_procedure_is_executed is not defined here
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+1 failed, 70 passed in 5.65s
+
+# Restored byte-identically:
+89b9e4327aa54126a4c0d92067da013ded707080f6984aad311a09ab2e8c0fe7  tests/test_arkadia_one_foundation_acceptance.py
+89b9e4327aa54126a4c0d92067da013ded707080f6984aad311a09ab2e8c0fe7  /tmp/nc2.bak
+72 passed in 4.83s

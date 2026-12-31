@@ -1,0 +1,435 @@
+# C0 - the un-repaired tree (manager + router reverted, guard suite kept)
+# command: git stash push -- solspire/organisation_workspace_manager.py solspire/platform_workspace_router.py && pytest tests/test_platform_membership_restore.py -q -rEf
+# expected: the guard suite fails on the absent capability
+
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFF.FFFFFFFFFFF                                                        [100%]
+=================================== FAILURES ===================================
+__ test_a_suspended_member_is_restored_to_active_with_the_same_membership_id ___
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4c6ae3c0>
+
+    def test_a_suspended_member_is_restored_to_active_with_the_same_membership_id(lab):
+        """Re-invitation mints a new id; a restore must not. Identity is the point."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        before = lab.row(membership["id"])
+    
+        lab.act_as(OWNER)
+        assert lab.suspend(workspace["id"], membership["id"]).status_code == 200
+        assert lab.row(membership["id"])["status"] == "SUSPENDED"
+    
+        lab.act_as(OWNER)
+>       restored = lab.ok(lab.restore(workspace["id"], membership["id"]))["membership"]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_membership_restore.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_platform_membership_restore.Lab object at 0x791e4c6ae3c0>
+response = <Response [404 Not Found]>, status = 200
+
+    def ok(self, response, status: int = 200) -> dict:
+>       assert response.status_code == status, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:80: AssertionError
+______ test_a_restored_member_regains_access_and_a_suspended_one_does_not ______
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4b5bcb90>
+
+    def test_a_restored_member_regains_access_and_a_suspended_one_does_not(lab):
+        """The lifecycle has to be enforced where access is decided, not only recorded."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+    
+        def visible_to_member() -> bool:
+            lab.act_as(MEMBER)
+            body = lab.ok(lab.client.get(f"{PLATFORM}/me/workspaces"))
+            return any(item["id"] == workspace["id"] for item in body["items"])
+    
+        assert visible_to_member() is True
+    
+        lab.act_as(OWNER)
+        assert lab.suspend(workspace["id"], membership["id"]).status_code == 200
+        assert visible_to_member() is False, "a suspended member must not read the workspace"
+    
+        lab.act_as(OWNER)
+>       lab.ok(lab.restore(workspace["id"], membership["id"]))
+
+tests/test_platform_membership_restore.py:238: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_platform_membership_restore.Lab object at 0x791e4b5bcb90>
+response = <Response [404 Not Found]>, status = 200
+
+    def ok(self, response, status: int = 200) -> dict:
+>       assert response.status_code == status, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:80: AssertionError
+______ test_the_restore_is_audited_with_the_previous_status_and_the_actor ______
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4b5bc050>
+
+    def test_the_restore_is_audited_with_the_previous_status_and_the_actor(lab):
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+    
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+        lab.act_as(OWNER)
+>       lab.ok(lab.restore(workspace["id"], membership["id"]))
+
+tests/test_platform_membership_restore.py:250: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_platform_membership_restore.Lab object at 0x791e4b5bc050>
+response = <Response [404 Not Found]>, status = 200
+
+    def ok(self, response, status: int = 200) -> dict:
+>       assert response.status_code == status, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:80: AssertionError
+______ test_the_restored_membership_carries_the_universal_entity_envelope ______
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4acaa3f0>
+
+    def test_the_restored_membership_carries_the_universal_entity_envelope(lab):
+        """The membership is a platform entity; a lifecycle change must not drop that."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+        lab.act_as(OWNER)
+>       restored = lab.ok(lab.restore(workspace["id"], membership["id"]))["membership"]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_membership_restore.py:271: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_platform_membership_restore.Lab object at 0x791e4acaa3f0>
+response = <Response [404 Not Found]>, status = 200
+
+    def ok(self, response, status: int = 200) -> dict:
+>       assert response.status_code == status, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:80: AssertionError
+_________________ test_a_revoked_membership_cannot_be_restored _________________
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4c6c3a80>
+
+    def test_a_revoked_membership_cannot_be_restored(lab):
+        """Revocation is a withdrawal, not a pause. Reviving it would void the act."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        assert lab.revoke(workspace["id"], membership["id"]).status_code == 200
+    
+        lab.act_as(OWNER)
+        refused = lab.restore(workspace["id"], membership["id"])
+    
+>       assert refused.status_code == 409, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 409
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:297: AssertionError
+_ test_restoring_when_the_subject_already_holds_an_active_membership_is_refused _
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4ac03f00>
+
+    def test_restoring_when_the_subject_already_holds_an_active_membership_is_refused(lab):
+        """Re-invitation mints a second row. Restoring the first must not create two.
+    
+        ``workspace_memberships`` carries a partial unique index over
+        ``(workspace_id, subject_ref) WHERE status='ACTIVE'``, so the naive update
+        would surface as an IntegrityError rather than a typed refusal - and if the
+        index were ever dropped, it would silently admit two ACTIVE rows for one
+        person and split their authority.
+        """
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        original = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], original["id"])
+    
+        replacement = lab.admit(workspace["id"], MEMBER)
+        assert replacement["id"] != original["id"]
+    
+        lab.act_as(OWNER)
+        refused = lab.restore(workspace["id"], original["id"])
+    
+>       assert refused.status_code == 409, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 409
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:350: AssertionError
+____ test_restoring_an_active_membership_is_a_conflict_not_a_silent_success ____
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4abc9bf0>
+
+    def test_restoring_an_active_membership_is_a_conflict_not_a_silent_success(lab):
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+    
+        lab.act_as(OWNER)
+        refused = lab.restore(workspace["id"], membership["id"])
+    
+>       assert refused.status_code == 409, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 409
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:365: AssertionError
+_____________ test_a_second_restore_does_not_advance_the_row_again _____________
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4b5cab50>
+
+    def test_a_second_restore_does_not_advance_the_row_again(lab):
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+        lab.act_as(OWNER)
+>       first = lab.ok(lab.restore(workspace["id"], membership["id"]))["membership"]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_platform_membership_restore.py:377: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_platform_membership_restore.Lab object at 0x791e4b5cab50>
+response = <Response [404 Not Found]>, status = 200
+
+    def ok(self, response, status: int = 200) -> dict:
+>       assert response.status_code == status, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:80: AssertionError
+_________ test_a_non_administrator_cannot_restore_a_membership[MEMBER] _________
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4b5ca750>
+role = 'MEMBER'
+
+    @pytest.mark.parametrize("role", ["MEMBER", "GUEST"])
+    def test_a_non_administrator_cannot_restore_a_membership(lab, role):
+        caller = f"{role.lower()}-caller"
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.admit(workspace["id"], caller, role=role)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+    
+        lab.act_as(caller)
+        refused = lab.restore(workspace["id"], membership["id"])
+    
+>       assert refused.status_code == 403, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 403
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:405: AssertionError
+_________ test_a_non_administrator_cannot_restore_a_membership[GUEST] __________
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4b4d7020>
+role = 'GUEST'
+
+    @pytest.mark.parametrize("role", ["MEMBER", "GUEST"])
+    def test_a_non_administrator_cannot_restore_a_membership(lab, role):
+        caller = f"{role.lower()}-caller"
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.admit(workspace["id"], caller, role=role)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+    
+        lab.act_as(caller)
+        refused = lab.restore(workspace["id"], membership["id"])
+    
+>       assert refused.status_code == 403, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 403
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:405: AssertionError
+_________ test_an_administrator_may_not_restore_another_administrator __________
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4b4d45f0>
+
+    def test_an_administrator_may_not_restore_another_administrator(lab):
+        """The suspend rule is symmetric: an ADMIN may not undo the OWNER's act."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        lab.admit(workspace["id"], ADMIN, role="ADMIN")
+        lab.act_as(OWNER)
+        target = lab.admit(workspace["id"], SECOND_ADMIN, role="ADMIN")
+    
+        lab.act_as(OWNER)
+        assert lab.suspend(workspace["id"], target["id"]).status_code == 200
+    
+        lab.act_as(ADMIN)
+        refused = lab.restore(workspace["id"], target["id"])
+>       assert refused.status_code == 403, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 403
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:423: AssertionError
+___ test_a_missing_membership_and_a_foreign_membership_are_indistinguishable ___
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4ac03a10>
+
+    def test_a_missing_membership_and_a_foreign_membership_are_indistinguishable(lab):
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        lab.act_as(FOREIGN)
+        other = lab.workspace("Other")
+        outsider = lab.admit(other["id"], MEMBER)
+    
+        lab.act_as(OWNER)
+        absent = lab.restore(workspace["id"], "MEM-does-not-exist")
+        lab.act_as(FOREIGN)
+        lab.suspend(other["id"], outsider["id"])
+        lab.act_as(OWNER)
+        foreign = lab.restore(workspace["id"], outsider["id"])
+    
+        assert absent.status_code == 404, absent.text
+        assert foreign.status_code == 404, foreign.text
+>       assert _error_code(absent) == _error_code(foreign) == "WORKSPACE_NOT_FOUND"
+E       AssertionError: assert None == 'WORKSPACE_NOT_FOUND'
+E        +  where None = _error_code(<Response [404 Not Found]>)
+
+tests/test_platform_membership_restore.py:447: AssertionError
+_____________ test_an_anonymous_caller_cannot_restore_a_membership _____________
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4aaf8050>
+
+    def test_an_anonymous_caller_cannot_restore_a_membership(lab):
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+    
+        refused = lab.anonymous.post(
+            f"{WORKSPACES}/{workspace['id']}/members/{membership['id']}/restore")
+    
+>       assert refused.status_code == 401, refused.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 401
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_platform_membership_restore.py:461: AssertionError
+_______ test_an_administrator_can_discover_the_suspended_rows_to_restore _______
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4aa6cef0>
+
+    def test_an_administrator_can_discover_the_suspended_rows_to_restore(lab):
+        """Suspension hides the member from the only listing surface; restore needs it."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+    
+        suspended = lab.ok(lab.members(workspace["id"], "SUSPENDED"))["items"]
+>       assert [row["id"] for row in suspended] == [membership["id"]]
+E       AssertionError: assert ['4c5d3d92-36...503e6dd526a2'] == ['cc23c5eb-49...2900cc05aaec']
+E         
+E         At index 0 diff: '4c5d3d92-36ef-40e7-a7fc-503e6dd526a2' != 'cc23c5eb-4944-4a2e-8840-2900cc05aaec'
+E         Use -v to get more diff
+
+tests/test_platform_membership_restore.py:479: AssertionError
+____ test_an_unknown_status_filter_is_rejected_rather_than_silently_widened ____
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4a878650>
+
+    def test_an_unknown_status_filter_is_rejected_rather_than_silently_widened(lab):
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        lab.admit(workspace["id"], MEMBER)
+    
+        refused = lab.members(workspace["id"], "EVERYTHING")
+    
+>       assert refused.status_code == 422, refused.text
+E       AssertionError: {"error":{"code":"WORKSPACE_FORBIDDEN","message":"Workspace administrator permission required","request_id":"REQ-16f34d2c6eb54f55"}}
+E       assert 403 == 422
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+tests/test_platform_membership_restore.py:497: AssertionError
+______ test_a_membership_cannot_be_restored_inside_a_suspended_workspace _______
+
+lab = <test_platform_membership_restore.Lab object at 0x791e4a962450>
+
+    def test_a_membership_cannot_be_restored_inside_a_suspended_workspace(lab):
+        """Member recovery and workspace recovery are separate decisions.
+    
+        Every membership transition serialises through the workspace row and requires
+        that row to be ACTIVE, so a suspended workspace refuses the restore (concealed
+        as 404, exactly as suspend and revoke already behave) and the membership is
+        left untouched. Recovery is then a two-step act by the OWNER - restore the
+        workspace, then restore the member - which is the correct order: a workspace
+        that is closed for investigation must not be edited from inside.
+        """
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        membership = lab.admit(workspace["id"], MEMBER)
+        lab.act_as(OWNER)
+        lab.suspend(workspace["id"], membership["id"])
+    
+        lab.act_as(OWNER)
+        lab.ok(lab.client.post(f"{WORKSPACES}/{workspace['id']}/suspend"))
+        lab.act_as(OWNER)
+        refused = lab.restore(workspace["id"], membership["id"])
+    
+        assert refused.status_code == 404, refused.text
+>       assert _error_code(refused) == "WORKSPACE_NOT_FOUND"
+E       AssertionError: assert None == 'WORKSPACE_NOT_FOUND'
+E        +  where None = _error_code(<Response [404 Not Found]>)
+
+tests/test_platform_membership_restore.py:528: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_membership_restore.py::test_a_suspended_member_is_restored_to_active_with_the_same_membership_id
+FAILED tests/test_platform_membership_restore.py::test_a_restored_member_regains_access_and_a_suspended_one_does_not
+FAILED tests/test_platform_membership_restore.py::test_the_restore_is_audited_with_the_previous_status_and_the_actor
+FAILED tests/test_platform_membership_restore.py::test_the_restored_membership_carries_the_universal_entity_envelope
+FAILED tests/test_platform_membership_restore.py::test_a_revoked_membership_cannot_be_restored
+FAILED tests/test_platform_membership_restore.py::test_restoring_when_the_subject_already_holds_an_active_membership_is_refused
+FAILED tests/test_platform_membership_restore.py::test_restoring_an_active_membership_is_a_conflict_not_a_silent_success
+FAILED tests/test_platform_membership_restore.py::test_a_second_restore_does_not_advance_the_row_again
+FAILED tests/test_platform_membership_restore.py::test_a_non_administrator_cannot_restore_a_membership[MEMBER]
+FAILED tests/test_platform_membership_restore.py::test_a_non_administrator_cannot_restore_a_membership[GUEST]
+FAILED tests/test_platform_membership_restore.py::test_an_administrator_may_not_restore_another_administrator
+FAILED tests/test_platform_membership_restore.py::test_a_missing_membership_and_a_foreign_membership_are_indistinguishable
+FAILED tests/test_platform_membership_restore.py::test_an_anonymous_caller_cannot_restore_a_membership
+FAILED tests/test_platform_membership_restore.py::test_an_administrator_can_discover_the_suspended_rows_to_restore
+FAILED tests/test_platform_membership_restore.py::test_an_unknown_status_filter_is_rejected_rather_than_silently_widened
+FAILED tests/test_platform_membership_restore.py::test_a_membership_cannot_be_restored_inside_a_suspended_workspace
+16 failed, 1 passed in 2.75s

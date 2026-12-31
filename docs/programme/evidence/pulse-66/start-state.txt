@@ -1,0 +1,40 @@
+# Pulse 66 — state measured at start (2026-12-30), before any mutation
+
+## Arkadia main
+3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+
+## Arkadia open drafts
+#881 draft=true base=main UNSTABLE
+#880 draft=true base=main CLEAN
+#879 draft=true base=main CLEAN
+#878 draft=true base=main UNSTABLE
+#877 draft=true base=main UNSTABLE
+#876 draft=true base=main UNSTABLE
+#875 draft=true base=main CLEAN
+#874 draft=true base=main UNSTABLE
+#873 draft=true base=main CLEAN
+#872 draft=true base=main CLEAN
+#871 draft=true base=main CLEAN
+#870 draft=true base=main CLEAN
+#869 draft=true base=main CLEAN
+#868 draft=true base=main CLEAN
+#867 draft=true base=main UNSTABLE
+#866 draft=true base=prog/pulse-49-organisation-entity-01 CLEAN
+#865 draft=true base=prog/pulse-48-universal-entity-envelope-01 UNSTABLE
+#864 draft=true base=prog/pulse-47-governed-task-execution-01 CLEAN
+#863 draft=true base=main CLEAN
+
+## Arkadia main check-runs at 3716ef77
+{"skipped":2,"success":18}
+
+## Product mains (red)
+### church-media-os
+df3dd60db075ccec4069420115932a6929fb193e
+  Typecheck, lint, tests, build: failure
+  validate: failure
+### rhema-farm-os
+f8e10472aac93a4034943d80fb5c46d3fa7bae21
+  backup: success
+  backup: success
+  validate-and-test: failure
+  validate: failure
