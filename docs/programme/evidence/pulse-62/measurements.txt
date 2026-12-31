@@ -1,0 +1,53 @@
+# Pulse 62 measurements — Arkadia Ecosystem Integration Programme
+
+Captured 2026-12-30 in this sandbox. Farm OS branch head 6540e6f1c3bea7af263e2bf5409367922a584e92,
+based on farm `main` f8e10472 (unchanged during the pulse).
+
+Environment: node v24.22.3, npm 12.2.2, PostgreSQL 17.12 on 127.0.0.1 (installed locally for this
+pulse; no Docker daemon was available). `DATABASE_URL` in this sandbox points at an unrelated remote
+Neon database — see negative-controls.md; it was never contacted.
+
+## Unit suite
+
+  main   f8e10472 : tests 144, pass 144, fail 0
+  branch 6540e6f  : tests 165, pass 165, fail 0
+
+The +21 is exactly the two new files (16 + 5) — attributed by running each file, not inferred from
+the delta.
+
+## Atomicity suite against a local PostgreSQL 17
+
+  DATABASE_URL=...127.0.0.1:5432/rhema_farm_os_test npm run test:atomic
+  -> tests 62, pass 62, fail 0
+
+The same suite with ATOMIC_DATABASE_URL naming a loopback database called `personal_writer`:
+
+  -> tests 62, pass 0, fail 62, every failure `UnsafeDatabaseError: Refusing database
+     "personal_writer": it is a known foreign database`
+
+## Acceptance suite
+
+  main   f8e10472 : tests 24, pass 23, fail 1
+  branch 6540e6f  : tests 24, pass 23, fail 1
+
+Identical failing node on both trees:
+`a PRESENT domain resolves every declared item; an ABSENT domain resolves none`.
+Pre-existing, not attributable to this change.
+
+## Typecheck
+
+Measured with `npx prisma generate` first and `tsc --noEmit --incremental false`. An earlier reading of
+512 errors was taken *before* `prisma generate`, so it counted missing Prisma types; it is superseded
+and must not be cited.
+
+  main   f8e10472 : 4 errors, sha256 f6c0fde8dfba7aa311dd23d8843b7560e5c34ebe25884fb0a87581c6c6498d7d
+  branch 6540e6f  : 4 errors, sha256 f6c0fde8dfba7aa311dd23d8843b7560e5c34ebe25884fb0a87581c6c6498d7d
+
+`comm -3` between the two sorted sets is empty. All four are in `scripts/arkadia-integration-proof.ts`,
+which this change does not touch (FarmDivision / MappedIdentity shapes). They are part of why farm
+`main` is red and are owned by the main-restoration PR (#14), not by this pulse.
+
+## Seed
+
+  DATABASE_URL=local test db + SEED_* envs  -> seeded, exit 0 (guard module resolves under tsx)
+  DATABASE_URL=<platform-injected>          -> UnsafeDatabaseError before any write
