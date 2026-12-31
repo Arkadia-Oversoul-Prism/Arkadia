@@ -1,0 +1,22 @@
+=== CONTROL A: recordDistribution resolves the ORIGINAL version instead of the asserted one ===
+planted at: src/lib/domain/distribution.ts, the mediaVersion lookup predicate (id -> versionNumber: 1)
+rationale: this is the domain-7/9/10 continuity binding. If the suite cannot detect it, the continuity claim is decoration.
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > carries one project from draft to complete through every planned state  327ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > revises the brief rather than overwriting it 192ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > assigns a planning task to a named member and lets that member complete it 184ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > returns checked-out equipment to custody 181ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > keeps the original immutable when a graded version arrives 177ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > signs off the pipeline at the version that was actually graded 183ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > binds the approval to the reviewed version and to a second identity 190ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > schedules the approved asset and publishes it 179ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > distributes the exact version that was approved, not merely the asset 196ms
+     → expected '2e7aa82c-2d22-4d62-95a3-da4967a4eec6' to be 'b2c9594b-7e4d-42a6-bb1a-d554cda8d835' // Object.is equality
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > requires acceptance from someone other than the person who delivered 181ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > leaves an ordered audit trail that names each composed step 174ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > composes without leaking into a second institution 210ms
+   ✓ operational acceptance — the lowest role is refused at every composed mutation > refuses a viewer at each step of the lifecycle 48ms
+   ✓ operational acceptance — the suite is not vacuous > observes a real database, not an in-memory stub 29ms
+   ✓ operational acceptance — the suite is not vacuous > would notice a broken composition, because each step's artefact is distinct 174ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected '2e7aa82c-2d22-4d62-95a3-da4967a4eec6' to be 'b2c9594b-7e4d-42a6-bb1a-d554cda8d835' // Object.is equality
+      Tests  1 failed | 14 passed (15)

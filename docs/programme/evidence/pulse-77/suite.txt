@@ -1,0 +1,13 @@
+npm notice run church-media-os@0.1.0 npx
+npm notice run 'vitest' run tests/acceptance/operational-workflow.test.ts
+
+ RUN  v3.2.7 /tmp/media
+
+ ✓ tests/acceptance/operational-workflow.test.ts (15 tests) 2744ms
+   ✓ operational acceptance — one production lifecycle composed across the Media OS domains > carries one project from draft to complete through every planned state  315ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  09:16:59
+   Duration  3.39s (transform 216ms, setup 21ms, collect 371ms, tests 2.74s, environment 0ms, prepare 100ms)
+

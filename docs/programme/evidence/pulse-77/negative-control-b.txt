@@ -1,0 +1,18 @@
+=== CONTROL B: self-acceptance check disabled at its definition ===
+planted at: src/lib/domain/projects.ts::transitionDeliverable, 'deliveredById === ctx.user.id' guard
+rationale: the lifecycle is completed by two identities (OWNER delivers, ADMIN accepts). If one identity could do both, the composed chain would not be a chain.
+   × operational acceptance — one production lifecycle composed across the Media OS domains > carries one project from draft to complete through every planned state 286ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > revises the brief rather than overwriting it 184ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > assigns a planning task to a named member and lets that member complete it 224ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > returns checked-out equipment to custody 205ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > keeps the original immutable when a graded version arrives 173ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > signs off the pipeline at the version that was actually graded 169ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > binds the approval to the reviewed version and to a second identity 180ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > schedules the approved asset and publishes it 174ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > distributes the exact version that was approved, not merely the asset 169ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > requires acceptance from someone other than the person who delivered 181ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > leaves an ordered audit trail that names each composed step 185ms
+   × operational acceptance — one production lifecycle composed across the Media OS domains > composes without leaking into a second institution 182ms
+   × operational acceptance — the suite is not vacuous > would notice a broken composition, because each step's artefact is distinct 188ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  13 failed | 2 passed (15)
