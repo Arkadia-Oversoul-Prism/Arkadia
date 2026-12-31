@@ -1226,3 +1226,56 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 12.79 Current authoritative state — measured by pulse 79 (2026-12-31)
+
+Sections 0.1–0.5, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements;
+this section supersedes them where they disagree. It is appended at end-of-file and numbered
+`12.79` rather than `13` deliberately: `main` stops at §12, but the unmerged queue head already
+carries top-level sections §13–§32 plus `§12.1`–`§12.78`, so claiming §13 here would manufacture a
+duplicate heading when the queue merges. Detail in [`pulses/PULSE-79.md`](pulses/PULSE-79.md).
+
+| Repository | `main` | Open drafts | Note |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **32** (`#863`–`#894`) | `main` is the pulse-46 merge; pulses 47–78 exist **only** on unmerged branches |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (`#20`–`#29`) | `main` red; `#20` is its green repair |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **12** (`#14`–`#25`) + **#26** this pulse | `main` red; the queue is a stack, not a line |
+
+**The durable-memory defect §0.2 named is now the programme's largest structural problem, and it
+has grown.** Pulse 32 recorded that "a register updated on a branch that never merges is volatile
+memory with extra steps" and closed it by human merge. It is open again at larger scale: `main`
+carries pulse records to **46**, while the programme is at **79**. Every record from 47 onward,
+including this one until a human merges it, is reachable only by knowing which of 32 branches to
+read. That is a finding about the pulse model, not a documentation oversight, and it is recorded
+here rather than repaired by writing a competing register copy.
+
+**What pulse 79 established.** Farm OS domain 13 (reporting and forecasting) was the only
+recommended move that was still genuinely open — verified against the executable contract rather
+than trusted, because pulse 77's own title warns that a recommended move had already been
+satisfied. The gap was real: `DailyReport` existed, `Forecast` did not, and there was no forecast
+route. The domain now has a forecast path whose honesty properties are enforced rather than
+documented:
+
+- the sample is built from **observed days** (days a division filed a daily report), so a calendar
+  day nobody looked is absent rather than zero, and the window's coverage is part of the result;
+- a basis under 7 observed days or under 50% coverage persists `INSUFFICIENT` with every numeric
+  column `NULL` and a `gap` naming the shortfall, so "we do not know" is distinguishable from a
+  projection of zero;
+- rows whose quantity was never established (`quantityStatus = UNKNOWN`,
+  `FeedingEvent.status = NOT_FED`) are excluded **and counted**, never summed as zero;
+- generation writes no harvest, report or stock movement, which a test proves by counting those
+  tables around it.
+
+Measured at `68eebc5` on a disposable PostgreSQL 17 container and then in CI: typecheck clean;
+unit 258 → **271**; acceptance **24**; atomicity 170 → **182**; e2e **16**; build emits
+`/api/forecasts` and `/api/forecasts/[id]`; **3/3 check-runs `success`**, with the migration, the
+built routes and the new nodes read from the step log rather than the job conclusion. Two negative
+controls reddened exactly the nodes they should (2 for the unknown-status exclusion; 1 database + 3
+rule nodes for a permissive basis), then were restored byte-identically. Domain 13 advances
+`PARTIAL` → `PRESENT`; Farm now measures **14 PRESENT / 1 PARTIAL (domain 9) / 0 ABSENT**.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`. G6's deployed leg is unmeasured for both products; G7, G8, G9 and G10 are open. Both
+product `main` branches are still red because their repairs are unmerged, and the Arkadia queue is
+still 32 heads deep. A green head is not a merged pipeline, a `PRESENT` domain is not an accepted
+capability, and no merge, deployment, data mutation or acceptance occurred in this pulse.
