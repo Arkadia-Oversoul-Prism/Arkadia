@@ -1226,3 +1226,55 @@ from "product never installed".
 G6's **deployed** leg is unmeasured for both products and Firebase token-signature verification
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
+
+## 13. Current authoritative state — measured by pulse 68 (2026-12-31)
+
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree. It is appended rather than edited so that any
+merge order against the open heads resolves by union of appended blocks. **A second `§13` exists on
+the unmerged `prog/pulse-64-*` head (#880); it is not on `main` and is not this one.**
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **21** (#863–#883) | 21 runs: 18 `success`, 2 `skipped`, 0 `failure` — **and both red gates absent from the list** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **9** (#14–#23) | `validate` **failure**, `validate-and-test` **failure** |
+
+**Three corrections to §12.** The Arkadia draft queue is **21** heads, not 12. "0 failure on `main`"
+was true and misleading: `security-metadata` and `router-composition` are **red on `main`'s own tree**
+and did not appear in the check-run list because both workflows are path-filtered and main's HEAD
+selected neither — an absent run read as a pass for four pulses. And pulse 67's framing of the queue
+as a **stack** is wrong (below).
+
+**The 21 heads are two sibling lines.** `git merge-base --is-ancestor` over consecutive heads gives
+`#863 → #864 → #865 → #866` as one chain and `#867 → … → #883` as another; `git merge-base pr/866
+pr/867` is `3716ef77`, i.e. main. Segment B does **not** contain segment A: at `pr/883`,
+`platform_task_entity.py`, `platform_entity_envelope.py`, `platform_organisation_entity.py`,
+`test_platform_task_entity.py` and `test_platform_membership_restore.py` are all **absent**. The
+programme therefore holds two competing Deliverable-1 lines, not one mergeable queue. Choosing
+between them is an owner decision; this pulse recorded it and did not act on it.
+
+**What pulse 68 repaired (detail in [`pulses/PULSE-68.md`](pulses/PULSE-68.md)).** Two gates red on
+`main` itself, both test-side and mechanically determined:
+
+1. `tests/fixtures/openapi_auth_boundaries.json` grew **392 → 399** in `3f117dff` (pulse 43) while two
+   hand-maintained count literals, in two files, stayed at 392. The fixture is correct — it matches
+   the live app on all 399 operations with zero value mismatches. The step is **+7** platform Project
+   operations and **4 strengthening reclassifications** (`GET /api/keys` and the three credential-read
+   routes moving off anonymous/optional). The literal is corrected, the skipped growth step is
+   documented, and the duplicate number is removed so the two cannot drift again.
+2. Capability 14 cited `test_a_documented_recovery_procedure_is_executed`, which existed nowhere but
+   inside the tuple citing it — pulse 44 (`f02eda54`) recorded it as a node that ran. The definition
+   is now present, driving `tests/test_platform_recovery_drill.py`'s own extractors.
+
+Measured: 5 passed and 82 passed where `main` had 2 failed and 1 failed; both repairs proven by a live
+negative control on the real file, restored byte-identically. Full suite, both trees in one sandbox:
+`main` 14F/6451P/1E (**15** nodes, `c89a887f…`) vs branch 11F/6455P/1E (**12** nodes, `267d9933…`) —
+the only delta is the three repaired nodes, zero regressions, and the branch's 12-node set is
+byte-identical to the baseline pulse 46 recorded.
+
+**What has NOT changed:** CONTRACT-01/02 remain unratified; both product `main`s remain red with
+their repairs unmerged; the Arkadia line-supersession decision and the product-catalogue ownership
+question (pulse 67 §3.3(d)) are open; G5 at this head is unread, and G6's deployed leg, G7, G8, G9
+and G10 are open for all three deliverables. **No gate was closed.** A default branch that agrees
+with its own gates is not delivery, and a merge is not an acceptance.

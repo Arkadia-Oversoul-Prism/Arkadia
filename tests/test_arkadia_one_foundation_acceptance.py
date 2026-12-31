@@ -409,6 +409,42 @@ CAPABILITIES: tuple[Capability, ...] = (
 
 
 # ---------------------------------------------------------------------------
+# Recovery evidence for capability 14
+# ---------------------------------------------------------------------------
+
+
+def test_a_documented_recovery_procedure_is_executed():
+    """The recovery third of capability 14, delegated to the module that owns it.
+
+    The matrix requires a row's evidence to be executable *in this file*, and pulse
+    44 bound the runbook to the service in `tests/test_platform_recovery_drill.py`.
+    Restating that binding here would create a second copy free to drift, so this
+    node loads that module and drives its own extractors. If either the runbook or
+    the drill moves, this fails.
+
+    The citation existed without this definition from `f02eda54` (pulse 44) until
+    this commit: the row named a node nobody had written, so capability 14 claimed
+    recovery evidence that no assertion produced. `main` was red on
+    `router-composition` from that merge onward whenever the gate ran.
+    """
+    import importlib.util
+
+    path = REPO_ROOT / "tests" / "test_platform_recovery_drill.py"
+    spec = importlib.util.spec_from_file_location("_pulse68_recovery_drill", path)
+    drill_tests = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drill_tests)
+
+    assert drill_tests.RUNBOOK.exists(), f"the runbook is missing: {drill_tests.RUNBOOK}"
+    documented = set(drill_tests._documented_procedures(
+        drill_tests.RUNBOOK.read_text(encoding="utf-8")))
+    executed = set(drill_tests._drill_procedures())
+    assert documented, "the runbook documents no procedure; the extractor is broken"
+    assert documented <= executed, (
+        f"documented but not executed by the drill: {sorted(documented - executed)}"
+    )
+
+
+# ---------------------------------------------------------------------------
 # Matrix invariants
 # ---------------------------------------------------------------------------
 
