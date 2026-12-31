@@ -1,0 +1,46 @@
+# Why a red main was reported green: the two gates did not run at main's HEAD
+# GET /repos/.../commits/3716ef77bebfd3b60b75a3745cc0af6b1e96f634/check-runs (full 40-char SHA)
+
+  Deployed revision is the pushed revision
+  Full-history secret scan
+  adapter-conformance
+  beta-beta-01-english
+  beta-beta-02-hausa
+  boot-syntax
+  bundle-beta-evidence
+  console-contract
+  engineering-scheduler
+  engineering-scheduler
+  engineering-scheduler
+  engineering-scheduler
+  native-arkadia-golden-workflow
+  posture-currency
+  root-doc-deployment-host
+  stellar-contract
+  test
+  trigger-coverage
+  validate-workflow
+  verdict-step-integrity
+  weaver_evolution
+
+  security-metadata present? 
+  router-composition present? 
+
+# Both workflows are path-filtered and main's HEAD (a docs+test change) selected neither,
+# so an absent run read as a pass. Both reproduce red on main's own tree (gate-failures-on-main.txt).
+
+# Where the reds entered main:
+  security-metadata : 3f117dff (pulse 43, #859) bumped the fixture to 399 and left both 392 literals
+  router-composition: f02eda54 (pulse 44, #860) merged with router-composition = failure
+
+# check-runs at f02eda54:
+  failure Deployed revision is the pushed revision
+  failure router-composition
+  skipped validate-workflow
+  success Full-history secret scan
+  success boot-syntax
+  success console-contract
+  success posture-currency
+  success root-doc-deployment-host
+  success stellar-contract
+  success test
