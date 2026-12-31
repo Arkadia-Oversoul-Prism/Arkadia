@@ -1,0 +1,36 @@
+# C3 - the OWNER-only ADMIN restore rule removed
+# command: pytest tests/test_platform_membership_restore.py -q -rEf -k 'another_administrator'
+# expected: exactly the named node reddens, and no other node changes
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_an_administrator_may_not_restore_another_administrator __________
+
+lab = <test_platform_membership_restore.Lab object at 0x7ab9663ba120>
+
+    def test_an_administrator_may_not_restore_another_administrator(lab):
+        """The suspend rule is symmetric: an ADMIN may not undo the OWNER's act."""
+        lab.act_as(OWNER)
+        workspace = lab.workspace()
+        lab.admit(workspace["id"], ADMIN, role="ADMIN")
+        lab.act_as(OWNER)
+        target = lab.admit(workspace["id"], SECOND_ADMIN, role="ADMIN")
+    
+        lab.act_as(OWNER)
+        assert lab.suspend(workspace["id"], target["id"]).status_code == 200
+    
+        lab.act_as(ADMIN)
+        refused = lab.restore(workspace["id"], target["id"])
+>       assert refused.status_code == 403, refused.text
+E       AssertionError: {"membership":{"id":"6bdad026-c487-4762-b05e-812402541ea5","workspace_id":"a5ee4e43-937b-4e98-ab9b-acdf61598464","subject_ref":"admin-restore-2","role":"ADMIN","status":"ACTIVE","created_by":"owner-restore-1","created_at":1798593821.8682315,"updated_at":1798593821.877593,"version":3,"entity_envelope":{"version":"1.0","type":"MEMBERSHIP","id":"6bdad026-c487-4762-b05e-812402541ea5","workspace_id":"a5ee4e43-937b-4e98-ab9b-acdf61598464","lifecycle":"ACTIVE","revision":3,"revision_tracked":true,"provenance":{"created_by":"owner-restore-1","source":"PLATFORM","external_ref":null,"visibility":"VISIBLE"}}},"contract_version":"1"}
+E       assert 200 == 403
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_platform_membership_restore.py:423: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_membership_restore.py::test_an_administrator_may_not_restore_another_administrator
+1 failed, 16 deselected in 0.53s
+/home/openhands/.local/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))

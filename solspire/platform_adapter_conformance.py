@@ -78,6 +78,8 @@ class PlatformFacts:
     installation_states: frozenset[str]
     get_routes: frozenset[str]
     request_id_header: str
+    contract_version_header: str
+    contract_request_headers: frozenset[str]
     error_envelope: dict[str, Any]
 
 
@@ -94,7 +96,13 @@ def normalise_route(path: str) -> str:
 
 def platform_facts() -> PlatformFacts:
     """Derive the platform's served facts from the modules that serve them."""
-    from solspire.platform_contract import PLATFORM_PREFIX, REQUEST_ID_HEADER, error_body
+    from solspire.platform_contract import (
+        CONTRACT_REQUEST_HEADERS,
+        CONTRACT_VERSION_HEADER,
+        PLATFORM_PREFIX,
+        REQUEST_ID_HEADER,
+        error_body,
+    )
     from solspire.platform_product_registry import (
         CONTRACT_VERSION,
         _SCHEMA,  # noqa: PLC2701 - the DDL is the only declaration of the states
@@ -134,6 +142,8 @@ def platform_facts() -> PlatformFacts:
         installation_states=frozenset(states),
         get_routes=frozenset(get_routes),
         request_id_header=REQUEST_ID_HEADER,
+        contract_version_header=CONTRACT_VERSION_HEADER,
+        contract_request_headers=frozenset(CONTRACT_REQUEST_HEADERS),
         error_envelope=error_body("PROBE", "probe", "REQ-PROBE"),
     )
 
@@ -215,12 +225,30 @@ def check_declaration(declaration: dict, facts: PlatformFacts | None = None) -> 
         )
 
     declared_headers = {header.strip().lower() for header in declaration["request_headers"]}
-    if facts.request_id_header.lower() not in declared_headers:
+    # The requirement is derived from the headers the contract reads, not from a
+    # hardcoded correlation header: a manifest that omits a header the platform
+    # reads declares a fact the platform cannot observe, which is how both
+    # product adapters came to declare a contract-version header no platform
+    # code consumed while the oracle still reported them conformant.
+    missing_contract = [
+        header for header in sorted(facts.contract_request_headers) if header not in declared_headers
+    ]
+    if facts.request_id_header.lower() in missing_contract:
+        missing_contract.remove(facts.request_id_header.lower())
         findings.append(
             Finding(
                 "CORRELATION_HEADER_ABSENT",
                 f"does not send {facts.request_id_header!r}, so a platform failure cannot be correlated "
                 "to the adapter's own log line",
+                product_id,
+            )
+        )
+    for header in missing_contract:
+        findings.append(
+            Finding(
+                "CONTRACT_HEADER_ABSENT",
+                f"does not send {header!r}, which the platform contract reads; a declared "
+                "contract version the platform never receives cannot be negotiated",
                 product_id,
             )
         )
@@ -310,6 +338,8 @@ def report(results: dict[str, list[Finding]], facts: PlatformFacts | None = None
     return {
         "platform_path": facts.platform_path,
         "contract_version": facts.contract_version,
+        "contract_version_header": facts.contract_version_header,
+        "contract_request_headers": sorted(facts.contract_request_headers),
         "products": {pid: list(versions) for pid, versions in sorted(facts.products.items())},
         "installation_states": sorted(facts.installation_states),
         "get_routes": sorted(facts.get_routes),
