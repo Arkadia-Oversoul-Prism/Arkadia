@@ -1,0 +1,38 @@
+# Domain 10 audit — measured at 01b60b2 (the stack head this pulse started from)
+
+## The transport constant declared itself absent
+$ git show 01b60b2:src/lib/domain/distribution.ts | grep -n -A5 "DISPATCH_ADAPTER = {"
+33:export const DISPATCH_ADAPTER = {
+34-  state: "NOT_CONFIGURED" as const,
+35-  reason:
+36-    "No publishing transport is configured, so automated dispatch cannot be recorded. Record the delivery after it happens.",
+37-};
+38-
+
+## The suite pinned that refusal
+$ git show 01b60b2:tests/integration/distribution.test.ts | sed -n "145,159p"
+  it("refuses automated dispatch with its own code and writes nothing", async () => {
+    const { asset, version } = await approvedAsset(fixture.ctx.ADMIN);
+    const target = await destination(fixture.ctx.ADMIN);
+
+    const failure = await recordDistribution(fixture.ctx.ADMIN, {
+      destinationId: target.id,
+      mediaAssetId: asset.id,
+      mediaVersionId: version.id,
+      deliveryMode: "AUTOMATED",
+    }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect((failure as AppError).code).toBe("DISPATCH_NOT_CONFIGURED");
+    expect(await prisma.distributionRecord.count({ where: { institutionId: fixture.institutionId } })).toBe(0);
+  });
+
+## Nothing in the product could make an outbound request: no fetch/http client in the domain layer
+$ git grep -n "fetch(\|https.request\|axios\|node:https" 01b60b2 -- src/lib/domain src/lib | head
+
+## Only one delivery mode was reachable
+$ git grep -n "deliveryMode" 01b60b2 -- src/lib | head
+01b60b2:src/lib/domain/distribution.ts:273:  assertDeliveryModeSupported(input.deliveryMode);
+01b60b2:src/lib/domain/distribution.ts:331:          deliveryMode: input.deliveryMode,
+01b60b2:src/lib/domain/distribution.ts:358:        deliveryMode: record.deliveryMode,
+01b60b2:src/lib/validation/schemas.ts:351:    deliveryMode: z.nativeEnum(DeliveryMode),

@@ -1,0 +1,65 @@
+# Pulse 53 measurements — Farm OS domain 7 (inventory and stock)
+# repository: rhema-farm-os, branch feat/farmos-inventory-and-stock-01, head 84fa66c3dcbfd5db810280b72077d3bb13193811
+# base: feat/farmos-harvest-records-01 @ 3fccbadc1a5e752adefdadc8a4282c02e2e1fb59
+
+## prisma validate
+Prisma schema loaded from prisma/schema.prisma
+The schema at prisma/schema.prisma is valid 🚀
+
+## typecheck
+npm notice run rhema-farm-os@0.1.0 typecheck
+npm notice run tsc --noEmit
+exit=0
+
+## unit
+ℹ tests 165
+ℹ pass 165
+ℹ fail 0
+
+## acceptance
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+
+## atomic
+ℹ tests 83
+ℹ pass 83
+ℹ fail 0
+
+## domain tally — before (base `3fccbad`, domain 7 PARTIAL)
+
+  7. Inventory and stock
+     declared=PARTIAL measured=PARTIAL found=5/7 ABSENT: models=InventoryItem routes=inventory
+  {"PRESENT":9,"PARTIAL":6,"ABSENT":0}
+
+## domain tally — after (branch `84fa66c`)
+
+  7. Inventory and stock
+     declared=PRESENT measured=PRESENT found=7/7 ABSENT: none
+  {"PRESENT":10,"PARTIAL":5,"ABSENT":0}
+
+## live negative controls (each planted at the definition, then reverted byte-identically)
+
+source sha256 before and after each control, `sha256sum -c` -> OK:
+  48acf5070fbe6ba67ff7291ca9f5e7266c423c8ecf2fea9ecbae2af23b01b2d0  src/lib/inventory-metrics.ts
+  e691e24a06595afbe32d1d18ff32f64992ee31261a34e6997f243cab4c57f134  src/lib/services/inventory.ts
+
+A. signedQuantity returns +quantity for ISSUE and ADJUSTMENT
+   unit      : 10 passed, 3 failed  -> "the kind carries the sign", "the balance is derived
+               from the ledger and never stored", "a derived balance is not a confirmed balance"
+   atomicity : 11 passed, 1 failed  -> "stock changes only through the ledger, and history is appended"
+
+B. assertProvenanceIsTraceable call removed from recordMovement
+   atomicity : 11 passed, 1 failed  -> "a reconstructed movement must name its source"
+
+C. reorderStatus(null, ...) returns belowReorder:false / shortfall:0
+   unit      : 12 passed, 1 failed  -> "no reorder policy is not a policy of zero"
+
+D. movement/item ownership check disabled (if (false))
+   atomicity : 11 passed, 1 failed  -> "a movement is only addressable through the item that owns it"
+
+After restoring both files: unit 165 passed, atomicity 12 passed, `sha256sum -c` OK.
+
+## build
+
+  npm run build  -> success; /api/inventory routes appear in the route manifest

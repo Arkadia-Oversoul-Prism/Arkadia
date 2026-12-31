@@ -1,0 +1,18 @@
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+[proof] platform b7ac4fe37fd8 (dev-mode (token signature NOT verified)) at http://127.0.0.1:49507
+[proof] product  rhema-farm-os rhema-farm-os f8e10472aac9
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     platform.tenant_isolation        a non-member's workspace listing contains no organisation workspace of the tenant
+[proof] PASS     platform.cross_product_isolation a second product's suspend, resume and revoke move no field of this product's installation, and its revocation conceals only itself
+[proof] PASS     platform.failure_isolation       every refusal carries a machine code and the caller's correlation id, and neither refusal moves this product's installation or the paired one
+[proof] PASS     farm.discovery                   the farm adapter binds the verified identity and the ENABLED installation
+[proof] PASS     farm.provenance                  unknown is not zero, and reconstructed or derived records are not promotable
+[proof] PASS     farm.cross_tenant                a mapped farm user who is not a member of the tenant is refused, not shown data
+[proof] PASS     farm.unmapped_identity           a verified platform identity with no farm account is refused by the product
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     farm.revoked                     revocation stops farm discovery immediately
+[proof] PASS     farm.suspended                   a suspended installation is refused as SUSPENDED and resumes to a working binding
+[proof] PASS     farm.unauthenticated             the adapter refuses to run with no caller token
+[proof] 14/14 passed, 0 failed, 0 unproven -> PASS

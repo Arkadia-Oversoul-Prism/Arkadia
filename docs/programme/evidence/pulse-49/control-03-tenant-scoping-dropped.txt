@@ -1,0 +1,14 @@
+# Control C3 — tenant scoping is dropped from the organisation read
+# mutation: remove 'm.subject_ref=?' from OrganisationWorkspaceManager.get_for_subject
+#           (and the matching bind parameter) in
+#           solspire/organisation_workspace_manager.py
+subject filter removed
+
+tests/test_platform_organisation_entity.py:317: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_organisation_entity.py::test_a_foreign_organisation_is_indistinguishable_from_an_absent_one
+1 failed, 13 passed in 1.66s
+--- restored. diff on a file this pulse never intends to change (must be empty):
+--- restored run:
+..............                                                           [100%]
+14 passed in 1.64s

@@ -1,0 +1,46 @@
+G5 — CI read at this head
+=========================
+
+Read 2026-12-31T08:27:48Z from GitHub, not from a local run.
+Full 40-char SHA (an abbreviated SHA silently returns total_count 0).
+
+$ gh api repos/Arkadia-Oversoul-Prism/Arkadia/commits/6ab6d47734bee7c838534b08d28f08e75ed1adc1/check-runs --jq .total_count
+23
+
+$ ... --jq '[.check_runs[].conclusion] | group_by(.) | map("\(.[0])=\(length)") | .[]'
+success=23
+
+Every one of the 23 check-runs is completed/success. No conclusion is
+failure, cancelled, skipped or null.
+
+Names:
+  Full-history secret scan
+  adapter-conformance
+  baseline-fingerprint
+  beta-beta-01-english
+  beta-beta-02-hausa
+  boot-syntax
+  boundary
+  bundle-beta-evidence
+  console-contract
+  identity-governance
+  mvp2-validation
+  native-arkadia-golden-workflow
+  persistence-contract
+  posture-currency
+  provider-forensics
+  register-integrity
+  root-doc-deployment-host
+  router-composition
+  security-metadata
+  stellar-contract
+  test
+  trigger-coverage
+  verdict-step-integrity
+
+$ gh pr view 892 --json mergeStateStatus,isDraft
+state=CLEAN draft=true
+
+Note: console-contract was still in_progress at the first read and completed
+success on the second. It is the one intermittent check recorded for this
+repository; it is green here, so no intermittency is claimed or needed.

@@ -1,0 +1,26 @@
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+status: 500
+content-type: text/plain; charset=utf-8
+x-request-id: None
+body: Internal Server Error
+audit keys: ['workspace_id', 'events', 'next_before_seq', 'unchained_events', 'contract_version']
+{
+ "workspace_id": "2cd154e6-c7f6-44da-bb3b-f96418c84833",
+ "events": [
+  {
+   "seq": 2,
+   "event_id": "2baff996-0b71-44a9-a707-76a0c09327d9",
+   "event_type": "PRODUCT_INSTALLED",
+   "actor_subject_ref": "u1",
+   "target_ref": "c336f7b7-3655-49b9-bdde-64849e102769",
+   "request_id": null,
+   "details": {
+    "contract_version": "1",
+    "product_id": "church-media-os"
+   },
+   "created_at": 1798651895.6319292,
+   "prev_hash": "f5d299c0e82c25b1b3cf3fdeb036dddf6980f2269ab7e33878c385997bdedf64",
+   "entry_hash": "c228c8f935b2ea19818f5c0c79fdf7f630f667b51911b614fa7773da45e9b529"
+  },
+  {
+   "seq

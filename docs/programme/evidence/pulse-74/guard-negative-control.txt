@@ -1,0 +1,6 @@
+× the production build does not depend on a live Google Fonts fetch > no source file imports next/font/google 20ms
+× the production build does not depend on a live Google Fonts fetch > the root layout loads its fonts locally 1ms
+✓ the production build does not depend on a live Google Fonts fetch > every font the layout declares is a real woff2 file 0ms
+× the production build does not depend on a live Google Fonts fetch > the detector flags the remote-font form it exists to catch 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+Tests  3 failed | 1 passed (4)

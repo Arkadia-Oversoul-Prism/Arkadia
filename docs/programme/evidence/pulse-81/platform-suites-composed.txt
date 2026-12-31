@@ -1,0 +1,7 @@
+# platform / organisation / workspace / foundation-acceptance suites on the composed tree
+# (#640e6e1d merged into branch 153b01b1, zero conflicts)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_autonomy.py
+652 passed, 8 skipped, 6116 deselected, 1 warning, 1 error in 83.56s (0:01:23)

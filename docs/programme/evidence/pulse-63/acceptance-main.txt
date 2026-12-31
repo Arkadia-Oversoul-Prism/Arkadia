@@ -1,0 +1,11 @@
+✖ a PRESENT domain resolves every declared item; an ABSENT domain resolves none (3.8243ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 23
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 290.302213
+✖ failing tests:
+✖ a PRESENT domain resolves every declared item; an ABSENT domain resolves none (3.8243ms)

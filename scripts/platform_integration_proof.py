@@ -213,8 +213,11 @@ def run_adapter(product_repo: Path, base_url: str, token: str, *, product_id: st
 # ── HTTP helpers ─────────────────────────────────────────────────────────────
 
 
-def get_json(client: Any, path: str, token: str | None) -> dict[str, Any]:
+def get_json(client: Any, path: str, token: str | None, *,
+             request_id: str | None = None) -> dict[str, Any]:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
+    if request_id:
+        headers["X-Request-Id"] = request_id
     response = client.get(path, headers=headers)
     body: Any
     try:
@@ -225,8 +228,12 @@ def get_json(client: Any, path: str, token: str | None) -> dict[str, Any]:
             "request_id_header": response.headers.get("x-request-id")}
 
 
-def post_json(client: Any, path: str, token: str, payload: dict[str, Any]) -> dict[str, Any]:
-    response = client.post(path, headers={"Authorization": f"Bearer {token}"}, json=payload)
+def post_json(client: Any, path: str, token: str, payload: dict[str, Any], *,
+              request_id: str | None = None) -> dict[str, Any]:
+    headers = {"Authorization": f"Bearer {token}"}
+    if request_id:
+        headers["X-Request-Id"] = request_id
+    response = client.post(path, headers=headers, json=payload)
     try:
         body = response.json()
     except Exception:
@@ -299,6 +306,65 @@ def _cross_product_isolation(results: list[dict[str, Any]], client: Any, workspa
              "revoke_status": revoke["status"], "paired_read_after_revoke": concealed["status"]})
 
 
+def _failure_isolation(results: list[dict[str, Any]], client: Any, workspace_id: str,
+                       product_id: str, token: str) -> None:
+    """Section E item 8 — a failure stays coded, correlated and confined.
+
+    An adapter satisfies CONTRACT-02 section 8 item 7 by branching on
+    ``error.code``; it can only do that if *every* failure of the platform prefix
+    arrives in the section 6 envelope, carrying a correlation id it can quote.
+    The failure classes an adapter actually meets at this boundary are the
+    refusals, and this scenario drives them over real HTTP against the running
+    platform with a caller-supplied correlation id, then checks that this
+    product's installation is byte-identical afterwards.
+
+    The unanticipated-500 leg is proven in-process by
+    ``tests/test_platform_failure_isolation.py``; a running platform offers no
+    fault-injection surface, and inventing one here would make the operational
+    proof depend on a test hook the product does not have.
+    """
+    base = f"/api/platform/v1/organisation-workspaces/{workspace_id}/product-installations"
+    other = next((candidate for candidate in PRODUCTS if candidate != product_id), None)
+
+    def row(name: str) -> dict[str, Any]:
+        return (get_json(client, f"{base}/{name}", token).get("body") or {}).get("installation") or {}
+
+    before = row(product_id)
+    other_before = row(other) if other else None
+
+    correlation = f"PROOF-{uuid.uuid4().hex[:12]}"
+    unknown = get_json(client, f"{base}/not-a-registered-product", token,
+                       request_id=f"{correlation}-a")
+    malformed = post_json(client, base, token, {}, request_id=f"{correlation}-b")
+
+    after = row(product_id)
+    other_after = row(other) if other else None
+
+    def coded_and_correlated(response: dict[str, Any], expected_id: str) -> bool:
+        error = (response.get("body") or {}).get("error") or {}
+        return (_envelope_ok(response)
+                and error.get("code") != "PLATFORM_ERROR"
+                and error.get("request_id") == expected_id
+                and response.get("request_id_header") == expected_id)
+
+    confined = before == after and (other is None or other_before == other_after)
+    verdict = PASS if (coded_and_correlated(unknown, f"{correlation}-a")
+                       and coded_and_correlated(malformed, f"{correlation}-b")
+                       and confined and before.get("state") == "ENABLED") else FAIL
+    _record(results, "platform.failure_isolation", verdict,
+            "every refusal carries a machine code and the caller's correlation id, "
+            "and neither refusal moves this product's installation or the paired one",
+            {"product_under_test": product_id, "paired_product": other,
+             "unknown_product_status": unknown["status"],
+             "unknown_product_code": ((unknown.get("body") or {}).get("error") or {}).get("code"),
+             "malformed_status": malformed["status"],
+             "malformed_code": ((malformed.get("body") or {}).get("error") or {}).get("code"),
+             "correlation_echoed": [unknown.get("request_id_header"),
+                                    malformed.get("request_id_header")],
+             "installation_before": before, "installation_after": after,
+             "paired_unchanged": (other is None or other_before == other_after)})
+
+
 def _record(results: list[dict[str, Any]], scenario: str, verdict: str, assertion: str,
             observed: Any, *, detail: str = "") -> None:
     results.append({"scenario": scenario, "verdict": verdict, "assertion": assertion,
@@ -369,6 +435,7 @@ def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, An
                  "subject_b": subject_b})
 
         _cross_product_isolation(results, client, workspace_id, product_id, token_a)
+        _failure_isolation(results, client, workspace_id, product_id, token_a)
 
         if not _node_available():
             for name in _product_scenarios(product_id):
@@ -488,12 +555,14 @@ def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, An
 
 
 MEDIA_ADAPTER_SCENARIOS = ("adapter.discovery", "adapter.cross_tenant", "platform.tenant_isolation",
-                           "platform.cross_product_isolation", "adapter.revoked",
+                           "platform.cross_product_isolation",
+                           "platform.failure_isolation", "adapter.revoked",
                            "adapter.suspended", "adapter.fail_closed")
 
 FARM_ADAPTER_SCENARIOS = ("farm.discovery", "farm.provenance", "farm.cross_tenant",
                           "farm.unmapped_identity", "platform.tenant_isolation",
                           "platform.cross_product_isolation",
+                          "platform.failure_isolation",
                           "platform.foreign_workspace", "platform.unauthenticated",
                           "farm.revoked", "farm.suspended", "farm.unauthenticated")
 
