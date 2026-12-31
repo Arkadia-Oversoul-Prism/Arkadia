@@ -155,7 +155,7 @@ pulse already supersedes. `#890` and `#891` merged cleanly.
 | G2 Implementation | unchanged | unchanged — this pulse adds no capability |
 | G3 Security | unchanged | unchanged |
 | G4 Testing | the queue's integration was measured once, at 24 heads | **re-measured at 30 heads**, with the one new conflict resolved and controlled |
-| G5 CI | — | **UNKNOWN at this head** until its checks are read |
+| G5 CI | — | **PASS** — 23/23 check-runs `completed/success` at `6ab6d477`, read from GitHub |
 | G6 Integration | unchanged | unchanged — no deployed origin contacted |
 | G7 / G8 / G9 / G10 | OPEN | OPEN |
 
@@ -181,12 +181,13 @@ captured evidence.
 **TESTS:** OpenAPI gates 5 passed; architecture + programme gates 60 passed; broad selection 1473
 passed / 1 pre-existing failure / 1 pre-existing CE-01 error; negative control reddens both gates and
 restores byte-identically.
-**CI:** `UNKNOWN` at this head until its checks are read.
+**CI:** PASS — 23/23 check-runs `completed/success` at `6ab6d47734bee7c838534b08d28f08e75ed1adc1`
+(`gh api .../commits/<full sha>/check-runs`); `mergeStateStatus = CLEAN`, draft.
 **PR:** draft, this branch, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-76/` (full-queue composition report, gate logs, the
 negative control, register coverage).
-**GATES CLOSED:** none.
-**GATES OPEN:** G1/G4 advanced; G5 UNKNOWN at head; G6/G7/G8/G9/G10 open; CONTRACT-01/02 unratified.
+**GATES CLOSED:** none — G5 is a per-commit reading, not a programme gate.
+**GATES OPEN:** G1/G4/G5 advanced (G5 PASS at `6ab6d477`); G6/G7/G8/G9/G10 open; CONTRACT-01/02 unratified.
 **BLOCKERS:** §F rank 1 and 2 are owner authority; rank 3's two largest instances remain BLOCKED on
 human merges (media `#20`, farm `#14`); ranks 4–7 are claimed by open heads; `#884` sits outside the
 composition and needs a human decision.

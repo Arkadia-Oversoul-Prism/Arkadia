@@ -3146,6 +3146,13 @@ the one error (`tests/test_autonomy.py`, the CE-01 collection collision) are bot
 
 ### 12.76.4 What has NOT changed
 
+**G5 is read, not assumed.** At head `6ab6d47734bee7c838534b08d28f08e75ed1adc1` all **23** check-runs are
+`completed/success` and `mergeStateStatus` is `CLEAN` — read from
+`commits/<full 40-char sha>/check-runs`, because an abbreviated SHA silently returns `total_count: 0`.
+`console-contract` was `in_progress` on the first read and `success` on the second; it is green here, so
+no intermittency is claimed. A green head is a precondition for a trustworthy merge and is not an
+acceptance.
+
 No programme gate was closed. CONTRACT-01/02 remain unratified, so no deliverable can be `ACCEPTED`;
 G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. Both product `main`s remain red with
 their repairs (`#20`, `#14`) green and unmerged. `#884` remains open and outside the composition, so a
