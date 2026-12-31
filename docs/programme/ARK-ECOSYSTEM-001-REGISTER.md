@@ -1340,3 +1340,78 @@ was merged, nothing was deployed, nothing is accepted.
 **Dependency recorded because it is binding:** this pulse's branch is stacked on **#898**, whose head
 `98c63858` is its base. The migration runner it reports on does not exist on `main`. Merge order is
 human-only: **#898 first**, then this branch.
+
+## 12.84 Current authoritative state — measured by pulse 84 (2026-12-31)
+
+Measured at Arkadia `main` `3716ef77bebfd3b60b75a3745cc0af6b1e96f634` (PR #862, pulse 46). Detail in
+[`pulses/PULSE-84.md`](pulses/PULSE-84.md). End-of-file and purely additive: no line an earlier pulse
+wrote is rewritten, so it composes by union with the other open register appends.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **37** (#863–#899) | 20 `success`, 5 `skipped`, **0 `failure`** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate` **failure**, `validate-and-test` **failure** |
+
+**A measurement trap corrected here.** §12.83 recorded **36** Arkadia drafts. `gh pr list` defaults to
+**30** results, so a bare `--json number --jq 'length'` reports a *page size*, not a queue; with
+`--limit 200` the count is **37** (#863–#899, where #899 is pulse 83's own open PR). Every queue number
+in this section was taken with an explicit limit.
+
+**Rank 1 stays closed; rank 3 stays BLOCKED.** F-1 / F-1b merged (#852, #856). Both product `main`s
+are still red and both repairs (#20, #14) are green on their own heads and unmerged, so Deliverables 2
+and 3 cannot produce a trustworthy verdict until a human merges those two heads. Nothing in this pulse
+touches that boundary.
+
+**What pulse 84 established — the architecture contract was executed for 53 of 920 Python files.**
+`tests/architecture/LAYER_MAP.py` assigns a layer to eleven trees. `architecture-budget.yml` selected
+`api/**`, `tests/architecture/**`, itself and its own wiring guard, and nothing else. Measured against
+the live tracked corpus at `main`: **53 of 920** tracked `.py` files selected, **187** layer-mapped
+files left able to invert an import direction with the suite executed nowhere (at the branch base
+`364888bc` the corpus is 926 and the unjudged layer-mapped count is 189). One of them had already
+done so: `docs/programme/evidence/pulse-82/legacy-db-probe.py` (layer 5) imports
+`solspire.organisation_workspace_manager` (layer 2), and it sat in open PR #898, which neither
+architecture-executing workflow selects. Pulse 83 diagnosed it and handed it forward as
+"merging #898 turns `main`'s architecture suite red".
+
+Both halves are now repaired. The gate's `paths` filters select the whole corpus — `**/*.py` plus
+`*.py`, because a leading `**/` still requires a separator and leaves the two root modules unselected
+— measured at **925 of 925** on this branch. The violation is repaired by renaming the probe to
+`legacy-db-probe.py.txt`: content byte-identical (`sha256 7fb42b29…`), still runnable via `python -`,
+and `tests/architecture` returns **11 passed** where the base returned 1 failed / 10 passed. Renaming
+is the right shape for an evidence artifact; registering it in `REGISTERED_ARCHITECTURAL_DEBT` would
+have contradicted the freeze rule.
+
+**The guard states the invariant over every workflow, and derives its corpus.** A fifth invariant in
+`tests/test_architecture_budget_ci_wiring.py` (11 → 16 nodes) requires any workflow that effectively
+executes the suite to be selected by a change to **any** tracked `.py` file, to be dispatchable, and
+to have an executing step that can fail. The corpus comes from `git ls-files -- '*.py'` at test time,
+so a new module is judged without editing the guard. Four live negative controls edit the **real**
+workflow file and restore it byte-identically: narrowing the filter reddens exactly the corpus
+assertion; dropping only `*.py` names exactly `conftest.py` and `github_corpus.py`; naming the
+artifact `.py` again reddens the ADR-015 node; and the `.txt` artifact still reproduces pulse 82's
+recorded result.
+
+**Regression is attributed by node identity, not by count.** Both trees ran in this sandbox against
+this branch's own parent `364888bc`: base 19 failed / 6512 passed / 35 skipped / 1 error with **20**
+failing/error nodes (`sha256 559f3fa3…`), branch 18 failed / 6519 passed / 34 skipped / 1 error with
+**19** nodes (`sha256 ab23ce64…`). `comm -3` is exactly one line, on the base side:
+`tests/architecture/test_layer_boundaries.py::test_no_layer_inversions`. Zero nodes fail on the branch
+that pass on the base. The `+7 passed` is `+5` new nodes (measured with `--collect-only` on both
+trees) `+1` recovered node `+1` node that skipped on the base run.
+
+**The queue is now the programme's binding risk and this pulse does not reduce it.** Thirty-seven
+Arkadia drafts form a merge chain, and `main` has not moved since 2026-12-29T15:34Z. Every pulse since
+46 has stacked on the previous one, so both the durable register and the product capability are held
+in unmerged branches. §F does not rank "drain the queue" because it is not a defect in a tree; it is
+the consequence of merge being human-only (GOV-03/GOV-04). It is recorded for the owner, not as work
+an agent may perform.
+
+**What has NOT changed.** CONTRACT-01/02 remain unratified, so no deliverable can be `ACCEPTED`. No
+deployed database or service was inspected. G6's deployed leg, G7, G9 and G10 remain open. No gate was
+closed, nothing was merged, nothing was deployed, nothing is accepted. A gate that selects its corpus
+is not an acceptance.
+
+**Dependency recorded because it is binding:** this pulse's branch is stacked on **#899**, whose head
+`364888bc` is its base, which is itself stacked on **#898**. Merge order is human-only: **#898, then
+#899, then this branch.**

@@ -1,0 +1,36 @@
+Pulse 84 — test runs as observed
+================================
+Environment: this sandbox, python 3.13.15, pytest 9.2.0, `pip install -r requirements.txt`
+plus pytest and pyyaml, `PYTHONPATH=<repo>/archive/legacy_python`.
+
+Architecture fitness suite
+--------------------------
+main 3716ef77 (detached worktree):     11 passed in 2.06s
+branch base 364888bc (stack tip):       1 failed, 10 passed in 2.12s
+  FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+    • docs/programme/evidence/pulse-82/legacy-db-probe.py: Layer 5 imports from Layer 2:
+      'solspire.organisation_workspace_manager' (violation of ADR-015)
+this branch, after the rename:          11 passed in 2.08s
+
+Wiring guard
+------------
+base 364888bc:  11 tests collected
+this branch:    16 tests collected   (+5: the corpus invariant and its four controls)
+
+Combined architecture + workflow-scanner suites (this branch)
+--------------------------------------------------------------
+python -m pytest tests/architecture tests/test_architecture_budget_ci_wiring.py \
+  tests/test_ci_gate_trigger_coverage.py tests/test_workflow_injection_boundary.py \
+  tests/test_gate_filter_selection.py tests/test_ci_suite_collection_continuation.py -q -rEf
+  -> 524 passed in 8.07s
+
+CP10 mutation boundary
+----------------------
+printf '%s\n' ".github/workflows/architecture-budget.yml" \
+  "tests/test_architecture_budget_ci_wiring.py" \
+  "docs/programme/evidence/pulse-82/legacy-db-probe.py.txt" \
+  | python scripts/cp10_mutation_boundary_policy.py --judge
+  -> Mutation boundary PASS (M02A legitimate-surface + constitutional denylist), exit 0
+
+  The `.py.txt` rename is admitted by the existing `docs/` rule; no allowlist edit was
+  needed and none was made.

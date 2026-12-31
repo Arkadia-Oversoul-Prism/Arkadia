@@ -1,0 +1,40 @@
+Pulse 84 — full-suite regression, attributed by node identity
+=============================================================
+Command (identical on both trees):
+
+  PYTHONPATH=<repo>/archive/legacy_python \
+  python -m pytest tests/ -q -rEf --continue-on-collection-errors
+
+Both trees ran in THIS sandbox, with the same dependency set, on the same base. The
+base is #899's head `364888bc` — this branch's own parent — not `main`. Comparing
+against `main` would have attributed pulses 47-83's changes to this pulse.
+
+| Tree | Result | Failing/error nodes |
+| --- | --- | --- |
+| base `364888bc` (detached worktree /tmp/base-wt) | 19 failed, **6512** passed, 35 skipped, 2 xfailed, 1 error, 454.28 s | **20**, sha256 `559f3fa3c1f6672f55a53120cac93dbea04be72fc1a19e7f7f17bfce9f79b932` |
+| this branch | 18 failed, **6519** passed, 34 skipped, 2 xfailed, 1 error, 451.03 s | **19**, sha256 `ab23ce64f3c959ac4ac131991d14a9282dd6d8272a654cd092e05311b8013b8a` |
+
+`comm -3` between the two sorted node lists is exactly ONE line, indented on the BASE
+side:
+
+  tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+
+That is the node this pulse repairs. **Zero nodes fail on the branch that pass on the
+base, and no pre-existing failure is masked.**
+
+The `+7 passed` is attributed, not inferred:
+
+  6512 base
+  + 5  new wiring-guard nodes (11 -> 16, measured with --collect-only on both trees)
+  + 1  the recovered architecture node above
+  + 1  one node that skipped on the base run and executed on the branch (35 -> 34 skipped)
+  = 6519
+
+The single ERROR on both trees is the pre-existing CE-01 `weaver.autonomy`
+module-versus-package collision (`tests/test_autonomy.py`), reserved to the sovereign and
+untouched here.
+
+Pre-existing failures common to both trees (not attributable, not repaired): the
+`test_mission_lifecycle_adapter_contract` environment-only nodes,
+`test_openapi_boundary_determinism`, `test_openapi_security_production_contract`, and the
+`test_agents_md_encoding_adjudication` nodes that require the oracle revision.
