@@ -1,0 +1,23 @@
+# Pulse 51 — Media OS domain 12 (operational finance and costing)
+# Repository: Arkadia-Oversoul-Prism/church-media-os, branch feat/mediaos-finance-costing-domain-01
+# Base: PR #20 head c7b34c563844b74d629ccdbc2418ab901cfaf838 (main df3dd60d does not typecheck)
+# Measured 2026-12-30 in a fresh sandbox against a disposable postgres:17 container
+# (church_media_os_test), with the ambient DATABASE_URL/TEST_DATABASE_URL removed.
+
+migrate: prisma migrate diff -> 137-line migration; `prisma migrate deploy` applied all migrations
+typecheck: npx tsc --noEmit -> exit 0
+lint:      npx eslint . -> exit 0
+finance:   npx vitest run tests/unit/finance-money.test.ts tests/integration/finance.test.ts
+           -> Test Files 2 passed (2) / Tests 24 passed (24)
+full:      npx vitest run
+           -> Test Files 22 passed (22) / Tests 220 passed (220)   [196 before this branch + 24]
+build:     npx next build -> success; `.next/server/app/(app)/finance` present in the route manifest
+
+## Live negative controls (each planted at the definition, each reverted byte-identically)
+C1 ACTUAL_PROVENANCE extended with "ESTIMATE"
+   -> 1 failed | 18 passed (19); the failing node is exactly
+      "reports an estimate separately and never as actual spend"
+C2 `inCurrency = entries` (currency filter removed)
+   -> 2 failed | 17 passed (19); nodes: "flags an entry in another currency instead of summing it"
+      (+ the C1 node still planted)
+restore: sha256sum -c /tmp/fin.sha -> src/lib/domain/finance.ts: OK; suite back to 19 passed
