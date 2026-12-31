@@ -1,0 +1,13 @@
+# media OS suite at this branch head (eb494e0723165b4e7cc7416ac0f7b6a29c170274)
+[auth-session] firebase_cookie_verification { valid: [33mfalse[39m }
+stdout | tests/unit/firebase-session.test.ts > Firebase application sessions > rejects a modified cookie
+[auth-session] firebase_cookie_verification { valid: [33mfalse[39m }
+stdout | tests/unit/firebase-session.test.ts > Firebase application sessions > clears the application session on sign-out
+[auth-session] request_cookie_missing
+ ✓ tests/unit/firebase-session.test.ts (4 tests) 7ms
+ ✓ tests/unit/firebase-config.test.ts (6 tests) 4ms
+ ✓ tests/unit/database-safety.test.ts (5 tests) 3ms
+ Test Files  30 passed (30)
+      Tests  349 passed (349)
+   Start at  04:29:08
+   Duration  23.49s (transform 578ms, setup 184ms, collect 2.29s, tests 15.98s, environment 4ms, prepare 1.52s)

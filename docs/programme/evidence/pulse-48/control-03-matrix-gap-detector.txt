@@ -1,0 +1,5 @@
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_declared_gaps_are_still_real[Universal entity contracts]
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope
+FAILED tests/test_platform_entity_envelope.py::test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits
+FAILED tests/test_platform_entity_envelope.py::test_the_unbound_universal_types_are_named_not_implied
+4 failed, 117 passed in 9.74s

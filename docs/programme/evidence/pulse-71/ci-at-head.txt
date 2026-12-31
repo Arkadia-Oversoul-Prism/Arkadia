@@ -1,0 +1,33 @@
+CI at head f3a8ecd67b5acfb9fe9c039bf55313046d4ae9b8 (full 40-char SHA)
+Read from commits/<sha>/check-runs, not inferred.
+
+15 success, 0 failure, 0 pending:
+  success  test                              success  posture-currency
+  success  stellar-contract                  success  identity-governance
+  success  security-metadata                 success  bundle-beta-evidence
+  success  router-composition                success  boot-syntax
+  success  root-doc-deployment-host          success  beta-beta-02-hausa
+  success  provider-forensics                success  beta-beta-01-english
+  success  console-contract                  success  Full-history secret scan
+  success  native-arkadia-golden-workflow
+
+security-metadata and router-composition are the two gates that were RED on main
+3716ef77 and did not run at that revision. Both pass here.
+
+--- The one observed failure, and why it is NOT ATTRIBUTABLE ---
+
+First read: native-arkadia-golden-workflow = failure.
+Failing node:
+  tests/test_natlas_developer_lab.py::test_native_natlas_route_live_external_gradio
+Terminal error:
+  lab.engineering_lab.gateway.ModelUnavailable: N-ATLaS Gradio runtime error:
+  provider emitted error event with null/empty data
+  (event_id=ae7f4be84d03432e96fc58a4c6d25720, raw_data='null', events=['error'])
+  1 failed, 10 deselected in 1.16s
+
+Classification was verified, not inherited: the failed job was re-run
+(gh run rerun 52894165716 --failed) and PASSED. The check is intermittent and
+provider-bound. It also passed on main 3716ef77 in the same window. It has no
+relationship to the three test files this branch edits.
+
+G5 for this branch: met. G5 for main: still red until this branch merges.

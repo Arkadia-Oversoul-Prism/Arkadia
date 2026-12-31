@@ -36,6 +36,19 @@ That closes pulse 16's blocker 2 and is what made this register repairable.
 (seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
 miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 
+**One pre-existing defect was repaired, one was recorded.** The OpenAPI boundary inventory pinned
+**392** operations while the fixture already carried **399** and `main` serves 399, so
+`tests/test_openapi_boundary_determinism.py` and `test_openapi_security_production_contract.py` were
+red on `main` before this change. It was repaired here because this pulse adds twelve operations the
+pin exists to adjudicate: **12 entries added, 0 changed, 0 removed** (all `firebase_bearer`), the
+literal moved `392 → 411`, and the fixture diff is additions-only. Both suites pass, and the
+`security-metadata` check is no longer red on that surface. The matrix's evidence-name defect was
+also repaired, by delegation rather than restatement: one node in the foundation module drives
+`tests/test_platform_recovery_drill.py`'s own extractors, with a live negative control (an invented
+`R-99` procedure in the runbook reddens exactly that node; the runbook restored byte-identically).
+The reason was the gate, not tidiness — on the first CI run the failing matrix step left the new task
+step `skipped`, so the checkpoint had no CI evidence at all.
+
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports
 `adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7
@@ -132,6 +145,51 @@ remains there is a *declaration* gap — farm's `contract.ts` does not name `ARK
 so Arkadia's manifest for it can only be hand-derived. Arkadia's two conformance manifests still record
 `["detail","code"]` and therefore report `NON-CONFORMANT` for adapters that have moved on; regenerating
 them is the next bounded move, not this one.
+
+---
+
+## 0.2.1 The queue does not compose by append — measured by pulse 69, 2026-12-31
+
+**This section is inserted at a mid-file anchor on purpose.** Every pulse since 47 has recorded its
+authoritative state by appending a block at end-of-file, so those twenty-two blocks are mutually
+exclusive insertions at one position: git reports every pair as a conflict even though each branch is
+individually mergeable. That is measured, not argued (below), and it is why this entry is not an
+append. A register that can only receive one pulse at a time is not durable programme memory.
+
+Two head shapes exist in the queue opened after pulse 46, both re-read from GitHub at pulse start:
+`#863 -> #866` is a four-head stack, and `#867`–`#884` are eighteen independent heads off `main`.
+
+| Measurement (pulse 69, base `main` `3716ef77`) | Result |
+| --- | --- |
+| sequential merge of all 22 heads, no help | **18 of 22 conflict**, every one of them on this file, 17 of them on *nothing but* this file |
+| the same 22, letting the composition oracle union pure end-of-file appends | **21 compose**; only `#884` remains unresolved, on two test files as well as this one |
+| the three gates that are red on `main` (`security-metadata` ×2, `router-composition`) run on that composed tree | **95 passed** |
+| full suite, composed tree | **16 failed / 6666 passed / 1 error** vs `main`'s **14 failed / 6451 passed / 1 error** |
+| node identity | **+3 repaired** (the gates `main` is red on), **−5 introduced**, all in `tests/test_programme_register_structure.py` |
+| ordering | the stack must merge first and in its own order; the eighteen siblings union in any order |
+
+Three findings the composition produced that no individual pull request could observe:
+
+1. **The queue does not compose green as it stands.** `#880` (pulse 64) adds
+   `tests/test_programme_register_structure.py` *and* a 1,186-line append that reproduces pulses
+   47–63's blocks; on `main` + `#880` alone the guard passes (**12 passed**), and composed with
+   `#863`–`#883` it fails on **5 nodes** because each block then exists twice. A branch cannot observe
+   a defect whose effect is a function of its siblings.
+2. **`#884` is stale, not merely conflicting.** It re-pins the composed-operation inventory at `399`
+   and restores a recovery assertion; the composed queue already pins **415** operations and already
+   defines `test_a_documented_recovery_procedure_is_executed`, because later pulses added platform
+   operations. Merging it would move the pin backwards.
+3. **`main`'s red gates are repaired by the queue itself**, before `#884` exists. The queue is not a
+   repair for `#884`; `#884` is a duplicate of a repair already in the queue.
+
+The harness is `scripts/programme_queue_composition.py` (guards:
+`tests/test_programme_queue_composition.py`, 14 nodes) and the decision record is
+[`QUEUE-COMPOSITION-01.md`](QUEUE-COMPOSITION-01.md). It is read-only: it composes in a throw-away
+detached worktree and never pushes. It resolves a conflict only when the incoming side is the merge
+base plus a tail — a mid-file edit, a deletion, or a path outside the allowlist fails closed.
+
+Measured here; **no merge, no deployment, no data mutation, no acceptance.** Which line supersedes
+which remains the owner's decision, and the merge itself remains human-only (GOV-03/GOV-04).
 
 ---
 
@@ -1227,54 +1285,53 @@ G6's **deployed** leg is unmeasured for both products and Firebase token-signatu
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
 
-## 12.80 Current authoritative state — measured by pulse 80 (2026-12-31)
+## 13. Current authoritative state — measured by pulse 47 (2026-12-29)
 
-Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements; this
-section supersedes them where they disagree. It is appended at end-of-file and numbered `12.80` rather
-than `13`: `main` stops at §12 while the unmerged queue already carries `§12.1`–`§12.79` plus
-top-level §13–§32, so claiming §13 here would manufacture a duplicate heading when the queue merges.
-Detail in [`pulses/PULSE-80.md`](pulses/PULSE-80.md).
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree.
 
-| Repository | `main` | Open drafts | Note |
+| Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **33** (`#863`–`#895`) | `main` is the pulse-46 merge (#862); `main`'s check-runs are 20 `success` / 2 `skipped` / 0 `failure` |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (`#20`–`#29`) | `main` red; `#20` is its green repair, unmerged |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (`#14`–`#27`) | `main` red; `#27` is this pulse, stacked on `#26` |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **0** at pulse start | 12 `success`, 1 `skipped`, **0** failed, **0** cancelled |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, head `c7b34c56`) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, head `5aafa0ce`) | `validate` **failure**, `validate-and-test` **failure** |
 
-**One inherited blocker is closed, not pending.** Pulses 46–79 recorded the security repairs F-1 and
-F-1b as unmerged rank-1 blockers. Both are `merged: true` (`#852`, `#856`), as are every other PR in
-`#851`–`#862`. Directive §F rank 1 therefore has nothing open at this revision.
+**Two corrections to §12.** The Arkadia draft queue is **empty**: all twelve heads (#851–#861) were
+merged by a human on 2026-12-29 between 15:25:43Z and 15:34:17Z, which is what moved `main` to
+`3716ef77`. And `main` is **fully green** — the `production-read-only-probe` cancellation §12 recorded
+was repaired by #858 and merged, so it no longer appears at all. F-1 and F-1b are therefore **closed
+on `main`** (source-level), not merely on branches.
 
-**What pulse 80 established.** Farm OS domain 9 (workforce and operational responsibilities) was the
-programme's only remaining `PARTIAL` product domain, and no open head claimed it — the decisive
-constraint at a 33-head Arkadia queue is an *unclaimed* slice, not merely the §F ranking. The gap was
-re-derived from the executable contract at the queue top `68eebc5` rather than trusted: no `Shift`
-model existed and no route served a roster.
+**What pulse 47 established (detail in [`pulses/PULSE-47.md`](pulses/PULSE-47.md)).** Directive D.1
+items 12 and 13 were the last two `ABSENT` capabilities of Deliverable 1. Both are now implemented
+against the versioned platform API:
 
-The domain now exists — 7 models, 6 enums, an additive migration and 11 routes — and the four
-properties that decide whether a workforce record is truthful are enforced in code: an invitation is
-not cover; a shift with no recorded headcount reports `UNKNOWN` rather than `FILLED` or zero (unknown
-is not zero); a `CLAIMED` competency never satisfies a requirement and a lapse is decided at read time;
-and a `COMPLETED` training record supports an assessment without ever becoming one. Grading competence
-is reported on an assignment and never refuses it, because refusing would hide an unverified
-competence rather than record it.
+- `solspire/platform_task_entity.py` adds the universal **Task** entity (`OPEN` → `IN_PROGRESS` →
+  `READY_FOR_REVIEW` → `COMPLETED`, plus `CANCELLED`) and the **Approval** rows that govern it. The
+  platform owns identity, lifecycle and the checkpoint; no product domain column exists, and the
+  guard asserts the live table's column set so one cannot be added silently.
+- **`COMPLETED` is unreachable without a recorded `APPROVED` decision** that was requested for this
+  task, was decided by a subject **other than the requester**, and was decided **no earlier than the
+  moment the task entered review**. A rejection returns the task to `IN_PROGRESS` and cannot be
+  inherited by a later re-request.
+- Twelve operations on `/api/platform/v1`, 37 new guard nodes, two foundation journeys, and one gate
+  wiring: `solspire-route-composition.yml` both executes and selects the new suite, which no workflow
+  did before.
 
-The authority constraint was handled structurally rather than by prose: `ORGANISATION`-scoped
-responsibilities carry no division, the schema has no uniqueness on `userId`, and `access.ts`,
-`permissions.ts` and `session.ts` are asserted silent on the concept — so recording a responsibility
-provably cannot extend or narrow the Chief of Operations' cross-division remit.
+**A pre-existing defect was found and recorded, not repaired.** The capability matrix names
+`test_a_documented_recovery_procedure_is_executed` as evidence for the *Error handling, observability
+and recovery* row, and **no such function exists anywhere in the repository**. The matrix's honesty
+device therefore fails on `main` itself (`1 failed, 70 passed` in a detached worktree at `3716ef77`).
+The property exists — pulse 44's runbook and `scripts/platform_recovery_drill.py` are bound by
+`tests/test_platform_recovery_drill.py` — but the *reference* points at a name that suite never
+carried. It is a separate bounded repair.
 
-**Measured, with a control.** Base `68eebc5` reproduced pulse 79's numbers exactly (unit 271 /
-acceptance 24 / atomicity 182), so the deltas are attributable: **279 / 29 / 192**, e2e **16 → 17**,
-typecheck clean, build exits 0 and emits all eleven routes. Two defects planted *at the definition*
-reddened exactly two unit and three atomicity nodes, then the file was restored byte-identically
-(`sha256 d9d49abe…`). Farm now measures **15 PRESENT / 0 PARTIAL / 0 ABSENT**.
-
-**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; G5 is green at the product head `0959ffc` (4/4 checks) but the PR is a draft and unmerged,
-so no pipeline is repaired; G6's deployed leg, G7, G8, G9 and G10 are open. Both product `main` branches are still red because their repairs are unmerged.
-
-**The durable-memory defect §0.2 named has grown to 34 pulses.** `main` carries pulse records to 46;
-the programme is at 80. Every record from 47 onward is reachable only by knowing which of 33 Arkadia
-branches to read. This is a finding about the pulse model, recorded here rather than repaired by
-writing a competing register copy — a 34th copy would be the same defect.
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the Task/Approval entities are a **contract amendment**, recorded as a divergence, not
+ratified; approvals gate task completion **only** (project archive, installation revoke and membership
+revoke still require no approval record, and there is no pending-approval inbox); every task mutation
+is ADMIN/OWNER, so a MEMBER cannot start their own assigned task; F-2 still caps production strength,
+because dev-mode identity is unsigned without a Firebase service account; G6's **deployed** leg is
+unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
+`Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
+envelope. A capability is not a delivery, and a merge is not an acceptance.

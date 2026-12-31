@@ -1,0 +1,10 @@
+base failing/error node set:
+tests/test_autonomy.py
+tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+
+branch failing/error node set:
+tests/test_autonomy.py
+tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+
+comm -3 (empty means identical):
+

@@ -1,0 +1,26 @@
+npm notice run rhema-farm-os@0.1.0 test:e2e
+npm notice run node --test --test-concurrency=1 tests/e2e/*.test.mjs
+✔ health endpoint reports ready (1610.314356ms)
+✔ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger (179.291143ms)
+✔ B. feed batch: ingredients, consumption, output, sale and restricted recipes (196.080452ms)
+✔ C. fish cohort: cycle, observation, mortality, incident resolution, sale (180.362732ms)
+✔ D. dog record: ownership, health, parentage, litter and reservation (104.85098ms)
+✔ E. daily report: Praise submits, attaches evidence, management retrieves and reviews (118.599919ms)
+✔ F. permissions: restricted recipes, finance, unassigned divisions and anonymous access (55.293415ms)
+✔ G. ownership boundaries: church, unknown, individual and unassigned division (72.502543ms)
+✔ H. financial integrity: validation, attribution, verification and reversal (130.792917ms)
+✔ I. mobile pages render for the operations manager and management (425.908509ms)
+✔ J. feed inventory is isolated by division, including indirect stock movements (581.275905ms)
+✔ K. aquaculture cohort operations: recount, inspections, feeding, treatment, evidence (855.672478ms)
+✔ L. database identity diagnostic is ADMIN-only and returns no secrets (16.489558ms)
+✔ M. historical cycles stay visible but never inflate the active fish total (157.144245ms)
+✔ N. governed historical import previews, approves, archives and surfaces records (380.152774ms)
+✔ O. record ownership: a non-org-wide actor cannot create an ownerless record, an org-wide actor can (59.056924ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7653.320778

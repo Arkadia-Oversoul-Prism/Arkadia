@@ -1,0 +1,9 @@
+npm notice run rhema-farm-os@0.1.0 npx
+npm notice run 'tsc' --noEmit
+scripts/arkadia-integration-proof.ts(211,37): error TS2322: Type 'Promise<{ divisionId: string | null; }[]>' is not assignable to type 'Promise<FarmDivision[]>'.
+  Type '{ divisionId: string | null; }[]' is not assignable to type 'FarmDivision[]'.
+    Type '{ divisionId: string | null; }' is missing the following properties from type 'FarmDivision': id, code, name, isActive
+scripts/arkadia-integration-proof.ts(211,45): error TS2345: Argument of type 'FarmDivision[]' is not assignable to parameter of type '{ divisionId: string | null; }[]'.
+  Property 'divisionId' is missing in type 'FarmDivision' but required in type '{ divisionId: string | null; }'.
+scripts/arkadia-integration-proof.ts(286,56): error TS2339: Property 'subject_ref' does not exist on type 'MappedIdentity'.
+scripts/arkadia-integration-proof.ts(286,94): error TS2339: Property 'provider' does not exist on type 'MappedIdentity'.

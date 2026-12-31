@@ -1,0 +1,2 @@
+
+26 tests collected in 0.31s

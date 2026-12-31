@@ -1,0 +1,138 @@
+PULSE 56 — raw measurements (generated 2026-12-30T07:21:25Z)
+
+== Arkadia main ==
+3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+
+== Arkadia main check-runs (name:conclusion) ==
+Deployed revision is the pushed revision:success
+Full-history secret scan:success
+adapter-conformance:success
+beta-beta-01-english:success
+beta-beta-02-hausa:success
+boot-syntax:success
+bundle-beta-evidence:success
+console-contract:success
+engineering-scheduler:success
+engineering-scheduler:success
+native-arkadia-golden-workflow:success
+posture-currency:success
+root-doc-deployment-host:success
+stellar-contract:success
+test:success
+trigger-coverage:success
+validate-workflow:skipped
+verdict-step-integrity:success
+
+== media-os main check-runs ==
+sha=df3dd60db075ccec4069420115932a6929fb193e
+Typecheck, lint, tests, build:failure
+validate:failure
+  status roll-up:
+failure
+
+== farm-os main check-runs ==
+sha=f8e10472aac93a4034943d80fb5c46d3fa7bae21
+backup:success
+validate-and-test:failure
+validate:failure
+
+== open PR inventory ==
+-- Arkadia
+#871 draft=true base=main head=bd00e6c1 Pulse 55 — Media OS domain 3 (projects + briefs); register §19
+#870 draft=true base=main head=3b1ab56b Pulse 54 — media OS domain 13 data protection; register §18
+#869 draft=true base=main head=80dbeadf Pulse 53 — the farm could count feed and milled product but not the gl
+#868 draft=true base=main head=3c94bc1d Pulse 52 - Farm OS domain 11 harvest records; register section 13
+#867 draft=true base=main head=0175257c Pulse 51 — the last absent Media OS domain had no model, and the audit
+#866 draft=true base=prog/pulse-49-organisation-entity-01 head=ab07a530 Pulse 50 — membership suspension was a one-way door
+#865 draft=true base=prog/pulse-48-universal-entity-envelope-01 head=b038fdf1 Pulse 49 — the Organisation universal entity, projected over the row i
+#864 draft=true base=prog/pulse-47-governed-task-execution-01 head=a2e25f05 Pulse 48 — one universal entity envelope on every platform entity
+#863 draft=true base=main head=4f9a4ebe Pulse 47 — two required capabilities were absent, and the matrix that 
+-- church-media-os
+#24 draft=true base=feat/mediaos-production-projects-01 head=01b60b2b Media OS domain 8 — post-production stages, derived state and a versio
+#23 draft=true base=feat/mediaos-data-protection-domain-01 head=8f25b66e Media OS domain 3 — production projects and briefs
+#22 draft=true base=feat/mediaos-finance-costing-domain-01 head=90a95ecb Media OS domain 13 — retention, subject export and erasure
+#21 draft=true base=fix/mediaos-restore-merge-loss-01 head=586bfa44 Media OS domain 12 — operational finance and costing
+#20 draft=true base=main head=c7b34c56 Restore the seven files the #19 merge resolution discarded (main does 
+-- rhema-farm-os
+#16 draft=true base=feat/farmos-harvest-records-01 head=84fa66c3 Farm OS domain 7 — inventory and stock, as an append-only ledger
+#15 draft=true base=fix/farmos-proof-script-typecheck-01 head=3fccbadc Farm OS domain 11 - production and harvest records become a primary-so
+#14 draft=true base=main head=5aafa0ce Restore Farm OS main: the proof script typechecks and the domain audit
+
+== PR #24 ==
+{"baseRefName":"feat/mediaos-production-projects-01","headRefOid":"01b60b2bc2db9d0fd6ee0a71548ba89d7e814c30","isDraft":true,"mergeStateStatus":"UNSTABLE","mergeable":"MERGEABLE","number":24}
+
+== PR #24 head 01b60b2bc2db9d0fd6ee0a71548ba89d7e814c30 check-runs ==
+Vercel Preview Comments:completed/success
+validate:in_progress/pending
+Typecheck, lint, tests, build:in_progress/pending
+  status roll-up:
+failure -> Vercel=failure
+
+== Vercel status across the media stack (pre-existing, not attributable) ==
+df3dd60d (main)   -> failure [Vercel=failure]
+8f25b66e (#23)    -> failure [Vercel=failure]
+90a95ecb (#22)    -> failure [Vercel=failure]
+586bfa44 (#21)    -> failure [Vercel=failure]
+c7b34c56 (#20)    -> failure [Vercel=failure]
+=> a Vercel failure on #24 is not evidence about #24.
+
+== Local measurements, church-media-os @ /tmp/mediaos ==
+environment: PostgreSQL 17.12 (local apt install), Node v24.22.3, npm 12.2.3, no Docker
+DATABASE_URL overridden explicitly: the sandbox-injected DATABASE_URL points at an
+unrelated database (personal_writer) which src/lib/db/safety.ts correctly refuses.
+
+base  8f25b66e47e03df0051a2f2764b93f7f6cbac50a  (PR #23 head)
+head  01b60b2bc2db9d0fd6ee0a71548ba89d7e814c30  (PR #24)
+
+baseline  npm test            -> Test Files 25 passed (25) | Tests 280 passed (280)
+          npx prisma validate -> The schema at prisma/schema.prisma is valid
+          npx prisma migrate deploy -> All migrations have been successfully applied
+
+branch    npx prisma validate -> valid
+          npx prisma migrate deploy -> All migrations have been successfully applied
+          npm run typecheck   -> clean (tsc --noEmit, exit 0)
+          npm run lint        -> clean (eslint ., exit 0)
+          npm test            -> Test Files 26 passed (26) | Tests 307 passed (307)
+          npm run build       -> EXIT=0
+                                 ƒ /post-production       1.63 kB  108 kB
+                                 ƒ /post-production/[id]  1.58 kB  108 kB
+
+Attribution: 280 -> 307 = +27, exactly the node count of the new file
+tests/integration/post-production.test.ts. Measured, not inferred.
+
+== Migration additivity ==
+$ grep -inE "DROP |ALTER COLUMN|DELETE FROM|TRUNCATE|RENAME " \
+    prisma/migrations/20261231090000_post_production/migration.sql
+(no match)
+Migrations apply cleanly to an empty database and to a database already holding
+every migration from #20-#23.
+
+== Negative controls (production-code mutation, measure, restore) ==
+pristine sha256 24f92c6d54d640446c72c24308ec69f3acdc8e5eccedb798ca88436d44e3084b
+
+A version-binding comparison removed from the handoff
+  -> 1 failed | 26 passed   (refuses a sign-off that belongs to an earlier version)
+B self-sign-off rule removed
+  -> 1 failed | 26 passed   (does not let the person who finished the edit sign it off)
+C STALE derivation removed
+  -> 3 failed | 24 passed   (the three staleness-dependent nodes)
+D ownership/department scope removed
+  -> 1 failed | 26 passed   (lets a volunteer work on their own asset / refuses someone else's)
+E single-open-run guard removed
+  -> 1 failed | 26 passed   (refuses a second open run for the same asset)
+RESTORED sha256 24f92c6d54d640446c72c24308ec69f3acdc8e5eccedb798ca88436d44e3084b
+FINAL VERIFICATION (unmutated) -> 27 passed (27)
+
+MIS-MEASUREMENT, RECORDED: the first harness used `git checkout -- <path>` to restore.
+The module was untracked on this branch, so the restore silently did nothing and the
+mutations stacked: control A's reading was valid, B-E's readings described five
+simultaneous mutations. `RESTORE FAILED` was printed for every control and ignored by
+the harness. Re-run with a saved pristine copy plus a sha256 assertion before and after
+each control; the table above is from that corrected run.
+
+== Pre-existing defect found, not repaired ==
+$ grep -rn "\.btn" --include=*.css src/
+(no match)
+Several pages (calendar, projects, media) style links with `btn btn-secondary btn-sm`,
+which no stylesheet defines, so those links render unclassed. Out of scope for a domain
+slice; the new surfaces follow the sibling convention rather than inventing a third look.
