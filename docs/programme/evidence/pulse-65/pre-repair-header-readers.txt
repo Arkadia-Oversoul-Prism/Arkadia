@@ -1,0 +1,6 @@
+# Zero matches — the pre-repair measurement itself
+#
+# On base main 3716ef77 this command returned no lines:
+#   $ grep -rn "Contract-Version" --include=*.py solspire/ api/ kernel/
+# which is the finding: no platform code read the header both adapters declare.
+# The absence IS the evidence, so this file records the command rather than output.

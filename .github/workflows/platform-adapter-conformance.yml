@@ -16,6 +16,7 @@ on:
       - "scripts/arkadia_adapter_conformance.py"
       - "scripts/derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance.py"
+      - "tests/test_platform_contract_version_negotiation.py"
       - "tests/test_derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance_ci_wiring.py"
       - "tests/test_platform_integration_proof.py"
@@ -33,6 +34,7 @@ on:
       - "scripts/arkadia_adapter_conformance.py"
       - "scripts/derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance.py"
+      - "tests/test_platform_contract_version_negotiation.py"
       - "tests/test_derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance_ci_wiring.py"
       - "tests/test_platform_integration_proof.py"
@@ -66,6 +68,13 @@ jobs:
         run: python -m pytest -q tests/test_platform_adapter_conformance.py
       - name: Execute the manifest derivation suite
         run: python -m pytest -q tests/test_derive_adapter_manifest.py
+      - name: Execute the contract-version negotiation guard
+        # Directive section E item 10. Both adapters declare X-Arkadia-Contract-Version
+        # and no platform code read it, so a caller written against another version was
+        # indistinguishable from a current one and the conformance oracle could not see
+        # the declaration. This step judges the negotiation behaviourally and the
+        # oracle's header requirement as derived from the contract module.
+        run: python -m pytest -q tests/test_platform_contract_version_negotiation.py
       - name: Execute the gate's own wiring guard
         run: python -m pytest -q tests/test_platform_adapter_conformance_ci_wiring.py
       - name: Execute the operational proof's own guards
