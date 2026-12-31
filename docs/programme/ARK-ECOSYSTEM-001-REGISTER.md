@@ -3085,3 +3085,68 @@ authorised identity exercised a product workflow (G7 open); G9 and G10 are open.
 be this same e2e defect, `#21` is not explained by it, and neither expectation is evidence.
 This section is an append, not a reconciliation; the register's currency defect (§12.74.4) is
 unchanged.
+
+## 12.76 Current authoritative state — measured by pulse 76 (2026-12-31)
+
+Purely additive. No line an earlier pulse wrote is rewritten.
+
+### 12.76.1 Queue, re-read from GitHub
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **29** (`#863`–`#891`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **9** (`#20`–`#28`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **11** (`#14`–`#24`) |
+
+`main` has still not moved since pulse 46. Measured at `3716ef77`: **19 `success`, 4 `skipped`, 0
+failures** — so Arkadia's own pipeline is green; the programme's problem is the unmerged queue, not a
+red `main`.
+
+### 12.76.2 What pulse 76 measured
+
+The composition oracle (`scripts/programme_queue_composition.py`, pulses 69–70) was last run at pulse
+70 over **24** heads. Five heads (`#887`–`#891`) have landed since and nobody re-ran it. Re-run over
+the **current 28-head queue** from `main` (with `#884` excluded, pulse 70's classification), it reports
+**two unresolved conflicts**:
+
+| Step | Head | Outcome | Conflicted |
+| --- | --- | --- | --- |
+| 23 | `#886` | UNRESOLVED | the register — expected: it *is* the reconciled head |
+| 24 | `#887` | UNRESOLVED | the register **and** `tests/test_openapi_boundary_determinism.py` **and** `tests/test_openapi_security_production_contract.py` |
+
+`#887`'s second and third conflicts are **not register appends**. They are a semantic collision: the
+composed queue hardcodes the OpenAPI inventory size (`== 415`, the 399 → 411 → 414 → 415 route
+growth) while `#887` derives it from the fixture (`len(live) == len(pinned)`). Two pulses independently
+pinned the same number in the same two files.
+
+**The resolution is mechanically determined, not a design choice.** The composed fixture holds
+**415** operations and the live app composes **415**, so the derived form and the literal assert the
+same number *on this tree*; the derived form is strictly better because it removes the duplicate
+literal that reddened `main` from `3f117dff`. Resolution: take `#887`'s derived assertion, keep the
+composed fixture. Proven by a negative control — swapping in `main`'s 399-operation fixture reddens
+both gates with their own derived messages (`415 == 399`), and restoring the fixture byte-identically
+(`sha256 b160e249…`) returns 5 passed.
+
+### 12.76.3 The composed head
+
+`prog/pulse-76-queue-composition-current` contains **all 30 open Arkadia heads** (`#863`–`#883`,
+`#885`–`#891`; `#884` excluded). It is built as `#886` + `#887`–`#891`, so it strictly contains the
+pulse-70 composition. Measured on that tree:
+
+| Measurement | Result |
+| --- | --- |
+| `tests/test_openapi_boundary_determinism.py` + `tests/test_openapi_security_production_contract.py` | **5 passed** |
+| `tests/architecture` + `test_programme_register_structure.py` + `test_programme_queue_composition.py` + `test_programme_register_ci_wiring.py` | **60 passed** |
+| platform / programme / register / queue / gate / openapi selection | **1473 passed**, 1 failed, 1 error |
+| register pulse coverage | every composed pulse 47–75 present (`#884` absent by construction) |
+
+The one failure (`test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate`) and
+the one error (`tests/test_autonomy.py`, the CE-01 collection collision) are both pre-existing on
+`main` and are recorded as such, not attributed to the composition.
+
+### 12.76.4 What has NOT changed
+
+No programme gate was closed. CONTRACT-01/02 remain unratified, so no deliverable can be `ACCEPTED`;
+G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. Both product `main`s remain red with
+their repairs (`#20`, `#14`) green and unmerged. `#884` remains open and outside the composition, so a
+human must decide it separately. A composition is not an acceptance.
