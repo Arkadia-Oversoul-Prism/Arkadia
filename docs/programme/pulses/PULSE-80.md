@@ -155,6 +155,26 @@ green. A control that reddened everything, or nothing, would have proved the wro
 foreign keys; those were deliberately excluded from the migration file rather than shipped as noise,
 and a diff after applying it reports no new drift.
 
+### 6.1 A docs-only commit carried a red live-provider gate, and the rerun was the discriminator
+
+The CI correction commit (`cc90e0ff` → `2310b963`, two markdown files) went red on
+`beta-beta-01-english`, which turned `bundle-beta-evidence` red as a consequence — the bundle check
+asserts both evidence files are `PASS`, and it observed
+`{'beta-01-english.json': 'FAILED', 'beta-02-hausa.json': 'PASS'}`. `beta-01-english` had passed on
+`cc90e0ff` twenty minutes earlier, and the commit changed no code.
+
+`gh run rerun 52963713018 --failed` then returned the **same** commit, in the **same** workflow run, to
+7/7 `success`. That is the discriminator: the failing leg is the external N-ATLAS space inference
+(`provider: external-space`, `status: FAILED` in the emitted artifact), not the tree. Two consequences
+worth keeping:
+
+- **A red gate whose failing job is an external inference is not evidence about the commit.** Read the
+  failing *artifact status* before attributing it; here the artifact itself records `FAILED` from the
+  provider, and the downstream bundle check is a correct consequence of it, not an independent signal.
+- **A rerun of the same SHA is a legitimate and decisive experiment** when the alternative explanation is
+  a flaky external dependency. It does not launder a real failure: had the second run failed identically,
+  the intermittency hypothesis would have been refuted.
+
 ## 7. Gates
 
 | Gate | Before | After |
