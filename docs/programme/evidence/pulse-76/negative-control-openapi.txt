@@ -1,0 +1,33 @@
+Negative control — the derived inventory assertion is not vacuous
+===============================================================
+
+Resolution under test: take #887's derived assertion (len(live) == len(fixture))
+and keep the COMPOSED fixture (415 operations), instead of the composed side's
+hardcoded literal (== 415). Both forms pass on this tree; the derived form is
+preferred because it removes the duplicate literal that reddened main at 3f117dff.
+
+Control: replace the composed fixture with main's 399-operation fixture. The
+derived assertion must fail with its own message, proving it reads the fixture
+rather than restating a number. Fixture sha256 before/after is recorded, so the
+restore is byte-identical.
+
+$ sha256sum tests/fixtures/openapi_auth_boundaries.json   # before
+b160e249824b52d16d13d605a9f4448dda6ad3d98453b7833d2c2fb7e8783573  tests/fixtures/openapi_auth_boundaries.json
+
+$ git show main:tests/fixtures/openapi_auth_boundaries.json > tests/fixtures/openapi_auth_boundaries.json
+$ python3 -m pytest tests/test_openapi_boundary_determinism.py tests/test_openapi_security_production_contract.py -q
+E       AssertionError: the live app composes 415 operations, the adjudicated fixture holds 399; regenerate the fixture and review the diff
+E       assert 415 == 399
+E        +  where 415 = len({'GET /api/codex/personal': {'security': [], 'classification': 'anonymous_no_auth_guard'}, 'GET /api/me': {'security':...l_firebase_bearer'}, 'PATCH /api/me': {'security': [{'FirebaseBearer': []}], 'classification': 'firebase_bearer'}, ...})
+E        +  and   399 = len({'DELETE /api/commune/threads/{thread_uuid}': {'classification': 'firebase_bearer', 'security': [{'FirebaseBearer': []...: []}]}, 'DELETE /api/keys/{key_id}': {'classification': 'firebase_bearer', 'security': [{'FirebaseBearer': []}]}, ...})
+E       AssertionError: the live app composes 415 operations, the adjudicated inventory holds 399; the count is derived from the fixture so this gate and the boundary-determinism gate cannot disagree about which inventory they judge
+E       assert 415 == 399
+
+$ cp /tmp/fix.bak tests/fixtures/openapi_auth_boundaries.json   # restore
+$ sha256sum tests/fixtures/openapi_auth_boundaries.json   # after
+b160e249824b52d16d13d605a9f4448dda6ad3d98453b7833d2c2fb7e8783573  tests/fixtures/openapi_auth_boundaries.json
+$ git status --short tests/fixtures/openapi_auth_boundaries.json   # empty = byte-identical
+
+$ python3 -m pytest ... -q   # restored
+.....                                                                    [100%]
+5 passed in 1.69s
