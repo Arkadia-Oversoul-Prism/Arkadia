@@ -1,0 +1,3 @@
+# static checks at eb494e0723165b4e7cc7416ac0f7b6a29c170274
+tsc --noEmit exit=0
+eslint . exit=0

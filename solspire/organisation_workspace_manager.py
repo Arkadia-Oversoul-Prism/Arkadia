@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from persistence import durable
+from solspire.platform_entity_envelope import attach
 
 _DB_PATH = os.environ.get("SOLSPIRE_PROJECTS_DB") or os.path.join(
     os.environ.get("SOLSPIRE_DATA_DIR", "data"), "solspire_projects.db"
@@ -141,7 +142,11 @@ class OrganisationWorkspace:
         # because existing consumers read it.
         payload["workspace_type"] = "ORGANISATION"
         payload["workspace_id"] = self.id
-        return payload
+        return attach(
+            payload, "WORKSPACE",
+            entity_id=self.id, workspace_id=self.id, lifecycle=self.lifecycle,
+            revision=self.version, created_by=self.created_by, source="PLATFORM",
+        )
 
 @dataclass(frozen=True)
 class WorkspaceMembership:
@@ -156,7 +161,12 @@ class WorkspaceMembership:
     version: int
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        return attach(
+            asdict(self), "MEMBERSHIP",
+            entity_id=self.id, workspace_id=self.workspace_id,
+            lifecycle=self.status, revision=self.version,
+            created_by=self.created_by, source="PLATFORM",
+        )
 
 def _now() -> float:
     return time.time()
@@ -555,19 +565,104 @@ class OrganisationWorkspaceManager:
                 "membership": {"id": row["membership_id"], "role": row["membership_role"],
                                "status": row["membership_status"]}}
 
-    def list_members(self, workspace_id: str, actor: str) -> list[dict[str, Any]]:
+    def list_members(self, workspace_id: str, actor: str,
+                     status: str = "ACTIVE") -> list[dict[str, Any]]:
+        """Enumerate memberships in a chosen state; ACTIVE stays the default.
+
+        Suspension removes a row from the ACTIVE listing, which was the only
+        listing surface, so an administrator could suspend a member and then have
+        no way to name the membership to restore it. The filter defaults to
+        ACTIVE so the existing contract is unchanged.
+        """
+        wanted = (status or "ACTIVE").strip().upper()
+        if wanted != "ALL" and wanted not in _STATUSES:
+            raise WorkspaceInvalid(
+                "Membership status filter must be ALL or one of "
+                + ", ".join(sorted(_STATUSES))
+            )
         with self._db() as conn:
             role = self._actor_role(conn, workspace_id, actor)
             self._require_admin(role)
-            rows = conn.execute(
-                """SELECT id,workspace_id,subject_ref,role,status,created_by,
-                          created_at,updated_at,version
-                   FROM workspace_memberships WHERE workspace_id=? AND status='ACTIVE'
-                   ORDER BY CASE role WHEN 'OWNER' THEN 0 WHEN 'ADMIN' THEN 1 WHEN 'MEMBER' THEN 2 ELSE 3 END,
-                            created_at ASC""",
-                (workspace_id,),
-            ).fetchall()
+            if wanted == "ALL":
+                rows = conn.execute(
+                    """SELECT id,workspace_id,subject_ref,role,status,created_by,
+                              created_at,updated_at,version
+                       FROM workspace_memberships WHERE workspace_id=?
+                       ORDER BY CASE role WHEN 'OWNER' THEN 0 WHEN 'ADMIN' THEN 1 WHEN 'MEMBER' THEN 2 ELSE 3 END,
+                                created_at ASC""",
+                    (workspace_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """SELECT id,workspace_id,subject_ref,role,status,created_by,
+                              created_at,updated_at,version
+                       FROM workspace_memberships WHERE workspace_id=? AND status=?
+                       ORDER BY CASE role WHEN 'OWNER' THEN 0 WHEN 'ADMIN' THEN 1 WHEN 'MEMBER' THEN 2 ELSE 3 END,
+                                created_at ASC""",
+                    (workspace_id, wanted),
+                ).fetchall()
         return [_membership(row).to_dict() for row in rows]
+
+    def restore_membership(self, workspace_id: str, membership_id: str, actor: str,
+                           request_id: str | None = None) -> WorkspaceMembership:
+        """Return a SUSPENDED membership to ACTIVE, keeping its identity.
+
+        Suspension is the reversible half of the membership lifecycle, mirroring
+        workspace restore and installation resume. Without it the only recovery
+        was re-invitation, which mints a new row and splits one person's audit
+        trail across two membership ids.
+
+        ``REVOKED`` is terminal: revocation withdraws access deliberately, and
+        the platform already reinstates a revoked product installation as a *new*
+        installation rather than reviving it. Reviving a revocation would void
+        the act.
+        """
+        with self._db() as conn:
+            self._bump_workspace(conn, workspace_id)
+            actor_role = self._actor_role(conn, workspace_id, actor)
+            self._require_admin(actor_role)
+            target = conn.execute(
+                """SELECT * FROM workspace_memberships WHERE id=? AND workspace_id=?""",
+                (membership_id, workspace_id),
+            ).fetchone()
+            if not target:
+                raise WorkspaceNotFound("Membership not found")
+            if target["status"] == "REVOKED":
+                raise WorkspaceConflict(
+                    "A revoked membership is terminal; re-invite to restore access"
+                )
+            if target["status"] != "SUSPENDED":
+                raise WorkspaceConflict("Membership is not suspended")
+            if actor_role == "ADMIN" and target["role"] == "ADMIN":
+                raise WorkspaceForbidden("Only the OWNER may restore an ADMIN")
+            #  workspace_memberships admits one ACTIVE row per (workspace, subject)
+            #  through a partial unique index. A re-invitation after suspension
+            #  mints a second row, so restoring the first would either violate the
+            #  index (IntegrityError) or, if the index were ever dropped, leave one
+            #  person with two live memberships. Refuse as a typed conflict.
+            already_active = conn.execute(
+                """SELECT id FROM workspace_memberships
+                   WHERE workspace_id=? AND subject_ref=? AND status='ACTIVE'""",
+                (workspace_id, target["subject_ref"]),
+            ).fetchone()
+            if already_active:
+                raise WorkspaceConflict(
+                    "The subject already holds an active membership in this workspace"
+                )
+            changed = conn.execute(
+                """UPDATE workspace_memberships SET status='ACTIVE',updated_at=?,version=version+1
+                   WHERE id=? AND workspace_id=? AND status='SUSPENDED'""",
+                (_now(), membership_id, workspace_id),
+            )
+            if changed.rowcount != 1:
+                raise WorkspaceConflict("Membership changed concurrently; reload and retry")
+            self._audit(conn, workspace_id, actor, "MEMBERSHIP_RESTORED", membership_id,
+                        {"subject_ref": target["subject_ref"], "role": target["role"],
+                         "previous_status": target["status"]}, request_id)
+            row = conn.execute(
+                "SELECT * FROM workspace_memberships WHERE id=?", (membership_id,)
+            ).fetchone()
+        return _membership(row)
 
     def audit_trail(self, workspace_id: str, actor: str, *, limit: int = 50,
                     before_seq: int | None = None,

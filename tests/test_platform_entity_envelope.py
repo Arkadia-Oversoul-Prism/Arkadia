@@ -1,0 +1,450 @@
+"""The universal entity envelope on ``/api/platform/v1``.
+
+Directive section D.1 item 8 requires *universal entity contracts*. Six platform
+entities existed and none of them shared a shape: the type discriminator was
+``entity_type`` on three, ``workspace_type`` on one and absent on two, while the
+state field was ``lifecycle``, ``state`` or ``status`` depending on which entity
+a consumer happened to hold. ``solspire.platform_entity_envelope`` publishes one
+namespaced envelope that all of them carry, and this module is the oracle.
+
+Two properties are asserted, and neither implies the other:
+
+* **The detector can fail.** Every rule in ``violations`` has a negative control
+  that feeds it the defect it exists to catch, including the security rule that a
+  ``WITHHELD`` provenance may not carry an actor. A detector proved only on
+  conformant input is a detector that may be asserting nothing.
+* **The live payloads conform.** The producers are driven through the real router
+  with real stores, and each payload is checked with the same ``violations`` a
+  consumer would use. The declared ``BOUND_TYPES`` is compared against the types
+  a live producer actually emits, in both directions, so a type cannot be claimed
+  bound while nothing emits it and a new producer cannot appear unclaimed.
+
+Backward compatibility is pinned rather than assumed: each entity's published key
+set is asserted to be exactly its pre-envelope key set plus ``entity_envelope``,
+because both product adapters parse those keys and a renamed key is a broken
+adapter.
+"""
+from __future__ import annotations
+
+import os
+
+import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+from api.auth import require_auth
+from solspire import organisation_workspace_manager as workspaces_module
+from solspire import platform_project_entity as projects_module
+from solspire import platform_task_entity as tasks_module
+from solspire import workspace_manager as personal_module
+from solspire.organisation_workspace_manager import OrganisationWorkspaceManager
+from solspire.platform_entity_envelope import (
+    BOUND_TYPES,
+    ENVELOPE_KEY,
+    ENVELOPE_VERSION,
+    ENTITY_TYPES,
+    PLATFORM_RECORD_TYPES,
+    UNIVERSAL_TYPES,
+    attach,
+    envelope,
+    unbound_universal_types,
+    violations,
+)
+from solspire.platform_product_registry import get_product_registry
+from solspire.platform_workspace_router import router
+
+PLATFORM = "/api/platform/v1"
+WORKSPACES = f"{PLATFORM}/organisation-workspaces"
+
+OWNER = "owner-envelope-1"
+ADMIN = "admin-envelope-1"
+
+
+def _bare_app() -> FastAPI:
+    """The router with no dependency override, so auth is the production one."""
+    app = FastAPI()
+    app.include_router(router)
+    return app
+
+
+class Lab:
+    def __init__(self, client: TestClient, anonymous: TestClient, identities: dict):
+        self.client = client
+        self.anonymous = anonymous
+        self.identities = identities
+
+    def act_as(self, uid: str) -> str:
+        self.identities["current"] = {
+            "uid": uid, "email": f"{uid}@example.com", "email_verified": True,
+        }
+        return uid
+
+    def ok(self, response, status: int = 200) -> dict:
+        assert response.status_code == status, response.text
+        return response.json()
+
+    def create_workspace(self, name: str = "Envelope Organisation") -> dict:
+        return self.ok(self.client.post(WORKSPACES, json={"display_name": name}), 201)["workspace"]
+
+    def install(self, workspace_id: str, product_id: str = "church-media-os") -> dict:
+        return self.ok(
+            self.client.post(
+                f"{WORKSPACES}/{workspace_id}/product-installations",
+                json={"product_id": product_id},
+            ),
+            201,
+        )["installation"]
+
+    def project(self, workspace_id: str, name: str = "Easter Series", **extra) -> dict:
+        return self.ok(
+            self.client.post(
+                f"{WORKSPACES}/{workspace_id}/projects",
+                json={"display_name": name, **extra},
+            ),
+            201,
+        )["project"]
+
+    def task(self, workspace_id: str, name: str = "Rough cut") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/tasks",
+                             json={"display_name": name}),
+            201,
+        )["task"]
+
+    def task_verb(self, workspace_id: str, task_id: str, verb: str) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/{verb}")
+        )["task"]
+
+    def request_approval(self, workspace_id: str, task_id: str) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
+                             json={"note": "ready for review"}),
+            201,
+        )["approval"]
+
+    def members(self, workspace_id: str) -> list[dict]:
+        return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/members"))["items"]
+
+    def my_workspaces(self) -> list[dict]:
+        return self.ok(self.client.get(f"{PLATFORM}/me/workspaces"))["items"]
+
+
+@pytest.fixture
+def lab(tmp_path, monkeypatch) -> Lab:
+    if os.environ.get("ARKADIA_TEST_DATABASE_URL"):
+        monkeypatch.setenv("DATABASE_URL", os.environ["ARKADIA_TEST_DATABASE_URL"])
+    else:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.setattr(workspaces_module, "_DB_PATH", str(tmp_path / "platform.db"))
+        monkeypatch.setattr(personal_module, "_DB_PATH", str(tmp_path / "platform.db"))
+        monkeypatch.setattr(projects_module, "get_project_manager",
+                            lambda: projects_module.PlatformProjectManager())
+        monkeypatch.setattr(tasks_module, "get_task_manager",
+                            lambda: tasks_module.PlatformTaskManager())
+
+    OrganisationWorkspaceManager().ensure_schema()
+    get_product_registry().ensure_schema()
+    projects_module.PlatformProjectManager().ensure_schema()
+    tasks_module.PlatformTaskManager().ensure_schema()
+
+    app = FastAPI()
+    app.include_router(router)
+    identities: dict = {"current": None}
+
+    def _identity() -> dict:
+        identity = identities["current"]
+        if identity is None:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        return identity
+
+    app.dependency_overrides[require_auth] = _identity
+
+    with TestClient(app) as client, TestClient(_bare_app()) as anonymous:
+        yield Lab(client=client, anonymous=anonymous, identities=identities)
+        app.dependency_overrides.pop(require_auth, None)
+
+
+@pytest.fixture
+def producers(lab) -> dict[str, tuple[str, dict]]:
+    """One live payload per producer, keyed by a name a failure message can name."""
+    lab.act_as(OWNER)
+    workspace = lab.create_workspace()
+    personal_module.WorkspaceManager().get_or_create(OWNER)
+
+    installation = lab.install(workspace["id"])
+    product_project = lab.project(workspace["id"], "Product Series",
+                                 source_product="church-media-os", external_ref="mrc-1")
+    platform_project = lab.project(workspace["id"], "House Series")
+    task = lab.task(workspace["id"])
+    lab.task_verb(workspace["id"], task["id"], "start")
+    lab.task_verb(workspace["id"], task["id"], "submit-for-review")
+    approval = lab.request_approval(workspace["id"], task["id"])
+
+    listed = {item["workspace_type"]: item for item in lab.my_workspaces()}
+    membership = next(row for row in lab.members(workspace["id"])
+                      if row["subject_ref"] == workspaces_module.canonical_subject_ref(OWNER))
+
+    return {
+        "organisation": ("ORGANISATION", lab.ok(
+            lab.client.get(f"{PLATFORM}/organisations/{workspace['id']}"))["organisation"]),
+        "workspace.organisation": ("WORKSPACE", lab.ok(
+            lab.client.get(f"{WORKSPACES}/{workspace['id']}"))["workspace"]),
+        "workspace.personal": ("WORKSPACE", listed["PERSONAL"]),
+        "membership": ("MEMBERSHIP", membership),
+        "installation": ("INSTALLATION", installation),
+        "project.product": ("PROJECT", product_project),
+        "project.platform": ("PROJECT", platform_project),
+        "task": ("TASK", task),
+        "approval": ("APPROVAL", approval),
+    }
+
+
+# ---------------------------------------------------------------------------
+# The contract, proved able to fail
+# ---------------------------------------------------------------------------
+
+
+def _conformant() -> dict:
+    return envelope(
+        "PROJECT", entity_id="p-1", workspace_id="w-1", lifecycle="ACTIVE",
+        revision=2, created_by="firebase:owner",
+    )
+
+
+def test_the_detector_is_silent_on_a_conformant_envelope():
+    assert violations(_conformant()) == []
+
+
+def test_the_detector_reports_a_missing_field():
+    broken = _conformant()
+    broken.pop("lifecycle")
+    assert violations(broken), "a missing required field was accepted"
+
+
+def test_the_detector_reports_an_unknown_extra_field():
+    broken = _conformant()
+    broken["product_payload"] = {"animals": 12}
+    reasons = violations(broken)
+    assert reasons and "extra" in reasons[0], reasons
+
+
+def test_the_detector_reports_an_unsupported_version():
+    broken = _conformant()
+    broken["version"] = "2.0"
+    assert any("version" in reason for reason in violations(broken))
+
+
+def test_the_detector_reports_a_type_outside_the_vocabulary():
+    broken = _conformant()
+    broken["type"] = "CHURCH_SERVICE"
+    assert any("type" in reason for reason in violations(broken))
+
+
+def test_the_detector_reports_a_lowercase_lifecycle():
+    broken = _conformant()
+    broken["lifecycle"] = "active"
+    assert any("lifecycle" in reason for reason in violations(broken))
+
+
+def test_the_detector_reports_a_tracked_revision_that_is_not_a_positive_integer():
+    for bad in (0, -1, "2", True):
+        broken = _conformant()
+        broken["revision"] = bad
+        assert any("revision" in reason for reason in violations(broken)), bad
+
+
+def test_the_detector_reports_an_untracked_revision_that_claims_a_number():
+    """Unknown is not zero, and an untracked counter is not revision 1."""
+    broken = _conformant()
+    broken["revision"] = 1
+    broken["revision_tracked"] = False
+    assert any("untracked" in reason for reason in violations(broken))
+
+
+def test_the_detector_reports_a_visible_provenance_without_an_actor():
+    broken = _conformant()
+    broken["provenance"]["created_by"] = None
+    assert any("VISIBLE" in reason for reason in violations(broken))
+
+
+def test_the_detector_reports_a_withheld_provenance_that_still_carries_an_actor():
+    """The security rule: withholding must be a rule, not a convention.
+
+    A producer that decides not to project its actor and then publishes the actor
+    anyway is the defect this asserts against.
+    """
+    broken = _conformant()
+    broken["provenance"]["visibility"] = "WITHHELD"
+    broken["provenance"]["created_by"] = "firebase:owner"
+    assert any("WITHHELD" in reason for reason in violations(broken))
+
+
+def test_the_detector_reports_an_unknown_source_or_visibility():
+    for field, value in (("source", "SOMEWHERE"), ("visibility", "MAYBE")):
+        broken = _conformant()
+        broken["provenance"][field] = value
+        assert violations(broken), (field, value)
+
+
+def test_the_detector_reports_a_provenance_shape_change():
+    broken = _conformant()
+    broken["provenance"]["installed_by"] = "firebase:owner"
+    assert any("provenance fields" in reason for reason in violations(broken))
+
+
+def test_attach_leaves_every_published_key_intact():
+    payload = {"id": "p-1", "display_name": "Series", "version": 4}
+    attached = attach(payload, "PROJECT", entity_id="p-1", workspace_id="w-1",
+                      lifecycle="ACTIVE", revision=4, created_by="firebase:owner")
+    assert set(attached) == set(payload) | {ENVELOPE_KEY}
+    assert {key: attached[key] for key in payload} == payload
+    assert payload == {"id": "p-1", "display_name": "Series", "version": 4}, "attach mutated its input"
+
+
+# ---------------------------------------------------------------------------
+# The live payloads conform
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("producer", [
+    "organisation", "workspace.organisation", "workspace.personal", "membership",
+    "installation", "project.product", "project.platform", "task", "approval",
+])
+def test_every_live_entity_carries_a_conformant_envelope(producers, producer):
+    entity_type, payload = producers[producer]
+    assert ENVELOPE_KEY in payload, f"{producer} publishes no envelope"
+    reasons = violations(payload[ENVELOPE_KEY])
+    assert reasons == [], f"{producer}: {reasons}"
+    assert payload[ENVELOPE_KEY]["type"] == entity_type
+
+
+#: The published key set of each producer *before* the envelope existed. Pinned so
+#: a rename or a removal is a failure here rather than a broken product adapter.
+#: ``organisation`` was introduced together with its envelope, so its pinned set
+#: is its first published shape rather than a pre-envelope one; it is listed here
+#: for the same reason - so a later rename is a failure rather than a surprise.
+LEGACY_KEYS = {
+    "organisation": {
+        "id", "organisation_id", "workspace_id", "display_name", "lifecycle",
+        "created_by", "created_at", "updated_at", "version", "membership",
+        "entity_type",
+    },
+    "workspace.organisation": {
+        "id", "display_name", "lifecycle", "created_by", "created_at",
+        "updated_at", "version", "workspace_type", "workspace_id", "membership",
+    },
+    "workspace.personal": {
+        "id", "workspace_id", "workspace_type", "display_name", "lifecycle",
+        "created_at", "updated_at", "membership",
+    },
+    "membership": {
+        "id", "workspace_id", "subject_ref", "role", "status", "created_by",
+        "created_at", "updated_at", "version",
+    },
+    "installation": {
+        "id", "workspace_id", "product_id", "state", "contract_version",
+        "created_at", "updated_at", "version",
+    },
+    "project.product": {
+        "id", "workspace_id", "display_name", "lifecycle", "created_by",
+        "created_at", "updated_at", "version", "source_product", "external_ref",
+        "entity_type",
+    },
+    "project.platform": {
+        "id", "workspace_id", "display_name", "lifecycle", "created_by",
+        "created_at", "updated_at", "version", "source_product", "external_ref",
+        "entity_type",
+    },
+    "task": {
+        "id", "workspace_id", "project_id", "display_name", "lifecycle",
+        "assignee_ref", "created_by", "created_at", "updated_at",
+        "review_submitted_at", "version", "source_product", "external_ref",
+        "entity_type",
+    },
+    "approval": {
+        "id", "workspace_id", "task_id", "state", "requested_by", "requested_at",
+        "decided_by", "decided_at", "rationale", "request_id", "entity_type",
+    },
+}
+
+
+@pytest.mark.parametrize("producer", sorted(LEGACY_KEYS))
+def test_the_envelope_is_additive_and_renames_nothing(producers, producer):
+    _, payload = producers[producer]
+    assert set(payload) - {ENVELOPE_KEY} == LEGACY_KEYS[producer]
+
+
+def test_an_installation_states_that_it_withholds_its_actor(producers):
+    """The row knows `installed_by`; the projection does not publish it.
+
+    The envelope must say *withheld* rather than leave the actor looking absent,
+    and it must not leak the value it withheld.
+    """
+    _, installation = producers["installation"]
+    provenance = installation[ENVELOPE_KEY]["provenance"]
+    assert provenance["visibility"] == "WITHHELD"
+    assert provenance["created_by"] is None
+    assert "installed_by" not in installation
+
+
+def test_a_declared_product_reference_is_reported_as_product_provenance(producers):
+    _, product_project = producers["project.product"]
+    _, platform_project = producers["project.platform"]
+    assert product_project[ENVELOPE_KEY]["provenance"]["source"] == "PRODUCT"
+    assert product_project[ENVELOPE_KEY]["provenance"]["external_ref"] == "mrc-1"
+    assert platform_project[ENVELOPE_KEY]["provenance"]["source"] == "PLATFORM"
+    assert platform_project[ENVELOPE_KEY]["provenance"]["external_ref"] is None
+
+
+def test_an_untracked_revision_is_declared_rather_than_invented(producers):
+    """An approval has no revision counter; the personal workspace has none either."""
+    _, approval = producers["approval"]
+    _, personal = producers["workspace.personal"]
+    for payload in (approval, personal):
+        body = payload[ENVELOPE_KEY]
+        assert body["revision"] is None and body["revision_tracked"] is False
+    _, project = producers["project.platform"]
+    assert project[ENVELOPE_KEY]["revision_tracked"] is True
+    assert project[ENVELOPE_KEY]["revision"] >= 1
+
+
+def test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits(producers):
+    """A declaration is not evidence, so both directions are measured.
+
+    A type named in ``BOUND_TYPES`` with no producer would be a claim; a producer
+    that emits an envelope without being named would be an unrecorded surface.
+    The type is read from the **payload**, not from this fixture's label, so a
+    producer that stops publishing its envelope fails here instead of agreeing
+    with a label written next to it.
+    """
+    observed = set()
+    for name, (_, payload) in producers.items():
+        assert ENVELOPE_KEY in payload, f"{name} publishes no envelope"
+        observed.add(payload[ENVELOPE_KEY]["type"])
+    assert observed & set(UNIVERSAL_TYPES) == set(BOUND_TYPES)
+    assert observed - set(UNIVERSAL_TYPES) <= set(PLATFORM_RECORD_TYPES)
+    assert observed <= set(ENTITY_TYPES)
+
+
+def test_the_unbound_universal_types_are_named_not_implied():
+    unbound = unbound_universal_types()
+    assert unbound == tuple(name for name in UNIVERSAL_TYPES if name not in BOUND_TYPES)
+    assert unbound, (
+        "every universal type is bound, so the capability matrix row claiming a gap "
+        "is stale and must be promoted rather than left as a passing skip"
+    )
+    assert not set(unbound) & set(BOUND_TYPES)
+
+
+def test_the_envelope_version_is_published_on_every_entity(producers):
+    for name, (_, payload) in producers.items():
+        assert payload[ENVELOPE_KEY]["version"] == ENVELOPE_VERSION, name
+
+
+def test_the_envelope_identity_agrees_with_the_entity_it_describes(producers):
+    """The envelope may not describe a different row than the payload carries."""
+    for name, (_, payload) in producers.items():
+        body = payload[ENVELOPE_KEY]
+        assert body["id"] == payload["id"], name
+        assert body["workspace_id"] == payload["workspace_id"], name
