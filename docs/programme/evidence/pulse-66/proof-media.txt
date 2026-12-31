@@ -1,0 +1,16 @@
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+[proof] platform b7ac4fe37fd8 (dev-mode (token signature NOT verified)) at http://127.0.0.1:42821
+[proof] product  church-media-os church-media-os df3dd60db075
+[proof] PASS     platform.setup                   a workspace owner can create an organisation workspace
+[proof] PASS     platform.install                 the workspace owner can install the product
+[proof] PASS     platform.tenant_isolation        a non-member's workspace listing contains no organisation workspace of the tenant
+[proof] PASS     platform.cross_product_isolation a second product's suspend, resume and revoke move no field of this product's installation, and its revocation conceals only itself
+[proof] PASS     platform.failure_isolation       every refusal carries a machine code and the caller's correlation id, and neither refusal moves this product's installation or the paired one
+[proof] PASS     adapter.discovery                the adapter resolves identity, the workspace and an ENABLED installation
+[proof] PASS     adapter.cross_tenant             a different subject cannot see another tenant's workspace
+[proof] PASS     platform.foreign_workspace       a non-member's workspace read is an enveloped 404, not a 403 oracle
+[proof] PASS     platform.unauthenticated         an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope
+[proof] PASS     adapter.revoked                  revocation removes the installation from discovery immediately
+[proof] PASS     adapter.suspended                a suspended installation reads SUSPENDED and not integrated, and resumes
+[proof] PASS     adapter.fail_closed              the adapter refuses to run without an explicitly accepted unverified mode
+[proof] 12/12 passed, 0 failed, 0 unproven -> PASS
