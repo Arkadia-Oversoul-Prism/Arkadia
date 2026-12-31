@@ -1281,6 +1281,14 @@ Both are now pinned by test rather than by prose: `AUDITED_TALLY` is **derived**
 rows so the tally and the table cannot disagree, and `REGISTER_STATED_TALLY` keeps the prose value
 verbatim so the discrepancy stays visible and falsifiable.
 
+**G5 is `NOT CLAIMED`.** At `church-media-os#27`'s head `9977ba78`, `validate` passes but
+`Typecheck, lint, tests, build` fails — after reaching `Production build`, so typecheck, lint and the
+suite all passed and only `next build` failed on a `next/font` Google-Fonts loader error. The base head
+`eb494e07` carries the **identical** failure in run `52901461303` without that commit, so it is not
+attributable to the change. Measured across the stack, `#20`–`#25` are **success** on that job and
+`#26` is **failure** — which corrects pulse 72's claim that all six pre-existing Media heads were
+green, and means `#26` carries an unowned rank-3 build defect that no open head repairs.
+
 **`13/13` is `TESTED`, not `ACCEPTED`.** `PRESENT` means a model, a server path and a test resolve
 under the programme's own definition carried from the pulse-05 audit. It is not a statement about
 product quality, no authorised human exercised a workflow against representative data (G7), and no

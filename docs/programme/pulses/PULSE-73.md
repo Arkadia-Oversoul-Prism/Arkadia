@@ -241,3 +241,58 @@ ratification of CONTRACT-01/02; the entitlement-source and machine-identity deci
 deployment or commissioning act.
 **STATUS:** COMPLETE (the bounded move landed on a branch, tested, with controls). Not merged, not
 deployed, not accepted.
+
+---
+
+## 10. Post-push CI measurement — G5 is NOT green, and the base is why
+
+Measured after `church-media-os#27` was pushed, at head `9977ba78`:
+
+| Check | Result |
+| --- | --- |
+| `validate` | **pass** (2m3s) |
+| `Typecheck, lint, tests, build` | **fail** |
+| `Vercel` | fail — pre-existing (Preview has no `DATABASE_URL`) |
+
+The failing job reached **`Production build`**, so `typecheck`, `lint` and `tests` all passed and only
+`next build` failed:
+
+```
+Production build   An error occurred in `next/font`.
+Production build   TypeError: Cannot read properties of null (reading '1')
+Production build       at @next/font/dist/google/loader.js:122:78
+```
+
+**Not attributable to this change.** The base head `eb494e07` carries the identical failure, at the
+same loader line, in run `52901461303`, without this commit. A Google-Fonts loader failure is a
+network condition of the build runner, not a statement about the source tree.
+
+**G5 stays `NOT CLAIMED`.** Not because the change is unverified — typecheck, lint and the suite all
+ran and passed — but because the gate it must pass is already red on the tree it is based on. Saying
+"CI is green" here would be exactly the overclaim this programme exists to avoid.
+
+### A correction to pulse 72's claim about the Media stack
+
+Pulse 72 recorded that *"All six pre-existing Media heads carry 3/3 `success`"*. Measured, that is
+wrong. `#26` — pulse 72's own head, and this pulse's base — is **red**:
+
+| PR | `Typecheck, lint, tests, build` |
+| --- | --- |
+| `#20` | success |
+| `#21` | success |
+| `#22` | success |
+| `#23` | success |
+| `#24` | success |
+| `#25` | success |
+| `#26` | **failure** |
+
+Six of seven are green. The failure arrived at `#26` and is not a property of the stack as a whole —
+which also means `mergeStateStatus: UNSTABLE` on `#26` is **not** merely "an artifact of the red
+base", as pulse 72 recorded. For `#20`–`#25` that explanation holds; for `#26` it does not.
+
+### What this changes about the next pulse
+
+`#26` being red on its own head means the Media stack's tip has an unexplained build failure that
+predates this pulse. It is a **rank 3 (broken pipeline)** defect and it is unowned: no open Media head
+repairs it, and `#20`–`#25` do not exhibit it. It should be the next eligible Media-side move, ahead
+of the Farm OS counterpart named in §9, unless a Farm OS move is preferred for independence.
