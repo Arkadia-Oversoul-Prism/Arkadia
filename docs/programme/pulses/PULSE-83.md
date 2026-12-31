@@ -264,3 +264,52 @@ see.
 ratification of CONTRACT-01/02; any deployment, commissioning or acceptance act.
 **STATUS:** COMPLETE (the bounded move landed on a branch, tested, with controls). Not merged, not
 deployed, not accepted.
+
+## 10. What CI found that this sandbox could not — and the repair
+
+The PR's check-runs at head `86a8016d` returned **21** checks, 18 `success` and 3 `failure`.
+`main` at `3716ef77` has **zero** failing check-runs, so each failure had to be attributed rather
+than excused. Two are pre-existing and one was this work.
+
+| Check | Attribution | Evidence |
+| --- | --- | --- |
+| `schema-migration-contract` | **success** — the gate this pulse adds executes and passes | run `53000183783`'s sibling job |
+| `persistence-contract` | **THIS PULSE** — see below | `solspire/**` is in its `paths`, so editing `project_store.py` selected it |
+| `router-composition` | pre-existing | `test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion` is in the `main` node list measured by pulse 82 |
+| `security-metadata` | pre-existing | `test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary` ("expected the 392-operation inventory, got 399") is in the same `main` node list |
+
+Neither pre-existing failure is repaired here: both are on `main`, neither is in this pulse's scope,
+and repairing an unrelated red is exactly the scope expansion the contract forbids.
+
+### The defect every SQLite test passed over
+
+`persistence-contract` (`.github/workflows/solspire-postgres-persistence.yml`) runs against a real
+PostgreSQL service and failed with:
+
+```
+persistence/schema_migrations.py:273: KeyError: 0
+  return {row[0] for row in rows}
+```
+
+`persistence/durable.py:489` connects to PostgreSQL with **`row_factory=dict_row`**. A `dict_row` row
+has no key `0`, so `row[0]` — a *positional* read — raises `KeyError: 0` there while the identical
+query returns a tuple on SQLite. **Every test in this pulse's own suite used a tuple-row SQLite
+connection, so all of them passed while the derivation was broken on the dialect the deployment
+actually uses.** This is the local-pass/production-fail shape, caught by a gate rather than by review.
+
+The repair is `_scalar(row, index, name)`: read by name with a positional fallback, applied to all
+**five** positional reads in the module (`applied_versions`, `_live_columns` in both dialects,
+`_row_count`, `recorded_versions`). Two nodes pin it by running the whole derivation against a
+connection whose rows are dicts, and asserting it agrees with the tuple-row one:
+
+* `test_the_report_reads_rows_by_name_because_the_deployment_does_not_use_tuples`
+* `test_a_mapping_row_connection_reports_a_pending_database_pending`
+
+**Control 3** proves they bite: reduce `_scalar` to `return row[index]` and exactly those two fail,
+raising at `persistence/schema_migrations.py:161` — the same `KeyError: 0` CI reported from line 273.
+Restored byte-identically (`sha256 f8818b2d…`), **16 passed**.
+
+Two notes worth carrying forward. The defect was in **pulse 82's** `_live_columns`, not in this
+pulse's new code: my report called it and inherited the crash. And it was invisible on #898 because
+`solspire/**` is the trigger path and #898 touched only `persistence/` and `tests/` — so a latent
+cross-dialect defect sat one path filter away from the job that would have found it.

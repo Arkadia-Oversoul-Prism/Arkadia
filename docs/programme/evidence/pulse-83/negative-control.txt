@@ -36,3 +36,22 @@ Note on the detector: a first cut accepted `pytest` when the token before it was
 same mention-versus-execution hole recorded for other wiring guards. The detector
 now requires the interpreter to be the command word (index 0 of `python -m pytest`),
 and the `echo python -m pytest` shape is a permanent negative control.
+persistence/schema_migrations.py:161: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_schema_currency_report.py::test_the_report_reads_rows_by_name_because_the_deployment_does_not_use_tuples
+FAILED tests/test_schema_currency_report.py::test_a_mapping_row_connection_reports_a_pending_database_pending
+2 failed, 14 passed in 0.31s
+restored sha256=f8818b2d3db1b8e3d88e1364352836aaab3dee0d2fdd9ed804e585cfb79edd4d
+
+CONTROL 3 — revert the dialect-agnostic row read to a positional read
+  This is the defect CI's PostgreSQL job found and every SQLite test passed over.
+  `persistence.durable` connects to PostgreSQL with `row_factory=dict_row`, so
+  `row[0]` raises `KeyError: 0` there while the identical query returns a tuple on
+  SQLite. `_scalar` was reduced to `return row[index]`.
+  Result: 2 failed, 14 passed
+    FAILED test_the_report_reads_rows_by_name_because_the_deployment_does_not_use_tuples
+    FAILED test_a_mapping_row_connection_reports_a_pending_database_pending
+  Both raise at persistence/schema_migrations.py:161 - the same `KeyError: 0`
+  CI reported from persistence/schema_migrations.py:273 on a PostgreSQL connection.
+  Restored: sha256 f8818b2d3db1b8e3d88e1364352836aaab3dee0d2fdd9ed804e585cfb79edd4d
+  suite returns 16 passed.

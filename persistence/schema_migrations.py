@@ -28,6 +28,7 @@ from __future__ import annotations
 import dataclasses
 import re
 import time
+from collections.abc import Mapping
 from typing import Any, Iterable, Sequence
 
 __all__ = [
@@ -148,6 +149,23 @@ def _normalise(statements: Sequence[str]) -> list[str]:
     return out
 
 
+def _scalar(row: Any, index: int, name: str) -> Any:
+    """One value from a row that may be positional or mapping-keyed.
+
+    ``persistence.durable`` connects to PostgreSQL with ``row_factory=dict_row``,
+    so ``row[0]`` raises ``KeyError: 0`` on that connection while the identical
+    query returns a tuple on SQLite. Reading by name with a positional fallback
+    keeps every derivation correct in both dialects instead of working in the one
+    it was written against.
+    """
+    if isinstance(row, Mapping):
+        return row[name]
+    try:
+        return row[name]
+    except (IndexError, KeyError, TypeError):
+        return row[index]
+
+
 def _ensure_table(conn: Any) -> None:
     conn.execute(MIGRATION_TABLE)
 
@@ -159,7 +177,7 @@ def applied_versions(conn: Any, store_key: str) -> tuple[int, ...]:
         "SELECT version FROM schema_migrations WHERE store_key = ? ORDER BY version",
         (store_key,),
     ).fetchall()
-    return tuple(row[0] for row in rows)
+    return tuple(_scalar(row, 0, "version") for row in rows)
 
 
 def apply_migrations(
@@ -270,14 +288,14 @@ def _live_columns(conn: Any, table: str, *, dialect: str = "sqlite") -> set[str]
             " WHERE table_name = %s",
             (table,),
         ).fetchall()
-        return {row[0] for row in rows}
+        return {_scalar(row, 0, "column_name") for row in rows}
     rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    return {row[1] for row in rows}
+    return {_scalar(row, 1, "name") for row in rows}
 
 
 def _row_count(conn: Any, table: str) -> int:
-    row = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
-    return int(row[0]) if row else 0
+    row = conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
+    return int(_scalar(row, 0, "n")) if row else 0
 
 
 def _is_safe_addition(definition: str, *, rows: int) -> bool:
@@ -440,7 +458,7 @@ def recorded_versions(
             " ORDER BY version",
             (store_key,),
         ).fetchall()
-    return tuple(row[0] for row in rows)
+    return tuple(_scalar(row, 0, "version") for row in rows)
 
 
 def pending_versions(

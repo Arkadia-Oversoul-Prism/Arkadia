@@ -326,3 +326,76 @@ def test_the_cli_derives_each_shape_from_its_store_instead_of_restating_it():
     assert MIGRATION_TABLE.split("(")[0].split()[-1] not in source.replace(
         "persistence.schema_migrations", ""
     ), "the record table name belongs to the substrate, not to the report"
+
+
+# --- the report must be correct on the row factory the deployment uses -------
+
+
+class _MappingRowCursor:
+    """A cursor whose rows are keyed, like psycopg's ``dict_row``."""
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def _names(self):
+        return [description[0] for description in self._cursor.description or ()]
+
+    def fetchall(self):
+        names = self._names()
+        return [dict(zip(names, row)) for row in self._cursor.fetchall()]
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        return None if row is None else dict(zip(self._names(), row))
+
+
+class _MappingRowConnection:
+    """A SQLite connection that reports rows the way PostgreSQL is connected."""
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, statement, parameters=()):
+        return _MappingRowCursor(self._connection.execute(statement, parameters))
+
+
+def test_the_report_reads_rows_by_name_because_the_deployment_does_not_use_tuples():
+    """``persistence.durable`` connects to PostgreSQL with ``row_factory=dict_row``.
+
+    Every SQLite test in this file passed while ``_live_columns`` raised
+    ``KeyError: 0`` on that connection, because ``row[0]`` is a positional read
+    and a ``dict_row`` row has no key ``0``. The failure was found by CI's
+    PostgreSQL job, not by anything here, so the shape is now pinned: the whole
+    derivation runs against a mapping-row connection and must agree with the
+    tuple-row one.
+    """
+    connection = sqlite3.connect(":memory:")
+    project_store._migrate(connection)
+
+    tuple_status = schema_status(connection, project_store.declared_schema(), store_key="project_store")
+    mapped_status = schema_status(
+        _MappingRowConnection(connection),
+        project_store.declared_schema(),
+        store_key="project_store",
+    )
+
+    assert tuple_status.state == CURRENT
+    assert mapped_status.state == tuple_status.state
+    assert mapped_status.missing_columns == tuple_status.missing_columns
+    assert mapped_status.applied_versions == tuple_status.applied_versions
+    assert recorded_versions(
+        _MappingRowConnection(connection), "project_store"
+    ) == recorded_versions(connection, "project_store")
+
+
+def test_a_mapping_row_connection_reports_a_pending_database_pending(legacy_db):
+    """The same property on the state that matters: a real verdict, not a crash."""
+    connection = sqlite3.connect(legacy_db)
+    status = schema_status(
+        _MappingRowConnection(connection),
+        project_store.declared_schema(),
+        store_key="project_store",
+    )
+    assert status.state == PENDING
+    assert "verified_state" in status.missing_columns["project_repositories"]
+    assert status.pending_versions == ()
