@@ -1,0 +1,18 @@
+# Pulse 64 — live negative controls on the real gate
+
+Workflow sha256 before: 432c59bbd3ffa9ecc138193c199c68c47d4535b29ebdd8ba8fd4d5bd10f25461
+
+## Control A — both path filters lose 'docs/programme/**'
+result: 3 failed, 13 passed
+  FAILED test_every_workflow_that_runs_the_guard_satisfies_the_invariant[programme-register-integrity.yml-]
+  FAILED test_selection_is_not_vacuous
+
+## Control B — the executing step becomes 'echo pytest ...' (a mention, not an invocation)
+result: 3 failed, 13 passed
+  FAILED test_the_dedicated_gate_is_a_candidate_and_clean
+  FAILED test_every_workflow_that_runs_the_guard_satisfies_the_invariant[programme-register-integrity.yml-]
+
+## Restore
+Workflow sha256 after:  432c59bbd3ffa9ecc138193c199c68c47d4535b29ebdd8ba8fd4d5bd10f25461
+restored byte-identically: True
+wiring guard restored: 16 passed

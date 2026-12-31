@@ -1,0 +1,3 @@
+FAILED tests/test_platform_entity_envelope_ci_wiring.py::test_at_least_one_gate_both_names_and_selects_the_oracle
+FAILED tests/test_platform_entity_envelope_ci_wiring.py::test_every_naming_workflow_also_selects_the_oracle[solspire-route-composition.yml]
+2 failed, 73 passed, 3 skipped in 6.54s
