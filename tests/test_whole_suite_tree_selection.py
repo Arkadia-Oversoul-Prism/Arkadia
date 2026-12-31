@@ -37,8 +37,8 @@ Controls
 * ``test_detector_flags_the_pre_repair_filter`` feeds the detector the exact
   ``paths`` list `main` carried and asserts ``kernel`` is reported uncovered. Without
   it, a detector that silently matched everything would pass this file.
-* ``test_detector_requires_a_python_glob_to_satisfy_the_corpus_invariant`` proves the
-  corpus assertion is not vacuously true: the exact pre-repair list fails it.
+* ``test_the_gate_names_every_tree_the_repair_closed`` runs each repaired tree through
+  the live filter, so deleting or reshaping one of the seven is judged, not restated.
 * ``test_a_non_judging_whole_suite_step_is_not_coverage`` proves the
   ``continue-on-error`` exclusion is real rather than decorative.
 """
@@ -240,31 +240,6 @@ def uncovered_trees(reach) -> dict[str, list[str]]:
 _REACH = workflow_reach()
 
 
-def test_the_corpus_is_selected_by_a_judging_whole_suite_gate():
-    """At least one gate runs the whole suite, can fail, and selects every tracked .py.
-
-    This is the property the repair buys: one surface whose selection has no holes, so
-    a change anywhere in the Python corpus is judged against its own merge base.
-    """
-    corpus = tracked_python()
-    assert corpus, "derivation produced no corpus"
-    survivors = []
-    for name, (paths, invocations) in _REACH.items():
-        judges_whole_suite = any(
-            judging and any(a.rstrip("/") in {"tests", "tests/"} for a in positional)
-            for positional, judging in invocations
-        )
-        if not judges_whole_suite:
-            continue
-        unselected = [p for p in corpus if paths is not None and not filter_selects(paths, p)]
-        if not unselected:
-            survivors.append(name)
-    assert survivors, (
-        "no workflow both judges the whole suite and selects every tracked .py; "
-        f"workflows examined: {sorted(_REACH)}"
-    )
-
-
 @pytest.mark.parametrize("tree", source_trees())
 def test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it(tree):
     """A tree that tests import is executed by a gate its own changes trigger."""
@@ -313,31 +288,32 @@ def test_detector_flags_the_pre_repair_filter():
     assert uncovered, "a detector that reports nothing cannot detect this defect"
 
 
-def test_detector_requires_a_python_glob_to_satisfy_the_corpus_invariant():
-    """Positive and negative control in one: a filter with no ``.py`` rule fails.
+_REPAIRED_TREES = [
+    "kernel",
+    "scripts",
+    "runtime_worker",
+    "spiral_grove",
+    "alxai",
+    "execution_authority",
+    "growth",
+]
 
-    The pre-repair list is a real, complete filter that selected 53 of 920 tracked
-    modules; the repaired list selects all 920. The contrast is measured on the live
-    corpus, so the corpus assertion cannot be satisfied by an empty or absent filter.
 
-    Note on the two glob forms: this module's own translation of ``**/*.py`` matches
-    root files (`(?:.*/)?[^/]*\\.py`), so ``*.py`` is **not** load-bearing under it.
-    GitHub's minimatch semantics for a leading ``**/`` are what decide that, and they
-    are not measurable from this sandbox. Both forms are therefore kept in the workflow
-    as defence in depth, and this control deliberately does **not** claim that either
-    one is necessary -- an unverified claim about provider glob semantics in a test is
-    the same defect as prose that nobody measured.
+def test_the_gate_names_every_tree_the_repair_closed():
+    """The seven measured trees are selected, and a deletion would be noticed.
+
+    Stated as a positive selection assertion rather than a restatement of the YAML:
+    each probe path is run through the *live* filter, so changing the workflow's shape
+    (a glob, a renamed directory, a typo) is judged by the same rule.
+
+    This control is deliberately narrow. It does **not** claim the list is complete --
+    completeness is the derived assertion above, which fails on any tree with importing
+    tests that no gate selects. A hardcoded list cannot carry that claim, and asserting
+    it here would recreate the drift the derived test exists to remove.
     """
-    corpus = tracked_python()
-    pre_repair_selected = [p for p in corpus if filter_selects(_PRE_REPAIR_PATHS, p)]
-    assert len(pre_repair_selected) < len(corpus), (
-        "the pre-repair filter should leave most of the corpus unselected"
-    )
-    repaired = ["**/*.py", "*.py"] + _PRE_REPAIR_PATHS
-    assert [p for p in corpus if not filter_selects(repaired, p)] == []
-    assert filter_selects(["**/*.py"], "solspire/platform_workspace_router.py")
-    assert filter_selects(["**/*.py"], "kernel/tts.py")
-
+    paths, _ = _REACH["provider-routing.yml"]
+    missing = [t for t in _REPAIRED_TREES if not filter_selects(paths, f"{t}/__probe__.py")]
+    assert missing == [], f"provider-routing.yml no longer selects: {missing}"
 
 
 def test_a_non_judging_whole_suite_step_is_not_coverage():

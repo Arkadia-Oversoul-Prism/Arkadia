@@ -18,9 +18,8 @@ Nothing inherited was carried over. Each claim was re-read from GitHub.
 | --- | --- | --- |
 | Arkadia `main` = `3716ef77` | `git rev-parse HEAD`, `origin/main` | **confirmed**, unchanged |
 | Arkadia open drafts = **37** (#863–#899) | `gh pr list --state open --limit 200` | **stale** — **30** (#871–**#900**); #863–#870 are no longer open |
-| `main` is green at `3716ef77` | pulse 84's own measurement | **not re-measured this pulse**; nothing here depends on it, and the claim is left as pulse 84's rather than inherited as mine |
-| Media OS `main` = `df3dd60d`, red | `gh api .../commits/main` | **confirmed**; 10 open drafts (#20–#29), all `mergeable: true` |
-| Farm OS `main` = `f8e10472`, red | same | **confirmed**; 14 open drafts (#14–#27), all `mergeable: true` |
+| Media OS `main` = `df3dd60d`, red | `gh api .../commits/main` | **confirmed**; 10 open drafts (#20–#29) |
+| Farm OS `main` = `f8e10472`, red | same | **confirmed**; 14 open drafts (#14–#27) |
 | #20 / #14 are green but unmerged | `pulls/{n}` mergeability | **confirmed** — both `mergeable: true`, so the human merge is available and is not blocked by a conflict |
 | Pulse 84's next-move claim: "exactly two workflows contain a whole-suite `pytest tests/` step, and neither selects `solspire/**`" | tokenised every `run:` block in all 54 `pull_request` workflows | **confirmed in form, corrected in framing** — see §2 |
 
@@ -64,71 +63,102 @@ instance: `kernel` tracks 23 modules and only four (`jobs.py`, `worker.py`, `rev
 engine, Aetheria's emotional tuning — selected `boot-syntax.yml`, a `compile()` sweep, and
 **no test at all**, including `tests/test_aetheria_voice.py`, which imports it.
 
-I did not infer that those 44 files exist and matter: they were executed directly and **810 passed,
-2 skipped** (§4). The gap was real coverage, not hypothetical.
+I did not infer that those files matter: they were executed directly and **810 passed, 2 skipped**
+(§4). The gap was real coverage, not hypothetical.
 
-**A measurement trap worth recording.** My first two attempts at this measurement returned "0
-workflows run the whole suite" and then "every tree is covered (`NO` for all 17)". Both were wrong,
-from the tooling rather than the tree: (a) a line-oriented `grep`/`shlex` scan only sees a
-`run: |` block's first line, so it matched nothing; (b) PyYAML resolves a bare `on:` key to the
-boolean `True` under YAML 1.1, so `doc.get("on")` returned `None` and **every** workflow was
-skipped as untriggered — which reads as "nothing is covered". A detector that silently reports a
-uniform verdict across a heterogeneous corpus is broken, not thorough.
+**Two measurement traps worth recording, both of which produced a confident wrong answer first.**
+
+1. A line-oriented `grep`/`shlex` scan sees only a `run: |` block's first line, so it matched
+   nothing and reported "0 workflows run the whole suite".
+2. PyYAML resolves a bare `on:` key to the boolean `True` under YAML 1.1, so `doc.get("on")`
+   returned `None` and **every** workflow was skipped as untriggered — which printed as "every tree
+   is uncovered", i.e. a uniform verdict across a heterogeneous corpus. A detector that returns the
+   same answer for everything is broken, not thorough; that symptom is what exposed the bug.
 
 ## 3. The bounded move
 
-One property, two files: a change to any tracked `.py` file executes the repository's only
-*judging* whole-suite gate.
+One property, two files: a change to a source tree that has tests executes a test that imports it.
 
 | Change | Path |
 | --- | --- |
-| The gate selects the corpus it judges | `.github/workflows/provider-routing.yml` |
+| The gate selects the seven trees no other gate reaches | `.github/workflows/provider-routing.yml` |
 | The invariant, derived at test time, plus three controls | `tests/test_whole_suite_tree_selection.py` (new) |
 | This record, the register append, the captured evidence | `docs/programme/` |
 
-**Why this gate.** `provider-routing.yml` is the only whole-suite surface that *judges*: it runs the
-suite at the candidate's **merge base** and at the head, and exits with a differential verdict
-(`scripts/provider_routing_gate.py`), so a candidate that introduces no new failing node passes even
-though `main` carries debt. That is what makes it safe to widen — a narrow, non-differential gate
-widened to the whole corpus would redden every pull request for debt it did not introduce, which is
-the reason `tests/test_ci_gate_trigger_coverage.py` records for *not* widening such a gate.
+### 3.1 The repair shape was chosen by measurement — the first shape failed
 
-**Why not a narrow gate per tree.** Seven narrow gates would restate the corpus and drift the moment
-a tree is added — the class this repository has recorded repeatedly. The derived-corpus guard judges
-a tree the day it appears, without an edit.
+A corpus-wide `**/*.py` + `*.py` filter was written first, because it needs no list and cannot go
+stale. It is wrong, and CI said so: `posture-currency` and `root-doc-deployment-host` went red on the
+first push. The reason is structural, not a typo.
 
-**The change is two lines of `paths` filter.** Both glob forms (`**/*.py`, `*.py`) are kept as
-defence in depth, and **neither is claimed to be necessary**: this module's own glob translation
-makes `**/*.py` match root files, while GitHub's minimatch semantics for a leading `**/` are not
-measurable from this sandbox. Pulse 84's control asserts `**/*.py` alone leaves `conftest.py` and
-`github_corpus.py` unselected; that assertion is **not reproducible here**, so it was not repeated.
-An unverified claim about a provider's glob semantics is the same defect as unmeasured prose.
+A corpus glob also makes this workflow a **selector of every guard file**, which promotes it into
+"the gate" for every per-guard wiring test in the repository. Those tests then apply their own
+input-selection rules to it and demand that it select `api/**`, `**/*.md` and
+`architecture/runtime_manifest.yaml` — inputs of guards that already have dedicated gates. Measured
+blast radius, running all 27 `*_ci_wiring.py` files locally: **exactly 4 nodes**, in
+`test_console_posture_currency_ci_wiring.py` (2) and `test_root_doc_deployment_host_ci_wiring.py` (2).
+
+> Widening a **differential** gate is safe *because it is differential*. Widening it into the
+> selector of **every guard** is a different change with a different blast radius.
+
+The narrow shape names the seven trees explicitly, and drift is handled by the derived guard rather
+than by breadth: a new tree with tests and no gate fails
+`test_every_source_tree_with_importing_tests_is_judged_by_a_gate_that_selects_it` and has to be added
+to the filter. That explicit-list-plus-derived-guard shape is the one this repository already uses
+for a workflow's inputs.
+
+Evidence that the narrow shape restores the wiring-guard corpus exactly: `--collect-only` over the
+27 `*_ci_wiring.py` files gives **380** on both trees; the glob shape produced 385 (5 extra
+gate-parametrisations, 4 of them failing). Counted per tree, not inferred from the failure count.
+
+Two further shapes were considered and rejected rather than assumed:
+
+- **A narrow gate per tree** (seven workflows) would restate the corpus seven times and drift the
+  moment a tree is added — the class this repository has recorded repeatedly.
+- **`push` was deliberately not added.** On `push`, the gate resolves its baseline as
+  `git merge-base origin/main <sha>`, which on `main` is the candidate itself, so a push trigger
+  would compare a tree to itself and pass **vacuously**. A vacuous pass is worse than no trigger.
+  This is pulse 85's recommended next move (§8), not an edit made blind here.
 
 ## 4. What the measurement found
 
 | Measurement | Command | Result |
 | --- | --- | --- |
-| Uncovered trees, before | `evidence/pulse-85/derivation.txt` | **7** |
-| Uncovered trees, after | same | **0** (`NONE`) |
-| New guard | `pytest tests/test_whole_suite_tree_selection.py -q` | **22 passed, 10 skipped** |
-| Workflow / gate-filter guard suites | five suites, `-q` | **524 passed** |
+| Uncovered trees, before → after | `evidence/pulse-85/derivation.txt` | **7 → 0** (`NONE`) |
+| New guard | `pytest tests/test_whole_suite_tree_selection.py -q` | **21 passed, 10 skipped** |
+| All 27 CI-wiring guards | `pytest tests/*_ci_wiring.py -q` | **380 passed** (0 failed) |
+| Wiring-guard node count, both trees | `--collect-only` | **380 / 380** — identical |
 | Architecture suite | `pytest tests/architecture -q` | **11 passed** |
 | The 44 previously-unreachable files | `pytest <44 files> -q` | **810 passed, 2 skipped** |
 | CP10 mutation boundary | `scripts/cp10_mutation_boundary_policy.py --judge` | **PASS**, no allowlist edit |
 
-The ten skips are the parametrised per-tree nodes whose tree has no tracked importer — honest
-domain, not a suppressed failure.
+The ten skips are the parametrised per-tree nodes whose tree has no tracked importer — honest domain,
+not a suppressed failure.
+
+### 4.0 Full-suite regression, attributed by node identity
+
+Both trees, same sandbox, same dependency set, `-q -rEf --continue-on-collection-errors`
+(`evidence/pulse-85/test-runs.txt` §7). Base is `main` `3716ef77` in a detached worktree.
+
+| Tree | Result | Failing/error nodes |
+| --- | --- | --- |
+| base `3716ef77` | 14 failed, **6449** passed, 35 skipped, 2 xfailed, 1 error, 428.7 s | **15**, `sha256 eca4bf9f…` |
+| this branch | 14 failed, **6471** passed, 44 skipped, 2 xfailed, 1 error, 431.8 s | **15**, `sha256 eca4bf9f…` |
+
+`comm -3` between the two sorted node lists is **empty**: no node fails on the branch that passes on
+the base, and no pre-existing failure is masked. The `+22 passed` / `+9 skipped` / `+31` total
+decomposes as exactly the new file's own collection — `--collect-only` on
+`tests/test_whole_suite_tree_selection.py` reports **31** — measured rather than inferred from the
+delta.
 
 ### 4.1 Live negative control
 
-`evidence/pulse-85/negative-controls.txt`. The two glob lines were removed from the **real**
-workflow file, the **real** guard was run, and the file was restored byte-identically
-(`sha256 cb97ff21…` before and after, `git diff` empty).
+`evidence/pulse-85/negative-controls.txt`. The seven tree lines were removed from the **real**
+workflow file, the **real** guard was run, and the file restored byte-identically
+(`sha256 6ea866c2…` before and after, `git diff` empty).
 
-Result: **9 failed, 13 passed, 10 skipped**. The nine are the corpus assertion, the suite-level
-assertion, and exactly the seven trees — `alxai`, `execution_authority`, `growth`, `kernel`,
-`runtime_worker`, `scripts`, `spiral_grove`. A control that reddens on all seventeen, or on none,
-would be measuring the wrong thing; this one reddens on precisely the defect set.
+Result: **9 failed, 12 passed, 10 skipped** — the seven trees, the suite-level assertion, and the
+naming control. Not all seventeen, not none: precisely the defect set.
 
 ## 5. Gates
 
@@ -137,8 +167,8 @@ would be measuring the wrong thing; this one reddens on precisely the defect set
 | G1 Architecture | 44 test files unjudged from their own tree's changes | **every tree with importing tests is judged by a gate its changes select** |
 | G2 Implementation | — | unchanged (no product capability touched) |
 | G3 Security | — | unchanged |
-| G4 Testing | the invariant was stated for named files only | **+22 nodes**, derived domain, three controls |
-| G5 CI | the only judging whole-suite gate selected 2 of 17 source trees | **selected by every tracked `.py` file**; CI status at this head is read in the PR, not asserted here |
+| G4 Testing | the invariant was stated for named files only | **+21 nodes**, derived domain, three controls |
+| G5 CI | seven source trees selected by no judging gate | **seven trees now judged**; CI status at this head is read in the PR, not asserted here |
 | G6 / G7 / G8 / G9 / G10 | OPEN | **OPEN** |
 
 **No programme gate was closed.** Widening an execution surface is not acceptance, and a local pass
@@ -146,18 +176,15 @@ is not a CI pass.
 
 ## 6. What this does not claim
 
-- **`main` is not made green by this.** Nothing here changes source; whether `main` is green is a
-  separate measurement I did not take (§1).
-- **The gate is not proven by CI yet.** Its selection is proven by the derived guard and a live
-  negative control on the real file. The check-runs at this head are read in the PR.
-- **Cost is real and is accepted, not hidden.** `provider-routing.yml` now runs the ~6 400-test
-  suite twice on **every** Python pull request. The alternative — the seven-tree gap — is that 810
-  tests never execute when the code they test changes. The differential verdict is what keeps the
-  cost from becoming a false red.
-- **`push` was deliberately not added.** On `push`, the gate resolves its baseline as
-  `git merge-base origin/main <sha>`, which on `main` is the candidate itself — so a push trigger
-  would compare a tree to itself and pass vacuously. A vacuous pass is worse than no trigger; the
-  gap is recorded, not papered over.
+- **`main` is not made green by this.** Nothing here changes source.
+- **The gate is not proven by CI yet.** Selection is proven by the derived guard and a live negative
+  control on the real file; the check-runs at this head are read in the PR.
+- **Cost is real and is accepted, not hidden.** `provider-routing.yml` now runs the ~6 400-test suite
+  twice on any pull request that touches one of the seven trees. The alternative is that 810 tests
+  never execute when the code they test changes. The differential verdict is what keeps the cost
+  from becoming a false red.
+- **The seven-tree list is explicit.** Its completeness is enforced by the derived guard, not by the
+  list itself.
 - **No merge, no deployment, no data mutation, no credential change, no acceptance.**
 
 ## 7. Queue state at the end of this pulse (measured, `--limit 200`)
@@ -182,15 +209,16 @@ Merge execution is human-only (GOV-03/GOV-04); this pulse records the queue, it 
 **REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
 **BASE SHA:** `3716ef77bebfd3b60b75a3745cc0af6b1e96f634`
 **FINAL SHA:** this branch's head (recorded in the PR; a document cannot contain its own hash)
-**BOUNDED MOVE:** make a change to any tracked `.py` file execute the repository's only judging
-whole-suite gate, closing the seven source trees whose tests no gate that selects them executed.
-**IMPLEMENTATION:** `provider-routing.yml` `pull_request.paths` gains `**/*.py` and `*.py`; a new
+**BOUNDED MOVE:** make a change to each of the seven source trees whose tests no gate executed
+execute a test that imports that tree, and pin the property with a derived guard.
+**IMPLEMENTATION:** `provider-routing.yml` `pull_request.paths` gains the seven tree patterns; a new
 derived-corpus guard with three controls; no production source changed.
-**TESTS:** 22 passed / 10 skipped (guard); 524 passed (five workflow guard suites); 11 passed
-(architecture); 810 passed / 2 skipped (the 44 previously-unreachable files); CP10 PASS; one live
-negative control reddening exactly the seven trees and restoring byte-identically.
-**CI:** UNKNOWN at this head until its check-runs are read; the gate selects the whole corpus and
-selects itself.
+**TESTS:** 21 passed / 10 skipped (guard); 380 passed (27 CI-wiring guards); 380/380 collected on
+both trees; 11 passed (architecture); 810 passed / 2 skipped (the 44 previously-unreachable files);
+CP10 PASS; one live negative control reddening exactly the seven trees and restoring byte-identically.
+**CI:** UNKNOWN at this head until its check-runs are read. The first push was **red** on
+`posture-currency` and `root-doc-deployment-host` under the rejected glob shape; the narrowed shape
+is the response to that measurement, not a workaround for it.
 **PR:** draft, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-85/` (`derivation.txt`, `negative-controls.txt`,
 `test-runs.txt`).
@@ -200,7 +228,7 @@ CONTRACT-01/02 unratified.
 **BLOCKERS:** rank 3 (Media `main` red, #20 unmerged; Farm `main` red, #14 unmerged) — human merge;
 rank 2 contract ratification — owner authority; the 30-deep Arkadia queue — human merge.
 **NEXT PULSE:** the same property applied to the **`push`** surface. `provider-routing.yml` has no
-`push` trigger and, as written, a naive one would pass vacuously (§6). A non-vacuous `main`
+`push` trigger and, as written, a naive one would pass vacuously (§3.1). A non-vacuous `main`
 execution needs a baseline that is not the candidate — most plausibly the previous `main` commit —
 and that is a design decision about what a `main`-side regression gate means, so it is the next
 bounded move rather than an edit made blind here.

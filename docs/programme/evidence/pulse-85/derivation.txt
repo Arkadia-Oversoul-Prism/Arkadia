@@ -1,11 +1,12 @@
-Pulse 85 -- derivation (reproduce by re-running this snippet from the repo root)
-base: main 3716ef77 ; branch adds the provider-routing.yml glob selection
+Pulse 85 -- per-tree execution coverage derivation
+base main 3716ef77 ; branch narrows provider-routing.yml to the seven measured trees
+reproduce: run this snippet from the repo root
 
-tracked .py files                                   : 920
-top-level source trees (excl. tests/, archive/)      : 27
-workflows with a pull_request trigger                : 54
+tracked .py files                              : 921
+top-level source trees (excl. tests/, archive/) : 27
+workflows with a pull_request trigger           : 54
 
-PRE-REPAIR uncovered trees (importing tests, no judging gate selecting them):
+PRE-REPAIR: trees with importing tests and NO judging gate that selects them
   alxai                  importing test files:   1
   execution_authority    importing test files:   1
   growth                 importing test files:   1
@@ -13,18 +14,18 @@ PRE-REPAIR uncovered trees (importing tests, no judging gate selecting them):
   runtime_worker         importing test files:   5
   scripts                importing test files:  12
   spiral_grove           importing test files:   5
-  distinct files (union)  44  (sum over trees 45)
+  distinct files (union)  44   (sum per tree 45)
 
-POST-REPAIR uncovered trees:
+POST-REPAIR: uncovered trees
   NONE
 
-provider-routing.yml selection, repaired:
-  selected=True  kernel/tts.py
-  selected=True  scripts/platform_integration_proof.py
-  selected=True  runtime_worker/server.py
-  selected=True  spiral_grove/x.py
-  selected=True  alxai/_shared.py
-  selected=True  execution_authority/x.py
-  selected=True  growth/x.py
-  selected=True  conftest.py
-  selected=True  solspire/platform_workspace_router.py
+Selection, probed through the live filter (not by reading the YAML):
+  provider-routing selects=True  kernel/tts.py
+  provider-routing selects=True  scripts/platform_integration_proof.py
+  provider-routing selects=True  runtime_worker/server.py
+  provider-routing selects=True  spiral_grove/x.py
+  provider-routing selects=True  alxai/_shared.py
+  provider-routing selects=True  execution_authority/x.py
+  provider-routing selects=True  growth/x.py
+  provider-routing selects=False solspire/platform_workspace_router.py
+  provider-routing selects=False lab/engineering_lab/gateway.py

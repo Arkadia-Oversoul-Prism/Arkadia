@@ -1,21 +1,34 @@
 PULSE 85 -- test runs (2026-12-31, sandbox python 3.13, requirements.txt installed)
 
 1) new guard
-...ssssss....s......s.s....s....                                         [100%]
-22 passed, 10 skipped in 7.23s
+21 passed, 10 skipped in 7.43s
 
-2) workflow / gate-filter guard suites (must not regress from the widened filter)
-....................                                                     [100%]
-524 passed in 6.46s
+2) all 27 CI-wiring guards (the blast radius of the repair)
+380 passed in 59.01s
 
-3) architecture suite
-...........                                                              [100%]
-11 passed in 2.14s
+3) wiring-guard node count, this branch then main 3716ef77 (worktree)
+380 tests collected in 28.51s
+380 tests collected in 27.36s
 
-4) the 44 previously-unreachable test files, executed directly
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-810 passed, 2 skipped, 2 warnings in 32.12s
+4) architecture suite
+11 passed in 2.07s
 
-5) CP10 mutation boundary
+5) the 44 previously-unreachable test files, executed directly
+810 passed, 2 skipped, 2 warnings in 32.69s
+
+6) CP10 mutation boundary
 Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
 exit=0
+
+7) full-suite regression, attributed by node identity (same sandbox, same deps)
+   base  = main 3716ef77 (detached worktree /tmp/mainwt)
+   branch= pulse-85
+
+base   : 14 failed, 6449 passed, 35 skipped, 2 xfailed, 8 warnings, 1 error in 428.72s (0:07:08)
+branch : 14 failed, 6471 passed, 44 skipped, 2 xfailed, 8 warnings, 1 error in 431.80s (0:07:11)
+
+failing/error node sets:
+base   : eca4bf9fa1dfcc4c…  15 nodes
+branch : eca4bf9fa1dfcc4c…  15 nodes
+comm -3 (empty => identical):
+[end of comm]

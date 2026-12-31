@@ -1242,31 +1242,43 @@ pulses' measurements; this section supersedes them where they disagree.
 | `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | all `mergeable: true`; `main` red |
 
 **What pulse 85 established (detail in [`pulses/PULSE-85.md`](pulses/PULSE-85.md)).** The
-executes-to-selects invariant was stated only for test files a step names **explicitly**; the half
-reached through a directory argument was judged by nothing. Measured at `3716ef77`, **seven**
-top-level source trees had tracked tests importing them and **no** workflow that both selected a
-change to the tree and executed one of those tests in a step that can fail: `kernel` (20 importing
-test files), `scripts` (12), `runtime_worker` (5), `spiral_grove` (5), `alxai`,
-`execution_authority`, `growth` — **44 distinct test files** in total. Only four of the 23 tracked
-`kernel/*.py` modules were named by any filter, so a change to `kernel/tts.py`, the Oracle voice
-engine, ran a `compile()` sweep and nothing else. Those 44 files were executed directly and **810
-passed, 2 skipped**: the gap was real coverage, not a hypothetical one.
+executes-to-selects invariant is stated in this repository only for test files a step names
+**explicitly**; the half reached through a directory argument was judged by nothing.
+`test_gate_filter_selection.py` excludes directory arguments by design and hands that half to
+`test_ci_gate_trigger_coverage.py`, which asserts self-selection, filter symmetry and
+architecture-suite selection — no per-tree execution. Measured at `3716ef77`, **seven** top-level
+source trees had tracked tests importing them and **no** workflow that both selected a change to the
+tree and executed one of those tests in a step that can fail: `kernel` (20 importing test files),
+`scripts` (12), `runtime_worker` (5), `spiral_grove` (5), `alxai`, `execution_authority`, `growth` —
+**44 distinct test files**. Only four of the 23 tracked `kernel/*.py` modules were named by any
+filter, so a change to `kernel/tts.py`, the Oracle voice engine, ran a `compile()` sweep and nothing
+else. Those 44 files were executed directly and **810 passed, 2 skipped**: the gap was real coverage,
+not a hypothetical one.
 
 **The repair.** `provider-routing.yml` — the repository's only *judging* whole-suite gate, because it
-verdicts differentially against the candidate's merge base — now selects `**/*.py` and `*.py`. That
-is what makes widening safe: a candidate introducing no new failing node still passes. Uncovered
-trees went **7 → 0**. `tests/test_whole_suite_tree_selection.py` derives the corpus, the trees and
-the importers from `git ls-files` and the tests' own sources at test time, so a new tree is judged
-without an edit; a live negative control on the real workflow reddens exactly the seven trees and
-restores byte-identically.
+verdicts differentially against the candidate's merge base — now selects the seven trees by name.
+Uncovered trees went **7 → 0**. `tests/test_whole_suite_tree_selection.py` derives the corpus, the
+trees and the importers from `git ls-files` and the tests' own sources at test time, so a new tree
+with tests and no gate fails the guard and must be added to the filter; the explicit list plus the
+derived guard is the same shape this repository already uses for a workflow's inputs.
+
+**The repair shape was chosen by measurement, and the first shape failed.** A corpus-wide
+`**/*.py` + `*.py` filter was written first, because it needs no list. It also makes this workflow a
+selector of *every* guard file, which promotes it into "the gate" for every per-guard wiring test: CI
+went red on `posture-currency` and `root-doc-deployment-host`, and the blast radius measured locally
+was exactly **4 nodes** in two files — each demanding that this filter also select `api/**`,
+`**/*.md` and `architecture/runtime_manifest.yaml`, the inputs of guards that already have their own
+dedicated gates. Widening a differential gate is safe *because* it is differential; widening it into
+the selector of every guard is not. The glob shape added 5 gate-parametrisations to the wiring-guard
+corpus (4 of them failing) and the narrow shape restores it to **380 collected nodes, identical to
+`main`** — measured by `--collect-only` on both trees, not inferred from the failure count.
 
 **One claim of pulse 84 was corrected rather than repeated.** Pulse 84 reported that a change to the
 65 layer-mapped `solspire` modules runs the full suite nowhere. The "full suite" half is true, but
 `solspire/**` is judged — four gates select it and run 100 of its importing test files in steps that
 can fail. The unjudged trees are the seven named above, which pulse 84 did not measure. Its
 `**/*.py`-alone control (leaving `conftest.py` and `github_corpus.py` unselected) is also **not
-reproducible** under this module's glob translation and is therefore not restated anywhere; both
-glob forms are kept as defence in depth with no necessity claim attached.
+reproducible** under this module's glob translation and is therefore not restated anywhere.
 
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; both product `main`s are red with green, mergeable, unmerged repairs, so directive §F
