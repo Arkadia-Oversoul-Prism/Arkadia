@@ -21,6 +21,7 @@ from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,
 )
 from solspire.platform_project_entity import get_project_manager
+from solspire.platform_production_entity import get_production_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
 from solspire.platform_task_entity import get_task_manager

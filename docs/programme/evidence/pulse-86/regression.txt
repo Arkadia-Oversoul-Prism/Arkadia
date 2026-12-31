@@ -1,0 +1,17 @@
+== related platform suites ==
+.............................                                            [100%]
+100 passed, 1 skipped in 6.64s
+
+== boundary inventory nodes (red on main at 399-vs-392; green here at 407) ==
+.....                                                                    [100%]
+5 passed in 1.64s
+
+== the one remaining pre-existing failure, measured on main too ==
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+1 failed, 78 passed in 6.43s
+
+== py_compile ==
+COMPILE_OK
+
+== CP10 ==
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)

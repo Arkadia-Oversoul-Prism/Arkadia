@@ -1,0 +1,15 @@
+== C1: parent-project lookup loses its workspace predicate ==
+FAILED tests/test_platform_production_entity.py::test_a_production_cannot_name_a_project_from_another_workspace
+1 failed, 17 passed in 2.26s
+== C2: resume permits COMPLETED (completion becomes reversible) ==
+FAILED tests/test_platform_production_entity.py::test_completion_is_terminal_and_a_hold_cannot_be_bypassed
+1 failed, 17 passed in 2.32s
+== C3: create loses require_workspace_admin ==
+FAILED tests/test_platform_production_entity.py::test_a_member_and_a_guest_read_but_cannot_create_a_production
+1 failed, 17 passed in 2.18s
+== C4: request model loses extra=forbid ==
+FAILED tests/test_platform_production_entity.py::test_a_smuggled_scope_field_is_refused_rather_than_ignored
+1 failed, 17 passed in 2.27s
+== restore verification ==
+solspire/platform_production_entity.py: OK
+solspire/platform_workspace_router.py: OK
