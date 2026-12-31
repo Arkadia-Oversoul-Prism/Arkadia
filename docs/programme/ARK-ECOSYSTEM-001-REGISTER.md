@@ -135,7 +135,9 @@ them is the next bounded move, not this one.
 
 ---
 
-## 0.2.1 The queue does not compose by append — measured by pulse 69, 2026-12-31
+## 0.2.1 The queue does not compose by append
+
+**Established by pulse 69 (2026-12-31); heading normalized by pulse 70.** The superseded literal is kept here so this section stays reconstructable: `## 0.2.1 The queue does not compose by append — measured by pulse 69, 2026-12-31`. Pulse 64's `tests/test_programme_register_structure.py` judges every `##` heading whose title matches `measured by pulse <n>` as a *current authoritative state* section and requires those to be chronological. This section is a mechanism finding placed at a deliberately mid-file anchor, so under that predicate it read as a pulse-69 state section sitting above pulse 32 and the guard failed **only in composition** — neither #880 alone (no such section) nor #885 alone (no such guard) could observe it. The attribution moved into this line; the measurement is unchanged.
 
 **This section is inserted at a mid-file anchor on purpose.** Every pulse since 47 has recorded its
 authoritative state by appending a block at end-of-file, so those twenty-two blocks are mutually
