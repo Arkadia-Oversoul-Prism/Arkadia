@@ -1,0 +1,15 @@
+=== control 1: zero baseline reported as FLAT / 0% ===
+   × operational report series > reports an unknown trend, not a zero change, when the first half is empty 71ms
+   × operational report series > returns an all-zero series for an institution with no records 42ms
+   × report series trend > reports an unknown trend when the first half holds no observations 6ms
+ Test Files  2 failed (2)
+      Tests  3 failed | 15 passed (18)
+src/lib/domain/report-series.ts: OK
+src/lib/domain/reports.ts: OK
+
+=== control 2: productionTask series query loses its institutionId predicate ===
+   × operational report series > never counts another institution's records 94ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+src/lib/domain/report-series.ts: OK
+src/lib/domain/reports.ts: OK
