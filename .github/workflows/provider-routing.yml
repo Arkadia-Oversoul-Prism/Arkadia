@@ -3,6 +3,44 @@ name: Provider Routing Verification
 on:
   pull_request:
     paths:
+      # This workflow is the only *judging* whole-suite surface in the repository:
+      # its `Judge the candidate suite against the merge-base baseline` step runs
+      # `pytest tests/` and exits with a differential verdict, so pre-existing debt
+      # does not redden an unrelated pull request. That makes it the safe home for
+      # coverage of trees no other gate reaches -- a narrow gate such as
+      # `architecture-budget.yml` runs the 2 s architecture suite, not the ~6 400 tests
+      # that exercise the modules.
+      #
+      # Measured at `main` `3716ef77`: seven top-level source trees had tracked tests
+      # importing them and **no** workflow that both selected a change to the tree and
+      # executed one of those tests in a step that can fail -- `kernel` (20 importing
+      # test files), `scripts` (12), `runtime_worker` (5), `spiral_grove` (5), `alxai`,
+      # `execution_authority`, `growth`: 44 distinct test files. Only four of the 23
+      # tracked `kernel/*.py` modules were named by any filter, so a change to
+      # `kernel/tts.py`, the Oracle voice engine, ran a compile-only check and no test.
+      #
+      # The list is deliberately per-tree rather than a corpus-wide `**/*.py`. A
+      # corpus glob was tried first and measured: it also makes this workflow a
+      # *selector of every guard file*, which promotes it into "the gate" for every
+      # per-guard wiring test in the repository. Four nodes in
+      # `test_console_posture_currency_ci_wiring.py` and
+      # `test_root_doc_deployment_host_ci_wiring.py` then reddened, demanding that this
+      # filter also select `api/**`, `**/*.md` and `architecture/runtime_manifest.yaml`
+      # -- inputs of guards that already have their own dedicated gates. Widening a
+      # differential gate is safe *because it is differential*; widening it into the
+      # selector of every guard is not.
+      #
+      # Drift is handled by the guard, not by widening: at test time it derives the
+      # source trees from `git ls-files` and the importers from the tests' own sources,
+      # so a new tree with tests but no gate fails
+      # `tests/test_whole_suite_tree_selection.py` and has to be added here.
+      - "kernel/**"
+      - "scripts/**"
+      - "runtime_worker/**"
+      - "spiral_grove/**"
+      - "alxai/**"
+      - "execution_authority/**"
+      - "growth/**"
       - ".github/workflows/provider-routing.yml"
       - "scripts/provider_routing_gate.py"
       - "scripts/baseline_fingerprint.py"
