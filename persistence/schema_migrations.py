@@ -28,20 +28,28 @@ from __future__ import annotations
 import dataclasses
 import re
 import time
+from collections.abc import Mapping
 from typing import Any, Iterable, Sequence
 
 __all__ = [
     "ADDITIVE",
+    "CURRENT",
     "MIGRATION_TABLE",
     "Migration",
     "MigrationError",
     "NonAdditiveStatement",
+    "PENDING",
+    "SchemaStatus",
+    "UNKNOWN",
     "UnsafeMigration",
-    "apply_migrations",
     "applied_versions",
+    "apply_migrations",
     "declared_columns",
     "missing_columns",
+    "pending_versions",
+    "recorded_versions",
     "reconcile_additive_columns",
+    "schema_status",
     "split_statements",
 ]
 
@@ -141,6 +149,23 @@ def _normalise(statements: Sequence[str]) -> list[str]:
     return out
 
 
+def _scalar(row: Any, index: int, name: str) -> Any:
+    """One value from a row that may be positional or mapping-keyed.
+
+    ``persistence.durable`` connects to PostgreSQL with ``row_factory=dict_row``,
+    so ``row[0]`` raises ``KeyError: 0`` on that connection while the identical
+    query returns a tuple on SQLite. Reading by name with a positional fallback
+    keeps every derivation correct in both dialects instead of working in the one
+    it was written against.
+    """
+    if isinstance(row, Mapping):
+        return row[name]
+    try:
+        return row[name]
+    except (IndexError, KeyError, TypeError):
+        return row[index]
+
+
 def _ensure_table(conn: Any) -> None:
     conn.execute(MIGRATION_TABLE)
 
@@ -152,7 +177,7 @@ def applied_versions(conn: Any, store_key: str) -> tuple[int, ...]:
         "SELECT version FROM schema_migrations WHERE store_key = ? ORDER BY version",
         (store_key,),
     ).fetchall()
-    return tuple(row[0] for row in rows)
+    return tuple(_scalar(row, 0, "version") for row in rows)
 
 
 def apply_migrations(
@@ -263,14 +288,14 @@ def _live_columns(conn: Any, table: str, *, dialect: str = "sqlite") -> set[str]
             " WHERE table_name = %s",
             (table,),
         ).fetchall()
-        return {row[0] for row in rows}
+        return {_scalar(row, 0, "column_name") for row in rows}
     rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    return {row[1] for row in rows}
+    return {_scalar(row, 1, "name") for row in rows}
 
 
 def _row_count(conn: Any, table: str) -> int:
-    row = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
-    return int(row[0]) if row else 0
+    row = conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
+    return int(_scalar(row, 0, "n")) if row else 0
 
 
 def _is_safe_addition(definition: str, *, rows: int) -> bool:
@@ -342,3 +367,155 @@ def reconcile_additive_columns(
     for statement in planned:
         conn.execute(statement)
     return planned
+
+
+# --- currency reporting -----------------------------------------------------
+#
+# Everything above repairs a database. This section only reads one, because a
+# repair that also reports is a repair you cannot safely run against production
+# to find out whether it is needed. The distinction is load-bearing: the report
+# must be safe to run against a live database, and it must be able to say
+# "I do not know" rather than guess a comfortable answer.
+
+#: Every declared shape is present and every declared migration is recorded.
+CURRENT = "CURRENT"
+#: At least one declared column or migration has not been applied yet.
+PENDING = "PENDING"
+#: The report cannot decide, so it abstains instead of reporting parity.
+UNKNOWN = "UNKNOWN"
+
+_RECORD_TABLE_NAME = "schema_migrations"
+
+
+@dataclasses.dataclass(frozen=True)
+class SchemaStatus:
+    """What a database would still need, without touching it.
+
+    ``record_present`` distinguishes "no migration was ever recorded here" from
+    "no migration table exists yet". Both read as an empty version tuple, but
+    only the first means the store has a history.
+    """
+
+    store_key: str
+    state: str
+    declared_tables: tuple[str, ...]
+    applied_versions: tuple[int, ...]
+    pending_versions: tuple[int, ...]
+    missing_columns: dict[str, list[str]]
+    record_present: bool
+
+    @property
+    def is_current(self) -> bool:
+        return self.state == CURRENT
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "store_key": self.store_key,
+            "state": self.state,
+            "declared_tables": list(self.declared_tables),
+            "applied_versions": list(self.applied_versions),
+            "pending_versions": list(self.pending_versions),
+            "missing_columns": {
+                table: list(names) for table, names in self.missing_columns.items()
+            },
+            "record_present": self.record_present,
+        }
+
+
+def _record_table_present(conn: Any, *, dialect: str) -> bool:
+    if dialect == "postgres":
+        rows = conn.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_name = %s",
+            (_RECORD_TABLE_NAME,),
+        ).fetchall()
+        return bool(rows)
+    row = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        (_RECORD_TABLE_NAME,),
+    ).fetchone()
+    return row is not None
+
+
+def recorded_versions(
+    conn: Any, store_key: str, *, dialect: str = "sqlite"
+) -> tuple[int, ...] | None:
+    """Versions recorded for ``store_key``, or ``None`` when no record table exists.
+
+    Unlike :func:`applied_versions` this never creates the record table, so it is
+    safe to call against a database this process must not modify.
+    """
+    if not _record_table_present(conn, dialect=dialect):
+        return None
+    if dialect == "postgres":
+        rows = conn.execute(
+            "SELECT version FROM schema_migrations WHERE store_key = %s"
+            " ORDER BY version",
+            (store_key,),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT version FROM schema_migrations WHERE store_key = ?"
+            " ORDER BY version",
+            (store_key,),
+        ).fetchall()
+    return tuple(_scalar(row, 0, "version") for row in rows)
+
+
+def pending_versions(
+    conn: Any,
+    migrations: Sequence[Migration],
+    *,
+    store_key: str,
+    dialect: str = "sqlite",
+) -> tuple[int, ...]:
+    """Declared migration versions this database has not recorded yet."""
+    done = set(recorded_versions(conn, store_key, dialect=dialect) or ())
+    return tuple(sorted(m.version for m in migrations if m.version not in done))
+
+
+def schema_status(
+    conn: Any,
+    schema: Sequence[str],
+    *,
+    store_key: str = "",
+    migrations: Sequence[Migration] = (),
+    dialect: str = "sqlite",
+) -> SchemaStatus:
+    """Report whether this database is current. Never writes.
+
+    The state is derived from two independent sources: the DDL the store already
+    declares (via :func:`missing_columns`) and the migrations it declares (via
+    :func:`pending_versions`). Neither is a second description of the schema, so
+    a store that changes its DDL changes this verdict with it.
+
+    A caller that declares nothing - no tables and no migrations - is reported
+    ``UNKNOWN`` rather than ``CURRENT``. Nothing was inspected, so nothing is
+    claimed; the alternative is a check that passes because it looked at nothing.
+    """
+    declared = declared_columns(schema)
+    if not declared and not migrations:
+        return SchemaStatus(
+            store_key=store_key,
+            state=UNKNOWN,
+            declared_tables=(),
+            applied_versions=(),
+            pending_versions=(),
+            missing_columns={},
+            record_present=_record_table_present(conn, dialect=dialect),
+        )
+
+    recorded = recorded_versions(conn, store_key, dialect=dialect)
+    absent = missing_columns(conn, schema, dialect=dialect)
+    outstanding = pending_versions(
+        conn, migrations, store_key=store_key, dialect=dialect
+    )
+    state = PENDING if (absent or outstanding) else CURRENT
+    return SchemaStatus(
+        store_key=store_key,
+        state=state,
+        declared_tables=tuple(sorted(declared)),
+        applied_versions=recorded or (),
+        pending_versions=outstanding,
+        missing_columns=absent,
+        record_present=recorded is not None,
+    )

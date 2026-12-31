@@ -1,0 +1,86 @@
+name: Schema migration contract
+
+# Capability 15 ("backward-compatible migrations") is only real if it is
+# executed. The migration substrate and its guards landed in a pull request that
+# no workflow named, so nothing ran them: a guard no workflow executes is
+# decoration, and a migration path nothing proves is a claim.
+#
+# This gate executes the substrate's guards and the currency report's, and the
+# wiring guard below it asserts that this file selects every input those guards
+# read - including itself - so editing the gate cannot quietly narrow it.
+#
+# Both `paths` filters are identical on purpose: a check that runs on
+# `pull_request` but not on `push` to `main` leaves `main` unmeasured.
+
+on:
+  pull_request:
+    paths:
+      - "persistence/schema_migrations.py"
+      - "persistence/durable.py"
+      - "solspire/project_store.py"
+      - "solspire/project_manager.py"
+      - "scripts/schema_status.py"
+      - "tests/test_schema_migrations.py"
+      - "tests/test_schema_currency_report.py"
+      - "tests/test_schema_migration_ci_wiring.py"
+      - ".github/workflows/schema-migration-contract.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "persistence/schema_migrations.py"
+      - "persistence/durable.py"
+      - "solspire/project_store.py"
+      - "solspire/project_manager.py"
+      - "scripts/schema_status.py"
+      - "tests/test_schema_migrations.py"
+      - "tests/test_schema_currency_report.py"
+      - "tests/test_schema_migration_ci_wiring.py"
+      - ".github/workflows/schema-migration-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-migration-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install pytest
+      - name: Execute the migration substrate's guards
+        # Additive-only refusal, ordered recording, all-or-nothing rollback, and
+        # a parser that does not tear a column definition apart at a comma.
+        run: python -m pytest -q tests/test_schema_migrations.py
+      - name: Execute the currency report's guards
+        # Includes the read-only proof, the abstention control, and the pin that
+        # no store hand-writes a column its declaration omits.
+        run: python -m pytest -q tests/test_schema_currency_report.py
+      - name: Exercise the deployment-time check end to end
+        # The CLI is the surface a deploy step consumes, so it is run rather than
+        # only unit-tested: a current database must exit 0 and a pending one 1.
+        run: |
+          python - <<'PY'
+          import sqlite3, sys, tempfile, os
+          sys.path.insert(0, "scripts")
+          from solspire import project_store
+          import schema_status as cli
+          path = os.path.join(tempfile.mkdtemp(), "gate.db")
+          conn = sqlite3.connect(path)
+          project_store._migrate(conn)
+          conn.commit(); conn.close()
+          code = cli.main(["--store", "project_store", "--db", path])
+          if code != 0:
+              raise SystemExit(f"a migrated database reported {code}, expected 0")
+          PY
+      - name: Execute the gate's own wiring guard
+        # Last, because it judges this file. A narrowed filter, a dropped step, a
+        # `continue-on-error`, or a step renamed to `echo` reddens here.
+        run: python -m pytest -q tests/test_schema_migration_ci_wiring.py

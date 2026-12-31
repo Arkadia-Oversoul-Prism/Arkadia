@@ -1,0 +1,57 @@
+Live negative controls — pulse 83
+=================================
+Each control edits the real file, runs the real suite, and restores the file
+byte-identically. A control that only proves the suite passes is not a control.
+
+CONTROL 1 — remove one declared column from `project_store._SCHEMA`
+  The repair this pulse made is "the declaration is the single description".
+  Deleting `verified_permissions` from the declaration must redden exactly the
+  two assertions that judge declarations.
+  Result: 2 failed, 12 passed
+    FAILED test_a_legacy_database_is_reported_pending_with_the_columns_it_lacks
+    FAILED test_the_stores_declare_every_column_they_read
+  Restored: sha256 3e394199312fe6a5f0eabfd583cefd4fd4fc0c31823ac72689567376078fe7c6
+  (identical before and after the control), suite returns 14 passed.
+
+tests/test_schema_migration_ci_wiring.py:214: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_schema_migration_ci_wiring.py::test_every_schema_guard_in_the_tree_is_executed_by_the_gate
+FAILED tests/test_schema_migration_ci_wiring.py::test_a_negative_control_on_the_real_workflow_text_detects_a_dropped_step
+2 failed, 8 passed in 0.14s
+restored workflow sha256=69829e56865471cc346ac5b039d5356de9ff18b2b72c76a8619dbf72e5a06b4f
+..........                                                               [100%]
+10 passed in 0.12s
+
+CONTROL 2 — replace an executing step with `echo`
+  The pre-repair shape of a wiring defect: the file is named, `pytest` appears in
+  the text, and nothing runs. `run: python -m pytest -q tests/test_schema_currency_report.py`
+  became `run: echo python -m pytest -q tests/test_schema_currency_report.py`.
+  Result: 2 failed, 8 passed
+    FAILED test_every_schema_guard_in_the_tree_is_executed_by_the_gate
+    FAILED test_a_negative_control_on_the_real_workflow_text_detects_a_dropped_step
+  Restored from a byte copy; suite returns 10 passed.
+
+Note on the detector: a first cut accepted `pytest` when the token before it was
+`-m`, so `echo python -m pytest tests/x.py` counted as an execution. That is the
+same mention-versus-execution hole recorded for other wiring guards. The detector
+now requires the interpreter to be the command word (index 0 of `python -m pytest`),
+and the `echo python -m pytest` shape is a permanent negative control.
+persistence/schema_migrations.py:161: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_schema_currency_report.py::test_the_report_reads_rows_by_name_because_the_deployment_does_not_use_tuples
+FAILED tests/test_schema_currency_report.py::test_a_mapping_row_connection_reports_a_pending_database_pending
+2 failed, 14 passed in 0.31s
+restored sha256=f8818b2d3db1b8e3d88e1364352836aaab3dee0d2fdd9ed804e585cfb79edd4d
+
+CONTROL 3 — revert the dialect-agnostic row read to a positional read
+  This is the defect CI's PostgreSQL job found and every SQLite test passed over.
+  `persistence.durable` connects to PostgreSQL with `row_factory=dict_row`, so
+  `row[0]` raises `KeyError: 0` there while the identical query returns a tuple on
+  SQLite. `_scalar` was reduced to `return row[index]`.
+  Result: 2 failed, 14 passed
+    FAILED test_the_report_reads_rows_by_name_because_the_deployment_does_not_use_tuples
+    FAILED test_a_mapping_row_connection_reports_a_pending_database_pending
+  Both raise at persistence/schema_migrations.py:161 - the same `KeyError: 0`
+  CI reported from persistence/schema_migrations.py:273 on a PostgreSQL connection.
+  Restored: sha256 f8818b2d3db1b8e3d88e1364352836aaab3dee0d2fdd9ed804e585cfb79edd4d
+  suite returns 16 passed.
