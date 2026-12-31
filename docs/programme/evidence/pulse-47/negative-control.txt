@@ -1,0 +1,17 @@
+Pulse 47 negative control — the approval checkpoint disabled at its definition
+Date: 2026-12-29T16:14:02Z
+
+7fa10755e9880c99f369757496bf137d7f3455ea68c0ddf0e0c2d0f50a713689  solspire/platform_task_entity.py
+--- planted: early return in _require_approval_permits_completion ---
+FAILED tests/test_platform_task_entity.py::test_completion_is_refused_until_an_approval_has_been_recorded
+FAILED tests/test_platform_task_entity.py::test_a_requester_cannot_decide_their_own_approval
+FAILED tests/test_platform_task_entity.py::test_an_approval_that_predates_the_reviewed_state_cannot_complete
+FAILED tests/test_platform_task_entity.py::test_the_checkpoint_refuses_a_self_issued_approval_in_process
+FAILED tests/test_platform_task_entity.py::test_the_checkpoint_is_not_vacuously_true
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_completion_is_refused_until_a_human_decision_is_recorded
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+7 failed, 113 passed in 15.80s
+--- restored ---
+7fa10755e9880c99f369757496bf137d7f3455ea68c0ddf0e0c2d0f50a713689  solspire/platform_task_entity.py
+0
+37 passed in 5.48s

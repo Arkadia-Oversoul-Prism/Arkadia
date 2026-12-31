@@ -36,6 +36,19 @@ That closes pulse 16's blocker 2 and is what made this register repairable.
 (seven `PRESENT` rows: domains 1, 3, 4, 6, 10, 12, 15). The table was right and the summary was a
 miscount; the suite now computes the number. See `pulses/PULSE-17.md` §3.
 
+**One pre-existing defect was repaired, one was recorded.** The OpenAPI boundary inventory pinned
+**392** operations while the fixture already carried **399** and `main` serves 399, so
+`tests/test_openapi_boundary_determinism.py` and `test_openapi_security_production_contract.py` were
+red on `main` before this change. It was repaired here because this pulse adds twelve operations the
+pin exists to adjudicate: **12 entries added, 0 changed, 0 removed** (all `firebase_bearer`), the
+literal moved `392 → 411`, and the fixture diff is additions-only. Both suites pass, and the
+`security-metadata` check is no longer red on that surface. The matrix's evidence-name defect was
+also repaired, by delegation rather than restatement: one node in the foundation module drives
+`tests/test_platform_recovery_drill.py`'s own extractors, with a live negative control (an invented
+`R-99` procedure in the runbook reddens exactly that node; the runbook restored byte-identically).
+The reason was the gate, not tidiness — on the first CI run the failing matrix step left the new task
+step `skipped`, so the checkpoint had no CI evidence at all.
+
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; no adapter exists for Farm OS (the catalogue still reports
 `adapter_state: "NOT_IMPLEMENTED"`); and no authorised identity has exercised a product workflow, so G7
@@ -1227,83 +1240,53 @@ G6's **deployed** leg is unmeasured for both products and Firebase token-signatu
 remains BLOCKED; G7, G8, G9 and G10 are open. No gate was closed. A guard is not a capability, and
 a merge is not an acceptance.
 
-## 26. Current authoritative state — measured by pulse 62 (2026-12-30)
+## 13. Current authoritative state — measured by pulse 47 (2026-12-29)
 
-Appended at end-of-file so this record composes by union with the other open record PRs. Sections
-0.1–0.6, 11–12 and 13–25 are left byte-identical as the measurements those pulses took.
+Sections 0.1–0.6, 11 and 12 are left untouched as the pulse-05/31/32/34/35/37/39/46 measurements.
+This section supersedes them where they disagree.
 
-| Repository | `main` | Open drafts | Node in this pulse |
+| Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **15** (#863–#877) | this record PR is the sixteenth |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **6** (#20–#25) | untouched |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **7** (#14–#20) | **+1 = this pulse's branch** |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **0** at pulse start | 12 `success`, 1 `skipped`, **0** failed, **0** cancelled |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **1** (#20, head `c7b34c56`) | `Typecheck, lint, tests, build` **failure**, `validate` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **1** (#14, head `5aafa0ce`) | `validate` **failure**, `validate-and-test` **failure** |
 
-Re-read at pulse start with `gh api .../commits/main` and `gh pr list`, not carried from §25. Arkadia
-`main` and both product `main`s have not moved since pulse 61.
+**Two corrections to §12.** The Arkadia draft queue is **empty**: all twelve heads (#851–#861) were
+merged by a human on 2026-12-29 between 15:25:43Z and 15:34:17Z, which is what moved `main` to
+`3716ef77`. And `main` is **fully green** — the `production-read-only-probe` cancellation §12 recorded
+was repaired by #858 and merged, so it no longer appears at all. F-1 and F-1b are therefore **closed
+on `main`** (source-level), not merely on branches.
 
-### Observation about the programme itself, recorded before the move
+**What pulse 47 established (detail in [`pulses/PULSE-47.md`](pulses/PULSE-47.md)).** Directive D.1
+items 12 and 13 were the last two `ABSENT` capabilities of Deliverable 1. Both are now implemented
+against the versioned platform API:
 
-Pulses **51–61** (PRs #867–#877) each touched **only** `docs/programme/**`: eleven consecutive pulses
-produced register sections and pulse records and **no** code, test or workflow change in the Arkadia
-repository. The product-domain work those pulses report lives in the product repositories and is
-correctly placed there, but it is all **unmerged**, and both product `main`s are red. A pulse ledger
-that keeps appending status while nothing lands is the failure mode directive §A names ("do not merely
-produce plans ... claims of completion"). This pulse therefore takes the rank-1 data-integrity item
-pulse 61 discovered and left undone, and does it.
+- `solspire/platform_task_entity.py` adds the universal **Task** entity (`OPEN` → `IN_PROGRESS` →
+  `READY_FOR_REVIEW` → `COMPLETED`, plus `CANCELLED`) and the **Approval** rows that govern it. The
+  platform owns identity, lifecycle and the checkpoint; no product domain column exists, and the
+  guard asserts the live table's column set so one cannot be added silently.
+- **`COMPLETED` is unreachable without a recorded `APPROVED` decision** that was requested for this
+  task, was decided by a subject **other than the requester**, and was decided **no earlier than the
+  moment the task entered review**. A rejection returns the task to `IN_PROGRESS` and cannot be
+  inherited by a later re-request.
+- Twelve operations on `/api/platform/v1`, 37 new guard nodes, two foundation journeys, and one gate
+  wiring: `solspire-route-composition.yml` both executes and selects the new suite, which no workflow
+  did before.
 
-### The move (directive §F rank 1 — security and data integrity)
+**A pre-existing defect was found and recorded, not repaired.** The capability matrix names
+`test_a_documented_recovery_procedure_is_executed` as evidence for the *Error handling, observability
+and recovery* row, and **no such function exists anywhere in the repository**. The matrix's honesty
+device therefore fails on `main` itself (`1 failed, 70 passed` in a detached worktree at `3716ef77`).
+The property exists — pulse 44's runbook and `scripts/platform_recovery_drill.py` are bound by
+`tests/test_platform_recovery_drill.py` — but the *reference* points at a name that suite never
+carried. It is a separate bounded repair.
 
-Farm OS shipped a one-command data-loss path. `tests/atomicity/audit.test.ts`,
-`facilities.test.ts` and `historical-import.test.ts` each ran
-
-    execFileSync("npx", ["prisma", "migrate", "reset", "--force", ...], { env: process.env })
-
-so the reset target was whatever `DATABASE_URL` happened to be. This execution environment injects a
-`DATABASE_URL` for an **unrelated remote Neon database**; `prisma/seed.ts` wrote to the same inherited
-target, and `tests/backup/*` could DROP/CREATE databases on any admin URL given to it. Media OS already
-carries a `src/lib/db/safety.ts` for this class; Farm OS had none, and its only host check was inline in
-`tests/e2e/harness.mjs`.
-
-Repaired in `Arkadia-Oversoul-Prism/rhema-farm-os`, branch
-`gate/safety-01-farm-database-write-guard` off `main` `f8e10472`, head `6540e6f1`:
-
-- `src/lib/db/safety.mjs` — one guard, plain ESM plus a `.d.mts` declaration so the TypeScript suites,
-  the `node --test` `.mjs` suites and the tsx seed share a single implementation. Refuses: non-loopback
-  hosts (unless that exact host is named in `RHEMA_FARM_OS_ALLOWED_REMOTE_HOSTS`), known foreign
-  database names even on loopback, the Arkadia connection string, and empty/malformed/non-PostgreSQL
-  URLs.
-- `resetTestDatabase()` is now the only place the reset argv exists, and it binds the **validated** URL
-  to the child rather than passing an ambient environment through.
-- Wired into three atomicity resets, the readers' `migrate deploy`, `prisma/seed.ts`, the backup
-  admin connection, and the e2e harness (which drops its private copy of the check).
-- `tests/unit/destructive-database-paths.test.ts` derives its domain from the repository at test time,
-  so a suite that copies a `migrate reset` fails until it is guarded.
-  `scripts/production-migrations.mjs` keeps its own stricter production-only validation and is asserted
-  to still carry it, so the exemption cannot become a hole.
-
-**Measured.** Unit 165/165 (main 144/144; the `+21` is exactly the two new files). Atomicity 62/62
-against a local PostgreSQL 17. Acceptance 23/24 with the single failure identical on `main`. Typecheck
-4 errors on both trees with an identical sorted-set `sha256` (`comm -3` empty); all four are in
-`scripts/arkadia-integration-proof.ts`, untouched here and owned by the main-restoration PR #14.
-
-**CI, measured at `6540e6f1` (farm PR #21).** `validate-and-test` and `validate` both fail, and only because
-the `Typecheck` step reports the same four pre-existing errors in `scripts/arkadia-integration-proof.ts`
-that `main` carries — an independent instrument confirming the local 4/4 identical-error-set reading.
-`Typecheck` runs before the suites in `validate.yml`, so **`test:atomic`, `test:e2e` and `test:backup`
-execute on no branch until #14 lands**; the atomicity evidence at this head is local only. CI green is not
-claimed.
-
-**Live control.** The pre-change shape reset a loopback database named `personal_writer` and destroyed
-its sentinel table; the guarded shape refused the same URL and the row survived. Through the real test
-path, `ATOMIC_DATABASE_URL` naming that database made all 62 atomicity nodes fail closed with
-`UnsafeDatabaseError` and the sentinel survived the run. Structural-scan control: a planted unguarded
-reset reddened 2 of 5 nodes and named the file.
-
-### What has NOT changed
-
-Farm `main` is still red and this branch is **not merged**, so nothing is `DELIVERED`. The four
-pre-existing typecheck errors and the one acceptance failure live on `main` and are #14's remit, not
-this branch's. Media OS `main` is still red (#20 unmerged). CONTRACT-01 and CONTRACT-02 remain
-unratified. G6's deployed leg is unmeasured for both products, Firebase token-signature verification is
-still BLOCKED, and G7–G10 are open. **No gate was closed, no merge was executed, no deployment, no data
-mutation and no acceptance is claimed.** A guard removes a data-loss path; it does not deliver a domain.
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the Task/Approval entities are a **contract amendment**, recorded as a divergence, not
+ratified; approvals gate task completion **only** (project archive, installation revoke and membership
+revoke still require no approval record, and there is no pending-approval inbox); every task mutation
+is ADMIN/OWNER, so a MEMBER cannot start their own assigned task; F-2 still caps production strength,
+because dev-mode identity is unsigned without a Firebase service account; G6's **deployed** leg is
+unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
+`Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
+envelope. A capability is not a delivery, and a merge is not an acceptance.
