@@ -60,6 +60,7 @@ discovery", and §E item 6 requires read-only data discovery across both. Withou
 | Eight operations on the existing platform router | `solspire/platform_workspace_router.py` (+150) |
 | The guard: 18 nodes over the real router | `tests/test_platform_production_entity.py` (new) |
 | Gate selection: both `paths` filters plus an executing step, and the wiring guard that enforces it | `.github/workflows/platform-adapter-conformance.yml`, `tests/test_platform_adapter_conformance_ci_wiring.py` |
+| The boundary inventory: eight adjudicated entries, and the two count literals corrected to a size the fixture actually has | `tests/fixtures/openapi_auth_boundaries.json`, `tests/test_openapi_boundary_determinism.py`, `tests/test_openapi_security_production_contract.py` |
 
 **Two invariants are specific to this entity rather than inherited from Project:**
 
@@ -129,19 +130,41 @@ additionally asserts `401` on all eight over HTTP, so the boundary is measured, 
 | `python -m py_compile api/main.py solspire/platform_production_entity.py solspire/platform_workspace_router.py` | **OK** |
 | CP10 mutation boundary (`scripts/cp10_mutation_boundary_policy.py --judge`) | **PASS** |
 
-**Three pre-existing failures were measured on both trees and are not attributable.** Each was run on
-`main` in a stashed worktree and fails identically there:
+**One pre-existing failure was measured on both trees and is not attributable.**
+`tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion`
+fails on `main` in a stashed worktree with the same message (`Error handling, observability and
+recovery: test_a_documented_recovery_procedure_is_executed is not defined here`), and this branch does
+not touch that surface.
 
-- `tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries`
-- `tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary`
-- `tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion`
+**The boundary pin was a real defect, and it is repaired here — with a correction to my own first
+reading of it.** Two nodes (`test_openapi_security_production_contract.py` and
+`test_openapi_boundary_determinism.py`) fail on `main` itself. My first measurement recorded this as
+"`main` composes 399, the pin is 392, so the pin is 7 operations stale", and I planned to leave it
+alone as adjacent debt. That reading was **half wrong**: the committed fixture
+(`tests/fixtures/openapi_auth_boundaries.json`) was already at **399** entries — in sync with `main` —
+and only the two *count literals* said 392. So the fixture was correct and the number that guarded it
+was not, which is why the node failed on `main` with no operation added.
 
-The first two fail on a **captured-inventory pin**: `len(operations) == 392`, while `main` composes
-**399** and this branch composes **407**. The delta is exactly **+8** — the eight operations added
-here, every one of them adjudicated `firebase_bearer` (section 5). The pin was already 7 operations
-stale before this change, so it is **not** rewritten here: repairing a count that is red for seven
-operations this pulse does not own is adjacent scope, and rewriting it would hide that drift rather
-than record it. It is recorded as a separate proposed repair.
+That makes the repair mine to complete rather than adjacent scope: the fixture must gain this change's
+eight operations regardless, and a count that cannot be satisfied by any tree is not a guard.
+
+| Step | Measured |
+| --- | --- |
+| fixture before | **399** entries |
+| `main` composed | **399** operations — `set(live) == set(pinned)`, only `len(live) == 392` failed |
+| this branch composed | **407** operations |
+| delta | exactly the **8** production operations, every one `firebase_bearer` |
+| unadjudicated on this branch | **0** unmatched, **0** `review_required`, **0** missing `security` |
+
+The eight entries were added from the live composed schema (not typed by hand), each asserted to be
+`firebase_bearer` with `security == [{"FirebaseBearer": []}]` before being written. Both count literals
+moved 392 → 407, and the determinism module's own changelog records the step in house style —
+including that 392 was already wrong at 399.
+
+The fixture is load-bearing, not decorative: deleting a single production entry reddens
+`test_every_composed_operation_keeps_its_adjudicated_boundary` with the missing operation named —
+**1 failed / 3 passed** — and the file was restored to 407.
+
 
 ## 7. What this does not do
 
@@ -182,7 +205,8 @@ adapters' "project and production discovery" proof requires and no open head imp
 workspace-scoped parent reference, a non-reversible completion, and a gate that executes its guard.
 **IMPLEMENTATION:** `solspire/platform_production_entity.py` (new, identity + lifecycle + audit);
 eight operations on the platform router; `tests/test_platform_production_entity.py` (18 nodes); the
-gate's two `paths` filters, its executing step, and the wiring guard that enforces that step.
+gate's two `paths` filters, its executing step, and the wiring guard that enforces that step; the
+eight adjudicated entries in the boundary fixture plus the two count literals corrected 392 -> 407.
 **TESTS:** 18 passed (guard); 22 passed (gate wiring, +1); 11 passed (architecture); 100 passed /
 1 skipped (nine related platform suites); four live source controls + two live wiring controls, each
 reddening exactly its node, both files restored byte-identically; CP10 PASS.
@@ -200,9 +224,10 @@ contract).
 **NEXT PULSE:** the **`Deliverable`** entity, for the same reason this pulse took `Production`: §D.2
 proof item 8 and §D.3 proof item 8 both require "approval and deliverable visibility", `Approval`
 already exists inside the Task entity (#863), and `Deliverable` is claimed by no open head. If the
-`api/main.py` budget or the router contention has grown, take instead the **stale captured-inventory
-pin** recorded in section 6 — a bounded, owned repair that unreddens two nodes without touching any
-authority surface.
+`api/main.py` budget or the router contention has grown, take instead the last remaining pre-existing
+failure — `test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion`
+demands a `test_a_documented_recovery_procedure_is_executed` node that the file does not define, so
+either the row or the node is wrong.
 **AUTHORITY REQUIRED:** merge of #20 (Media) and #14 (Farm); ratification of CONTRACT-01/02; the F-2
 dev-mode authorization decision; whatever merge order the owner chooses for the 39 Arkadia drafts; any
 deployment or commissioning act.

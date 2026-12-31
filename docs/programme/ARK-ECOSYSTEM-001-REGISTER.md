@@ -1262,11 +1262,16 @@ appends to an unmerged branch. The directive's §B durable-memory requirement is
 *within* the queue, not on `main`. This pulse records that condition; it does not repair it, because
 the register is appended by 40 open heads.
 
-**Also recorded, not repaired:** two openapi tests fail on a captured-inventory pin
-(`len(operations) == 392`) on `main` itself — `main` composes **399** and this branch **407**. The
-delta is exactly the eight operations added here, every one adjudicated `firebase_bearer`, so no
-unadjudicated surface was added. The pin was already seven operations stale before this change and is
-left to a separate bounded repair.
+**A defect corrected mid-pulse, stated rather than quietly fixed.** Two openapi nodes fail on `main`
+itself. This pulse first recorded that as "`main` composes 399, the pin says 392, so the pin is seven
+operations stale" and planned to leave it as adjacent debt. The committed fixture
+(`tests/fixtures/openapi_auth_boundaries.json`) was in fact already at **399** — in sync with `main` —
+and only the two *count literals* said 392, so the number guarding the fixture was unsatisfiable by any
+tree. The eight production operations were added to the fixture from the live composed schema (each
+asserted `firebase_bearer` before being written) and both literals moved 392 -> 407, with the step
+recorded in the determinism module's own changelog. Measured on this branch: **407** operations, **0**
+unmatched, **0** `review_required`, **0** missing `security`. Deleting one fixture entry reddens the
+node with the missing operation named, so the fixture is load-bearing rather than decorative.
 
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`; both product `main`s are red with green, mergeable, unmerged repairs, so directive §F

@@ -57,7 +57,7 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 392 operations, each with its recorded boundary.
+    """The whole-app pin: 407 operations, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
@@ -87,10 +87,19 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     plus an in-handler OWNER/ADMIN check; additions only, both
     `firebase_bearer`. The in-handler role check is authorization, not
     authentication, so the recorded boundary is unchanged in kind.
+
+    The 392 -> 407 step is two facts, and the first is a correction. The fixture
+    itself was already at **399** entries — it had been re-pinned for seven
+    operations after the audit-trail slice while this count stayed at 392, so the
+    count asserted a size the fixture did not have and this node failed on `main`
+    with no operation added. The remaining eight are the universal Production
+    entity (`/productions` plus read, rename, suspend, resume, complete and
+    archive), `require_auth` on every one, so all eight are `firebase_bearer`.
+    Additions only; no existing boundary was reclassified.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 392, f"expected the 392-operation inventory, got {len(live)}"
+    assert len(live) == 407, f"expected the 407-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

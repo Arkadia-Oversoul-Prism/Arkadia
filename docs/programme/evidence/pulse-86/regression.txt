@@ -1,12 +1,14 @@
 == related platform suites ==
 .............................                                            [100%]
-100 passed, 1 skipped in 6.71s
+100 passed, 1 skipped in 6.64s
 
-== pre-existing failures: measured on main too (stashed worktree) ==
+== boundary inventory nodes (red on main at 399-vs-392; green here at 407) ==
+.....                                                                    [100%]
+5 passed in 1.64s
+
+== the one remaining pre-existing failure, measured on main too ==
 FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
-FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
-FAILED tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
-3 failed, 81 passed in 7.90s
+1 failed, 78 passed in 6.43s
 
 == py_compile ==
 COMPILE_OK
