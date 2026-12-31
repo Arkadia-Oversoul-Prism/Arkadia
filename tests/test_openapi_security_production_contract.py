@@ -285,7 +285,12 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    assert len(operations) == 392, f"Expected captured 392-operation inventory; got {len(operations)}"
+    # 399 -> 411 is the universal Task entity and its approval checkpoint
+    # (directive D.1 items 12 and 13): twelve `require_auth` operations, all
+    # `firebase_bearer`. The literal read 392 while the fixture already carried
+    # 399, so this pin was red on `main` before the step; it now states the
+    # inventory the fixture holds.
+    assert len(operations) == 411, f"Expected captured 411-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

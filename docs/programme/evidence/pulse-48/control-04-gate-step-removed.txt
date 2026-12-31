@@ -1,0 +1,2 @@
+FAILED tests/test_platform_entity_envelope_ci_wiring.py::test_at_least_one_gate_both_names_and_selects_the_oracle
+1 failed, 73 passed, 4 skipped in 5.98s

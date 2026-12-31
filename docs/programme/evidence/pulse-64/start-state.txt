@@ -1,0 +1,41 @@
+# Pulse 64 — pulse-start state, measured 2026-12-30
+
+Arkadia main: 3716ef77bebfd3b60b75a3745cc0af6b1e96f634
+
+## Open draft pull requests (Arkadia)
+#863 4f9a4ebe mergeable=MERGEABLE
+#864 a2e25f05 mergeable=MERGEABLE
+#865 b038fdf1 mergeable=MERGEABLE
+#866 ab07a530 mergeable=MERGEABLE
+#867 0175257c mergeable=MERGEABLE
+#868 3c94bc1d mergeable=MERGEABLE
+#869 80dbeadf mergeable=MERGEABLE
+#870 3b1ab56b mergeable=MERGEABLE
+#871 bd00e6c1 mergeable=MERGEABLE
+#872 60c7b07a mergeable=MERGEABLE
+#873 b186bbfb mergeable=MERGEABLE
+#874 0dccca18 mergeable=MERGEABLE
+#875 8fc7cf8d mergeable=MERGEABLE
+#876 57c45e59 mergeable=MERGEABLE
+#877 da0019bb mergeable=MERGEABLE
+#878 880615a5 mergeable=MERGEABLE
+#879 0f5298c3 mergeable=MERGEABLE
+
+## Failing checks, by PR
+#863 none
+#864 none
+#865 bundle-beta-evidence,beta-beta-01-english,beta-beta-02-hausa
+#866 none
+#867 bundle-beta-evidence,beta-beta-01-english
+#868 none
+#869 none
+#870 none
+#871 none
+#872 none
+#873 none
+#874 bundle-beta-evidence,beta-beta-01-english
+#875 none
+#876 bundle-beta-evidence,beta-beta-02-hausa
+#877 bundle-beta-evidence,beta-beta-02-hausa
+#878 bundle-beta-evidence,beta-beta-02-hausa,beta-beta-01-english
+#879 none
