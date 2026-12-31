@@ -1,0 +1,50 @@
+npm notice run rhema-farm-os@0.1.0 npx
+npm notice run 'prisma' migrate diff --from-url postgresql://rhema:rhema_dev_password@127.0.0.1:5432/rhema_farm_os_test?schema=public --to-schema-datamodel prisma/schema.prisma --script
+-- DropForeignKey
+ALTER TABLE "AquacultureHolding" DROP CONSTRAINT "AquacultureHolding_cohortId_fkey";
+
+-- DropForeignKey
+ALTER TABLE "AquacultureHolding" DROP CONSTRAINT "AquacultureHolding_snapshotId_fkey";
+
+-- DropForeignKey
+ALTER TABLE "AquacultureHolding" DROP CONSTRAINT "AquacultureHolding_unitId_fkey";
+
+-- DropForeignKey
+ALTER TABLE "AquacultureHoldingsSnapshot" DROP CONSTRAINT "AquacultureHoldingsSnapshot_divisionId_fkey";
+
+-- DropForeignKey
+ALTER TABLE "AquacultureHoldingsSnapshot" DROP CONSTRAINT "AquacultureHoldingsSnapshot_verifiedById_fkey";
+
+-- DropForeignKey
+ALTER TABLE "AquacultureStockCohort" DROP CONSTRAINT "AquacultureStockCohort_divisionId_fkey";
+
+-- AddForeignKey
+ALTER TABLE "AquacultureStockCohort" ADD CONSTRAINT "AquacultureStockCohort_divisionId_fkey" FOREIGN KEY ("divisionId") REFERENCES "Division"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AquacultureHoldingsSnapshot" ADD CONSTRAINT "AquacultureHoldingsSnapshot_divisionId_fkey" FOREIGN KEY ("divisionId") REFERENCES "Division"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AquacultureHoldingsSnapshot" ADD CONSTRAINT "AquacultureHoldingsSnapshot_verifiedById_fkey" FOREIGN KEY ("verifiedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AquacultureHolding" ADD CONSTRAINT "AquacultureHolding_snapshotId_fkey" FOREIGN KEY ("snapshotId") REFERENCES "AquacultureHoldingsSnapshot"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AquacultureHolding" ADD CONSTRAINT "AquacultureHolding_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "AquacultureUnit"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AquacultureHolding" ADD CONSTRAINT "AquacultureHolding_cohortId_fkey" FOREIGN KEY ("cohortId") REFERENCES "AquacultureStockCohort"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- RenameIndex
+ALTER INDEX "AquacultureHolding_snapshot_unit_cohort_key" RENAME TO "AquacultureHolding_snapshotId_unitId_cohortId_key";
+
+-- RenameIndex
+ALTER INDEX "AquacultureHoldingsSnapshot_division_asOf_idx" RENAME TO "AquacultureHoldingsSnapshot_divisionId_asOf_idx";
+
+-- RenameIndex
+ALTER INDEX "AquacultureHoldingsSnapshot_division_asOf_key" RENAME TO "AquacultureHoldingsSnapshot_divisionId_asOf_key";
+
+-- RenameIndex
+ALTER INDEX "AquacultureStockCohort_division_label_key" RENAME TO "AquacultureStockCohort_divisionId_label_key";
+

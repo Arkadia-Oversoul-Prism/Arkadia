@@ -1,0 +1,14 @@
+✖ a registry claim cannot be verified without the document itself (1.59702ms)
+✖ a registry claim with a document still needs the registry's own reference (0.19146ms)
+ℹ tests 16
+ℹ pass 14
+ℹ fail 2
+✖ failing tests:
+✖ a registry claim cannot be verified without the document itself (1.59702ms)
+✖ a registry claim with a document still needs the registry's own reference (0.19146ms)
+✖ a pedigree claim with no document reference cannot be verified (10.801459ms)
+ℹ tests 20
+ℹ pass 19
+ℹ fail 1
+✖ failing tests:
+✖ a pedigree claim with no document reference cannot be verified (10.801459ms)

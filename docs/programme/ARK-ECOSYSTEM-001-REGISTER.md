@@ -3215,3 +3215,83 @@ deliverable can be `ACCEPTED`; no deployed origin was contacted (G6's deployed l
 acceptance identities are fixtures, not authorised operators (G7's human-identity leg open); G8, G9 and
 G10 are open. Media `main` stays red until a human merges `#20`, and a green `#28` does not change that.
 This section is an append, not a reconciliation; the register's currency defect (§12.74.4) is unchanged.
+
+## 12.78 Current authoritative state — measured by pulse 78 (2026-12-31)
+
+Purely additive. No line an earlier pulse wrote is rewritten.
+
+### 12.78.1 Queue, re-read from GitHub
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **31** (`#863`–`#893`) + this branch |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (`#20`–`#29`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **11** (`#14`–`#24`) + **#25** this pulse |
+
+`main` has not moved since pulse 46 and remains **32 pulses behind** the programme. Both product
+`main`s remain red; their repairs (`#20`, `#14`) remain green and unmerged, so rank 3 stays
+BLOCKED on human merge.
+
+**A disposition that looked anomalous and was checked.** Pulse 46's queue (`#851`–`#861`) is no
+longer open while `main` has not advanced. `GET /pulls/<n>` reports `state=closed` **and**
+`merged=true` for every one of `#852`–`#862`, and `#862`'s merge produced `3716ef77`. The absence
+is therefore a merge, and F-1 / F-1b are closed on `main` at source level. "Not open and `main`
+not moved" must not be read as "closed unmerged": that reading would have re-opened a rank-1
+security slice that is finished.
+
+### 12.78.2 What pulse 78 changed
+
+| Change | Path (`rhema-farm-os`) |
+| --- | --- |
+| three enums + `AnimalCertificate`, additive | `prisma/schema.prisma`, `prisma/migrations/20270102120000_canine_certificates/` |
+| seven pure decisions | `src/lib/canine-validation.ts` |
+| service + `UNKNOWN`-honest read model | `src/lib/services/canine.ts` |
+| three routes | `api/animals/[id]/certificates`, `…/[certificateId]/verify`, `…/canine-profile` |
+| 16 unit nodes + 21 database nodes | `tests/unit/canine-certificates.test.ts`, `tests/atomicity/canine-certificates.test.ts` |
+| domain 5 `PARTIAL → PRESENT`, floor 12 → 13 | `tests/acceptance/domain-contract.ts`, `domain-coverage.test.ts` |
+| three audit actions registered | `tests/unit/audit-coverage.test.ts` |
+
+**Farm OS domain table, re-measured: 13 PRESENT / 2 PARTIAL / 0 ABSENT**, derived from the
+repository's own executable audit rather than from prose. Domain 5 (canine operations) closed;
+domains **9** (workforce, roster, competencies) and **13** (reporting and forecasting, "no
+forecast path at all") remain `PARTIAL` and are the next two product-owned slices.
+
+The property implemented is the directive's own distinction: a **claim is not a confirmation**.
+A recorded certificate is `PENDING` and never reads as current; only `asset:verify` may decide
+it; the recorder cannot decide their own claim; `VERIFIED` and `REJECTED` are terminal; a
+`PEDIGREE` or `REGISTRATION` claim cannot be verified without document evidence **and** the
+registry's reference; and expiry is derived from the clock rather than stored. The read model
+reports an absent claim as `UNKNOWN`, never as a negative — no pedigree certificate means the
+pedigree is *unknown*, not that the dog has none.
+
+### 12.78.3 Measured, and one control that changed the deliverable
+
+Base `ea7d10c` → head `3769966`: typecheck **0** → **0**; unit **242 → 258**; acceptance **24**;
+atomicity **149 → 170**; e2e **16**; production build **0**. Migration drift is **0**
+`AnimalCertificate` statements (the remaining output is the pre-existing aquaculture
+shadow-database churn pulse 57 documented).
+
+Three negative controls, each applied at its rule's **definition** and restored byte-identically
+(`sha256sum -c` → OK): C1 reddened exactly 2 nodes, C2 exactly 3, C3 **1 on its first run and 2
+after repair**. C3's first run exposed that no database-level test pinned derived expiry — the
+atomicity test asserted a *pending* row stayed pending, which is a different property. A lapse
+test was added and C3 re-run. A control that only confirms is a control that was not looking.
+
+Two further defects were caught by an existing guard: the audit-action inventory is derived from
+**literal** audit actions, so a computed action would have hidden both decision events from it
+(the service now emits two literals), and a draft *comment* containing that literal pattern was
+reported as a phantom audit action — the same class pulse 57 hit. The comment was reworded, not
+the scanner.
+
+### 12.78.4 What has NOT changed
+
+No gate was closed. `main` is 32 pulses behind; CONTRACT-01/02 remain unratified, so no
+deliverable can be `ACCEPTED`; **six universal entities** (`Person`, `Asset`, `Resource`,
+`Production`, `Event`, `Deliverable`) remain unbound — and this pulse records *why* rank 4 keeps
+not being taken: each would need a platform-side store that does not exist, which is a CONTRACT
+decision rather than a slice, and taking it would be scope expansion dressed as progress. No
+deployed origin was contacted (G6's deployed leg unmeasured); the acceptance actors are fixtures,
+not authorised operators (G7 open); G8, G9 and G10 are open. G5 for Farm `#25` was **UNKNOWN at
+the head when this section was written** and must be read before any green claim. Farm `#25` is
+stacked on `#24` → `#23`, because a branch off a red `main` cannot produce a trustworthy verdict.
+A merge is not an acceptance.

@@ -1,0 +1,12 @@
+✖ expiry is derived from the clock, so a stale row does not claim to be current (1.4143ms)
+ℹ tests 16
+ℹ pass 15
+ℹ fail 1
+✖ failing tests:
+✖ expiry is derived from the clock, so a stale row does not claim to be current (1.4143ms)
+✖ a verification granted while current stops reading as current once the certificate lapses (17.977418ms)
+ℹ tests 21
+ℹ pass 20
+ℹ fail 1
+✖ failing tests:
+✖ a verification granted while current stops reading as current once the certificate lapses (17.977418ms)
