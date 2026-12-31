@@ -1,0 +1,46 @@
+# Pulse 55 measurements — Media OS domain 3, measured 2026-12-30T06:16:13Z
+
+## Revision
+branch: feat/mediaos-production-projects-01
+head:   8f25b66e47e03df0051a2f2764b93f7f6cbac50a
+base:   90a95ecb7746ad0665f046404424c9e90ac23bfb  (Media PR #22 head)
+
+## Suite
+baseline (pulse 54, this branch before the change): 257 passed
+branch:   280 passed (25 files)
+delta:    +23 = tests/integration/projects.test.ts node count
+
+## Commands and outcomes
+npx prisma validate        -> valid
+npx prisma migrate deploy  -> All migrations have been successfully applied
+npm run typecheck          -> clean
+npm run lint               -> clean
+npm test                   -> 25 files passed, 280 tests passed
+npm run build              -> Compiled successfully; /projects and /projects/[id] present
+
+## Additive check on the migration
+$ grep -inE 'DROP |ALTER COLUMN|DELETE FROM|TRUNCATE|RENAME ' prisma/migrations/20261230061043_production_projects/migration.sql
+(no match)
+
+## Negative controls (each mutation restored byte-identically; `git restore` after each)
+
+A  self-acceptance guard removed from transitionDeliverable
+   -> 1 failed | 22 passed (23)
+   -> FAIL tests/integration/projects.test.ts > deliverables > refuses self-acceptance and accepts from a second identity
+
+B  brief requirement removed from DRAFT -> PLANNED
+   -> 1 failed | 22 passed (23)
+   -> FAIL ... > project lifecycle > refuses to plan a project with no brief
+   (first attempt: 23 passed. The no-brief node passed because the
+    empty-deliverable check refused the same transition. The node was
+    tightened to record a deliverable first, then the control reddened it.)
+
+C  ACCEPTED added to PLANNED's deliverable edges
+   -> 1 failed | 22 passed (23)
+   -> FAIL ... > deliverables > refuses an illegal deliverable move
+
+D  institution filter dropped from findProject
+   -> 1 failed | 22 passed (23)
+   -> FAIL ... > tenant isolation and discovery > does not resolve a project from another institution
+
+restored tree -> 23 passed (23); full suite -> 280 passed (280)
