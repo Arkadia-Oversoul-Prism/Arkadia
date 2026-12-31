@@ -190,7 +190,8 @@ section identity, and measure whether the result passes the programme's own gate
 seven new controls; the composed tree with the register serialized to one section per pulse.
 **TESTS:** composition guard **21 passed**; register guard **12 passed**; the two previously-red gates
 **95 passed**; full suite composed **12 nodes** vs `main` **16 nodes**, zero introduced.
-**CI:** UNKNOWN at this head until its checks are read.
+**CI:** read at `fdbab494` — 14 `success`, 6 `pending`, 1 `skipped`, 2 `failure`, both
+`N-ATLAS external beta validation` (`beta-beta-01-english`, `bundle-beta-evidence`). See §9.
 **PR:** draft, this branch, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-70/` — `composition.json`, `composition.md`,
 `merge-steps.txt`, `pairwise-conflicts.txt`, `main-failing-nodes.txt`, `composed-failing-nodes.txt`.
@@ -205,3 +206,20 @@ onto this branch, and read this branch's CI. Do not open a competing composition
 commissioning act.
 **STATUS:** COMPLETE (the bounded move landed on a branch, tested, with controls). Not merged, not
 deployed, not accepted.
+
+## 9. CI read at this head
+
+Read at `fdbab494`, not inferred: **14 `success`, 6 `pending`, 1 `skipped`, 2 `failure`**.
+
+Both failures are the `N-ATLAS external beta validation` workflow (`beta-beta-01-english`,
+`bundle-beta-evidence`), and the failing step reports `RUN_FAILED` with
+`reason: external runtime did not return usable inference`. That is the live external provider, which
+this register has classified since pulse 05 as a property of the provider and never evidence about the
+tree. Two independent observations support that classification rather than assuming it:
+
+* the sibling head `#884` (`3350e2b0`) carried `native-arkadia-golden-workflow: failure` at the same
+time while its `beta-*` checks passed — the same external dependency failing on a different head;
+* `#883` (`6782ef5a`) passed all four of those checks, so the workflow is not broken by content.
+
+**G5 therefore reads `NOT ATTRIBUTABLE` for those two checks and `success` for the fourteen that judge
+the tree.** This pulse does not claim the branch is green.
