@@ -3291,7 +3291,10 @@ deliverable can be `ACCEPTED`; **six universal entities** (`Person`, `Asset`, `R
 not being taken: each would need a platform-side store that does not exist, which is a CONTRACT
 decision rather than a slice, and taking it would be scope expansion dressed as progress. No
 deployed origin was contacted (G6's deployed leg unmeasured); the acceptance actors are fixtures,
-not authorised operators (G7 open); G8, G9 and G10 are open. G5 for Farm `#25` was **UNKNOWN at
-the head when this section was written** and must be read before any green claim. Farm `#25` is
-stacked on `#24` → `#23`, because a branch off a red `main` cannot produce a trustworthy verdict.
-A merge is not an acceptance.
+not authorised operators (G7 open); G8, G9 and G10 are open. **G5 for Farm `#25` is VERIFIED
+green** at head `3769966`: `validate` (`validate.yml`, 20/20 steps, carrying `test:atomic` and
+`test:e2e`) and `validate-and-test` (`ci.yml`, 12/12) both `success`, 3/3 check-runs green, and the
+new database nodes appear in the `validate` step log. Both runs were required to make that claim —
+`ci.yml` runs only typecheck, unit and acceptance, so a green `validate-and-test` is silent about
+the 21 database nodes. Farm `#25` is stacked on `#24` → `#23`, because a branch off a red `main`
+cannot produce a trustworthy verdict. A merge is not an acceptance.

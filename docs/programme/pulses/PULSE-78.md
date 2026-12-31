@@ -120,7 +120,7 @@ which is the same class pulse 57 hit; the comment was reworded, not the scanner.
 | G2 implementation | advanced — real routes, real service, real migration |
 | G3 security | advanced — capability + division access, tenancy concealed as 404, separation of duties |
 | G4 testing | advanced — 37 new nodes, 21 of them against a real database |
-| G5 CI | **UNKNOWN at this head** — not yet read |
+| G5 CI | **VERIFIED at Farm `3769966`** — `validate` 20/20 and `validate-and-test` 12/12, both success; new nodes present in the step log |
 | G6 integration | unchanged — deployed leg still unmeasured |
 | G7 operational acceptance | **open** — the actors are fixtures, not authorised operators |
 | G8–G10 | open |
@@ -166,10 +166,14 @@ executable contract.
 advance, three audit actions registered.
 **TESTS:** unit 242 → 258; acceptance 24; atomicity 149 → 170; e2e 16; typecheck 0; build 0;
 migration drift 0 `AnimalCertificate` statements; three negative controls.
-**CI:** was **UNKNOWN at the final Farm head when this record was written**; the repository's
-`ci.yml` runs `npm test`, which selects `tests/unit/**`, `tests/acceptance/**`,
-`tests/atomicity/**` and `tests/e2e/**`, so all three new files are executed by an existing gate
-and no workflow wiring was needed. The head's check-runs must be read before any green claim.
+**CI:** **VERIFIED green at the exact Farm head** `3769966` — `validate` (`validate.yml`,
+20/20 steps, includes `test:atomic` and `test:e2e`) and `validate-and-test` (`ci.yml`, 12/12
+steps) both `success`; 3/3 check-runs green. Read from the **step log**, not the conclusion:
+`ok 73 - the person who recorded a claim cannot verify it` and `ok 80 - a verification granted
+while current stops reading as current once the certificate lapses` appear in the `validate` log.
+Both runs were needed: `ci.yml` runs only typecheck + unit + acceptance, so the 21 database nodes
+are executed by `validate.yml` alone and a green `validate-and-test` says nothing about them.
+Artifact: `evidence/pulse-78/ci-read.txt`.
 **PR:** `rhema-farm-os` **#25** (draft, stacked on #24); this branch (draft, stacked on #893)
 **EVIDENCE:** `docs/programme/evidence/pulse-78/`
 **GATES CLOSED:** none
