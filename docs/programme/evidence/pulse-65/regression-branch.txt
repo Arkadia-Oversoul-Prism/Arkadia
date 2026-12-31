@@ -1,0 +1,2 @@
+FAILED tests/test_openapi_security_production_contract.py::test_all_composed_operations_have_adjudicated_security_boundaries
+15 failed, 6476 passed, 33 skipped, 2 xfailed, 8 warnings, 1 error in 408.59s (0:06:48)
