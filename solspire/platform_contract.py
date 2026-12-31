@@ -18,6 +18,7 @@ handlers. Non-platform routes keep FastAPI's default handling byte for byte.
 """
 from __future__ import annotations
 
+import logging
 import uuid
 
 from fastapi.exceptions import RequestValidationError
@@ -25,6 +26,8 @@ from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+
+logger = logging.getLogger("arkadia.platform.contract")
 
 PLATFORM_PREFIX = "/api/platform/v1"
 REQUEST_ID_HEADER = "x-request-id"
@@ -200,6 +203,34 @@ def validation_error_response(request: Request, exc: RequestValidationError) -> 
     )
 
 
+def _internal_error_response(request: Request, exc: BaseException) -> JSONResponse:
+    """500 in the documented envelope for a failure nothing anticipated.
+
+    Section 6 fixes one shape for *every* failure, and section 8 item 7 requires
+    an adapter to branch on ``error.code``: it must never turn *unavailable* into
+    an empty success. An unexpected server-side failure is the case where that
+    matters most, and it was the one case this module did not cover - an
+    unhandled exception left Starlette's ``text/plain`` "Internal Server Error"
+    with no machine code and no correlation id, so a caller could not tell the
+    platform's failure apart from a proxy's, and had nothing to quote when
+    reporting it.
+
+    The exception's own message is logged, never published: it can carry
+    credential-shaped or persistence-shaped detail (section 4.3 forbids
+    reflecting token material, and an internal message is attacker-influenced in
+    the general case). Only the neutral contract code reaches the caller.
+    """
+    request_id = request_id_for(request)
+    logger.exception(
+        "platform internal failure", extra={"request_id": request_id, "path": request.url.path}
+    )
+    return JSONResponse(
+        status_code=500,
+        content=error_body(STATUS_CODES[500], DEFAULT_MESSAGES[500], request_id),
+        headers={"X-Request-Id": request_id},
+    )
+
+
 def rate_limited_response(path: str, retry_after: int, request_id: str) -> JSONResponse:
     """429 for the shared limiter, in the documented envelope on platform paths."""
     return JSONResponse(
@@ -219,9 +250,14 @@ class PlatformContractRoute(APIRoute):
 
     Applied through ``APIRouter(route_class=...)`` rather than an application
     exception handler so the envelope is scoped to this router's handlers and
-    cannot alter the response shape of any other surface. Validation failures
-    and raised ``HTTPException``s both pass through here, which is what makes
-    the unauthenticated 401 and the pydantic 422 obey section 6 as well.
+    cannot alter the response shape of any other surface. Validation failures,
+    raised ``HTTPException``s and unexpected exceptions all pass through here,
+    which is what makes the unauthenticated 401, the pydantic 422 and the
+    unanticipated 500 obey section 6 as well.
+
+    The last of those is load-bearing for failure isolation: an adapter that
+    receives an uncoded ``text/plain`` 500 cannot satisfy section 8 item 7, and
+    an operator cannot correlate one product's failure with anything.
     """
 
     def get_route_handler(self):
@@ -247,6 +283,13 @@ class PlatformContractRoute(APIRoute):
                 if not is_platform_path(request.url.path):
                     raise
                 return http_error_response(request, exc)
+            except Exception as exc:
+                # Deliberately last, so every failure that already carries a
+                # documented code keeps it. Only the unclassified remainder is
+                # collapsed into INTERNAL_ERROR.
+                if not is_platform_path(request.url.path):
+                    raise
+                return _internal_error_response(request, exc)
 
         return contract_handler
 
