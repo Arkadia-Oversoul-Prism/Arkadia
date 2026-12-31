@@ -170,6 +170,33 @@ collection error, sovereign-reserved), `test_ais_w2_living_gate_grove_handoff.py
 and ten from `tests/test_mission_lifecycle_adapter_contract.py` (they need
 `web/arkadia_console/node_modules`, an environment-only condition).
 
+### 5.1 CI at the head, and the two reds that are not this branch
+
+At head `068578ba` (PR #884) the two gates this pulse repairs both **execute** — this branch touches
+files their `paths` filters select — and both report `success`:
+
+```
+security-metadata  : success     (red on main's tree, absent from main's check-runs)
+router-composition : success     (red on main's tree, absent from main's check-runs)
+```
+
+Two other checks are red: `beta-beta-01-english` and `bundle-beta-evidence`. They are **one** root
+cause and it is not the repository tree. The job prints
+
+```
+statuses: {'beta-01-english.json': 'FAILED', 'beta-02-hausa.json': 'PASS'}
+RUN_FAILED: external runtime did not return usable inference
+```
+
+so the live external N-ATLAS provider returned no usable inference for the English run while the
+Hausa run in the same job passed. The same workflow succeeded at `6782ef5a` and `24bac7eb` (the
+immediately preceding head) and failed at `19e7d267` and here: **intermittent, provider-side, per
+call.** This branch touches three test files and documentation — nothing the inference call reads.
+
+A caveat this pulse must state about itself: `console-contract` was still `in_progress` when the
+check-runs were read, so this record does not claim it.
+
+
 ## 6. Gates
 
 | Gate | Before | After |
@@ -178,7 +205,7 @@ and ten from `tests/test_mission_lifecycle_adapter_contract.py` (they need
 | G2 Implementation | — | unchanged (no application code touched) |
 | G3 Security | the boundary inventory gate was red, so the credential-read reclassification was unverified | **the inventory gate is green and pins 399 operations**, including the four strengthened credential reads |
 | G4 Testing | two gate suites red on `main` | **green**, with a live negative control per repair |
-| G5 CI | `security-metadata` and `router-composition` red on `main` whenever they run | **UNKNOWN at this head** until its checks are read |
+| G5 CI | `security-metadata` and `router-composition` red on `main` whenever they run | **GREEN at head `068578ba`** — both gates execute (this branch touches files their filters select) and both report `success`. Two unrelated checks are red and are attributed in §5.1. |
 | G6 Integration | — | unchanged; no deployed leg was contacted |
 | G7 / G8 / G9 / G10 | OPEN | OPEN — no acceptance, no deployment, no commissioning |
 
@@ -229,16 +256,22 @@ TESTS:   5 passed (openapi boundary suites, was 2 failed); 82 passed (foundation
          drill, was 1 failed); 38 passed (the wiring guards that select both gates);
          full suite main 14F/6451P/1E (15 nodes) vs branch 11F/6455P/1E (12 nodes),
          the only delta being the three repaired nodes, zero regressions
-CI:       UNKNOWN at this head until its checks are read. Both gates select the files
-          this branch changes, so both execute here.
+CI:       head 068578ba: security-metadata SUCCESS, router-composition SUCCESS -- both
+          execute here and both were red on main's tree and absent from its check-runs.
+          beta-beta-01-english and bundle-beta-evidence are red from ONE cause: the live
+          external N-ATLAS provider returned no usable inference for the English run
+          (the Hausa run in the same job passed), intermittent across heads, and this
+          branch touches nothing the inference call reads. console-contract was still
+          in_progress when the checks were read and is not claimed.
 PR:       draft, this branch, base `main`
 EVIDENCE: docs/programme/evidence/pulse-68/ -- gate failures reproduced on main's own
           tree, the same suites green on the branch, both live negative controls, the
-          gate-execution-absence inventory, the queue-structure measurement, and the
-          full-suite node-set comparison
+          gate-execution-absence inventory, the queue-structure measurement, the
+          full-suite node-set comparison, and the CI attribution at the head
 GATES CLOSED: none
-GATES OPEN:  G5 (this head's checks unread); G6 deployed leg; G7; G8; G9; G10;
-          CONTRACT-01/02 unratified
+GATES OPEN:  G5 for the whole corpus (two gates are proven green at this head; CI still
+          runs no full-corpus suite on every revision); G6 deployed leg; G7; G8; G9;
+          G10; CONTRACT-01/02 unratified
 BLOCKERS: (1) HUMAN MERGE: Farm #14 (or #23) and Media #20 (or the stack) -- both product
           mains stay red until then. (2) AUTHORITY DECISION: the Arkadia queue is two
           sibling lines; which supersedes which is the owner's, and until it is decided
