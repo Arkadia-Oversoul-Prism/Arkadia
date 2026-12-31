@@ -45,6 +45,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,7 @@ import tempfile
 import time
 
 RESOLVED_APPEND_ONLY = "RESOLVED_APPEND_ONLY"
+RESOLVED_SECTION_UNION = "RESOLVED_SECTION_UNION"
 UNRESOLVED = "UNRESOLVED"
 CLEAN = "CLEAN"
 
@@ -134,6 +136,107 @@ def append_only_union(base, ours, theirs):
     return ours + theirs[len(base):]
 
 
+_SECTION_HEADING = re.compile(r"^##\s+([0-9]+(?:\.[0-9]+)*)\.?\s")
+_SECTION_SEPARATOR = re.compile(r"^(?:-{3,})?\s*$")
+
+
+def split_sections(text):
+    """``(preamble, [(identifier, body)])`` at ``## `` level.
+
+    A section owns every line up to the next ``## `` heading, so its ``###``
+    sub-blocks travel with it and are never separated from their parent.
+    """
+    preamble = []
+    sections = []
+    for line in text.splitlines(keepends=True):
+        match = _SECTION_HEADING.match(line)
+        if match:
+            sections.append((match.group(1), [line]))
+        elif sections:
+            sections[-1][1].append(line)
+        else:
+            preamble.append(line)
+    return "".join(preamble), [(ident, "".join(body)) for ident, body in sections]
+
+
+def _section_body(body):
+    """A body with its trailing blank/``---`` separator lines removed."""
+    lines = body.splitlines()
+    while lines and _SECTION_SEPARATOR.match(lines[-1]):
+        lines.pop()
+    return [line.rstrip() for line in lines]
+
+
+def section_union(ours, theirs, accept_existing=False):
+    """Union an incoming document onto the accumulated one *by section identity*.
+
+    Pulse 69's ``append_only_union`` is sound for a head that carries only its own
+    block. It is wrong for a **reconciled** head: pulse 64 rewrote the register to
+    contain its siblings' sections, so appending a sibling's tail reproduces a
+    section the tree already has, and the register's own guard then reports the
+    same pulse twice.
+
+    The rule here is narrower than "append": an incoming section is appended only
+    when its identifier is absent. When the identifier is already present the
+    bodies must be equal *modulo the separator lines between sections* -- a
+    difference that carries no content. Anything else returns ``None``, because
+    choosing between two different bodies of one section is an owner decision, not
+    a merge convenience -- unless the caller states that policy, in which case the
+    already-present body is kept and the superseded identifiers are returned so the
+    choice is visible in the report rather than buried in a merge commit.
+    """
+    preamble, ours_sections = split_sections(ours)
+    _, theirs_sections = split_sections(theirs)
+    seen = {ident: body for ident, body in ours_sections}
+    appended = []
+    superseded = []
+    for ident, body in theirs_sections:
+        if ident in seen:
+            if _section_body(seen[ident]) != _section_body(body):
+                if not accept_existing:
+                    return None
+                superseded.append(ident)
+            continue
+        seen[ident] = body
+        ours_sections.append((ident, body))
+        appended.append(ident)
+    return preamble + "".join(body for _, body in ours_sections), appended, superseded
+
+
+def resolve_section_conflicts(cwd, allowlist, accept_existing=False):
+    """Resolve every remaining conflicted path by section identity.
+
+    Returns ``(resolved, unresolved)`` with the same contract as
+    :func:`resolve_append_conflicts`. Called after it, so a path it already
+    resolved is no longer conflicted.
+    """
+    resolved = {}
+    unresolved = []
+    for path in conflicted_paths(cwd):
+        if path not in allowlist:
+            unresolved.append(path)
+            continue
+        ours = stage_blob(2, path, cwd)
+        theirs = stage_blob(3, path, cwd)
+        if ours is None or theirs is None:
+            unresolved.append(path)
+            continue
+        outcome = section_union(ours, theirs, accept_existing=accept_existing)
+        if outcome is None:
+            unresolved.append(path)
+            continue
+        merged, appended, superseded = outcome
+        target = os.path.join(str(cwd), path)
+        os.makedirs(os.path.dirname(target) or str(cwd), exist_ok=True)
+        with open(target, "w", encoding="utf-8", newline="") as handle:
+            handle.write(merged)
+        _git(["add", "--", path], cwd)
+        resolved[path] = RESOLVED_SECTION_UNION
+        resolved.setdefault("_appended", {})[path] = appended
+        resolved.setdefault("_superseded", {})[path] = superseded
+    return resolved, unresolved
+
+
 def resolve_append_conflicts(cwd, allowlist):
     """Resolve every conflicted path that is an allowlisted pure append.
 
@@ -199,7 +302,17 @@ def run_test_selection(cwd, selections, timeout):
     }
 
 
-def compose(base, sequence, root, resolve_append=(), keep=False, tests=(), timeout=1800):
+def compose(
+    base,
+    sequence,
+    root,
+    resolve_append=(),
+    resolve_sections=(),
+    accept_existing_sections=False,
+    keep=False,
+    tests=(),
+    timeout=1800,
+):
     """Merge ``sequence`` onto ``base`` in a throw-away worktree and report each step."""
     root = str(root)
     base_sha = resolve_ref(base, root)
@@ -210,6 +323,7 @@ def compose(base, sequence, root, resolve_append=(), keep=False, tests=(), timeo
         resolved_worktree = os.path.join(worktree, "tree")
         _git(["worktree", "add", "--detach", resolved_worktree, base_sha], root)
         allowlist = set(resolve_append)
+        section_allowlist = set(resolve_sections)
         for label in sequence:
             head_sha = resolve_ref(label, root)
             before = _git(["rev-parse", "HEAD"], resolved_worktree).stdout.strip()
@@ -228,6 +342,19 @@ def compose(base, sequence, root, resolve_append=(), keep=False, tests=(), timeo
                 continue
             paths = conflicted_paths(resolved_worktree)
             resolved, unresolved = resolve_append_conflicts(resolved_worktree, allowlist)
+            section_kind = False
+            if unresolved and section_allowlist:
+                by_section, unresolved = resolve_section_conflicts(
+                    resolved_worktree, section_allowlist, accept_existing_sections
+                )
+                appended_sections = by_section.pop("_appended", {})
+                superseded_sections = by_section.pop("_superseded", {})
+                resolved = {**resolved, **by_section}
+                section_kind = bool(by_section)
+                if appended_sections:
+                    resolved["_appended_sections"] = appended_sections
+                if superseded_sections:
+                    resolved["_superseded_sections"] = superseded_sections
             if unresolved:
                 _git(["merge", "--abort"], resolved_worktree, check=False)
                 after = _git(["rev-parse", "HEAD"], resolved_worktree).stdout.strip()
@@ -249,7 +376,7 @@ def compose(base, sequence, root, resolve_append=(), keep=False, tests=(), timeo
                 {
                     "head": label,
                     "sha": head_sha,
-                    "outcome": RESOLVED_APPEND_ONLY,
+                    "outcome": RESOLVED_SECTION_UNION if section_kind else RESOLVED_APPEND_ONLY,
                     "conflicted": sorted(paths),
                     "unresolved": [],
                     "resolved": resolved,
@@ -263,6 +390,7 @@ def compose(base, sequence, root, resolve_append=(), keep=False, tests=(), timeo
             "base_sha": base_sha,
             "sequence": list(sequence),
             "resolve_append": sorted(allowlist),
+            "resolve_sections": sorted(section_allowlist),
             "steps": steps,
             "composed_sha": composed_sha,
             "unresolved_steps": [s["head"] for s in steps if s["outcome"] == UNRESOLVED],
@@ -337,6 +465,19 @@ def main(argv=None):
         help="path that may be resolved when both sides are pure end-of-file appends (repeatable)",
     )
     parser.add_argument(
+        "--resolve-sections",
+        action="append",
+        default=[],
+        help="path that may be resolved by section identity when a reconciled head already "
+        "carries its siblings' sections (repeatable)",
+    )
+    parser.add_argument(
+        "--accept-existing-sections",
+        action="store_true",
+        help="when two bodies of one section identifier differ, keep the accumulated one and "
+        "record it as superseded instead of failing closed",
+    )
+    parser.add_argument(
         "--test", action="append", default=[], help="pytest path to run on the composed tree"
     )
     parser.add_argument("--timeout", type=int, default=1800, help="test-selection timeout (s)")
@@ -355,6 +496,8 @@ def main(argv=None):
             sequence,
             args.root,
             resolve_append=args.resolve_append,
+            resolve_sections=args.resolve_sections,
+            accept_existing_sections=args.accept_existing_sections,
             keep=args.keep,
             tests=args.test,
             timeout=args.timeout,

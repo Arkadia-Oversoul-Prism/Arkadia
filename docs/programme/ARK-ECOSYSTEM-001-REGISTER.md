@@ -2688,3 +2688,74 @@ not a repaired pipeline, and a repaired pipeline is not an acceptance.
 whether `main`'s green state survives it — the precedent is pulse 45 (#861, ten heads, 25/25
 green). The risk this pulse demonstrates is that twenty content-derived guards have landed in
 twenty branches, so the composition is where their interactions become visible.
+
+---
+
+## 32. Current authoritative state — measured by pulse 70 (2026-12-31)
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **23** (#863–#885) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` — `validate` and `Typecheck, lint, tests, build` **failure** | **6** (#20–#25) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` — `validate` and `validate-and-test` **failure** | **10** (#14–#23) |
+
+`main` is **23 pulses behind**. Pulse 69 measured that the queue does not compose by append. This
+pulse composed it and measured the result.
+
+**The queue composes into a tree that passes the gates `main` is red on.** 204 of 231 head pairs
+conflict, every one on this file. With a resolution keyed on section identity rather than position,
+**22 of 22 heads compose with 0 unresolved**, the two red gates report **95 passed**, pulse 64's
+register guard reports **12 passed**, and the full suite reports **12 failing/error nodes against
+`main`'s 16 — with zero nodes introduced**. Three of the four differences are genuine repairs; the
+fourth (`test_forge_openapi_security_boundary`, `429 == 403`) is a rate-limiter ordering artifact that
+passes in isolation on both trees and is **not** claimed as a repair.
+
+**Two composition-only defects were found.** Neither could be observed by any single branch.
+
+**D1, repaired.** Pulse 69's `## 0.2.1` heading carried `measured by pulse 69`, which pulse 64's guard
+reads as a current-state section, so it sat out of chronological order — failing **only** in
+composition. The attribution moved into the section's first line and the superseded literal is kept
+verbatim in the body. The measurement is unchanged.
+
+**D2, recorded, content restored here.** Pulse 64's §0 reconciliation is **not** content-preserving:
+12 lines of pulse 47's §0 account appear nowhere else in the reconciled register. The detail survives
+in full in `pulses/PULSE-47.md` on the same head, so this is a register-summary loss, not a loss of
+programme evidence. Restored verbatim below. Pulse 64's authored §0 is deliberately **not** rewritten:
+which account of §0 is canonical is an owner decision. The composition resolver now fails closed on
+this shape, so it cannot recur silently.
+
+### Content restored from pulse 47's §0 account (dropped by the pulse-64 reconciliation)
+
+> **One pre-existing defect was repaired, one was recorded.** The OpenAPI boundary inventory pinned
+> **392** operations while the fixture already carried **399** and `main` serves 399, so
+> `tests/test_openapi_boundary_determinism.py` and `test_openapi_security_production_contract.py` were
+> red on `main` before this change. It was repaired here because this pulse adds twelve operations the
+> pin exists to adjudicate: **12 entries added, 0 changed, 0 removed** (all `firebase_bearer`), the
+> literal moved `392 → 411`, and the fixture diff is additions-only. Both suites pass, and the
+> `security-metadata` check is no longer red on that surface. The matrix's evidence-name defect was
+> also repaired, by delegation rather than restatement: one node in the foundation module drives
+> `tests/test_platform_recovery_drill.py`'s own extractors, with a live negative control (an invented
+> `R-99` procedure in the runbook reddens exactly that node; the runbook restored byte-identically).
+> The reason was the gate, not tidiness — on the first CI run the failing matrix step left the new task
+> step `skipped`, so the checkpoint had no CI evidence at all.
+
+### What has NOT changed
+
+No merge was executed. **39** drafts remain across the three repositories and every one is a human
+decision (GOV-03/GOV-04). No deployment, no production data access, no credential change, no
+acceptance. `main` is still red on the two path-filtered gates until something merges. Both product
+pipelines are still broken (#20, #14 unmerged). CONTRACT-01 and CONTRACT-02 remain unratified, so no
+deliverable can be `ACCEPTED`. **No gate was closed.**
+
+### Merge order, derived
+
+`#885` (mid-file insert) → `#880` (the single reconciled copy of §13–§28) → `#863`–`#879` (their own
+§13/§16 blocks are then superseded, not duplicated) → `#881`–`#883` (§29–§31 must land after §28).
+**`#884` is not in this order**: it pins the 392-operation inventory the queue has already moved past
+(415 operations), so merging it moves a pin backwards. Its one unique contribution — one count literal
+instead of two — is not carried here and is a separate bounded slice.
+
+### Highest-priority eligible next move
+
+Re-slice `#884`'s unique contribution onto this branch and read this branch's CI. Do not open a
+competing composition head.
