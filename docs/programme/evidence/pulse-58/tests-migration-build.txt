@@ -1,0 +1,45 @@
+# Pulse 58 — tests, migration and build (measured in this sandbox)
+
+media repository church-media-os, base 01b60b2, branch feat/mediaos-distribution-transport-01
+
+## The two new files alone
+$ npx vitest run tests/unit/dispatch-transport.test.ts tests/integration/distribution-dispatch.test.ts
+  Test Files  2 passed (2)
+       Tests  24 passed (24)
+
+## The whole suite (baseline at 01b60b2 was 307 passed / 26 files, per pulse 56)
+$ npx vitest run
+
+ Test Files  28 passed (28)
+      Tests  331 passed (331)
+   Start at  09:14:29
+   Duration  22.09s (transform 496ms, setup 133ms, collect 2.08s, tests 15.36s, environment 4ms, prepare 1.42s)
+
+
+## Typecheck and lint
+$ npx tsc --noEmit   -> exit 0
+$ npx eslint .       -> exit 0
+
+## The migration applies from scratch on an empty PostgreSQL 17 database
+$ DATABASE_URL=postgresql://…/church_media_os_fresh_test npx prisma migrate deploy
+  All migrations have been successfully applied.  (20261231120000_distribution_dispatch included)
+
+$ npx prisma migrate diff --from-url <fresh db> --to-schema-datamodel prisma/schema.prisma --script
+  -- This is an empty migration.
+
+## The single-flight authority exists in the database, not only in application code
+$ psql -tAc "select indexname from pg_indexes where tablename='DistributionDispatchAttempt'"
+DistributionDispatchAttempt_destinationId_mediaVersionId_idx
+DistributionDispatchAttempt_institutionId_state_idx
+DistributionDispatchAttempt_mediaVersionId_idx
+DistributionDispatchAttempt_pkey
+DistributionDispatchAttempt_single_flight_key
+
+## The migration is additive: no destructive statement
+$ grep -nEi "drop |alter column|DELETE FROM|TRUNCATE" migration.sql -> no match
+
+## Production build
+$ npm run build
+ ✓ Compiled successfully in 9.8s
+├ ƒ /distribution                        1.63 kB         108 kB
+BUILD_EXIT=0
