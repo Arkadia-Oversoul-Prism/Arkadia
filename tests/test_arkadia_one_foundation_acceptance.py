@@ -161,6 +161,32 @@ class Lab:
             201,
         )["installation"]
 
+    def task(self, workspace_id: str, display_name: str = "Rough cut", **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/tasks",
+                             json={"display_name": display_name, **extra}),
+            201,
+        )["task"]
+
+    def task_verb(self, workspace_id: str, task_id: str, verb: str) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/{verb}")
+        )["task"]
+
+    def request_approval(self, workspace_id: str, task_id: str, **body) -> dict:
+        return self.ok(
+            self.client.post(
+                f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals", json=body),
+            201,
+        )["approval"]
+
+    def decide(self, workspace_id: str, approval_id: str, decision: str,
+               rationale: str | None = None):
+        return self.client.post(
+            f"{WORKSPACES}/{workspace_id}/approvals/{approval_id}/decision",
+            json={"decision": decision, "rationale": rationale},
+        )
+
     def workspace(self, workspace_id: str) -> dict:
         return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}"))["workspace"]
 
@@ -231,6 +257,101 @@ def lab(tmp_path, monkeypatch) -> Lab:
 
 
 # ---------------------------------------------------------------------------
+# Governed task execution and the approval checkpoint (directive D.1 12 and 13)
+# ---------------------------------------------------------------------------
+
+
+def test_a_task_runs_through_a_governed_lifecycle_to_completion(lab):
+    """The whole chain on one real workspace: work, review, decision, completion."""
+    owner = _subject()
+    decider = _subject()
+    lab.act_as(owner)
+    workspace = lab.create_workspace("Governed")
+    lab.admit(workspace["id"], f"{decider}@example.com", "ADMIN")
+
+    lab.act_as(owner)
+    task = lab.task(workspace["id"], "Episode 4 rough cut")
+    assert task["entity_type"] == "TASK" and task["lifecycle"] == "OPEN"
+
+    assert lab.task_verb(workspace["id"], task["id"], "start")["lifecycle"] == "IN_PROGRESS"
+    reviewed = lab.task_verb(workspace["id"], task["id"], "submit-for-review")
+    assert reviewed["lifecycle"] == "READY_FOR_REVIEW"
+    assert reviewed["review_submitted_at"] is not None
+
+    approval = lab.request_approval(workspace["id"], task["id"], note="ready for review")
+    assert approval["state"] == "REQUESTED" and approval["requested_by"] == owner
+
+    # Separation of duties: the requester cannot be the decider.
+    own_decision = lab.decide(workspace["id"], approval["id"], "APPROVED")
+    assert own_decision.status_code == 403, own_decision.text
+    assert _error_code(own_decision) == "WORKSPACE_FORBIDDEN"
+
+    lab.act_as(decider)
+    decided = lab.ok(lab.decide(workspace["id"], approval["id"], "APPROVED"))["approval"]
+    assert decided["state"] == "APPROVED" and decided["decided_by"] == decider
+
+    lab.act_as(owner)
+    completed = lab.task_verb(workspace["id"], task["id"], "complete")
+    assert completed["lifecycle"] == "COMPLETED"
+
+    decided_events = [row for row in lab.audit(workspace["id"])
+                      if row["event_type"] == "TASK_APPROVAL_DECIDED"]
+    assert len(decided_events) == 1
+    assert decided_events[0]["actor"] == decider
+    assert decided_events[0]["target"] == task["id"]
+
+
+def test_completion_is_refused_until_a_human_decision_is_recorded(lab):
+    """The checkpoint is a gate, not a formality: no decision, no completion."""
+    owner = _subject()
+    lab.act_as(owner)
+    workspace = lab.create_workspace("Checkpoint")
+    task = lab.task(workspace["id"], "Episode 5 rough cut")
+    lab.task_verb(workspace["id"], task["id"], "start")
+    lab.task_verb(workspace["id"], task["id"], "submit-for-review")
+
+    refused = lab.client.post(f"{WORKSPACES}/{workspace['id']}/tasks/{task['id']}/complete")
+    assert refused.status_code == 409, refused.text
+    assert _error_code(refused) == "WORKSPACE_CONFLICT"
+
+    # An open request is not a decision.
+    lab.request_approval(workspace["id"], task["id"])
+    still_refused = lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/tasks/{task['id']}/complete")
+    assert still_refused.status_code == 409, still_refused.text
+
+    read = lab.ok(lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/tasks/{task['id']}"))["task"]
+    assert read["lifecycle"] == "READY_FOR_REVIEW"
+    assert read["version"] == task["version"] + 2, "a refusal must not advance the row"
+
+
+def test_a_documented_recovery_procedure_is_executed():
+    """The recovery third of this capability, delegated to the module that owns it.
+
+    The matrix requires a row's evidence to be executable *here*, and pulse 44 bound
+    the runbook to the service in `tests/test_platform_recovery_drill.py`. Restating
+    that binding would create a second copy free to drift, so this node loads that
+    module and drives its own extractors. If either artifact moves, this fails.
+    """
+    import importlib.util
+
+    path = REPO_ROOT / "tests" / "test_platform_recovery_drill.py"
+    spec = importlib.util.spec_from_file_location("_pulse44_recovery_drill", path)
+    drill_tests = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drill_tests)
+
+    assert drill_tests.RUNBOOK.exists(), f"the runbook is missing: {drill_tests.RUNBOOK}"
+    documented = set(drill_tests._documented_procedures(
+        drill_tests.RUNBOOK.read_text(encoding="utf-8")))
+    executed = set(drill_tests._drill_procedures())
+    assert documented, "the runbook documents no procedure; the extractor is broken"
+    assert documented <= executed, (
+        f"documented but not executed by the drill: {sorted(documented - executed)}"
+    )
+
+
+# ---------------------------------------------------------------------------
 # Capability matrix (directive section D, deliverable 1)
 # ---------------------------------------------------------------------------
 
@@ -269,6 +390,7 @@ def _platform_sources() -> str:
     paths = (
         "solspire/platform_workspace_router.py",
         "solspire/platform_product_registry.py",
+        "solspire/platform_task_entity.py",
         "solspire/organisation_workspace_manager.py",
     )
     return "\n".join(
@@ -338,12 +460,12 @@ CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         "Universal entity contracts", PARTIAL,
         ("test_a_project_is_created_and_moves_through_its_own_lifecycle",),
-        gap="Project now has a platform entity: an identity, a lifecycle, a "
-            "workspace scope and a product reference the platform never "
-            "dereferences. The other eight the directive names - Person, Task, "
-            "Asset, Resource, Production, Approval, Event, Deliverable - still "
+        gap="Project, Task and Approval now have platform entities: an "
+            "identity, a lifecycle, a workspace scope and a product reference "
+            "the platform never dereferences. The other six the directive names "
+            "- Person, Asset, Resource, Production, Event, Deliverable - still "
             "have no universal contract, and there is no shared entity envelope "
-            "binding the ones that exist.",
+            "binding the three that exist.",
         gap_detector=lambda: (_no_platform_route("/entities")
                               and "universal_entity" not in _platform_sources().lower()),
     ),
@@ -373,19 +495,14 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_an_unchained_legacy_event_is_counted_rather_than_reported_as_a_break"),
     ),
     Capability(
-        "Governed task execution", ABSENT,
-        gap="No platform task entity, no task lifecycle and no execution surface "
-            "under /api/platform/v1. Governed execution exists elsewhere in the "
-            "repository (the Engineering Lab substrate) but is not a capability of "
-            "this foundation.",
-        gap_detector=lambda: _no_platform_route("/tasks"),
+        "Governed task execution", PRESENT,
+        ("test_a_task_runs_through_a_governed_lifecycle_to_completion",
+         "test_completion_is_refused_until_a_human_decision_is_recorded"),
     ),
     Capability(
-        "Human approval checkpoints", ABSENT,
-        gap="No platform Approval entity and no approval gate on any platform "
-            "mutation. Human authority is enforced today by repository governance "
-            "(a human performs every merge and all commissioning), not by this API.",
-        gap_detector=lambda: _no_platform_route("/approvals"),
+        "Human approval checkpoints", PRESENT,
+        ("test_a_task_runs_through_a_governed_lifecycle_to_completion",
+         "test_completion_is_refused_until_a_human_decision_is_recorded"),
     ),
     Capability(
         "Error handling, observability and recovery", PARTIAL,
