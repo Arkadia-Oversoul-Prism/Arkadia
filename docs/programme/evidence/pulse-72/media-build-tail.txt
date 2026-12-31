@@ -1,0 +1,12 @@
+├ ƒ /volunteers                            477 B         107 kB
+├ ƒ /volunteers/[id]                     1.58 kB         108 kB
+└ ƒ /volunteers/new                      1.63 kB         108 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-938ff32cf2158a6c.js      46.6 kB
+  ├ chunks/4bd1b696-f785427dddbba9fb.js  54.2 kB
+  └ other shared chunks (total)          1.93 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

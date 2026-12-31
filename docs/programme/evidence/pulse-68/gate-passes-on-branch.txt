@@ -1,0 +1,13 @@
+# Same suites on the repaired branch prog/pulse-68-main-red-gate-recovery-01
+
+## security-metadata gate suites
+.....                                                                    [100%]
+5 passed in 1.68s
+
+## router-composition gate suites (acceptance + drill)
+..........                                                               [100%]
+82 passed in 5.96s
+
+## the foundation CI wiring guard that selects this gate
+......................................                                   [100%]
+38 passed in 4.39s

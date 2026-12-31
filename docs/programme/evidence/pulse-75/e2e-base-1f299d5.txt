@@ -1,0 +1,63 @@
+npm notice run rhema-farm-os@0.1.0 test:e2e
+npm notice run node --test --test-concurrency=1 tests/e2e/*.test.mjs
+✔ health endpoint reports ready (1573.42421ms)
+✖ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger (63.817294ms)
+✖ B. feed batch: ingredients, consumption, output, sale and restricted recipes (24.340297ms)
+✔ C. fish cohort: cycle, observation, mortality, incident resolution, sale (209.73456ms)
+✔ D. dog record: ownership, health, parentage, litter and reservation (108.49975ms)
+✔ E. daily report: Praise submits, attaches evidence, management retrieves and reviews (84.432152ms)
+✔ F. permissions: restricted recipes, finance, unassigned divisions and anonymous access (58.063534ms)
+✔ G. ownership boundaries: church, unknown, individual and unassigned division (72.086533ms)
+✔ H. financial integrity: validation, attribution, verification and reversal (169.684384ms)
+✔ I. mobile pages render for the operations manager and management (428.910249ms)
+✔ J. feed inventory is isolated by division, including indirect stock movements (600.160993ms)
+✔ K. aquaculture cohort operations: recount, inspections, feeding, treatment, evidence (955.733158ms)
+✔ L. database identity diagnostic is ADMIN-only and returns no secrets (17.217608ms)
+✔ M. historical cycles stay visible but never inflate the active fish total (146.495996ms)
+✔ N. governed historical import previews, approves, archives and surfaces records (396.997983ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 13
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7428.171789
+
+✖ failing tests:
+
+test at tests/e2e/workflows.test.mjs:50:1
+✖ A. rabbit sale: register, reserve, order, pay, deliver, stock and ledger (63.817294ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 201
+  
+      at TestContext.<anonymous> (file:///workspace/project/rhema-farm-os/tests/e2e/workflows.test.mjs:82:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/e2e/workflows.test.mjs:119:1
+✖ B. feed batch: ingredients, consumption, output, sale and restricted recipes (24.340297ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 201
+  
+      at TestContext.<anonymous> (file:///workspace/project/rhema-farm-os/tests/e2e/workflows.test.mjs:130:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,60 @@
+# CI on church-media-os#26 head eb494e07 — measured, then classified
+
+gh api repos/.../commits/eb494e07.../check-runs
+  completed/success   Vercel Preview Comments
+  completed/failure   Typecheck, lint, tests, build
+  completed/success   validate
+
+# The failing step is the last one, and it is a build-time fetch of Google Fonts.
+
+$ gh run view 52901461303 --log-failed | grep -E "next/font|Failed to compile|Cannot read"
+Typecheck, lint, tests, build   Production build   Failed to compile.
+Typecheck, lint, tests, build   Production build   An error occurred in `next/font`.
+Typecheck, lint, tests, build   Production build   TypeError: Cannot read properties of null (reading '1')
+Typecheck, lint, tests, build   Production build     at .../@next/font/dist/google/loader.js:122:78
+Typecheck, lint, tests, build   Production build     at async nextFontGoogleFontLoader (.../loader.js:104:33)
+Typecheck, lint, tests, build   Production build   > Build failed because of webpack errors
+
+# Every step before the build passed in the same job: install, db:generate, typecheck,
+# lint, db:migrate, 349 tests.
+
+# Re-run once (not a rerun-until-green): identical failure, 04:33:14Z vs 04:29:53Z.
+
+# ATTRIBUTION EVIDENCE
+# 1. The failing file is src/app/layout.tsx, which this diff does not touch:
+$ git diff --name-only 1e78466a HEAD
+src/app/(app)/reports/page.tsx
+src/lib/domain/report-series.ts
+src/lib/domain/reports.ts
+tests/integration/reports.test.ts
+tests/unit/report-series.test.ts
+
+# 2. The build has an UNCONDITIONAL build-time dependency on Google Fonts, and the BASE
+#    tree fails the same step when the host is unreachable. Reproduced locally on
+#    1e78466a with fonts.googleapis.com / fonts.gstatic.com pointed at 127.0.0.1:
+$ git checkout 1e78466a && npm run build
+Failed to compile.
+`next/font` error:
+Error: connect ECONNREFUSED 127.0.0.1:443
+> Build failed because of webpack errors
+exit=1
+# (hosts file restored; branch restored to eb494e0)
+
+# 3. Vercel is `failure` on the BASE (1e78466a) and on `main` (df3dd60d) as well, so the
+#    second builder's failure is pre-existing and not attributable either.
+
+# 4. The base's CI passed this same job at 2026-12-30T09:18Z, so the fetch normally
+#    succeeds; today's runner response is unparseable rather than absent.
+
+# CLASSIFICATION
+#   Typecheck, lint, tests, build : FAILED — NOT ATTRIBUTABLE (external build-time
+#                                  dependency; same failure class reproduced on the base)
+#   validate                      : success
+#   Vercel                        : failure on base and main — pre-existing
+#
+# NOT MEASURED, and therefore not claimed: that the base would also fail this job on the
+# GitHub runner today. ci.yml has no workflow_dispatch and this pulse did not open a
+# control PR to force an execution at the base revision.
+#
+# BOUNDED REPAIR, proposed not performed: self-host the two families with
+# `next/font/local` so the product build has no third-party CDN dependency.
