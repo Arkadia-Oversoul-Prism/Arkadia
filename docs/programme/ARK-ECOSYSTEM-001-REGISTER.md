@@ -3157,3 +3157,61 @@ No programme gate was closed. CONTRACT-01/02 remain unratified, so no deliverabl
 G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. Both product `main`s remain red with
 their repairs (`#20`, `#14`) green and unmerged. `#884` remains open and outside the composition, so a
 human must decide it separately. A composition is not an acceptance.
+
+## 12.77 Current authoritative state — measured by pulse 77 (2026-12-31)
+
+Purely additive. No line an earlier pulse wrote is rewritten.
+
+### 12.77.1 Queue, re-read from GitHub
+
+| Repository | `main` | Open drafts |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `3716ef77` | **30** (`#863`–`#892`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **9** (`#20`–`#28`) + `#29` this pulse |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **11** (`#14`–`#24`) |
+
+`main` has not moved since pulse 46 and remains **31 pulses behind** the programme. Measured at `3716ef77`:
+**19 `success`, 4 `skipped`, 0 failures** — Arkadia's own pipeline is green. Both product `main`s remain
+red; their repairs (`#20`, `#14`) remain green and unmerged, so rank 3's two largest instances stay
+BLOCKED on human authority.
+
+### 12.77.2 A correction to §12.76 — the recommended next move was already satisfied
+
+§12.76's next-move note proposed measuring the Media OS queue's composition "as a whole". Re-measured by
+ancestry in a fresh clone, that work does not exist to be done: the Media queue is a **linear stack rooted
+at `main`** (`main` is an ancestor of all nine heads, and `pr20 → pr21 → … → pr28` each hold), so `#28`'s
+tree *is* the composition and its three check-runs are `success`.
+
+Farm is **not** linear — `pr20 → pr21` and `pr21 → pr22` both fail ancestry, because `#21`/`#22` are
+siblings off `main`, and `#23` is the composition head with `#24` on top. `#24` is fully green;
+`#23`'s `validate` job is red. So on Farm the composition was real work that already happened at `#23`.
+
+This is the second consecutive pulse whose recorded next move did not survive re-measurement. **A next
+move written from prose rather than from an ancestry query is a guess** — query the stack before proposing
+to compose it.
+
+### 12.77.3 What pulse 77 changed
+
+| Change | Path |
+| --- | --- |
+| 15 nodes: one Media OS production lifecycle composed across nine domains | `church-media-os/tests/acceptance/operational-workflow.test.ts` (new) |
+| The media PR (draft, stacked on `#28`) | `church-media-os` **#29** |
+| This record and the captured evidence | `docs/programme/` |
+
+No production code changed. No workflow file changed: Media's `ci.yml` runs `npm test` → `vitest run`,
+which selects `tests/acceptance/**` by construction, so the suite is executed by an existing gate. That
+is deliberate — a guard no workflow executes is decoration, and here no wiring was needed.
+
+Measured: file alone **15 passed**; full suite **365 → 380** with the delta fully attributed to the new
+file; typecheck 0 errors; lint 0 problems; production build compiles. Two live negative controls planted
+at their definitions redden the suite (the distribution version binding: exactly **1** node, the continuity
+claim; the self-acceptance guard: the lifecycle cannot complete at all) and both files were restored
+byte-identically (`sha256sum -c` → OK). Evidence: `evidence/pulse-77/`.
+
+### 12.77.4 What has NOT changed
+
+No programme gate was closed. `main` is 31 pulses behind; CONTRACT-01/02 remain unratified, so no
+deliverable can be `ACCEPTED`; no deployed origin was contacted (G6's deployed leg unmeasured); the
+acceptance identities are fixtures, not authorised operators (G7's human-identity leg open); G8, G9 and
+G10 are open. Media `main` stays red until a human merges `#20`, and a green `#28` does not change that.
+This section is an append, not a reconciliation; the register's currency defect (§12.74.4) is unchanged.

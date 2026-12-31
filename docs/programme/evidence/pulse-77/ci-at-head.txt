@@ -1,0 +1,11 @@
+CI at church-media-os PR #29 head 02cea1d225d12fe7a5934b074ba1e67ce18738ca
+run 52938277670 (workflow: CI)
+
+check-runs (full 40-char SHA):
+  completed/success  Vercel Preview Comments
+  completed/success  Typecheck, lint, tests, build
+  completed/success  validate
+
+step-log evidence that the new suite EXECUTED (not merely that the job concluded success):
+  ✓ tests/acceptance/operational-workflow.test.ts (15 tests) 3464ms
+   Test Files  33 passed (33)
