@@ -1,0 +1,33 @@
+== pulse 98 — three live negative controls against the real source ==
+Each control mutates a real file, runs the suite, then restores the file and
+verifies it byte-identically with `sha256sum -c` against a record taken before
+the first control.
+
+pre-control digests (recorded, verified after every restore):
+  a8f73e0578642ececfc01d307a5206fbd240c5b92fc3a11c1922e56982891ab5  tests/architecture/test_layer_boundaries.py
+  7bebcda6a36079076bf7e98e729ff6bae465978c3ac6e8cf65327f9ee3c4ab9a  tests/architecture/LAYER_MAP.py
+
+C1  remove the domain filter from collect_violations()
+    expected: the layer inversion returns
+    observed: 3 failed, 12 passed
+      FAILED test_no_layer_inversions                       <- the original red gate
+      FAILED test_every_evidence_probe_is_outside_the_architectural_domain
+      FAILED test_the_exclusion_is_load_bearing
+    restored: both files OK
+
+C2  broaden the declaration from `docs/programme/evidence` to `docs`
+    expected: the narrowness guard refuses an over-broad exemption
+    observed: 1 failed, 14 passed
+      FAILED test_the_exclusion_covers_no_product_code
+    restored: both files OK
+
+C3  point the declaration at a directory that holds no record
+    expected: the guard refuses a vacuous exemption
+    observed: 4 failed, 11 passed
+      FAILED test_no_layer_inversions
+      FAILED test_every_evidence_probe_is_outside_the_architectural_domain
+      FAILED test_the_exclusion_covers_no_product_code
+      FAILED test_the_exclusion_is_load_bearing
+    restored: both files OK
+
+raw outputs: control-c1.txt, control-c2.txt, control-c3.txt

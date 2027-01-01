@@ -27,6 +27,8 @@ adapter.
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -50,6 +52,7 @@ from solspire.platform_entity_envelope import (
     unbound_universal_types,
     violations,
 )
+from solspire.platform_asset_entity import get_asset_manager
 from solspire.platform_product_registry import get_product_registry
 from solspire.platform_workspace_router import router
 
@@ -124,6 +127,14 @@ class Lab:
             201,
         )["deliverable"]
 
+    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+              **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+                             json={"event_type": event_type, **extra}),
+            201,
+        )["event"]
+
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
@@ -155,6 +166,7 @@ def lab(tmp_path, monkeypatch) -> Lab:
     get_product_registry().ensure_schema()
     projects_module.PlatformProjectManager().ensure_schema()
     tasks_module.PlatformTaskManager().ensure_schema()
+    get_asset_manager().ensure_schema()
 
     app = FastAPI()
     app.include_router(router)
@@ -207,6 +219,10 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "approval": ("APPROVAL", approval),
         "deliverable": ("DELIVERABLE",
                         lab.deliverable(workspace["id"], platform_project["id"])),
+        "asset": ("ASSET", lab.asset(workspace["id"], "Feed mill line 1")),
+        "resource": ("RESOURCE", lab.resource(workspace["id"], "Aquaculture")),
+        "production": ("PRODUCTION",
+                       lab.production(workspace["id"], platform_project["id"])),
     }
 
 
@@ -317,16 +333,31 @@ def test_attach_leaves_every_published_key_intact():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("producer", [
+#: Every producer the fixture builds, named once. ``test_the_conformance_guard_
+#: covers_every_producer`` compares this tuple against the fixture's own keys, so
+#: a producer added to the fixture cannot escape the conformance check by being
+#: left out of a hand-maintained parametrize list — which is exactly how
+#: ``deliverable``, ``asset`` and ``resource`` were bound while never having their
+#: envelope conformance asserted.
+CONFORMANCE_PRODUCERS = (
     "organisation", "workspace.organisation", "workspace.personal", "membership",
     "installation", "project.product", "project.platform", "task", "approval",
-])
+    "deliverable", "asset", "resource", "production",
+)
+
+
+@pytest.mark.parametrize("producer", CONFORMANCE_PRODUCERS)
 def test_every_live_entity_carries_a_conformant_envelope(producers, producer):
     entity_type, payload = producers[producer]
     assert ENVELOPE_KEY in payload, f"{producer} publishes no envelope"
     reasons = violations(payload[ENVELOPE_KEY])
     assert reasons == [], f"{producer}: {reasons}"
     assert payload[ENVELOPE_KEY]["type"] == entity_type
+
+
+def test_the_conformance_guard_covers_every_producer(producers):
+    """The parametrize list is a claim about coverage, so it is measured."""
+    assert set(CONFORMANCE_PRODUCERS) == set(producers)
 
 
 #: The published key set of each producer *before* the envelope existed. Pinned so
@@ -376,6 +407,34 @@ LEGACY_KEYS = {
         "id", "workspace_id", "task_id", "state", "requested_by", "requested_at",
         "decided_by", "decided_at", "rationale", "request_id", "entity_type",
     },
+    # The four entities below were introduced together with their envelope, so
+    # their pinned set is their first published shape rather than a pre-envelope
+    # one - the same convention ``organisation`` follows. They are listed so a
+    # later rename is a failure here rather than a broken product adapter; before
+    # this they were bound, conformant, and had their additive property unproven.
+    "deliverable": {
+        "id", "workspace_id", "project_id", "production_id", "display_name",
+        "lifecycle", "submitted_by", "submitted_at", "decided_by", "decided_at",
+        "decision_note", "created_by", "created_at", "updated_at", "version",
+        "source_product", "external_ref", "entity_type",
+    },
+    "asset": {
+        "id", "workspace_id", "project_id", "asset_kind", "display_name",
+        "lifecycle", "custodian", "custodian_assigned_at", "retired_by",
+        "retired_at", "retirement_reason", "created_by", "created_at",
+        "updated_at", "version", "source_product", "external_ref", "entity_type",
+    },
+    "resource": {
+        "id", "workspace_id", "parent_resource_id", "resource_kind",
+        "display_name", "lifecycle", "retired_by", "retired_at",
+        "retirement_reason", "created_by", "created_at", "updated_at",
+        "version", "source_product", "external_ref", "entity_type",
+    },
+    "production": {
+        "id", "workspace_id", "project_id", "display_name", "lifecycle",
+        "created_by", "created_at", "updated_at", "version", "source_product",
+        "external_ref", "entity_type",
+    },
 }
 
 
@@ -383,6 +442,102 @@ LEGACY_KEYS = {
 def test_the_envelope_is_additive_and_renames_nothing(producers, producer):
     _, payload = producers[producer]
     assert set(payload) - {ENVELOPE_KEY} == LEGACY_KEYS[producer]
+
+
+def test_the_additive_guard_covers_every_producer(producers):
+    """A producer with no pinned key set is an unguarded payload shape."""
+    assert set(LEGACY_KEYS) == set(producers)
+
+
+# ---------------------------------------------------------------------------
+# The Production envelope, measured across the lifecycle
+#
+# The conformance check above proves the *shape* once. A product adapter also
+# needs two facts the shape cannot carry: whether the platform or a product owns
+# the record, and what the production's state is *now* rather than at creation.
+# Both are read from the envelope, so both are asserted here against the row a
+# transition produced rather than against a payload captured once.
+# ---------------------------------------------------------------------------
+
+
+def test_a_production_reports_platform_provenance_when_no_product_declared_it(
+    lab, producers,
+):
+    production = producers["production"][1]
+    provenance = production[ENVELOPE_KEY]["provenance"]
+    assert provenance["source"] == "PLATFORM"
+    assert provenance["external_ref"] is None
+
+
+def test_a_production_reports_product_provenance_when_a_product_owns_it(lab):
+    lab.act_as(OWNER)
+    workspace = lab.create_workspace("Provenance")
+    lab.install(workspace["id"], "rhema-farm-os")
+    project = lab.project(workspace["id"], "Provenance series")
+    production = lab.ok(
+        lab.client.post(
+            f"{WORKSPACES}/{workspace['id']}/productions",
+            json={"display_name": "Farm batch 7", "project_id": project["id"],
+                  "source_product": "rhema-farm-os", "external_ref": "batch-7"},
+        ),
+        201,
+    )["production"]
+    provenance = production[ENVELOPE_KEY]["provenance"]
+    assert provenance["source"] == "PRODUCT"
+    assert provenance["external_ref"] == "batch-7"
+
+
+def test_a_production_cannot_claim_provenance_for_an_uninstalled_product(lab):
+    """A provenance claim is gated on the installation, not merely declared.
+
+    Without this the envelope's ``source: PRODUCT`` would be self-asserted: any
+    caller could attribute a row to a product that has no installation in the
+    workspace, and the audit trail would name an owner that never wrote it.
+    """
+    lab.act_as(OWNER)
+    workspace = lab.create_workspace("Uninstalled")
+    project = lab.project(workspace["id"], "Uninstalled series")
+    response = lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/productions",
+        json={"display_name": "Orphan batch", "project_id": project["id"],
+              "source_product": "rhema-farm-os", "external_ref": "orphan-1"},
+    )
+    assert response.status_code == 409, response.text
+
+
+def test_a_production_envelope_tracks_the_row_across_a_transition(lab):
+    """An envelope captured at creation would still say ACTIVE after completion."""
+    lab.act_as(OWNER)
+    workspace = lab.create_workspace("Lifecycle")
+    project = lab.project(workspace["id"], "Lifecycle series")
+    production = lab.production(workspace["id"], project["id"])
+    created = production[ENVELOPE_KEY]
+    assert created["lifecycle"] == "ACTIVE"
+
+    suspended = lab.production_verb(workspace["id"], production["id"], "suspend")
+    assert suspended[ENVELOPE_KEY]["lifecycle"] == "SUSPENDED"
+    assert suspended[ENVELOPE_KEY]["revision"] > created["revision"]
+
+    lab.production_verb(workspace["id"], production["id"], "resume")
+    completed = lab.production_verb(workspace["id"], production["id"], "complete")
+    assert completed[ENVELOPE_KEY]["lifecycle"] == "COMPLETED"
+
+
+def test_the_production_read_surfaces_publish_the_create_envelope(lab):
+    """Create, list and read must agree, or an adapter reads two contracts."""
+    lab.act_as(OWNER)
+    workspace = lab.create_workspace("One shape")
+    project = lab.project(workspace["id"], "One shape series")
+    created = lab.production(workspace["id"], project["id"])
+
+    listed = lab.ok(
+        lab.client.get(f"{WORKSPACES}/{workspace['id']}/productions"))["items"]
+    read = lab.ok(
+        lab.client.get(
+            f"{WORKSPACES}/{workspace['id']}/productions/{created['id']}"))["production"]
+
+    for payload in (listed[0], read):
+        assert payload[ENVELOPE_KEY] == created[ENVELOPE_KEY]
 
 
 def test_an_installation_states_that_it_withholds_its_actor(producers):
@@ -437,14 +592,48 @@ def test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits(producer
     assert observed <= set(ENTITY_TYPES)
 
 
-def test_the_unbound_universal_types_are_named_not_implied():
+def _foundation_matrix_row_state(required: str) -> str:
+    """Read one capability row's declared state from the foundation matrix.
+
+    Read from the source rather than imported: the matrix module is a test
+    module, and importing it by name depends on pytest's import mode. The row is
+    the thing being judged, so it is read as text and a row that cannot be found
+    fails rather than silently agreeing.
+    """
+    source = (Path(__file__).parent / "test_arkadia_one_foundation_acceptance.py")
+    text = source.read_text(encoding="utf-8")
+    match = re.search(
+        r'Capability\(\s*"' + re.escape(required) + r'",\s*([A-Z]+),', text
+    )
+    assert match is not None, f"{required}: no capability row in the matrix"
+    return match.group(1)
+
+
+def test_the_unbound_types_and_the_capability_row_agree():
+    """The bound set and the capability matrix row may not drift apart.
+
+    This was a one-directional tripwire: it asserted a gap existed, so the day
+    the last universal type was bound it failed and demanded the row be promoted
+    instead of staying a passing skip. That demand is now satisfied, and the
+    tripwire is made two-directional rather than deleted, because a promotion is
+    only correct while the gap stays closed: a type that is unbound again must
+    demote the row, and a row that still advertises a gap while everything is
+    bound fails here.
+    """
     unbound = unbound_universal_types()
     assert unbound == tuple(name for name in UNIVERSAL_TYPES if name not in BOUND_TYPES)
-    assert unbound, (
-        "every universal type is bound, so the capability matrix row claiming a gap "
-        "is stale and must be promoted rather than left as a passing skip"
-    )
     assert not set(unbound) & set(BOUND_TYPES)
+
+    row_state = _foundation_matrix_row_state("Universal entity contracts")
+    if unbound:
+        assert row_state != "PRESENT", (
+            f"{unbound} publish no envelope, so the row may not claim PRESENT"
+        )
+    else:
+        assert row_state == "PRESENT", (
+            "every universal type is bound, so the capability matrix row claiming "
+            "a gap is stale and must be promoted rather than left as a passing skip"
+        )
 
 
 def test_the_envelope_version_is_published_on_every_entity(producers):

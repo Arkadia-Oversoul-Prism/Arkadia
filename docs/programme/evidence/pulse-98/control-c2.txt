@@ -1,0 +1,2 @@
+FAILED tests/architecture/test_layer_boundaries.py::test_the_exclusion_covers_no_product_code
+1 failed, 14 passed in 4.36s

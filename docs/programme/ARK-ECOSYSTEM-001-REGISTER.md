@@ -1385,67 +1385,79 @@ than applying the reassignment: the register therefore reports `recorded-outstan
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
 
-## 16. Current authoritative state — measured by pulse 105, 2027-01-01
+## 19. Current authoritative state — measured by pulse 98, 2027-01-01
 
-Sections 0.1–0.6, 11–14 and 15 are left untouched as earlier pulses' measurements. This
-section supersedes them where they disagree, and is appended at end-of-file under a number no
-earlier pulse claimed so it composes by union with any other pulse that appends.
+Sections 0.1–0.6 and 11–15 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with a
+number no earlier pulse claimed, so it composes by union with any other pulse that appends (§§16–18
+remain claimed by open heads; #912 merged without landing a register section).
 
-| Repository | `main` | Open drafts | Measured CI on `main` |
+| Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **7** (#914–#920) | 5 `success`, 1 `skipped`, **0 failure** |
-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **1** (#30) | **green** (`validate`, `Typecheck, lint, tests, build`) |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **2** (#28, #29) | **red** — `validate` and `validate-and-test`; both repaired by open, green #28/#29 |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914, this pulse) | **green: 4 success / 1 skipped / 0 failure**, including `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red (`validate`, `validate-and-test`); the repair on #28 is **green** and `MERGEABLE` |
 
-**Every open head is green.** Ranks 3, 4 and 6 of directive §F are therefore not free: the
-repair exists and waits on a human merge. That is a queue problem, not an engineering one, and
-no pulse may close it by merging.
+**`main` moved twice during this pulse** (`b2ad91ef` → `8411f664` #909 → `08898620` #912), so the
+table above is the live reading and the pulse-start reading is recorded in `pulses/PULSE-98.md` §1.
+Arkadia `main` is **green**, and the deployment drift pulses 92 and 97 recorded as `MISMATCH` is
+closed — by a human act, not by this pulse.
 
-### 16.1 Farm OS read-only integration — §E items 1–9 have executing evidence
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 97 (PRODUCTION envelope, on #913). **Detail:**
+[`pulses/PULSE-98.md`](pulses/PULSE-98.md).
 
-Measured 2027-01-01 by running `scripts/platform_integration_proof.py --product rhema-farm-os`
-against the real `/api/platform/v1` router on loopback, driving the Farm repository's own
-`scripts/arkadia-integration-proof.ts`: **14 / 14 scenarios PASS**. Media OS at `93acb10f` exits
-0 as the control. Report:
-`docs/control-plane/evidence/prog-pulse-105-farm-integration-proof-01/farm-proof.json`; detail in
-[`pulses/PULSE-105.md`](pulses/PULSE-105.md).
+**What pulse 98 established.** `main`'s four red checks are all BLOCKED on human authority (three
+repaired on #909, one deployment drift), and Farm OS's red `main` is repaired on green #28 — so §F
+rank 3 was free in exactly one place: `tests/architecture`, red on `main` from a single committed
+evidence probe (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, Layer 5 importing Layer 2).
+That artifact cannot be fixed — it is a record of a measurement, and rewriting it to satisfy a later
+gate would destroy the provenance of the measurement — so the **domain** was repaired: ADR-015
+governs the import graph, and a probe is not a node in it. `NON_ARCHITECTURAL_PREFIXES` in
+`tests/architecture/LAYER_MAP.py` declares two `docs/…/evidence` prefixes (never `docs`), applied by
+`_in_architectural_domain` in `test_layer_boundaries.py`, plus four guards that refuse a vacuous, an
+over-broad, and an unfalsifiable exemption and an importable package inside one. Architecture suite
+**1 failed / 10 passed → 15 passed**; full-suite node set **65 → 64** with `comm -13` empty.
 
-Three corrections to §2's Deliverable 3 entry follow, and the older text is left standing:
+**A second finding, recorded because it is the selector and not the guard.** No architecture gate ran
+at `b2ad91ef`: `architecture-budget.yml` is path-filtered to `api/**` and `tests/architecture/**`, and
+the pulse-92 merge touched neither, so the gate was red and unexecuted at the same revision. This
+branch changes `tests/architecture/**`, so both `architecture-budget.yml` and `provider-routing.yml`
+fire and the repair is judged by the gate it repairs.
 
-* **"No adapter exists for Farm OS" is superseded.** `rhema-farm-os` `main` carries a real
-  read-only adapter (`src/lib/integration/arkadia/`) whose own entry point integrates with the
-  running platform. The `adapter_state: "NOT_IMPLEMENTED"` value in
-  `solspire/platform_product_registry.py` is a dataclass default that nothing derives from
-  either product repository; it should stop being read as a measurement.
-* **The conformance manifest is no longer underivable.** The Farm `contract.ts` declares
-  `ARKADIA_ERROR_ENVELOPE_PATH`, and `scripts/derive_adapter_manifest.py` exits 0 against it.
-  Both committed manifests had nevertheless **drifted in provenance** (`church-media-os`
-  pinned a PR head `9a01f19a` not the product's `93acb10f`; `rhema-farm-os` pinned `01cefe36`
-  not `8c6c6ac`) because **no workflow executed `--verify` at all**. Both were re-derived by
-  the tool rather than edited; every derived fact was unchanged.
-* **§E item 10** (backward compatibility) is covered by
-  `tests/test_platform_contract_version_negotiation.py`, not by the proof run.
+**Corrected count.** Pulse 97 recorded 13 `success` check-runs at `b2ad91ef`; the live tally is
+**12** (`4 failure / 12 success / 2 skipped`). The four engineering reds and two skips are identical.
 
-### 16.2 What is still open
+**What has NOT changed:** `main` remains red on four checks — merging this branch does not make it
+green and this pulse does not claim it does; CONTRACT-01 and CONTRACT-02 remain unratified, so nothing
+is `ACCEPTED`; no product adapter proof has been executed against the real platform API, so §D.2/§D.3
+remain unproven by execution and G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A green
+architecture suite is not an acceptance, and a merge is not a commissioning.
 
-G6 is **PARTIAL**: the repository-side read-only leg is proven by execution; the **deployed** leg
-is unmeasured. Token-signature verification is `BLOCKED` on a Firebase project credential, and
-the proof reports it rather than assuming it. Product-side data resolution is a declared
-stand-in in the product's own entry point. G7, G8, G9 and G10 remain open, CONTRACT-01 and
-CONTRACT-02 remain unratified, and no deliverable may move to `ACCEPTED`.
+**A merge is not a landing — the stack's upper three PRs are not on `main`.** #910 (Asset), #911
+(Resource) and #913 (PRODUCTION envelope) all report `MERGED`, and **none of their merge commits is an
+ancestor of `main`** (`07cbbed1`, `b0398de4`, `b4fb3f00` all `NO`): they were stacked, so each merged
+into its parent *branch*, and #909 was squash-merged, so that branch will never reach `main`. The
+content is **absent, not lagging** — `platform_asset_entity.py` and `platform_resource_entity.py` do
+not exist on `main`, and `BOUND_TYPES` is six of nine. Recorded as the programme's highest-ranked open
+engineering item (`docs/programme/evidence/pulse-98/drift-and-orphaned-stack.txt`), which is why the
+next move is a re-landing rather than a new capability.
 
-**An executed proof is evidence about the revisions it names, not acceptance of either product.**
+**Dependency relationships.** #914 is independent of everything; Farm OS #28 must merge before Farm OS
+`main` can be green; the orphaned stack must be re-landed as **one** composition from `main` (merge
+`b4fb3f00`, re-derive `BOUND_TYPES`/producers/`LEGACY_KEYS` and the OpenAPI boundary fixture from the
+composed schema) rather than re-applied branch by branch.
 
-### 16.3 Register currency is a standing defect, and pulse 105 did not close it
+**Human approval requirements (all still open).** Merge of #914 and of Farm OS #28 are human-only
+under GOV-03/GOV-04; a decision on **re-landing the orphaned stack**, because re-opening or
+re-targeting already-merged PRs is a human act; ratification of CONTRACT-01/02; the F-2 dev-mode
+authorization decision; **branch protection / required checks for `main`** — `main` is green today by a
+human's diligence, not by an enforced gate, and #908 previously merged five red check-runs with
+nothing to stop it; any commissioning act.
 
-`main`'s register ends at §15.1 while pulses 97–104 append their sections on their own branches
-(§19–§24 in #914–#919, §25 in #920). A reader of `main` therefore reads a
-register nine pulses behind the programme. This section is the newest measurement on `main`,
-not a reconciliation of those branches: reconciling them would rewrite records this pulse did
-not take.
+**Next eligible bounded move.** **Re-land the orphaned stack** (§ "A merge is not a landing"). It
+outranks new capability because the programme already records that work as done: recovering a merged
+PR whose content never reached `main` is worth more than adding a fourth entity. After that, the **Media
+OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
+leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
-### 16.4 The §13 collision reconciliation is still outstanding
-
-§15.1 records that two earlier pulses claimed section 13 and that the reassignments are not
-present in this document. That remains true and is not repaired here, for the reason §15.1
-gives: applying it means renumbering another pulse's section.

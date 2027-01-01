@@ -1,0 +1,23 @@
+# Pulse 94 — boundary inventory re-derivation
+
+Derived from the composed application's live schema (api.main:app.openapi()).
+Fixture: tests/fixtures/openapi_auth_boundaries.json
+
+base 431 -> branch 441 : 10 added, 0 removed, 0 reclassified
+
+Every addition is an Asset operation, all firebase_bearer with security [{'FirebaseBearer': []}]:
+
+  GET /api/platform/v1/organisation-workspaces/{workspace_id}/assets  firebase_bearer  [{'FirebaseBearer': []}]
+  GET /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}  firebase_bearer  [{'FirebaseBearer': []}]
+  PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}/archive  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}/custodian  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}/restore  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}/retire  firebase_bearer  [{'FirebaseBearer': []}]
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/assets/{asset_id}/return-to-service  firebase_bearer  [{'FirebaseBearer': []}]
+
+The fixture diff is 80 insertions / 0 deletions (git diff --stat).
+Both count literals in the two boundary suites are derived from len(pinned),
+so neither had to be edited to accommodate the 431 -> 441 step.

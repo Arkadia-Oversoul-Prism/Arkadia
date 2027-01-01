@@ -37,9 +37,27 @@ on:
       # while its router diff was `1+ 0-` and this file was never touched, so the
       # suite executed nowhere and `main` stayed green with no route served.
       - "tests/test_platform_deliverable_entity.py"
-      # The wiring guard judges this gate against the suite it must execute, so it
+      # The universal Asset entity: directive D.1 item 8, and the "asset and
+      # resource discovery" proof item section D.3 item 6 requires before the Farm
+      # OS read-only integration can be accepted. `rhema-farm-os`'s merged adapter
+      # already consumes it (`port.ts` declares `readAssets`), so the suite that
+      # holds the entity to its invariants must be selected by the gate that runs it.
+      - "tests/test_platform_asset_entity.py"
+      # The universal Resource entity: directive D.1 item 8, and the other half of
+      # the "asset and resource discovery" proof item section D.3 item 6 requires.
+      # `rhema-farm-os`'s merged adapter already reports every division as a
+      # universal `Resource` (`discovery.ts`, `mapping.ts::projectDivision`), so the
+      # suite holding the hierarchy to its invariants must be selected here.
+      - "tests/test_platform_resource_entity.py"
+      # The wiring guard judges this gate against the suites it must execute, so it
       # must be selected here too or removing the step goes unnoticed.
       - "tests/test_platform_deliverable_ci_wiring.py"
+      # Directive D.1 item 8: `PERSON` was the last universal entity with a live
+      # surface and no binding. The suite is platform surface (`solspire/**`) and
+      # this gate executes it, so it must select the gate by its own path too, and
+      # its wiring judge likewise. Guard: `tests/test_platform_person_ci_wiring.py`.
+      - "tests/test_platform_person_entity.py"
+      - "tests/test_platform_person_ci_wiring.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -78,7 +96,13 @@ on:
       # Deliverable entity suite and its wiring judge, so it must select both on
       # both events.
       - "tests/test_platform_deliverable_entity.py"
+      - "tests/test_platform_asset_entity.py"
+      - "tests/test_platform_resource_entity.py"
       - "tests/test_platform_deliverable_ci_wiring.py"
+      # See the `pull_request` filter above: this gate executes the universal Person
+      # entity suite and its wiring judge, so it must select both on both events.
+      - "tests/test_platform_person_entity.py"
+      - "tests/test_platform_person_ci_wiring.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -151,12 +175,42 @@ jobs:
         # Judges tenant concealment and the entity boundary (no product artifact
         # columns).
         run: python -m pytest tests/test_platform_deliverable_entity.py -q
+      - name: Universal Asset entity
+        # Directive D.1 item 8 and section D.3 proof item 6 ("asset and resource
+        # discovery"). Judges the workspace-scoped optional parent, custody as a
+        # membership question, a retirement that states its reason and a restore
+        # that clears it, an `ARCHIVED` state no verb leaves, and the entity
+        # boundary (no product domain columns).
+        run: python -m pytest tests/test_platform_asset_entity.py -q
+      - name: Universal Resource entity
+        # Directive D.1 item 8 and section D.3 proof item 6 ("asset and resource
+        # discovery"). Judges the workspace-scoped ancestor chain, a parent whose
+        # whole chain must be open, a `reparent` that refuses a cycle and a depth
+        # beyond `MAX_DEPTH`, closure ordered leaves-first, `ARCHIVED` as terminal,
+        # and the entity boundary (no product domain columns).
+        run: python -m pytest tests/test_platform_resource_entity.py -q
       - name: Deliverable entity CI-wiring guard
         # Judges this gate against the suite it must execute: selection without
         # execution is the defect, and `test_gate_filter_selection.py` cannot see it
         # because a removed execution satisfies "execution implies selection"
         # vacuously.
         run: python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
+      - name: Universal Person entity
+        # Directive D.1 item 8, and the "identity mapping" proof item both product
+        # read-only lists carry: an identity record on `/api/platform/v1` that is
+        # minted from a membership rather than invented, that carries no authority
+        # (role and status stay on the membership), that the roster read is
+        # administrative while a subject may always read their own, and whose
+        # product mapping is explicit, unique per workspace and declared as PRODUCT
+        # provenance. Judges tenant concealment, the entity boundary (no product
+        # profile columns) and the audit chain.
+        run: python -m pytest tests/test_platform_person_entity.py -q
+      - name: Person entity CI-wiring guard
+        # Judges this gate against the suite it must execute, and the suite against
+        # the route table: "a manager with no address" is the defect class where a
+        # merged slice carries the entity, its guard and its fixture while the router
+        # diff is the import line alone.
+        run: python -m pytest tests/test_platform_person_ci_wiring.py -q
       - name: Entity-envelope CI-wiring guard
         # Judges this gate's own trigger for the envelope oracle: the oracle and this
         # judge must be named *and* selected by both event filters, the gate must be

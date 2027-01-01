@@ -1,0 +1,4 @@
+== pulse 98 — architecture fitness suite, with the domain boundary declared ==
+command: PYTHONPATH=<repo>/archive/legacy_python python -m pytest tests/architecture -q -rEf
+base: main b2ad91ef9370c5725337c160f785c8bfacbc10c8
+15 passed in 4.25s
