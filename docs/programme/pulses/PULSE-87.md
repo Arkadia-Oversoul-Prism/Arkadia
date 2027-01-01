@@ -193,14 +193,24 @@ schema; two count literals corrected `411 -> 423`.
 **TESTS:** 18 passed (production guard); 22 passed (gate wiring); 5 passed (boundary); architecture
 1 failed/10 passed (pre-existing); `py_compile` OK; CP10 PASS; four live negative controls each
 reddening exactly their nodes with all files restored byte-identically.
-**CI:** UNKNOWN at this head — this record cannot contain its own commit's check-runs. To be read
-after the push and recorded in the PR, not inferred here.
+**CI:** measured at `71475d24` after the push — **20 of 24 completed `success`**, and both gates this
+move exists to repair are green: `adapter-conformance` and `security-metadata`, each of which is
+**failure on `main`** at `f604495d`. Four failures, none attributable:
+
+- `persistence-contract`, `register-integrity`, `router-composition` — **already failure on `main`**
+  at `f604495d`. Named in §7 as untouched.
+- `native-arkadia-golden-workflow` — `test_native_natlas_route_live_external_gradio` fails on
+  `ModelUnavailable: N-ATLaS Gradio runtime error: provider emitted error event with null/empty data`
+  (`1 failed, 10 deselected`). That is the **live external provider**, not the repository tree, and
+  this check ran on no `main` commit, so it has no `main` baseline to be compared against. Recorded
+  as not attributable rather than as a pass.
 **PR:** draft, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-87/` (`production-guard.txt`, `gate-wiring.txt`,
 `boundary-inventory.txt`, `architecture.txt`, `controls.txt`, `regression.txt`).
 **GATES CLOSED:** none.
-**GATES OPEN:** G1/G2/G3/G4 advanced; G5 UNKNOWN at head; G6 deployed leg unmeasured; G7, G8, G9, G10
-open; CONTRACT-01/02 unratified.
+**GATES OPEN:** G1/G2/G3/G4 advanced; G5 **PARTIAL** — 20/24 checks `success` at `71475d24` and both
+target gates green, with three pre-existing `main` failures and one live-provider failure; G6
+deployed leg unmeasured; G7, G8, G9, G10 open; CONTRACT-01/02 unratified.
 **BLOCKERS:** §F rank 1 (F-2 dev-mode JWT — reserved to the owner); rank 2 (contract ratification);
 rank 3 (Media and Farm `main`s red, repairs #20/#14 green and unmerged — human merge; Arkadia `main`
 still red on four gates it did not repair); rank 4 (Person, Asset, Resource, Event, Deliverable
