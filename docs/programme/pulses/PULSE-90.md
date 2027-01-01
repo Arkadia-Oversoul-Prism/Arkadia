@@ -123,6 +123,13 @@ Beyond the gate itself, three facts about durable memory that no earlier pulse h
 The `+10 passed` is not a signal: the structure guard gains six nodes (12 → 18). Attribution is by
 node identity.
 
+**CI on the submitted head `d9da1b5e` (full 40-char SHA): 13/13 check-runs `completed/success`,
+0 non-success — including `register-integrity` itself**, which ran because the branch touches
+`docs/programme/**` and `tests/test_programme_register_structure.py`, both in its `pull_request`
+`paths` filter. 13 is fewer than `main`'s 20 because this branch touches no `web/`, `lab/`,
+`solspire/` router or `api/` surface, so the gates that judge those are not selected: absence of a
+run is not a pass. Evidence: `evidence/pulse-90/ci.txt`.
+
 Evidence: [`docs/programme/evidence/pulse-90/`](../evidence/pulse-90/).
 
 ## 6. Gates closed
@@ -157,7 +164,7 @@ G6's deployed leg unmeasured. G7 has no authorised identity exercising a product
 | BOUNDED MOVE | make `register-integrity` judge the property it exists to protect, and restore the register's chronological log |
 | IMPLEMENTATION | `tests/test_programme_register_structure.py` (2 phantom nodes → 3 property nodes + 4 controls); register §0.2.1 relocated byte-identically; §14 appended; this record |
 | TESTS | 34 passed across both register gates; four live negative controls each redden the intended node; full-suite node set 48 -> 45, no node introduced |
-| CI | measured after push; recorded in the PR |
+| CI | head `d9da1b5e`: 13/13 `completed/success`, 0 non-success, including `register-integrity` |
 | PR | `prog/pulse-90-register-integrity-01` — **draft**, merge human-only |
 | EVIDENCE | `docs/programme/evidence/pulse-90/` |
 | GATES CLOSED | none at programme level |
