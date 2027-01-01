@@ -1385,70 +1385,79 @@ than applying the reassignment: the register therefore reports `recorded-outstan
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
 
----
+## 19. Current authoritative state — measured by pulse 98, 2027-01-01
 
-## 21. Current authoritative state — measured by pulse 100, 2027-01-01
+Sections 0.1–0.6 and 11–15 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with a
+number no earlier pulse claimed, so it composes by union with any other pulse that appends (§§16–18
+remain claimed by open heads; #912 merged without landing a register section).
 
-Measured from GitHub and the repository before any edit; detail in
-[`pulses/PULSE-100.md`](pulses/PULSE-100.md).
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914, this pulse) | **green: 4 success / 1 skipped / 0 failure**, including `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red (`validate`, `validate-and-test`); the repair on #28 is **green** and `MERGEABLE` |
 
-| Repository | `main` | Open PRs |
-| --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | #915 draft `ebcc1624` (pulse 99), #914 draft `c6ad247a` (pulse 98) |
-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | #28 draft |
+**`main` moved twice during this pulse** (`b2ad91ef` → `8411f664` #909 → `08898620` #912), so the
+table above is the live reading and the pulse-start reading is recorded in `pulses/PULSE-98.md` §1.
+Arkadia `main` is **green**, and the deployment drift pulses 92 and 97 recorded as `MISMATCH` is
+closed — by a human act, not by this pulse.
 
-**The `merged=true` correction of §15 holds.** #910 (Asset), #911 (Resource) and #912 (pulse 96) are
-closed as merged and **none of their merge commits is an ancestor of `main`**
-(`git merge-base --is-ancestor … main` → false). A merged PR is not a landed commit, so `ASSET` and
-`RESOURCE` are **not** on the default branch and this register must not describe them as available.
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 97 (PRODUCTION envelope, on #913). **Detail:**
+[`pulses/PULSE-98.md`](pulses/PULSE-98.md).
 
-**What pulse 100 changed (detail in [`pulses/PULSE-100.md`](pulses/PULSE-100.md)).** `PERSON` was the
-last universal entity that had both a live platform surface and no binding, and both read-only proof
-lists require it before an integration can be accepted (D.2 item 3 / D.3 item 2 “identity mapping”;
-D.2 items 7–8 / D.3 item 8 name an actor no entity published). It is now served by six operations
-under `/api/platform/v1/organisation-workspaces/{workspace_id}/people`, projected from
-`workspace_memberships` with **no second identity store**, and bound in `BOUND_TYPES`.
+**What pulse 98 established.** `main`'s four red checks are all BLOCKED on human authority (three
+repaired on #909, one deployment drift), and Farm OS's red `main` is repaired on green #28 — so §F
+rank 3 was free in exactly one place: `tests/architecture`, red on `main` from a single committed
+evidence probe (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, Layer 5 importing Layer 2).
+That artifact cannot be fixed — it is a record of a measurement, and rewriting it to satisfy a later
+gate would destroy the provenance of the measurement — so the **domain** was repaired: ADR-015
+governs the import graph, and a probe is not a node in it. `NON_ARCHITECTURAL_PREFIXES` in
+`tests/architecture/LAYER_MAP.py` declares two `docs/…/evidence` prefixes (never `docs`), applied by
+`_in_architectural_domain` in `test_layer_boundaries.py`, plus four guards that refuse a vacuous, an
+over-broad, and an unfalsifiable exemption and an importable package inside one. Architecture suite
+**1 failed / 10 passed → 15 passed**; full-suite node set **65 → 64** with `comm -13` empty.
 
-The boundary it draws is the reason it is not a rename of the membership: a person carries **no
-authority** — no role, no status, no entitlement — and the guard asserts the live table's columns
-equal `_COLUMNS`, so a later migration cannot make the row a second source of truth. Deactivating a
-person revokes nothing; revoking the membership does. An identity is minted only from an existing
-membership, in any status, so a suspended member keeps a name and loses access. Product identity
-mapping is explicit (`external_ref` requires `source_product`, the product must be in the registry's
-catalogue, and `(workspace, product, external_ref)` is unique) and is published as `PRODUCT`
-provenance. The roster is administrative; a subject may always read their own record by id, which is
-the mapping operation a product needs and does not require the user to be an administrator.
+**A second finding, recorded because it is the selector and not the guard.** No architecture gate ran
+at `b2ad91ef`: `architecture-budget.yml` is path-filtered to `api/**` and `tests/architecture/**`, and
+the pulse-92 merge touched neither, so the gate was red and unexecuted at the same revision. This
+branch changes `tests/architecture/**`, so both `architecture-budget.yml` and `provider-routing.yml`
+fire and the repair is judged by the gate it repairs.
 
-**D.1 item 8 is 7 of 11, not complete.** `unbound_universal_types()` measures
-`('ASSET','RESOURCE','PRODUCTION','EVENT')`. `PRODUCTION` is a separate finding rather than a
-pending merge: it has a manager and eight served operations but its serializer publishes **no**
-shared envelope, so the envelope contract does not cover it. Binding `ASSET`/`RESOURCE` here would
-duplicate the unlanded #910/#911 work.
+**Corrected count.** Pulse 97 recorded 13 `success` check-runs at `b2ad91ef`; the live tally is
+**12** (`4 failure / 12 success / 2 skipped`). The four engineering reds and two skips are identical.
 
-**Verification actually run (not claimed).** `tests/test_platform_person_entity.py` **27 passed**,
-`tests/test_platform_person_ci_wiring.py` **11 passed**, `tests/test_platform_entity_envelope.py`
-**38 passed** (the oracle is proved in both directions, so the binding required a producer in the
-same change), the platform/foundation/boundary set **177 passed**, the whole wiring-guard set
-**363 passed**, register guards **34 passed**. The boundary inventory is re-derived from the
-**composed** live schema: **437** operations, 6 added, 0 removed, 0 reclassified, and the pinned
-fixture equals it by identity as well as by count. On `main` `08898620` the same platform set was
-**177 passed**, so the delta is attributable and no changed file carried pre-existing failure. The
-one architecture node failing (`test_no_layer_inversions`) fails **identically** on `main` — it is
-`docs/programme/evidence/pulse-82/legacy-db-probe.py`, the pulse-98 lane's repair, and this pulse
-deliberately named its own probe `*.py.txt` rather than reproduce the class.
+**What has NOT changed:** `main` remains red on four checks — merging this branch does not make it
+green and this pulse does not claim it does; CONTRACT-01 and CONTRACT-02 remain unratified, so nothing
+is `ACCEPTED`; no product adapter proof has been executed against the real platform API, so §D.2/§D.3
+remain unproven by execution and G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A green
+architecture suite is not an acceptance, and a merge is not a commissioning.
 
-**CI on the pushed head** `c4997db8` (PR #916, draft): **23/23 check-runs `pass`**, `MERGEABLE`,
-`CLEAN`, no reviews. `router-composition` executed both new suites and the step log reads `27 passed`
-and `11 passed` — a green job alone would not have proved the suites ran.
+**A merge is not a landing — the stack's upper three PRs are not on `main`.** #910 (Asset), #911
+(Resource) and #913 (PRODUCTION envelope) all report `MERGED`, and **none of their merge commits is an
+ancestor of `main`** (`07cbbed1`, `b0398de4`, `b4fb3f00` all `NO`): they were stacked, so each merged
+into its parent *branch*, and #909 was squash-merged, so that branch will never reach `main`. The
+content is **absent, not lagging** — `platform_asset_entity.py` and `platform_resource_entity.py` do
+not exist on `main`, and `BOUND_TYPES` is six of nine. Recorded as the programme's highest-ranked open
+engineering item (`docs/programme/evidence/pulse-98/drift-and-orphaned-stack.txt`), which is why the
+next move is a re-landing rather than a new capability.
 
-**Composition and merge order.** This section is numbered `21` because #915 owns `16–18` and `20`,
-and #914 owns `19`. The register guard requires chronological, non-duplicated pulse sections, so
-#915 → #914 → this PR (rebased and renumbered to follow whatever is last) is the order that keeps it
-green; this PR first is equally valid but then #914/#915 must re-append. **No order is claimed as
-authorized** — merges are human-only (GOV-03), and a merge is neither a deployment nor an acceptance.
+**Dependency relationships.** #914 is independent of everything; Farm OS #28 must merge before Farm OS
+`main` can be green; the orphaned stack must be re-landed as **one** composition from `main` (merge
+`b4fb3f00`, re-derive `BOUND_TYPES`/producers/`LEGACY_KEYS` and the OpenAPI boundary fixture from the
+composed schema) rather than re-applied branch by branch.
 
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no entity state is an
-acceptance; nothing was written to either product; no mapping was created against a live product;
-G6 (a real adapter reading these operations), G7 (operational acceptance), G8 (operator runbook),
-G9 and G10 remain open.
+**Human approval requirements (all still open).** Merge of #914 and of Farm OS #28 are human-only
+under GOV-03/GOV-04; a decision on **re-landing the orphaned stack**, because re-opening or
+re-targeting already-merged PRs is a human act; ratification of CONTRACT-01/02; the F-2 dev-mode
+authorization decision; **branch protection / required checks for `main`** — `main` is green today by a
+human's diligence, not by an enforced gate, and #908 previously merged five red check-runs with
+nothing to stop it; any commissioning act.
+
+**Next eligible bounded move.** **Re-land the orphaned stack** (§ "A merge is not a landing"). It
+outranks new capability because the programme already records that work as done: recovering a merged
+PR whose content never reached `main` is worth more than adding a fourth entity. After that, the **Media
+OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
+leg), since Media OS is the only deliverable with a green `main` and no queue contention.
+

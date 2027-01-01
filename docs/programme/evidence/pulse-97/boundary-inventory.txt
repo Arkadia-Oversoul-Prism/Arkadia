@@ -1,0 +1,15 @@
+No route was added or removed by this change, so the OpenAPI authorization boundary
+inventory is unchanged and required no re-pin.
+
+$ printf '<the touched paths>' | python scripts/cp10_mutation_boundary_policy.py --judge
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+
+$ python -m py_compile api/main.py solspire/platform_production_entity.py solspire/platform_entity_envelope.py
+compile OK
+
+$ wc -l api/main.py
+2600 api/main.py        (at the 2600-line budget; api/main.py untouched by this change)
+
+The eight Production operations were already adjudicated `firebase_bearer` before this
+pulse. This change alters what an already-authorised payload CONTAINS, not what the
+platform exposes -- which is why no boundary re-pin was needed.

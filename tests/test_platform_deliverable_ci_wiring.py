@@ -37,6 +37,15 @@ from tests.test_solspire_route_composition_ci_wiring import (
 
 GUARD = "tests/test_platform_deliverable_ci_wiring.py"
 SUITE = "tests/test_platform_deliverable_entity.py"
+#: Every universal-entity suite the route-composition gate is required to run.
+#: The gate is one surface, so the detector is stated over the set rather than
+#: copied per entity: a second entity guard added to the repository must be
+#: selected and executed here too, and adding one must not need a new module.
+SUITES = (
+    SUITE,
+    "tests/test_platform_asset_entity.py",
+    "tests/test_platform_resource_entity.py",
+)
 #: The surface the suite judges: the entity module lives under `solspire/`, so a
 #: change to it must select the gate that executes the suite.
 SURFACE = "solspire/**"
@@ -67,12 +76,12 @@ def _invokes(tokens: list[str], target: str) -> bool:
     )
 
 
-def _executing_steps(workflow: dict):
-    """(job_name, job, step) for steps that really run the entity suite."""
+def _executing_steps(workflow: dict, suite: str = SUITE):
+    """(job_name, job, step) for steps that really run ``suite``."""
     return [
         (job_name, job, step)
         for job_name, job, step in _steps(workflow)
-        if any(_invokes(cmd, SUITE) for cmd in _run_lines(step))
+        if any(_invokes(cmd, suite) for cmd in _run_lines(step))
     ]
 
 
@@ -83,31 +92,35 @@ def _hosts() -> list[tuple[str, dict]]:
         workflow = _load(path)
         trigger = _trigger_block(workflow)
         selected = any(
-            SUITE in (_path_filter(trigger, event) or set()) for event in EVENTS
+            suite in (_path_filter(trigger, event) or set())
+            for event in EVENTS for suite in SUITES
         )
-        if selected or _executing_steps(workflow):
+        if selected or any(_executing_steps(workflow, suite) for suite in SUITES):
             hosts.append((path.name, workflow))
     return hosts
 
 
-def test_a_workflow_executes_the_deliverable_entity_guard():
-    hosts = [name for name, workflow in _hosts() if _executing_steps(workflow)]
+@pytest.mark.parametrize("suite", SUITES)
+def test_a_workflow_executes_every_entity_guard(suite):
+    hosts = [name for name, workflow in _hosts() if _executing_steps(workflow, suite)]
     assert hosts, (
-        f"no workflow executes {SUITE}: the entity's invariants are proved by a "
+        f"no workflow executes {suite}: the entity's invariants are proved by a "
         "suite nothing runs"
     )
 
 
-def test_every_host_executes_the_guard_it_selects():
+@pytest.mark.parametrize("suite", SUITES)
+def test_every_host_executes_the_guard_it_selects(suite):
     """Selection without execution is the defect this module exists for."""
     defects = {}
     for name, workflow in _hosts():
-        if not _executing_steps(workflow):
-            defects[name] = "selects the suite but executes it in no step"
+        if not _executing_steps(workflow, suite):
+            defects[name] = f"selects {suite} but executes it in no step"
     assert not defects, defects
 
 
-def test_every_host_selects_the_suite_and_the_surface_it_judges():
+@pytest.mark.parametrize("suite", SUITES)
+def test_every_host_selects_the_suite_and_the_surface_it_judges(suite):
     defects = {}
     for name, workflow in _hosts():
         trigger = _trigger_block(workflow)
@@ -117,7 +130,7 @@ def test_every_host_selects_the_suite_and_the_surface_it_judges():
             if paths is None:
                 missing.append(f"{event} carries no paths filter")
                 continue
-            for selector in (SUITE, SURFACE):
+            for selector in (suite, SURFACE):
                 if selector not in paths:
                     missing.append(f"{event} omits {selector}")
         if missing:
@@ -156,7 +169,7 @@ def test_every_host_can_fail():
             for _, job, step in _steps(workflow)
             if _exemption(job, step) is not None
             and any(
-                _invokes(cmd, SUITE) or _invokes(cmd, GUARD)
+                any(_invokes(cmd, suite) for suite in SUITES) or _invokes(cmd, GUARD)
                 for cmd in _run_lines(step)
             )
         ]

@@ -16,6 +16,7 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_contract import PlatformContractRoute
+from solspire.platform_asset_entity import get_asset_manager
 from solspire.platform_deliverable_entity import get_deliverable_manager
 from solspire.platform_entity_envelope import attach
 from solspire.platform_organisation_entity import (
@@ -24,6 +25,7 @@ from solspire.platform_organisation_entity import (
 from solspire.platform_person_entity import get_person_manager
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_production_entity import get_production_manager
+from solspire.platform_resource_entity import get_resource_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
 from solspire.platform_idempotency import idempotent
 from solspire.platform_task_entity import get_task_manager
@@ -37,7 +39,8 @@ async def _platform_lifespan(app):
     get_task_manager().ensure_schema()
     get_production_manager().ensure_schema()
     get_deliverable_manager().ensure_schema()
-    get_person_manager().ensure_schema()
+    get_asset_manager().ensure_schema()
+    get_resource_manager().ensure_schema()
     yield
 
 
@@ -1171,6 +1174,78 @@ class DecideDeliverableBody(BaseModel):
     decision_note: str | None = Field(default=None, max_length=1000)
 
 
+class CreateAssetBody(BaseModel):
+    """No workspace, lifecycle or custodian-assignment stamp is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope or state field a 422 rather
+    than a silently ignored value: the path workspace is the only authority, a new
+    asset is ``ACTIVE`` by definition, and the assignment timestamp is derived.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    asset_kind: str = Field(min_length=1, max_length=32)
+    project_id: str | None = Field(default=None, max_length=64)
+    custodian: str | None = Field(default=None, max_length=200)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdateAssetBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+class AssignCustodianBody(BaseModel):
+    """``null`` is the explicit "nobody is accountable" value, not an omission."""
+    model_config = ConfigDict(extra="forbid")
+
+    custodian: str | None = Field(default=None, max_length=200)
+
+
+class RetireAssetBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    retirement_reason: str = Field(min_length=1, max_length=500)
+
+
+class CreateResourceBody(BaseModel):
+    """No workspace, lifecycle or depth field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope or state field a 422 rather
+    than a silently ignored value: the path workspace is the only authority, a new
+    scope is ``ACTIVE`` by definition, and its depth is derived from the parent it
+    names.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    resource_kind: str = Field(min_length=1, max_length=32)
+    parent_resource_id: str | None = Field(default=None, max_length=64)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdateResourceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+class ReparentResourceBody(BaseModel):
+    """``null`` is the explicit "move to the top level" value, not an omission."""
+    model_config = ConfigDict(extra="forbid")
+
+    parent_resource_id: str | None = Field(default=None, max_length=64)
+
+
+class RetireResourceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    retirement_reason: str = Field(min_length=1, max_length=500)
+
+
 def _deliverables():
     return get_deliverable_manager()
 
@@ -1349,150 +1424,398 @@ def supersede_deliverable(
         _raise(exc)
 
 
-# ---------------------------------------------------------------------------
-# The universal Person entity
-#
-# Directive section D.1 item 8 names Person among the eleven universal entities and
-# it was the last of them with a live surface and no binding. Both read-only proof
-# lists require it: D.2 item 3 / D.3 item 2 ("identity mapping") need a platform
-# identity a product can map its own user onto, and D.2 items 7-8 / D.3 item 8
-# ("approval and deliverable visibility") name an actor no entity published.
-#
-# The platform owns identity only. Role and status stay on the membership and are
-# resolved there on every operation, so a person row grants nothing and
-# deactivating one does not revoke access.
-#
-# Declared in this module rather than a second router for the same reason as the
-# Project, Production and Deliverable entities: a nested ``include_router`` is not
-# flattened into the composed application's route table by this FastAPI version, so
-# a second module would publish nothing and would hide these operations from the
-# derived anonymous-caller and idempotency gates.
-# ---------------------------------------------------------------------------
+def _assets():
+    return get_asset_manager()
 
 
-class CreatePersonBody(BaseModel):
-    """No lifecycle, role or authority field is accepted.
-
-    ``extra="forbid"`` makes a client-supplied scope, lifecycle or role a 422
-    rather than a silently ignored value: the path workspace is the only
-    authority, and the subject is a verified token holder with a membership.
-    """
-    model_config = ConfigDict(extra="forbid")
-
-    display_name: str = Field(min_length=1, max_length=160)
-    subject_ref: str | None = Field(default=None, max_length=200)
-    source_product: str | None = Field(default=None, max_length=80)
-    external_ref: str | None = Field(default=None, max_length=200)
-
-
-class UpdatePersonBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    display_name: str | None = Field(default=None, min_length=1, max_length=160)
-    source_product: str | None = Field(default=None, max_length=80)
-    external_ref: str | None = Field(default=None, max_length=200)
-
-
-def _people():
-    return get_person_manager()
-
-
-@router.get("/organisation-workspaces/{workspace_id}/people")
-def list_people(
+@router.get("/organisation-workspaces/{workspace_id}/assets")
+def list_assets(
     workspace_id: str,
-    lifecycle: str | None = Query(default=None, max_length=16),
+    project_id: str | None = Query(default=None, max_length=64),
+    lifecycle: str | None = Query(default=None, max_length=32),
+    asset_kind: str | None = Query(default=None, max_length=32),
+    custodian: str | None = Query(default=None, max_length=200),
     user: dict = Depends(require_auth),
 ) -> dict:
-    """The workspace roster. Administrative, mirroring the membership listing."""
+    """Every asset in the workspace, for any active member.
+
+    This is the read the adapters' "asset and resource discovery" proof item
+    (directive section D.3 item 6) consumes, so it is scoped by workspace and
+    then optionally narrowed - including by custodian, because "what is this
+    person accountable for" is the question an operations surface asks.
+    """
     try:
-        items = _people().list_for_workspace(workspace_id, user["uid"],
-                                             lifecycle=lifecycle)
+        items = _assets().list_for_workspace(
+            workspace_id, user["uid"], project_id=project_id,
+            lifecycle=lifecycle, asset_kind=asset_kind, custodian=custodian,
+        )
         return {"items": items, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.post("/organisation-workspaces/{workspace_id}/people", status_code=201)
+@router.post("/organisation-workspaces/{workspace_id}/assets", status_code=201)
 @idempotent
-def create_person(
+def create_asset(
     workspace_id: str,
-    body: CreatePersonBody,
+    body: CreateAssetBody,
     request: Request,
     user: dict = Depends(require_auth),
 ) -> dict:
-    """Mint an identity for a subject that already holds a membership here."""
+    """Register an asset. Administrative, because it records accountability."""
     try:
-        person = _people().create(
-            workspace_id, user["uid"], body.display_name,
-            subject_ref=body.subject_ref,
+        asset = _assets().create(
+            workspace_id, user["uid"], body.display_name, body.asset_kind,
+            project_id=body.project_id, custodian=body.custodian,
             source_product=body.source_product, external_ref=body.external_ref,
             request_id=_request_id(request),
         )
-        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.get("/organisation-workspaces/{workspace_id}/people/{person_id}")
-def get_person(workspace_id: str, person_id: str,
-               user: dict = Depends(require_auth)) -> dict:
-    """Read one person: an administrator, or the subject the record names."""
+@router.get("/organisation-workspaces/{workspace_id}/assets/{asset_id}")
+def get_asset(workspace_id: str, asset_id: str,
+              user: dict = Depends(require_auth)) -> dict:
     try:
-        person = _people().get(workspace_id, person_id, user["uid"])
-        return {"person": person, "contract_version": CONTRACT_VERSION}
+        asset = _assets().get(workspace_id, asset_id, user["uid"])
+        return {"asset": asset, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
-@router.patch("/organisation-workspaces/{workspace_id}/people/{person_id}")
+@router.patch("/organisation-workspaces/{workspace_id}/assets/{asset_id}")
 @idempotent
-def update_person(
+def rename_asset(
     workspace_id: str,
-    person_id: str,
-    body: UpdatePersonBody,
+    asset_id: str,
+    body: UpdateAssetBody,
     request: Request,
     expected_version: int = Header(..., alias="If-Match"),
     user: dict = Depends(require_auth),
 ) -> dict:
-    """Rename a person, or declare which product record they are."""
     try:
-        person = _people().update(
-            workspace_id, person_id, user["uid"], expected_version,
-            display_name=body.display_name,
+        asset = _assets().rename(
+            workspace_id, asset_id, user["uid"], body.display_name,
+            expected_version, _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/assets/{asset_id}/custodian"
+)
+@idempotent
+def assign_asset_custodian(
+    workspace_id: str,
+    asset_id: str,
+    body: AssignCustodianBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Set or clear who is accountable. The custodian must be an active member."""
+    try:
+        asset = _assets().assign_custodian(
+            workspace_id, asset_id, user["uid"], body.custodian,
+            expected_version, _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+@idempotent
+def enter_asset_maintenance(
+    workspace_id: str,
+    asset_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        asset = _assets().enter_maintenance(
+            workspace_id, asset_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/assets/{asset_id}/return-to-service"
+)
+@idempotent
+def return_asset_to_service(
+    workspace_id: str,
+    asset_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        asset = _assets().return_to_service(
+            workspace_id, asset_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/retire")
+@idempotent
+def retire_asset(
+    workspace_id: str,
+    asset_id: str,
+    body: RetireAssetBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Take an asset out of service. The reason is required and is audited."""
+    try:
+        asset = _assets().retire(
+            workspace_id, asset_id, user["uid"], body.retirement_reason,
+            expected_version, _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/restore")
+@idempotent
+def restore_asset(
+    workspace_id: str,
+    asset_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        asset = _assets().restore(
+            workspace_id, asset_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/archive")
+@idempotent
+def archive_asset(
+    workspace_id: str,
+    asset_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Close the record. Terminal: no verb leaves ``ARCHIVED``."""
+    try:
+        asset = _assets().archive(
+            workspace_id, asset_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"asset": asset.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+def _resources():
+    return get_resource_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/resources")
+def list_resources(
+    workspace_id: str,
+    lifecycle: str | None = Query(default=None, max_length=32),
+    resource_kind: str | None = Query(default=None, max_length=32),
+    parent_resource_id: str | None = Query(default=None, max_length=64),
+    roots_only: bool = Query(default=False),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Every scope in the workspace, for any active member.
+
+    This is the read the adapters' "asset and resource discovery" proof item
+    (directive section D.3 item 6) consumes. ``roots_only`` is offered because a
+    discovery surface renders the top-level operating scopes and then descends,
+    while a reconciling product wants the flat list.
+    """
+    try:
+        items = _resources().list_for_workspace(
+            workspace_id, user["uid"], lifecycle=lifecycle,
+            resource_kind=resource_kind,
+            parent_resource_id=parent_resource_id, roots_only=roots_only,
+        )
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/resources", status_code=201)
+@idempotent
+def create_resource(
+    workspace_id: str,
+    body: CreateResourceBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Declare a scope. Administrative, because it defines an operating container."""
+    try:
+        resource = _resources().create(
+            workspace_id, user["uid"], body.display_name, body.resource_kind,
+            parent_resource_id=body.parent_resource_id,
             source_product=body.source_product, external_ref=body.external_ref,
             request_id=_request_id(request),
         )
-        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/resources/{resource_id}")
+def get_resource(workspace_id: str, resource_id: str,
+                 user: dict = Depends(require_auth)) -> dict:
+    try:
+        resource = _resources().get(workspace_id, resource_id, user["uid"])
+        return {"resource": resource, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/resources/{resource_id}")
+@idempotent
+def rename_resource(
+    workspace_id: str,
+    resource_id: str,
+    body: UpdateResourceBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        resource = _resources().rename(
+            workspace_id, resource_id, user["uid"], body.display_name,
+            expected_version, _request_id(request),
+        )
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
 @router.post(
-    "/organisation-workspaces/{workspace_id}/people/{person_id}/deactivate"
+    "/organisation-workspaces/{workspace_id}/resources/{resource_id}/parent"
 )
 @idempotent
-def deactivate_person(workspace_id: str, person_id: str, request: Request,
-                      user: dict = Depends(require_auth)) -> dict:
-    """Withdraw an identity from operational use. Access is the membership's."""
+def reparent_resource(
+    workspace_id: str,
+    resource_id: str,
+    body: ReparentResourceBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Move a scope. The one operation that could build a cycle, so it refuses one."""
     try:
-        person = _people().deactivate(workspace_id, person_id, user["uid"],
-                                      _request_id(request))
-        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+        resource = _resources().reparent(
+            workspace_id, resource_id, user["uid"], body.parent_resource_id,
+            expected_version, _request_id(request),
+        )
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
 
 @router.post(
-    "/organisation-workspaces/{workspace_id}/people/{person_id}/reactivate"
+    "/organisation-workspaces/{workspace_id}/resources/{resource_id}/suspend"
 )
 @idempotent
-def reactivate_person(workspace_id: str, person_id: str, request: Request,
-                      user: dict = Depends(require_auth)) -> dict:
-    """Return a deactivated identity to use. The same row, not a second person."""
+def suspend_resource(
+    workspace_id: str,
+    resource_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
     try:
-        person = _people().reactivate(workspace_id, person_id, user["uid"],
-                                      _request_id(request))
-        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+        resource = _resources().suspend(
+            workspace_id, resource_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/resources/{resource_id}/resume"
+)
+@idempotent
+def resume_resource(
+    workspace_id: str,
+    resource_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        resource = _resources().resume(
+            workspace_id, resource_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/resources/{resource_id}/retire"
+)
+@idempotent
+def retire_resource(
+    workspace_id: str,
+    resource_id: str,
+    body: RetireResourceBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Take a scope out of service. Refused while a sub-scope is still open."""
+    try:
+        resource = _resources().retire(
+            workspace_id, resource_id, user["uid"], body.retirement_reason,
+            expected_version, _request_id(request),
+        )
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/resources/{resource_id}/archive"
+)
+@idempotent
+def archive_resource(
+    workspace_id: str,
+    resource_id: str,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Close the record. Reachable from ``RETIRED`` only, and terminal."""
+    try:
+        resource = _resources().archive(
+            workspace_id, resource_id, user["uid"], expected_version,
+            _request_id(request),
+        )
+        return {"resource": resource.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

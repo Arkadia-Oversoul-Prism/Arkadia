@@ -54,6 +54,7 @@ from solspire.organisation_workspace_manager import (
     record_audit_event,
     require_workspace_admin,
 )
+from solspire.platform_entity_envelope import attach
 
 #: Production lifecycle. ``COMPLETED`` is a recorded outcome; ``ARCHIVED`` is the
 #: only state a finished production may move to, because a referenced entity that
@@ -108,20 +109,30 @@ class PlatformProduction:
     external_ref: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "workspace_id": self.workspace_id,
-            "project_id": self.project_id,
-            "display_name": self.display_name,
-            "lifecycle": self.lifecycle,
-            "created_by": self.created_by,
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
-            "version": self.version,
-            "source_product": self.source_product,
-            "external_ref": self.external_ref,
-            "entity_type": "PRODUCTION",
-        }
+        return attach(
+            {
+                "id": self.id,
+                "workspace_id": self.workspace_id,
+                "project_id": self.project_id,
+                "display_name": self.display_name,
+                "lifecycle": self.lifecycle,
+                "created_by": self.created_by,
+                "created_at": self.created_at,
+                "updated_at": self.updated_at,
+                "version": self.version,
+                "source_product": self.source_product,
+                "external_ref": self.external_ref,
+                "entity_type": "PRODUCTION",
+            },
+            "PRODUCTION",
+            entity_id=self.id, workspace_id=self.workspace_id,
+            lifecycle=self.lifecycle, revision=self.version,
+            created_by=self.created_by,
+            # A declared product reference is the only evidence the platform has
+            # that a product owns this record; without one the platform does.
+            source="PRODUCT" if self.source_product else "PLATFORM",
+            external_ref=self.external_ref,
+        )
 
 
 def _production(row: Any) -> PlatformProduction:
