@@ -1336,48 +1336,40 @@ unmeasured for both products; G7, G8, G9 and G10 are open; six universal entitie
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
 
-## 14. Current authoritative state — measured by pulse 88 (2027-01-01)
+## 14. Current authoritative state — measured by pulse 87, 2027-01-01
 
 Sections 0.1–0.6, 11, 12 and 13 are left untouched as the pulse-05/31/32/34/35/37/39/46/47
-measurements. This section supersedes them where they disagree.
+measurements. This section supersedes them where they disagree. It is appended at end-of-file and
+uses a number no earlier pulse claimed, so it composes by union with any other pulse that appends.
 
 | Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **1** (#903, draft, head `63df4de5`) | **6 failure** (`adapter-conformance`, `security-metadata`, `router-composition`, `persistence-contract`, `register-integrity`, `Deployed revision is the pushed revision`), 12 `success`, 1 `skipped` |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `validate` **failure**, `Typecheck, lint, tests, build` **failure** |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate` **failure**, `validate-and-test` **failure** |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **0** | **six red gates**: `adapter-conformance`, `security-metadata`, `router-composition`, `persistence-contract`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `main` red; #20 green and unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `main` red; #14 green and unmerged |
 
-**Three corrections to §13.** The Arkadia queue is **not** empty: **#903** carries pulse 87's repair of
-`adapter-conformance` and `security-metadata` and is **unmerged**, so both gates are still red on `main`.
-`main` is **not** green: it carries six red gates, not zero. And the Farm queue grew from **1** to **14**.
+**Two corrections to §12 and §13.** The Arkadia draft queue is **empty** — the 39 heads #863–#901
+were merged by a human, which is what moved `main` to `f604495d`. And Arkadia `main` is **not
+green**: §13's "12 success, 0 failed" is superseded by six failing check-runs at `f604495d`.
 
-**What pulse 88 established (detail in [`pulses/PULSE-88.md`](pulses/PULSE-88.md)).** `main` could not
-open a single PostgreSQL store connection. `persistence/durable.py::connect` opens psycopg with
-`row_factory=dict_row`, so rows are mappings, while `persistence/schema_migrations.py` read every row
-positionally — and `reconcile_additive_columns` runs on **every** `connect`. Three read sites
-(`_live_columns`, `_row_count`, `applied_versions`) raised `KeyError: 0`, so the entire
-`persistence-contract` gate — the suite holding the PostgreSQL tenant predicate — executed **nothing**:
-**1 failed, 32 passed, 29 errors**. One accessor that reads by name when the row is a mapping and by
-position otherwise repairs all three; the same gate command is now **62 passed**, and the nine files it
-now runs are **108 passed** on a real `postgres:17` service.
+**What pulse 87 established (detail in [`pulses/PULSE-87.md`](pulses/PULSE-87.md)).** PR #902 merged
+the universal `Production` entity as a **manager with no address**: `solspire/platform_production_entity.py`
+(434 lines), `tests/test_platform_production_entity.py` (524 lines, 18 nodes) and eight adjudicated
+entries in `tests/fixtures/openapi_auth_boundaries.json` all landed, while the router diff that
+merged was `2+/1-` — the import and a newline. The eight `@router` definitions never landed, so every
+`POST .../productions` was `404` and 23 nodes were red on `main`. They are now restored, and the
+authorization inventory describes the live application again: composed **423**, pinned **423**, with
+**0** stale entries and the three Organisation operations the queue merged unadjudicated now
+adjudicated from the live schema (additions only: 3 added, 0 changed, 0 removed).
 
-**The gate did not judge the engine, which is why the defect reached `main`.**
-`grep -rn "test_schema_migrations" .github/workflows/` returned **0**, and the gate's `paths` filters
-named `solspire/**` but **not** `persistence/**`, so a change to the shared migration engine triggered
-**no gate anywhere in the repository**. Both filters now select `persistence/**` and the contract, the
-executing step runs the contract, and `tests/test_persistence_migration_ci_wiring.py` (11 nodes) states
-the invariant over the workflow corpus with four exemption negative controls. Four live controls —
-positional accessor restored, pre-repair module restored, executing step emptied, `pull_request` filter
-narrowed — each reddened exactly its intended node, and the workflow was restored byte-identically
-(`sha256sum` `317857bb...`).
+Full-suite failing/error node set: `main` **48** nodes (`8d5d30a7…`) → branch **25** (`acbcf81f…`),
+with **zero** nodes only on the branch. The 23 repaired nodes are the 18 Production guard, 3 gate
+wiring and 2 boundary nodes.
 
 **What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`. `adapter-conformance` and `security-metadata` stay red pending the human merge of #903;
-`router-composition` (`TASK publishes no envelope`) and `register-integrity` (three register-structure
-nodes, identical on `main` and on this branch) are separate bounded repairs. G3 is **open** — the
-tenant-isolation suite now executes and passes, but F-2 caps identity strength. G5 is **closed for this
-gate**: `persistence-contract` reports **success** on head `0b4a02f4` (14 other checks `success`;
-`register-integrity` still red there with the same three nodes it carries on `main`, so the §14 append
-added no node). G7, G9 and G10 are open. A repair is not an
-acceptance, and a local green run is not a CI result.
-
+`ACCEPTED`; both product `main`s stay red until a human merges #20 and #14; four of Arkadia's six red
+gates are untouched; the **Task and Approval entities publish no `entity_envelope`**, so directive
+D.1 item 8 ("universal entity contracts") is measurably absent for two live entities and
+`test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
+is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
+not an accepted capability, and a merge is not an acceptance.
