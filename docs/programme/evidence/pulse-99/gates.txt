@@ -1,0 +1,58 @@
+# Pulse 99 — gate measurements on the composed tree
+# measured 2027-01-01T13:19:11Z
+# base main 08898620a964f561410e5e600a8e48ca3dc6fc47, stack tip b4fb3f006b93f177763f3a5a9da8f95a6360030c
+
+## full suite (branch) — one pass
+12 failed, 6955 passed, 43 skipped, 2 xfailed, 1 error in 506.08s
+
+## full suite (main) — TARGETED re-run of the four files carrying the 13 nodes
+12 failed, 19 passed, 1 error in 2.38s
+
+## failing/error node identity
+main   nodes: 13   sha256 40f0231e9def1ccf77bd6ab27d058cb9669bb7d3bda112b98755fd9df82e457a
+branch nodes: 13   sha256 40f0231e9def1ccf77bd6ab27d058cb9669bb7d3bda112b98755fd9df82e457a
+comm -3 -> (empty): zero nodes only on the branch, zero only on main
+
+ERROR tests/test_autonomy.py
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
+
+## the 13 nodes are pre-existing and environmental / owned elsewhere
+- tests/architecture/test_layer_boundaries.py::test_no_layer_inversions -> evidence probe read as product code; PR #914 owns it
+- tests/test_mission_lifecycle_adapter_contract.py (10 nodes) -> requires web/arkadia_console/node_modules/typescript, absent in this sandbox
+- tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate -> pre-existing on main
+- tests/test_autonomy.py -> CE-01 weaver.autonomy module-vs-package collision, sovereign-reserved
+
+## entity suites
+tests/test_platform_asset_entity.py tests/test_platform_resource_entity.py tests/test_platform_entity_envelope.py tests/test_platform_deliverable_ci_wiring.py
+-> 119 passed in 24.02s
+
+## boundary + foundation + architecture
+tests/test_openapi_boundary_determinism.py tests/test_openapi_security_production_contract.py tests/test_arkadia_one_foundation_acceptance.py tests/architecture
+-> 140 passed, 1 failed (test_no_layer_inversions, pre-existing) in 21.56s
+
+## register + route composition
+tests/test_programme_register_structure.py tests/test_programme_register_ci_wiring.py tests/test_programme_queue_composition.py tests/test_solspire_route_composition.py
+-> 52 passed in 3.27s (register structure + wiring alone: 34 passed)
+
+## architecture isolated — both trees (probe renamed to .py.txt so rglob("*.py") does not read it)
+main 08898620   : 1 failed, 10 passed
+composed tree    : 1 failed, 10 passed
+
+## CP10 mutation boundary judge over this change's paths
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+judge exit=0
+
+## boot compile + api/main.py budget
+py_compile api/main.py OK
+api/main.py lines: 2600 (budget 2600, untouched)

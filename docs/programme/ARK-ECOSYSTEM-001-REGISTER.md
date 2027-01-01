@@ -1547,3 +1547,51 @@ behaviour behind it.
 (`docs/programme/evidence/pulse-82/legacy-db-probe.py`) is read as production code — a scanner-domain
 question, not a layer-model defect; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A
 bound envelope is not an integration, and a merge is not an acceptance.
+
+---
+
+## 20. Current authoritative state — measured by pulse 99, 2027-01-01
+
+Sections 0.1–0.6, 11–18 are left untouched as earlier pulses' measurements. This section supersedes
+them where they disagree. It is appended at end-of-file under a number no earlier pulse claimed, so
+it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914) + this pulse's PR | the **5** check-runs that ran are `success`/`skipped`; `security-metadata`, `router-composition`, `architecture` and `adapter-conformance` **did not run** at that revision |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | green |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red on both checks; repaired by #28 |
+
+**Two corrections to §14 and §15.** The queue is **not** a set of open drafts: #909–#913 are all
+`merged=true`. And `main` is not "red on four checks" — the four path-filtered gates did not execute
+at `08898620`, so their state there is **UNKNOWN**, not green and not red.
+
+**What pulse 99 established (detail in [`pulses/PULSE-99.md`](pulses/PULSE-99.md)).** `#910` (Asset),
+`#911` (Resource) and `#913` (Production envelope) were opened with the *previous PR's head* as base,
+so GitHub merged each into its own base branch. `git merge-base --is-ancestor` puts `07cbbed1`,
+`b0398de4` and `b4fb3f00` off `main`; only #909's `8411f664` is on it. **A merge is not an
+integration** — the third recorded instance of the class, after Arkadia's own 39-head queue and Farm
+OS `#24`–`#27`.
+
+The cost was measurable in the product: `BOUND_TYPES` on `main` was **6 of 11**
+(`PERSON`, `ASSET`, `RESOURCE`, `PRODUCTION`, `EVENT` unbound), with no
+`solspire/platform_asset_entity.py` and no `platform_resource_entity.py` present at all. The composed
+tree binds **9 of 11**; only `PERSON` and `EVENT` remain, and neither has a surface or a consumer.
+Directive §D.3 proof item 6 ("asset and resource discovery") had **no entity to discover** on the
+default branch, so the Farm OS read-only integration could not have been accepted against `main`.
+
+The merge is **loss restoration**, not design: for all four conflicted paths `git diff main stack` is
+additions only (+472/−0 router, +33/−0 acceptance test, +163/−0 register, +29/−1 workflow comment), and
+each resolved file was verified byte-identical to `b4fb3f00`. The composed tree differs from the stack
+only by `main`'s two pulse-96 documentation files.
+
+**Register merge-order constraint (recorded, not resolved).** This is §20 (pulse 99); #914 is §19
+(pulse 98) and is open. The chronology guard requires current-state sections to read in pulse order,
+so **#914 must merge first**, with this PR's end-of-file append re-resolved so §20 follows §19. If this
+PR merges first, #914 must be renumbered to §21 before it lands.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `PERSON` and `EVENT` remain unbound; `test_no_layer_inversions` is red on both trees and is
+owned by #914; Farm OS `#25`–`#27` are still absent from its default branch; both product `main`s were
+not re-measured beyond the rows above; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open.
+A restored route is not an accepted capability, and a merge is not an acceptance.
