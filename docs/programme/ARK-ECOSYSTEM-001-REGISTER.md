@@ -1340,6 +1340,7 @@ earlier pulse claimed, so it composes by union with any other pulse that appends
 | Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
 | `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **0** | `security-metadata` and `router-composition` **failure**; others queued at read time |
+| `Arkadia-Oversoul-Prism/Arkadia` | PR **#909** head `98cda111` | — | **24/24 check-runs success**, including both gates that were red on `main` |
 | `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | untouched |
 | `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | untouched |
 

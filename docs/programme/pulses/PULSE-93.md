@@ -164,8 +164,8 @@ the honest state when the reassignment has not been applied, and it is what the 
 - **No deployed environment was contacted.** G6's deployed leg stays unmeasured; `main`'s
   `Deployed revision is the pushed revision` check reports drift, and closing it needs deployment
   authority.
-- **No gate was closed.** CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`. G5 is UNKNOWN
-  at this head until its check-runs are read. G7–G10 stay open.
+- **No gate was closed.** CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`. G5 is
+  verified at this head but a green run is not an acceptance. G7–G10 stay open.
 - **No merge, no deployment, no data mutation, no credential change, no acceptance.**
 
 ## 8. Queue state at the end of this pulse (measured)
@@ -200,14 +200,16 @@ producer gains `DELIVERABLE` and its `lab` gains a `deliverable` helper.
 full suite 65 → 14 failing/error nodes with **0** nodes only on the branch, and **13** on the final
 tree once the register append repaired one more (re-measured by targeted re-run); architecture
 1 failed / 10 passed on both trees; CP10 **PASS**.
-**CI:** not yet measured at this head — check-runs are read after the push and recorded in the PR
-body. G5 is **UNKNOWN** until then, not claimed.
+**CI:** **24/24 check-runs success** at `98cda1115bc0dceee462d2f8bd5b09bafcd253c2` (read by full
+40-char SHA; `total_count: 24`, `group_by(conclusion) == [{n: 24, state: success}]`, no non-success
+run). Both gates that were red on `main` are green here: `security-metadata` and
+`router-composition`. **G5 VERIFIED at this head** — evidence `evidence/pulse-93/ci.txt`.
 **PR:** draft, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-93/` (`diagnosis.txt`, `guard.txt`, `gate-wiring.txt`,
 `boundary-inventory.txt`, `controls.txt`, `regression.txt`, `regression-node-set.txt`).
 **GATES CLOSED:** none.
-**GATES OPEN:** G1/G2/G3/G4 advanced; G5 UNKNOWN at head; G6 deployed leg unmeasured; G7–G10 open;
-CONTRACT-01/02 unratified.
+**GATES OPEN:** G1/G2/G3/G4 advanced; **G5 VERIFIED at `98cda111`** (24/24); G6 deployed leg
+unmeasured; G7–G10 open; CONTRACT-01/02 unratified.
 **BLOCKERS:** §F rank 1 (F-2 dev-mode JWT — reserved to the owner); rank 3 now reduced to deployment
 drift (needs deployment authority) once this merges; rank 2 (contract ratification); rank 4
 (`ASSET`, `RESOURCE`, `PERSON`, `EVENT` still unbound).
