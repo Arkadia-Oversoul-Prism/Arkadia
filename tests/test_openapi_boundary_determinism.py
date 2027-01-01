@@ -104,10 +104,19 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     was red on `main` `3716ef77` for a reason that had nothing to do with the
     tree it judged, and a red pin is a pin that cannot detect the next silent
     reclassification. The literal now states the inventory the fixture holds.
+
+    The 411 -> 423 step restores the universal Production entity's eight
+    operations, which the fixture already adjudicated while no live route served
+    them, and adjudicates the three Organisation operations that the merged
+    queue left unadjudicated. The literal read 411 while the composed
+    application served 415, so it was stale by four before this change; it now
+    states the inventory the fixture holds. Additions only, every one
+    `firebase_bearer` with the `FirebaseBearer` scheme (measured: 3 added, 0
+    changed, 0 removed, and 0 stale entries remaining).
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 411, f"expected the 411-operation inventory, got {len(live)}"
+    assert len(live) == 423, f"expected the 423-operation inventory, got {len(live)}"
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

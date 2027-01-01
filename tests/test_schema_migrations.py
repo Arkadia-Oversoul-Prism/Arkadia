@@ -425,3 +425,96 @@ def test_split_statements_splits_blocks_into_single_statements():
 
 def test_the_migration_table_constant_is_additive():
     assert classify(MIGRATION_TABLE) == "ADDITIVE"
+
+
+# ── row shape: the migration engine reads both dialects' rows ────────────────
+#
+# `durable.connect` opens psycopg with `row_factory=dict_row`, so an identical
+# SELECT yields a mapping under PostgreSQL and a sequence under SQLite. Measured
+# on `main` @ `f604495d`, every read site here was positional, so every
+# PostgreSQL store connection raised `KeyError: 0` inside
+# `reconcile_additive_columns` and the `persistence-contract` gate could not run
+# a single node. The wrapper below is the row shape that produced that defect,
+# reproduced over SQLite so the guard does not need a live server.
+
+
+class _MappingCursor:
+    """A cursor whose rows are mappings, as psycopg's ``dict_row`` yields."""
+
+    def __init__(self, cursor) -> None:
+        self._cursor = cursor
+
+    def _reshape(self, row):
+        if row is None:
+            return None
+        return {column[0]: row[index] for index, column in enumerate(self._cursor.description)}
+
+    def fetchone(self):
+        return self._reshape(self._cursor.fetchone())
+
+    def fetchall(self):
+        return [self._reshape(row) for row in self._cursor.fetchall()]
+
+
+class _MappingConnection:
+    """The connection surface the migration engine uses, with mapping rows."""
+
+    def __init__(self, conn) -> None:
+        self._conn = conn
+
+    def execute(self, sql, params=()):
+        return _MappingCursor(self._conn.execute(sql, params))
+
+
+def test_the_reconciler_reads_mapping_rows_as_well_as_positional_ones(tmp_path):
+    mapping_path = tmp_path / "mapping.db"
+    positional_path = tmp_path / "positional.db"
+    for path in (mapping_path, positional_path):
+        _legacy_platform_db(path)
+
+    positional_conn = sqlite3.connect(positional_path)
+    mapping_conn = _MappingConnection(sqlite3.connect(mapping_path))
+
+    expected = missing_columns(positional_conn, owm._SCHEMA)
+    assert expected, "the fixture must be missing a declared column for parity to mean anything"
+    assert missing_columns(mapping_conn, owm._SCHEMA) == expected
+
+    assert reconcile_additive_columns(mapping_conn, owm._SCHEMA) == reconcile_additive_columns(
+        positional_conn, owm._SCHEMA
+    )
+    assert missing_columns(mapping_conn, owm._SCHEMA) == {}
+
+
+def test_recorded_versions_are_read_from_mapping_rows(tmp_path):
+    conn = sqlite3.connect(tmp_path / "versions.db")
+    store_key = "mapping_rows"
+
+    applied = apply_migrations(
+        conn,
+        [Migration(1, "first", ("CREATE TABLE IF NOT EXISTS m (id TEXT)",))],
+        store_key=store_key,
+    )
+
+    assert applied == (1,)
+    assert applied_versions(_MappingConnection(conn), store_key) == (1,)
+    conn.close()
+
+
+def test_a_positional_read_would_raise_the_defect_this_guard_exists_for(tmp_path, monkeypatch):
+    """Negative control: the pre-repair access shape must fail on these rows.
+
+    Without this, the two nodes above could pass on an accessor that ignores the
+    row shape entirely, and the guard would agree with itself rather than with
+    the defect.
+    """
+    from persistence import schema_migrations
+
+    path = tmp_path / "control.db"
+    _legacy_platform_db(path)
+    conn = sqlite3.connect(path)
+    monkeypatch.setattr(schema_migrations, "_cell", lambda row, position, column: row[position])
+
+    with pytest.raises(KeyError):
+        missing_columns(_MappingConnection(conn), owm._SCHEMA)
+    conn.close()
+

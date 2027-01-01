@@ -1291,111 +1291,40 @@ unmeasured for both products; G7, G8, G9 and G10 are open; six universal entitie
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
 
----
+## 14. Current authoritative state — measured by pulse 87, 2027-01-01
 
-## 0.2.1 The queue does not compose by append — measured by pulse 69, 2026-12-31
+Sections 0.1–0.6, 11, 12 and 13 are left untouched as the pulse-05/31/32/34/35/37/39/46/47
+measurements. This section supersedes them where they disagree. It is appended at end-of-file and
+uses a number no earlier pulse claimed, so it composes by union with any other pulse that appends.
 
-**This section is inserted at a mid-file anchor on purpose.** Every pulse since 47 has recorded its
-authoritative state by appending a block at end-of-file, so those twenty-two blocks are mutually
-exclusive insertions at one position: git reports every pair as a conflict even though each branch is
-individually mergeable. That is measured, not argued (below), and it is why this entry is not an
-append. A register that can only receive one pulse at a time is not durable programme memory.
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **0** | **six red gates**: `adapter-conformance`, `security-metadata`, `router-composition`, `persistence-contract`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `main` red; #20 green and unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `main` red; #14 green and unmerged |
 
-Two head shapes exist in the queue opened after pulse 46, both re-read from GitHub at pulse start:
-`#863 -> #866` is a four-head stack, and `#867`–`#884` are eighteen independent heads off `main`.
+**Two corrections to §12 and §13.** The Arkadia draft queue is **empty** — the 39 heads #863–#901
+were merged by a human, which is what moved `main` to `f604495d`. And Arkadia `main` is **not
+green**: §13's "12 success, 0 failed" is superseded by six failing check-runs at `f604495d`.
 
-| Measurement (pulse 69, base `main` `3716ef77`) | Result |
-| --- | --- |
-| sequential merge of all 22 heads, no help | **18 of 22 conflict**, every one of them on this file, 17 of them on *nothing but* this file |
-| the same 22, letting the composition oracle union pure end-of-file appends | **21 compose**; only `#884` remains unresolved, on two test files as well as this one |
-| the three gates that are red on `main` (`security-metadata` ×2, `router-composition`) run on that composed tree | **95 passed** |
-| full suite, composed tree | **16 failed / 6666 passed / 1 error** vs `main`'s **14 failed / 6451 passed / 1 error** |
-| node identity | **+3 repaired** (the gates `main` is red on), **−5 introduced**, all in `tests/test_programme_register_structure.py` |
-| ordering | the stack must merge first and in its own order; the eighteen siblings union in any order |
+**What pulse 87 established (detail in [`pulses/PULSE-87.md`](pulses/PULSE-87.md)).** PR #902 merged
+the universal `Production` entity as a **manager with no address**: `solspire/platform_production_entity.py`
+(434 lines), `tests/test_platform_production_entity.py` (524 lines, 18 nodes) and eight adjudicated
+entries in `tests/fixtures/openapi_auth_boundaries.json` all landed, while the router diff that
+merged was `2+/1-` — the import and a newline. The eight `@router` definitions never landed, so every
+`POST .../productions` was `404` and 23 nodes were red on `main`. They are now restored, and the
+authorization inventory describes the live application again: composed **423**, pinned **423**, with
+**0** stale entries and the three Organisation operations the queue merged unadjudicated now
+adjudicated from the live schema (additions only: 3 added, 0 changed, 0 removed).
 
-Three findings the composition produced that no individual pull request could observe:
+Full-suite failing/error node set: `main` **48** nodes (`8d5d30a7…`) → branch **25** (`acbcf81f…`),
+with **zero** nodes only on the branch. The 23 repaired nodes are the 18 Production guard, 3 gate
+wiring and 2 boundary nodes.
 
-1. **The queue does not compose green as it stands.** `#880` (pulse 64) adds
-   `tests/test_programme_register_structure.py` *and* a 1,186-line append that reproduces pulses
-   47–63's blocks; on `main` + `#880` alone the guard passes (**12 passed**), and composed with
-   `#863`–`#883` it fails on **5 nodes** because each block then exists twice. A branch cannot observe
-   a defect whose effect is a function of its siblings.
-2. **`#884` is stale, not merely conflicting.** It re-pins the composed-operation inventory at `399`
-   and restores a recovery assertion; the composed queue already pins **415** operations and already
-   defines `test_a_documented_recovery_procedure_is_executed`, because later pulses added platform
-   operations. Merging it would move the pin backwards.
-3. **`main`'s red gates are repaired by the queue itself**, before `#884` exists. The queue is not a
-   repair for `#884`; `#884` is a duplicate of a repair already in the queue.
-
-The harness is `scripts/programme_queue_composition.py` (guards:
-`tests/test_programme_queue_composition.py`, 14 nodes) and the decision record is
-[`QUEUE-COMPOSITION-01.md`](QUEUE-COMPOSITION-01.md). It is read-only: it composes in a throw-away
-detached worktree and never pushes. It resolves a conflict only when the incoming side is the merge
-base plus a tail — a mid-file edit, a deletion, or a path outside the allowlist fails closed.
-
-Measured here; **no merge, no deployment, no data mutation, no acceptance.** Which line supersedes
-which remains the owner's decision, and the merge itself remains human-only (GOV-03/GOV-04).
-
----
-
-## 14. Current authoritative state — measured by pulse 90 (2027-01-01)
-
-Sections 0.1–0.6, 11, 12, 13 and the relocated §0.2.1 are left untouched as the
-pulse-05/31/32/34/35/37/39/46/47/69 measurements. This section is the newer reading and supersedes
-them where they disagree. It is appended at end-of-file after §0.2.1, so the measured-state log now
-reads in pulse order; §0.2.1's body is byte-identical to the pulse-69 append and only its position
-changed (pulse 90 §3).
-
-| Repository | `main` | Open drafts |
-| --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **3** (#903 pulse 87, #904 pulse 88, #905 pulse 89) |
-| `Arkadia-Oversoul-Prism/church-media-os` | not re-read this pulse | — |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-read this pulse | — |
-
-**The register's own gate is red, and it has been red since the gate was introduced.**
-`register-integrity` fails on `main` `f604495d` and on **all three** open heads, so it is the one
-red gate no open pull request repairs and the one that blocks the whole queue. Measured by replaying
-the guard in a detached worktree: at `ed394b9c` — the merge of **#880**, the pull request that added
-the guard — it was already **2 failed, 10 passed**, and the register did not change in that merge
-(1,292 lines on both sides). Pulse 69's `§0.2.1` added a third failure. So pulse 64's claim that the
-guard "passes on `main` + `#880` alone (**12 passed**)" is contradicted by the merged commit; the
-reconciled register it was written against was never merged.
-
-**Two of those nodes demanded a document state no revision has ever carried.** They asserted that
-`§13.1`, `§16.1` and a `## 28.` reconciliation section exist. `git log --all -S` finds none of them
-in any revision, and heads `#903`/`#904`/`#905` carry none either. The property those nodes exist to
-protect — a collided identifier is claimed by exactly one pulse, and a reassignment names its own
-pulse — is now asserted directly, with four new controls, instead of being inferred from a document
-shape. **The §13 collision reconciliation is outstanding**: no revision of this file has ever
-reassigned `§13`, so the register states that rather than implying the reconciliation happened.
-
-**Durable memory had lapsed for seventeen pulses.** Pulses 70–86 each wrote
-`docs/programme/pulses/PULSE-nn.md` and **none** of them appended a current-state section to this
-register: the newest section before this one is pulse 69's, and §10's pointer table stops at pulse 39.
-Four record files are absent entirely (`PULSE-77.md`, `PULSE-78.md`, `PULSE-83.md`, `PULSE-84.md`).
-Directive §B asks for the register to be updated at every successful pulse; this is the measured gap,
-recorded rather than back-filled, because reconstructing another pulse's measurement is exactly the
-rewriting this document forbids.
-
-| Pulse records present on `main` | Where |
-| --- | --- |
-| 40–76, 79–82, 85–86 | `docs/programme/pulses/PULSE-nn.md` (pointer table §10 stops at 39) |
-| 77, 78, 83, 84 | **absent** — no record file exists |
-| 87, 88, 89 | unmerged — #903, #904, #905 respectively |
-
-**`main` carries six red checks at `f604495d`.** Four are owned by the open drafts and one is not
-engineering work at all:
-
-| Check | Cause measured this pulse | Owner |
-| --- | --- | --- |
-| `adapter-conformance` | the `Production` router diff merged as `2+/1-`, so 0 of 8 routes exist | #903 |
-| `security-metadata` | 8 fixture entries adjudicate operations no live route serves | #903 |
-| `persistence-contract` | `row_factory=dict_row` rows read positionally → `KeyError: 0` on every PostgreSQL connect | #904 |
-| `router-composition` | `TASK` publishes no shared envelope (#905) **and** the capability matrix names an assertion that does not exist (unclaimed) | #905 / **unclaimed** |
-| `register-integrity` | this section | **this pulse** |
-| `Deployed revision is the pushed revision` | production reports `3abbafbe`; `main` is `f604495d`. `3abbafbe` **is** an ancestor of `main`, so this is deployment lag, not divergence | **BLOCKED** — deployment authority |
-
-**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; G7 (authorised identity exercising a product workflow), G8, G9 and G10 are open for all
-three deliverables; the deployed leg of G6 is unmeasured. A green register gate is not a green
-programme, and a repair is not an acceptance.
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main`s stay red until a human merges #20 and #14; four of Arkadia's six red
+gates are untouched; the **Task and Approval entities publish no `entity_envelope`**, so directive
+D.1 item 8 ("universal entity contracts") is measurably absent for two live entities and
+`test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
+is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
+not an accepted capability, and a merge is not an acceptance.
