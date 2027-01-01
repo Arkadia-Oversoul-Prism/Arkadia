@@ -1328,3 +1328,67 @@ D.1 item 8 ("universal entity contracts") is measurably absent for two live enti
 `test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
 is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
 not an accepted capability, and a merge is not an acceptance.
+
+## 18. Farm OS pipeline state — measured at pulse 96, 2027-01-01
+
+Sections 0.1–0.6, 11–14 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87
+measurements; this section supersedes them where they disagree. It is appended at end-of-file.
+Its heading deliberately does **not** use the `measured by pulse <n>` form: the open stack
+#909/#910/#911 already claims current-state sections 15/16/17 for pulses 93/94/95, and a
+numbered measurement section appended ahead of that stack would make the register's
+current-state sequence non-monotonic on whichever tree merged first. The structural gate reads
+headings, so this section stays out of that ordering without pretending the measurement is not
+one. Detail: [`pulses/PULSE-96.md`](pulses/PULSE-96.md).
+
+| Repository | `main` | Open PRs | `main` CI |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **3** drafts (#909–#911, a stack: 93/94/95) | **4 red**: `security-metadata`, `router-composition`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28, pulse 96) | **red** on both required checks |
+
+**Three corrections to §12/§13/§14.**
+
+1. **Pulses 87–92 are merged.** The Arkadia draft queue #903–#907 was merged by a human, which
+   moved `main` `f604495d` → `b2ad91ef`. §14's "5 open drafts" is superseded by 3.
+2. **Media OS `main` is green and its queue is empty.** §14 recorded `df3dd60d` with 10 open
+   drafts and a red `main`. Measured now: `93acb10f`, **0** open PRs, both required checks
+   `success`. This is the first recorded green Media OS `main` in the programme.
+3. **Farm OS `main` is red for a reason nobody had read.** Both required checks fail at
+   `npm run typecheck` — the *fifth* step of `validate` — so build, unit, acceptance, atomic,
+   e2e and backup were **skipped, not passed**. Every earlier statement about those steps at
+   `8c6c6ac` was unmeasured.
+
+**Arkadia's three engineering red checks are claimed, and their shape is instructive.** The
+composed application at `b2ad91ef` serves the **eight Production** operations and **no
+Deliverable** operation, while `tests/fixtures/openapi_auth_boundaries.json` pins the **eight
+Deliverable** operations and **no Production** one. The sets differ in both directions at
+**equal length** (423 = 423), so the count literal could not see it and only the set assertion
+could. That is the composition hazard pulse 92 predicted, arriving exactly as predicted; #909
+repairs the routes, the fixture and the register's `§13` sentence. The fourth red check is
+deployment drift and needs deployment authority under ADR-016.
+
+**What pulse 96 established (detail in [`pulses/PULSE-96.md`](pulses/PULSE-96.md)).** Farm OS
+`main` was red because `4f8c228` ("Merge branch 'main' into compose/farm-queue-01") took
+`src/lib/access.ts` from `main` and its two **callers** from the compose branch, producing a
+call site with no import and no definition — a state present in neither parent. The helper is
+`withOrgWideRows`, and the callers are tenant scoping, so the loss is behavioural: two atomicity
+nodes are red on `main` for it. Four files are restored byte-identically to `1f299d5`, the
+merge's own discarded parent — loss restoration, not design. Three further red steps were hidden
+behind the typecheck failure: a suite that built its own `prisma migrate reset`, a guard-user pin
+that held 8 files while the tree has 14, and an assertion that read `process.env.DATABASE_URL`
+through a default parameter and so held only where the ambient URL was itself refused. Repaired
+tree: typecheck 0 errors, build compiled, unit 242/242, acceptance 24/24, atomic 149/149, e2e
+16/16, backup 14/14 (main: 6 errors, 238/242, 24/24, 147/149, 0/15, not reached).
+
+**A merge is not an integration, recorded for the second time.** Farm OS #24–#27 were merged
+between 06:15:50Z and 06:17:03Z with **non-`main` bases**, so four PRs recorded as merged are
+absent from the default branch; `main..origin/compose/farm-queue-01` is `c6ea0b1`. Domains 5, 13
+and 9 are merged somewhere that is not the default branch. Pulse 96 carried only #24's `ea7d10c`,
+because it repairs an existing red step; the three domains are left for a compose PR under human
+authority rather than smuggled into a pipeline repair.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`. No Farm OS adapter exists, so §D.3 proof items 5–9 remain unproven by execution.
+`PERSON`, `PRODUCTION` and `EVENT` remain unbound universal entities (#910/#911 claim `ASSET` and
+`RESOURCE`). G5 is UNKNOWN at every head named here; G6's deployed leg is unmeasured; G7, G8, G9
+and G10 are open. A green pipeline is a pipeline, not an accepted product.

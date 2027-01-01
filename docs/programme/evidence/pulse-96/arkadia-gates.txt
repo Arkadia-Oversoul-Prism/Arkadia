@@ -1,0 +1,14 @@
+# Pulse 96 — Arkadia-side measurements (2027-01-01T09:24:56Z)
+
+Base: main b2ad91ef9370c5725337c160f785c8bfacbc10c8
+
+## Register and programme gates
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_autonomy.py
+FAILED tests/test_programme_register_structure.py::test_the_register_never_silently_drops_the_collision
+1 failed, 390 passed, 3 skipped, 6520 deselected, 1 warning, 1 error in 48.73s
+
+## CP10 mutation boundary judge over this change's paths
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
