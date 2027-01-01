@@ -1,0 +1,18 @@
+# Pulse 99 live functional probe — composed tree
+# run 2027-01-01T13:19:32Z
+# command: SOLSPIRE_PROJECTS_DB=/tmp/p99probe.db PYTHONPATH=$PWD python docs/programme/evidence/pulse-99/live-probe.py.txt
+
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+store: /tmp/p99probe.db
+BOUND_TYPES: ORGANISATION, WORKSPACE, PROJECT, TASK, APPROVAL, DELIVERABLE, ASSET, RESOURCE, PRODUCTION
+unbound    : PERSON, EVENT
+
+POST /organisation-workspaces -> 201
+POST /projects -> 201
+POST /organisation-workspaces/30c7ac8d-a327-47bd-ad3c-44ea4c83da29/assets -> 201 envelope=ASSET version=1.0 lifecycle=ACTIVE OK
+POST /organisation-workspaces/30c7ac8d-a327-47bd-ad3c-44ea4c83da29/resources -> 201 envelope=RESOURCE version=1.0 lifecycle=ACTIVE OK
+POST /organisation-workspaces/30c7ac8d-a327-47bd-ad3c-44ea4c83da29/productions -> 201 envelope=PRODUCTION version=1.0 lifecycle=ACTIVE OK
+
+negative control, unauthenticated POST /assets -> 401 (401 expected) OK
+
+RESULT: PASS

@@ -1,0 +1,47 @@
+Pulse 95 — the universal Resource entity guard
+Measured 2027-01-01 in a fresh sandbox on branch feat/platform-resource-entity-01,
+stacked on PR #910's head 0d602430 (the programme's own queue order).
+
+$ python -m pytest tests/test_platform_resource_entity.py -q
+28 passed in 4.72s
+
+Collected by file, not inferred from a total:
+$ python -m pytest tests/test_platform_resource_entity.py --collect-only -q | tail -1
+28 tests collected
+
+The 28 nodes, by the property each holds:
+  identity/contract       an entity is created, listed and read with contract_version
+  category vocabulary     unknown kind is 422 WORKSPACE_INVALID; every kind is accepted
+  read narrowing          kind / lifecycle / parent / roots_only all select
+  concealment             a foreign parent is a 404 indistinguishable from absent
+  open chain              a suspended or retired scope takes no sub-scope
+  open chain (transitive) a suspended *ancestor* closes the chain, and is named
+  cycles                  reparent refuses a cycle, and says so
+  self-parent             a scope cannot be its own parent
+  moves                   reparent moves, and null lifts to the top level
+  depth                   nesting beyond MAX_DEPTH (8) is refused
+  retirement              a reason is required, is stored and is audited
+  ordered closure         retire refuses while a sub-scope is open, and names it
+  ordered closure         archive is reachable from RETIRED only, and is terminal
+  ordered closure         archive refuses while a sub-scope is unarchived
+  transitions             each verb refuses an origin it does not declare
+  reopen                  a scope cannot reopen under a closed ancestor
+  concurrency             a stale If-Match is a 409, not a lost write
+  authorization           9 operations, every one 401 for an anonymous caller
+  authorization           a GUEST reads the hierarchy and cannot change it
+  authorization           a MEMBER cannot declare or close a scope
+  authorization           an ADMIN's own action is audited as the ADMIN
+  isolation               a foreign workspace's scope is concealed from every read
+  universal boundary      _COLUMNS equals the live PRAGMA table_info
+  universal boundary      RESOURCE is in BOUND_TYPES and its envelope is conformant
+  provenance              a declared product projection reports PRODUCT source
+  provenance              an external_ref with no product is refused
+  projection              an unregistered product, and an uninstalled one, refuse
+
+Two defects were found by the guard before it was green, and both were repaired in
+the source rather than by weakening the assertion:
+  * the closed-parent refusal named no scope, so an operator could not tell which
+    container held the chain closed -> the message now carries the ancestor id;
+  * the foreign-parent refusal and the absent-parent refusal were compared by whole
+    body, which differs only by request_id -> the assertion now compares the code
+    and the message, which is the property actually claimed.
