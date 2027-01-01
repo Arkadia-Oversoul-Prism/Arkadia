@@ -101,8 +101,8 @@ ENTITY_TYPES: tuple[str, ...] = UNIVERSAL_TYPES + PLATFORM_RECORD_TYPES
 #: ``PERSONAL`` workspace class - a personal workspace is a ``WORKSPACE`` and is
 #: already bound as one, and relabelling it would give one row two types.
 BOUND_TYPES: tuple[str, ...] = (
-    "ORGANISATION", "WORKSPACE", "PERSON", "PROJECT", "TASK", "ASSET",
-    "RESOURCE", "PRODUCTION", "APPROVAL", "EVENT", "DELIVERABLE",
+    "ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL", "DELIVERABLE",
+    "ASSET", "RESOURCE", "PRODUCTION",
 )
 
 #: Where an entity's record originated. ``UNKNOWN`` is a first-class value: a

@@ -127,43 +127,6 @@ class Lab:
             201,
         )["deliverable"]
 
-    def asset(self, workspace_id: str, name: str = "Feed mill line 1",
-              kind: str = "EQUIPMENT") -> dict:
-        return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/assets",
-                             json={"display_name": name, "asset_kind": kind}),
-            201,
-        )["asset"]
-
-    def resource(self, workspace_id: str, name: str = "Aquaculture",
-                 kind: str = "DIVISION") -> dict:
-        return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/resources",
-                             json={"display_name": name, "resource_kind": kind}),
-            201,
-        )["resource"]
-
-    def production(self, workspace_id: str, project_id: str,
-                   name: str = "Series 1 run") -> dict:
-        return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/productions",
-                             json={"display_name": name, "project_id": project_id}),
-            201,
-        )["production"]
-
-    def production_verb(self, workspace_id: str, production_id: str,
-                        verb: str) -> dict:
-        return self.ok(
-            self.client.post(
-                f"{WORKSPACES}/{workspace_id}/productions/{production_id}/{verb}")
-        )["production"]
-
-    def person(self, workspace_id: str, name: str = "Nadia Okafor", **extra) -> dict:
-        return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/people",
-                             json={"display_name": name, **extra}),
-            201,
-        )["person"]
     def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
               **extra) -> dict:
         return self.ok(
@@ -260,10 +223,6 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "resource": ("RESOURCE", lab.resource(workspace["id"], "Aquaculture")),
         "production": ("PRODUCTION",
                        lab.production(workspace["id"], platform_project["id"])),
-        # A person is minted from the OWNER's own membership, so this producer
-        # needs no second identity to exist.
-        "person": ("PERSON", lab.person(workspace["id"])),
-        "event": ("EVENT", lab.event(workspace["id"])),
     }
 
 
@@ -383,7 +342,7 @@ def test_attach_leaves_every_published_key_intact():
 CONFORMANCE_PRODUCERS = (
     "organisation", "workspace.organisation", "workspace.personal", "membership",
     "installation", "project.product", "project.platform", "task", "approval",
-    "deliverable", "asset", "resource", "production", "person", "event",
+    "deliverable", "asset", "resource", "production",
 )
 
 
@@ -474,17 +433,6 @@ LEGACY_KEYS = {
     "production": {
         "id", "workspace_id", "project_id", "display_name", "lifecycle",
         "created_by", "created_at", "updated_at", "version", "source_product",
-        "external_ref", "entity_type",
-    },
-    "person": {
-        "id", "workspace_id", "subject_ref", "display_name", "lifecycle",
-        "source_product", "external_ref", "created_by", "created_at",
-        "updated_at", "version", "entity_type",
-    },
-    "event": {
-        "id", "workspace_id", "project_id", "production_id", "deliverable_id",
-        "event_type", "subject_ref", "occurred_at", "recorded_at", "created_by",
-        "lifecycle", "superseded_by", "version", "source_product",
         "external_ref", "entity_type",
     },
 }
