@@ -1813,3 +1813,66 @@ remain open.
 
 A restored or newly bound entity is not an accepted capability, a green local suite is not
 CI, and a merge is not an acceptance.
+
+## 23. Current authoritative state — measured by pulse 102, 2027-01-01
+
+**Base:** Arkadia `main` = `08898620a964f561410e5e600a8e48ca3dc6fc47`; Media OS `93acb10f`;
+Farm OS `8c6c6ac` (red, claimed by #28). Re-read from GitHub at pulse start.
+
+**The queue did not compose, and that was unmeasured until this pulse.** The four open
+drafts #914–#917 are four links of one chain, each green against its own tree. Merging
+#916 onto #915's head produced five content conflicts. Merging them one at a time would
+have put an unrecorded conflict resolution on whoever merged second.
+
+**What this pulse establishes.** Each head is a *pure insertion set* against `main` in
+`solspire/platform_workspace_router.py` (#915 +472, #916 +150, #917 +134), so the
+composition is arithmetically determined: `1350 + 472 + 150 + 134 = 2106` lines, measured
+2106. Branch `feat/platform-universal-entity-composition-01` merges all four heads
+(each verified an ancestor) and carries the resolved tree.
+
+**Directive D.1 item 8 is now complete at the contract layer.** All **11 of 11** universal
+types publish the shared envelope — `unbound_universal_types() == ()` — and a live
+producer emits each one, asserted through the real router by
+`test_every_universal_entity_carries_the_shared_envelope` in both directions
+(`observed & UNIVERSAL_TYPES == set(BOUND_TYPES)`). The exact-set boundary pin moved
+`431 → 460 = 431 + 19 + 6 + 4` and the composed app serves exactly that set, with zero
+stale entries.
+
+**The composition tripped a designed tripwire, and it was right.**
+`test_the_unbound_universal_types_are_named_not_implied` asserted a gap existed so that
+the day the last type was bound it would force the capability row to be promoted rather
+than left as a passing skip. That demand is now satisfied: the `Universal entity
+contracts` row is `PRESENT` with executable evidence, and the tripwire is two-directional
+(an unbound type must demote the row) instead of deleted. Two producers — `person` and
+`event` — were also added to `CONFORMANCE_PRODUCERS` and `LEGACY_KEYS`, because a producer
+the fixture builds must not escape the conformance check by being absent from a
+hand-maintained list.
+
+**Measured.** 196 passed (envelope + foundation acceptance + both boundary suites);
+43 passed (architecture + route composition + its wiring guard); 142 passed (adapter
+conformance, manifest derivation, the six entity suites, both wiring guards); 34 passed
+(register structure + CI wiring); CP10 boundary judge PASS over 78 changed paths;
+`api/main.py` compiles and is untouched at 2600 lines. Full suite on the composed tree:
+**11 failed, 7042 passed, 43 skipped, 2 xfailed, 1 error**. Attributed by node identity,
+never by count: the failing/error set is **12 nodes** (`sha256 650b48ac…`) and `comm -3`
+against the same three files re-run on `main` `08898620` is **empty**. The three are the
+CE-01 `weaver.autonomy` collision (sovereign-reserved), the ten
+`test_mission_lifecycle_adapter_contract.py` environment-only failures, and one
+pre-existing `main` failure.
+
+**Gates.** Closed: G1 architecture, G2 implementation for D.1 item 8, G4 tests. Open: G3
+(adapter-level authorization proof), G6 (no product adapter has been run against this
+composed API), G8 (partially), G9 human acceptance, G10 commissioning.
+
+**Blocker classes.** Human merge authority (GOV-04) governs this PR; Farm OS `main` is red
+and claimed by #28; the Media adapter manifest fixture pins `9a01f19a`, a revision that has
+since diverged from that repository's `main`, so it evidences adapter *shape* and not
+provenance.
+
+**Next eligible move.** Either run the Media OS read-only adapter against this composed
+platform surface (turning G6 from parallel-but-unproven into proven), or repair Farm OS
+`main` (currently red and owned by #28). The register ranks the former higher only if the
+composition merges; until then the adapter work has no stable base.
+
+A composed tree is not a merge, a merge is not a deployment, and eleven bound entity types
+are not eleven accepted capabilities.

@@ -1,0 +1,6 @@
+branch (composed) full suite:
+11 failed, 7042 passed, 43 skipped, 2 xfailed, 8 warnings, 1 error in 522.51s (0:08:42)
+main baseline, targeted re-run of the same three files:
+11 failed, 9 passed, 1 error in 0.27s
+comm -3 on the sorted FAILED/ERROR node sets: EMPTY (identical)
+node-set sha256: 650b48ac3baa340eca56a181937fde64d1ca33112eb06a7d6f0d7bdc41557d3c
