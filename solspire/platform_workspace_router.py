@@ -22,6 +22,7 @@ from solspire.platform_entity_envelope import attach
 from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,
 )
+from solspire.platform_person_entity import get_person_manager
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_production_entity import get_production_manager
 from solspire.platform_resource_entity import get_resource_manager

@@ -1,0 +1,40 @@
+# Pulse 100 - CI, measured on head c4997db8dc8177d4683a2b2bf8a7a64648aecacf
+# captured 2027-01-01T14:31:15Z
+
+## gh pr checks 916
+Full-history secret scan	pass	7s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199233/job/164590546936	
+adapter-conformance	pass	38s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199436/job/164590547879	
+audit-chain	pass	40s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199199/job/164590547393	
+baseline-fingerprint	pass	12s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199262/job/164590547376	
+beta-beta-01-english	pass	17s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199361/job/164590547314	
+beta-beta-02-hausa	pass	20s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199361/job/164590547675	
+boot-syntax	pass	15s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199421/job/164590547507	
+boundary	pass	47s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199214/job/164590547154	
+bundle-beta-evidence	pass	5s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199361/job/164590677476	
+console-contract	pass	6m8s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199293/job/164590547199	
+mvp2-validation	pass	40s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199222/job/164590547222	
+native-arkadia-golden-workflow	pass	44s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199361/job/164590677475	
+persistence-contract	pass	1m8s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199216/job/164590547458	
+posture-currency	pass	42s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199194/job/164590547391	
+provider-forensics	pass	18s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199553/job/164590548113	
+register-integrity	pass	14s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199239/job/164590547186	
+root-doc-deployment-host	pass	14s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199183/job/164590547251	
+router-composition	pass	1m24s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199178/job/164590546907	
+security-metadata	pass	49s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199395/job/164590547576	
+stellar-contract	pass	39s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199280/job/164590547052	
+test	pass	39s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199227/job/164590547201	
+trigger-coverage	pass	18s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199327/job/164590547184	
+verdict-step-integrity	pass	16s	https://github.com/Arkadia-Oversoul-Prism/Arkadia/actions/runs/53151199317/job/164590547050	
+
+## PR state
+{"baseRefName":"main","headRefOid":"c4997db8dc8177d4683a2b2bf8a7a64648aecacf","isDraft":true,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","number":916,"reviewDecision":""}
+
+## The gate executed the new steps (step log, not the job conclusion)
+router-composition	Universal entity envelope (directive D.1 item 8)	﻿2027-01-01T14:23:17.6764908Z ##[group]Run python -m pytest tests/test_platform_entity_envelope.py -q
+router-composition	Universal entity envelope (directive D.1 item 8)	2027-01-01T14:23:22.1467928Z 38 passed in 4.20s
+router-composition	Universal Person entity	﻿2027-01-01T14:23:30.6716707Z ##[group]Run python -m pytest tests/test_platform_person_entity.py -q
+router-composition	Universal Person entity	2027-01-01T14:23:34.7540041Z 27 passed in 3.81s
+router-composition	Person entity CI-wiring guard	﻿2027-01-01T14:23:34.8419726Z ##[group]Run python -m pytest tests/test_platform_person_ci_wiring.py -q
+router-composition	Person entity CI-wiring guard	2027-01-01T14:23:37.1594400Z 11 passed in 2.08s
+router-composition	Arkadia One universal foundation acceptance	﻿2027-01-01T14:23:47.3220694Z ##[group]Run python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
+router-composition	Arkadia One universal foundation acceptance	2027-01-01T14:23:58.8997446Z 112 passed in 11.30s

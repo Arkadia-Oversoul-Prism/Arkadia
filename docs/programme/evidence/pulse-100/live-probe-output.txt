@@ -1,0 +1,17 @@
+composed operations : 437
+pinned operations   : 437
+count literals agree: True
+pinned == composed  : True
+
+universal types     : 11
+bound types         : ('ORGANISATION', 'WORKSPACE', 'PERSON', 'PROJECT', 'TASK', 'APPROVAL', 'DELIVERABLE')
+unbound             : ('ASSET', 'RESOURCE', 'PRODUCTION', 'EVENT')
+D.1 item 8 complete : False
+
+PERSON operations served: 6
+  GET /api/platform/v1/organisation-workspaces/{workspace_id}/people  ->  firebase_bearer
+  GET /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}  ->  firebase_bearer
+  PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}  ->  firebase_bearer
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/people  ->  firebase_bearer
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}/deactivate  ->  firebase_bearer
+  POST /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}/reactivate  ->  firebase_bearer
