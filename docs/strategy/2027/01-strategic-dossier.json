@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "ARK-STRAT-2027-001",
+  "record_type": "strategic_dossier",
+  "working_record": "arkadia",
+  "title": "Arkadia 2027 Strategic Intelligence Dossier",
+  "status": "proposed_for_founder_review",
+  "accountable_owner": "Founder",
+  "effective_date": "2027-01-01",
+  "first_review_date": "2027-01-31",
+  "review_cadence": {
+    "monthly": "Last calendar day of each month",
+    "quarterly": [
+      "2027-03-31",
+      "2027-06-30",
+      "2027-09-30",
+      "2027-12-31"
+    ]
+  },
+  "linked_records": {
+    "prediction_register": "ARK-PRED-2027-001",
+    "execution_register": "ARK-EXEC-2027-001"
+  },
+  "thesis": "2027 is likely to be the year governed intelligence becomes operationally important: intelligence will become more abundant, while authority, reliability, evidence and accountability remain scarce. Arkadia should compete as a governed operational environment, not as a foundation-model provider or generic chatbot.",
+  "positioning": {
+    "category": "Governed AI operating environment",
+    "promise": "Make intelligence inspectable, authorised, executable and useful without transferring final decision authority from people.",
+    "principles": [
+      "Human authority remains the decision boundary.",
+      "CAN ≠ MAY ≠ DID.",
+      "Specification ≠ implementation; execution ≠ completion; deployment ≠ acceptance.",
+      "No prediction without evidence; no execution without authority; no acceptance without verification.",
+      "Unknown is not zero; uncertainty must remain visible."
+    ]
+  },
+  "commercial_thesis": {
+    "primary_customer_problem": "Organisations want practical AI productivity but cannot safely delegate consequential work without clear permissions, traceability, reliability and human approval.",
+    "value_proposition": [
+      "Role- and project-scoped workspaces",
+      "Explicit authority and approval boundaries",
+      "Traceable execution events and evidence",
+      "Institutional knowledge with provenance",
+      "Reusable operational workflows across verticals"
+    ],
+    "go_to_market": [
+      "Sell scoped paid implementations and pilots before broad platform expansion.",
+      "Lead with measurable workflow outcomes, not model novelty.",
+      "Use Church Media OS as a near-term vertical commercial proving ground while retaining a shared Arkadia core.",
+      "Use customer evidence to determine which vertical capabilities deserve productisation."
+    ],
+    "commercial_constraints": [
+      "Do not assume pilot interest is a contract or revenue.",
+      "Record delivery cost and customer outcome for each engagement.",
+      "Do not promise capabilities that have not passed acceptance."
+    ]
+  },
+  "predictions_ref": "ARK-PRED-2027-001",
+  "quarterly_decision_framework": [
+    {
+      "quarter": "Q1",
+      "gate_date": "2027-03-31",
+      "theme": "Foundation and credibility",
+      "pass_criteria": [
+        "Measured improvement in core performance and loading behaviour.",
+        "Conversation experience and project ownership/lifecycle verified end to end.",
+        "Critical permission-negative tests pass.",
+        "Consequential actions have traceable authorisation, execution and evidence.",
+        "At least one paid implementation or contracted pilot."
+      ],
+      "conditional_action": "Continue only with named remediation owners, dates and evidence; do not broaden scope to hide failed gates.",
+      "fail_action": "Freeze expansion and prioritise reliability, security and commercial validation."
+    },
+    {
+      "quarter": "Q2",
+      "gate_date": "2027-06-30",
+      "theme": "Commercial validation",
+      "pass_criteria": [
+        "Target at least two paid pilots or implementations.",
+        "Document customer outcomes and before/after baselines.",
+        "Repeatable onboarding and delivery playbook exists.",
+        "Delivery costs, gross contribution and support burden are measurable."
+      ],
+      "conditional_action": "Narrow target segment and revise offer based on observed conversion and delivery evidence.",
+      "fail_action": "Stop speculative vertical expansion; revisit buyer, offer and delivery economics."
+    },
+    {
+      "quarter": "Q3",
+      "gate_date": "2027-09-30",
+      "theme": "Platform reuse",
+      "pass_criteria": [
+        "At least two verticals demonstrably reuse shared core capabilities.",
+        "Permissions and evidence semantics remain consistent across verticals.",
+        "Repeatable integration and onboarding patterns are evidenced.",
+        "Second deployment requires materially less bespoke engineering than the first."
+      ],
+      "conditional_action": "Invest only in shared components with demonstrated reuse.",
+      "fail_action": "Reduce vertical breadth and consolidate around the proven workflow."
+    },
+    {
+      "quarter": "Q4",
+      "gate_date": "2027-12-31",
+      "theme": "Institutional readiness",
+      "pass_criteria": [
+        "Repeatable or recurring revenue is evidenced.",
+        "Customer retention and onboarding/support performance are measured.",
+        "Incident handling, recovery and governance controls are exercised.",
+        "2028 expansion has sustainable delivery and unit economics."
+      ],
+      "conditional_action": "Extend only the validated segments and workflows.",
+      "fail_action": "Prioritise cash discipline, retention and operational stability over expansion."
+    }
+  ],
+  "attention_allocation_percent": {
+    "reliability_and_foundations": 35,
+    "commercial_acquisition_and_delivery": 30,
+    "shared_platform_and_governance": 20,
+    "research": 10,
+    "experiments": 5
+  },
+  "scorecard": [
+    "Product reliability",
+    "Authority integrity",
+    "Evidence completeness",
+    "Paid pilot conversion",
+    "Implementation efficiency",
+    "Customer retention",
+    "Unit economics",
+    "Shared platform reuse"
+  ],
+  "evidence_protocol": {
+    "accepted_evidence_types": [
+      "External research and regulatory publications",
+      "Competitor product and pricing releases",
+      "Customer interviews and buying behaviour",
+      "Paid contracts, invoices and delivery records",
+      "Operational telemetry and acceptance reports"
+    ],
+    "classification": [
+      "VERIFIED",
+      "CORROBORATED",
+      "OBSERVED",
+      "INFERRED",
+      "HYPOTHESIS",
+      "UNVERIFIED"
+    ],
+    "required_fields": [
+      "claim_id",
+      "source",
+      "source_date",
+      "claim_or_observation",
+      "supporting_evidence",
+      "contradicting_evidence",
+      "geographic_and_industry_relevance",
+      "confidence",
+      "impact_if_wrong",
+      "next_review_date"
+    ],
+    "decision_actions": [
+      "ACCELERATE",
+      "MAINTAIN",
+      "INVESTIGATE",
+      "REMEDIATE",
+      "DEFER",
+      "STOP"
+    ],
+    "rules": [
+      "Record contradictory evidence, not only confirming evidence.",
+      "Confidence changes require a dated rationale and evidence reference.",
+      "A prediction never creates an engineering task automatically.",
+      "A task requires separate human approval and an accountable owner.",
+      "Do not treat generated summaries as primary evidence."
+    ]
+  },
+  "risk_register": [
+    {
+      "risk": "Engineering scope expansion",
+      "severity": "critical",
+      "mitigation": "One bounded acceptance target at a time; no feature expansion before foundations pass."
+    },
+    {
+      "risk": "Production reliability and authority failures",
+      "severity": "critical",
+      "mitigation": "End-to-end and negative permission tests; observable evidence; fail-closed behaviour."
+    },
+    {
+      "risk": "Cash-flow and delivery pressure",
+      "severity": "critical",
+      "mitigation": "Paid discovery, staged delivery and measurable commercial milestones."
+    },
+    {
+      "risk": "Data integrity and provenance gaps",
+      "severity": "critical",
+      "mitigation": "Canonical records, provenance, human confirmation and explicit unknown states."
+    },
+    {
+      "risk": "Commoditisation and model dependency",
+      "severity": "high",
+      "mitigation": "Differentiate through workflows, domain knowledge, evidence and provider abstraction."
+    },
+    {
+      "risk": "Customer adoption and founder dependency",
+      "severity": "high",
+      "mitigation": "Simple onboarding, documented playbooks, measured ROI and progressive delegation."
+    }
+  ],
+  "governance": {
+    "accountable_owner": "Founder",
+    "approval_rule": "Founder or explicitly delegated human authority must approve material strategy changes, task activation, access expansion, financial commitments, contracts and consequential execution.",
+    "non_claims": [
+      "This record is a strategy baseline, not proof of execution or market certainty.",
+      "Confidence values are judgemental planning estimates, not statistically calibrated probabilities.",
+      "No production deployment, customer commitment or financial approval is implied."
+    ]
+  },
+  "record_state": "DRAFT_FOR_FOUNDER_REVIEW"
+}
