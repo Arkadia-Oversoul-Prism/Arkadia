@@ -1,0 +1,49 @@
+"""Pulse 100 evidence probe - read-only, derives the PERSON surface from the app.
+
+Deliberately NOT named `*.py`: `tests/architecture/test_layer_boundaries.py` scans
+every tracked `.py` file and assigns it a layer, and
+`docs/programme/evidence/pulse-82/legacy-db-probe.py` is exactly that defect on
+`main` (a probe under `docs/` classified Layer 5 importing a Layer 2 module). The
+repair belongs to the pulse-98 lane; this probe does not reproduce the class.
+
+  PYTHONPATH=$PWD/archive/legacy_python python docs/programme/evidence/pulse-100/live-probe.py.txt
+"""
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path.cwd()))
+
+from api.main import app  # noqa: E402
+from solspire.platform_entity_envelope import (  # noqa: E402
+    BOUND_TYPES, UNIVERSAL_TYPES, unbound_universal_types,
+)
+
+METHODS = {"get", "put", "post", "delete", "patch", "options", "head", "trace"}
+schema = app.openapi()
+operations = {
+    f"{method.upper()} {path}"
+    for path, item in schema["paths"].items()
+    for method in item
+    if method.lower() in METHODS
+}
+people = sorted(op for op in operations if op.split(" ", 1)[1].endswith("/people")
+                or "/people/" in op)
+pinned = json.loads(
+    pathlib.Path("tests/fixtures/openapi_auth_boundaries.json").read_text()
+)
+
+print("composed operations :", len(operations))
+print("pinned operations   :", len(pinned))
+print("count literals agree:", len(operations) == len(pinned))
+print("pinned == composed  :", set(pinned) == operations)
+print()
+print("universal types     :", len(UNIVERSAL_TYPES))
+print("bound types         :", BOUND_TYPES)
+print("unbound             :", unbound_universal_types())
+print("D.1 item 8 complete :", not unbound_universal_types())
+print()
+print("PERSON operations served:", len(people))
+for op in people:
+    entry = pinned.get(op, {})
+    print(f"  {op}  ->  {entry.get('classification')}")

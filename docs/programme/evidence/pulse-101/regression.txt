@@ -1,0 +1,27 @@
+# Full-suite regression measurement — same environment, both trees
+
+## main (08898620a964f561410e5e600a8e48ca3dc6fc47)
+12 failed, 6864 passed, 44 skipped, 2 xfailed, 8 warnings, 1 error in 482.23s (0:08:02)
+EXIT=1
+6921 tests collected, 1 error in 39.87s
+failing/error nodes: 13  sha256 40f0231e9def1ccf77bd6ab27d058cb9669bb7d3bda112b98755fd9df82e457a
+
+## branch (feat/platform-event-entity-01)
+12 failed, 6900 passed, 43 skipped, 2 xfailed, 8 warnings, 1 error in 479.64s (0:07:59)
+EXIT=1
+6956 tests collected, 1 error in 39.09s
+failing/error nodes: 13  sha256 40f0231e9def1ccf77bd6ab27d058cb9669bb7d3bda112b98755fd9df82e457a
+
+## node-set delta
+only-on-main: 0
+only-on-branch: 0
+
+## collected-node attribution (+35)
+  +30  tests/test_platform_event_entity.py (new guard)
+  +1   tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_universal_event_entity_guard
+  +4   tests/test_openapi_security_production_contract.py parametrization over the 4 new pinned operations
+
+## passed delta (+36)
+  35 newly collected passed + 1 conditional skip->pass.
+  The skip is in the container-runtime branch of tests/test_engineering_lab_test_boundary.py:
+  that module passes 41/41 in isolation on BOTH trees, so the flip is session state, not this change.

@@ -1,0 +1,2 @@
+tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope PASSED [100%]
+============================== 1 passed in 0.70s ===============================

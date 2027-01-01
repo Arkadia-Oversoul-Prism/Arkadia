@@ -1,0 +1,5 @@
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+FAILED tests/architecture/test_layer_boundaries.py::test_every_evidence_probe_is_outside_the_architectural_domain
+FAILED tests/architecture/test_layer_boundaries.py::test_the_exclusion_covers_no_product_code
+FAILED tests/architecture/test_layer_boundaries.py::test_the_exclusion_is_load_bearing
+4 failed, 11 passed in 2.96s

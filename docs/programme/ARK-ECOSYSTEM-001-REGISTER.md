@@ -1385,67 +1385,79 @@ than applying the reassignment: the register therefore reports `recorded-outstan
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
 
----
+## 19. Current authoritative state — measured by pulse 98, 2027-01-01
 
-## 25. Current authoritative state — measured by pulse 104, 2027-01-01
-
-Sections 0.1–0.6, 11–15 are left untouched as earlier pulses' measurements. This section supersedes
-them where they disagree. It is appended at end-of-file under a number no open branch has claimed —
-§19–§22 belong to #914–#917, §23 to #918 and §24 to #919, all read from the *branches* rather than
-from `main`, because `main` still ends at §15.1.
+Sections 0.1–0.6 and 11–15 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with a
+number no earlier pulse claimed, so it composes by union with any other pulse that appends (§§16–18
+remain claimed by open heads; #912 merged without landing a register section).
 
 | Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **6** (#914–#919) | green: `register-integrity`, `Deployed revision is the pushed revision`, `Full-history secret scan`, `engineering-scheduler`, `root-doc-deployment-host` all `success`; `validate-workflow` `skipped` |
-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **1** (#30) | `validate` + `Typecheck, lint, tests, build` **success** |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **2** (#28, #29) | `validate` and `validate-and-test` **failure**; `backup` success |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914, this pulse) | **green: 4 success / 1 skipped / 0 failure**, including `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red (`validate`, `validate-and-test`); the repair on #28 is **green** and `MERGEABLE` |
 
-### 25.1 The bounded move
+**`main` moved twice during this pulse** (`b2ad91ef` → `8411f664` #909 → `08898620` #912), so the
+table above is the live reading and the pulse-start reading is recorded in `pulses/PULSE-98.md` §1.
+Arkadia `main` is **green**, and the deployment drift pulses 92 and 97 recorded as `MISMATCH` is
+closed — by a human act, not by this pulse.
 
-Farm OS `#25` (canine operations), `#26` (reporting/forecasting) and `#27` (workforce) are recorded
-as merged and are absent from `main`: each named the previous branch's head as its base, so the chain
-merged into itself and terminated on `feat/farmos-reporting-forecasting`. All four merge commits
-(`c6ea0b1`, `b209e4e`, `bdd2b80`, `6186ddf`) fail `git merge-base --is-ancestor` against `main`. The
-class is the third recorded instance in this programme (Arkadia `#910`/`#911`/`#913`, Media OS
-`#21`–`#29`, Farm OS `#24`–`#27`).
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 97 (PRODUCTION envelope, on #913). **Detail:**
+[`pulses/PULSE-98.md`](pulses/PULSE-98.md).
 
-`#28` repairs the tree those domains were built on and neither branch contains the other, so
-`compose/farmos-stranded-domains-01` (`3926c38`) is the only tree on which both are present.
-**Farm OS #29** carries it. The full `validate.yml` chain executed on it: 15 migrations from empty,
-typecheck 0 errors, build compiled, unit **279/279**, acceptance **29/29**, atomic **192/192**, e2e
-**17/17** (both `#28`'s node O and the chain's node P), backup **14/14**.
+**What pulse 98 established.** `main`'s four red checks are all BLOCKED on human authority (three
+repaired on #909, one deployment drift), and Farm OS's red `main` is repaired on green #28 — so §F
+rank 3 was free in exactly one place: `tests/architecture`, red on `main` from a single committed
+evidence probe (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, Layer 5 importing Layer 2).
+That artifact cannot be fixed — it is a record of a measurement, and rewriting it to satisfy a later
+gate would destroy the provenance of the measurement — so the **domain** was repaired: ADR-015
+governs the import graph, and a probe is not a node in it. `NON_ARCHITECTURAL_PREFIXES` in
+`tests/architecture/LAYER_MAP.py` declares two `docs/…/evidence` prefixes (never `docs`), applied by
+`_in_architectural_domain` in `test_layer_boundaries.py`, plus four guards that refuse a vacuous, an
+over-broad, and an unfalsifiable exemption and an importable package inside one. Architecture suite
+**1 failed / 10 passed → 15 passed**; full-suite node set **65 → 64** with `comm -13` empty.
 
-Both resolutions are **parent blobs**, so neither invented a state: `tests/e2e/workflows.test.mjs` is
-byte-identical to the chain tip, and `tests/unit/destructive-database-paths.test.ts` was moved from
-`#28`'s exact enumeration (14 names) to the chain tip's adoption-safe pin, because the composed tree
-has **17** guard users and an exact enumeration reddens on the very adoption its own first test
-demands. That second resolution is a **design** conflict, not a textual one, and it is recorded as
-such.
+**A second finding, recorded because it is the selector and not the guard.** No architecture gate ran
+at `b2ad91ef`: `architecture-budget.yml` is path-filtered to `api/**` and `tests/architecture/**`, and
+the pulse-92 merge touched neither, so the gate was red and unexecuted at the same revision. This
+branch changes `tests/architecture/**`, so both `architecture-budget.yml` and `provider-routing.yml`
+fire and the repair is judged by the gate it repairs.
 
-### 25.2 Correction — "no adapter exists for Farm OS" was a constant, not a measurement
+**Corrected count.** Pulse 97 recorded 13 `success` check-runs at `b2ad91ef`; the live tally is
+**12** (`4 failure / 12 success / 2 skipped`). The four engineering reds and two skips are identical.
 
-This register's §0.0 asserted that no adapter exists for Farm OS because the catalogue reports
-`adapter_state: "NOT_IMPLEMENTED"`. That value is the dataclass default at
-`solspire/platform_product_registry.py:65`; nothing derives it from either product repository.
+**What has NOT changed:** `main` remains red on four checks — merging this branch does not make it
+green and this pulse does not claim it does; CONTRACT-01 and CONTRACT-02 remain unratified, so nothing
+is `ACCEPTED`; no product adapter proof has been executed against the real platform API, so §D.2/§D.3
+remain unproven by execution and G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A green
+architecture suite is not an acceptance, and a merge is not a commissioning.
 
-Farm OS `main` carries a real read-only adapter — `src/lib/integration/arkadia/` (11 modules),
-`/api/integration/arkadia/{discovery,health}`, `scripts/arkadia-integration-proof.ts` and five test
-files. It executes on the composed tree: **83 unit nodes + 10 atomicity nodes, all passing** —
-identity binding by case-insensitive verified email, division-scoped reads, no-grant reads nothing,
-revocation stops discovery before the reader is used, discovery mutates nothing, `UNKNOWN` is not
-zero, pending approvals are visible but not enactable here.
+**A merge is not a landing — the stack's upper three PRs are not on `main`.** #910 (Asset), #911
+(Resource) and #913 (PRODUCTION envelope) all report `MERGED`, and **none of their merge commits is an
+ancestor of `main`** (`07cbbed1`, `b0398de4`, `b4fb3f00` all `NO`): they were stacked, so each merged
+into its parent *branch*, and #909 was squash-merged, so that branch will never reach `main`. The
+content is **absent, not lagging** — `platform_asset_entity.py` and `platform_resource_entity.py` do
+not exist on `main`, and `BOUND_TYPES` is six of nine. Recorded as the programme's highest-ranked open
+engineering item (`docs/programme/evidence/pulse-98/drift-and-orphaned-stack.txt`), which is why the
+next move is a re-landing rather than a new capability.
 
-D.3 read-only proof items 1–4 and 8–9 therefore have executing repository evidence. What is NOT
-proven is the deployed leg (G6) and operation by an authorised identity (G7). **The blocker is
-re-stated rather than closed:** the adapter exists and is tested; its conformance against the live
-platform, and any deployed observation, remain open.
+**Dependency relationships.** #914 is independent of everything; Farm OS #28 must merge before Farm OS
+`main` can be green; the orphaned stack must be re-landed as **one** composition from `main` (merge
+`b4fb3f00`, re-derive `BOUND_TYPES`/producers/`LEGACY_KEYS` and the OpenAPI boundary fixture from the
+composed schema) rather than re-applied branch by branch.
 
-### 25.3 What has NOT changed
+**Human approval requirements (all still open).** Merge of #914 and of Farm OS #28 are human-only
+under GOV-03/GOV-04; a decision on **re-landing the orphaned stack**, because re-opening or
+re-targeting already-merged PRs is a human act; ratification of CONTRACT-01/02; the F-2 dev-mode
+authorization decision; **branch protection / required checks for `main`** — `main` is green today by a
+human's diligence, not by an enforced gate, and #908 previously merged five red check-runs with
+nothing to stop it; any commissioning act.
 
-CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be `ACCEPTED`. Farm OS `main`
-is still red until a human merges a repair. `PERSON` and `EVENT` bindings sit in open drafts (#916,
-#917) and the four-way composition in #918. Media OS's nine stranded merges are composed in #30 and
-unmerged. G6's deployed leg, G7, G8, G9 and G10 are open. **Nothing was merged, deployed, mutated or
-accepted by this pulse.**
+**Next eligible bounded move.** **Re-land the orphaned stack** (§ "A merge is not a landing"). It
+outranks new capability because the programme already records that work as done: recovering a merged
+PR whose content never reached `main` is worth more than adding a fourth entity. After that, the **Media
+OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
+leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
-A merge is not an integration, a composition is not a merge, and a green suite is not acceptance.

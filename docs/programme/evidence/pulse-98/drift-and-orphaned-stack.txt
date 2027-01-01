@@ -1,0 +1,51 @@
+== pulse 98 — deployment/merge drift observed mid-pulse, and the orphaned stack ==
+
+measurement instant: during pulse 98, after the branch was pushed
+
+-- Arkadia main moved twice while this pulse was open --
+b2ad91ef  (pulse-start base)
+8411f664  #909 merged  'Pulse 93 - the Deliverable entity merged with a manager and no address (#908) (#909)'
+08898620  #912 merged  'docs(programme): pulse 96 ... (#912)'   <- live main
+
+-- CI on the new main (full 40-char SHA) --
+skipped	validate-workflow
+success	Deployed revision is the pushed revision
+success	Full-history secret scan
+success	register-integrity
+success	root-doc-deployment-host
+
+=> main is GREEN at 08898620: 4 success, 1 skipped, 0 failure.
+   'Deployed revision is the pushed revision' is now SUCCESS: the deployment drift recorded by
+   pulses 92/97 is closed (by a human act, not by this pulse).
+
+-- #910, #911, #913 report state MERGED --
+PR #910 MERGED base=fix/platform-deliverable-routes-restore-01 merge=07cbbed1
+PR #911 MERGED base=feat/platform-asset-entity-01 merge=b0398de4
+PR #913 MERGED base=feat/platform-resource-entity-01 merge=b4fb3f00
+
+-- but their merge commits are NOT ancestors of main --
+  07cbbed1 ancestor-of-main: NO
+  b0398de4 ancestor-of-main: NO
+  b4fb3f00 ancestor-of-main: NO
+
+-- and the branches they are reachable from --
+    origin/fix/platform-deliverable-routes-restore-01
+
+-- so the content is absent from main --
+  platform_asset_entity.py on main: 0
+  platform_resource_entity.py on main: 0
+  BOUND_TYPES on main:
+    BOUND_TYPES: tuple[str, ...] = (
+        "ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL", "DELIVERABLE",
+    )
+    
+
+=> #910 (Asset), #911 (Resource) and #913 (PRODUCTION envelope) were merged into their PARENT
+   BRANCHES, not into main. Because #909 was squash-merged (8411f664) the parent branch is no
+   longer an ancestor of main, so those three merges produce commits that will never reach it.
+   'MERGED' is a property of the pull request, not of the deployment tree.
+
+-- recovery path (not executed by this pulse) --
+  branch from main, merge b4fb3f00 (the stack tip merged into #911's branch), resolve the
+  BOUND_TYPES / producers / LEGACY_KEYS lists by re-derivation, re-derive the OpenAPI boundary
+  fixture from the composed schema, run the entity + envelope + foundation suites, open one PR.
