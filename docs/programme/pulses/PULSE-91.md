@@ -170,9 +170,18 @@ the audit store.
 pre-existing envelope failure; four live source controls each reddening exactly their intended
 assertion with the source restored byte-identically; full suite node-set delta **-1 repaired, 0
 introduced**; architecture 10 passed / 1 pre-existing failure; CP10 PASS.
-**CI:** measured at this branch's head after push (see the PR body for the exact check-run list).
-`router-composition` is the gate that runs this file and is path-filtered to it, so this change
-selects it.
+**CI:** measured at `6c873c66`. **11 of 14 check-runs `completed/success`**; each of the three
+failures was read from its own log rather than assumed:
+
+| Check | Log | Attribution |
+| --- | --- | --- |
+| `router-composition` | `1 failed, 89 passed` | the gate this pulse repairs; its **only** remaining failure is the envelope node claimed by #905 (`main` reads `2 failed, 87 passed` — this node plus that one) |
+| `register-integrity` | `3 failed, 25 passed` | pre-existing on `main`, repaired by #906; identical before and after this pulse's register append |
+| `native-arkadia-golden-workflow` | `1 failed, 10 deselected` | live external provider (`N-ATLaS Gradio runtime error`), never evidence about the tree |
+
+`router-composition` ran because the gate names this test file in its `paths` filter and runs it in
+its executing step, so the repair is runtime-proven rather than source-asserted. `register-integrity`
+ran because this branch touches `docs/programme/**`.
 **PR:** draft, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-91/` (`guard.txt`, `controls.txt`, `regression.txt`,
 `architecture.txt`).
