@@ -314,7 +314,17 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     # already adjudicated while no live route served them, and adjudicates the
     # three Organisation operations the merged queue left unadjudicated. The
     # literal was stale by four (it read 411 while the application served 415).
-    assert len(operations) == 423, f"Expected captured 423-operation inventory; got {len(operations)}"
+    #
+    # 423 -> 431 mounts the eight universal-Deliverable operations, whose entity,
+    # guard and fixture entries PR #908 merged while its router diff was `1+ 0-`
+    # and its base still predated the Production routes. The count is no longer
+    # restated here: it is the fixture's length, so it cannot drift from the
+    # inventory it pins. The literal was red on `main` three times for that
+    # reason alone (392 against 399, 411 against 420, 423 against 431).
+    assert len(operations) == len(pinned_boundaries()), (
+        f"Expected the {len(pinned_boundaries())}-operation inventory the boundary "
+        f"fixture pins; got {len(operations)}"
+    )
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

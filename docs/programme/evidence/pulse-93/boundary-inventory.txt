@@ -1,0 +1,28 @@
+Pulse 93 - OpenAPI boundary inventory re-derived from the COMPOSED live schema
+
+Pulse 92 stated the composition rule: whichever of #903 and #908 merged second must
+re-derive the fixture from the composed schema, because the composed tree serves both
+families - "431 entries, not 423". Both merged. Measured:
+
+  main b2ad91ef : live 423   pinned 423   only-live 8 (Production)  only-pinned 8 (Deliverable)
+  this branch   : live 431   pinned 431   only-live 0                only-pinned 0
+
+Derivation (not hand-editing): api.main.app.openapi() -> every method/path pair, with
+its x-arkadia-auth-boundary classification and its security requirement; the fixture is
+merged from that map, sorted, and written back.
+
+Fixture diff against main: 64 insertions, 0 deletions  (8 entries added, 0 removed)
+  added 8 : the universal Production operations
+  changed 0 : every added entry is firebase_bearer with security [{"FirebaseBearer": []}]
+  removed 0
+
+Both count literals are now DERIVED from the fixture rather than restated:
+  tests/test_openapi_boundary_determinism.py           assert len(live) == len(pinned)
+  tests/test_openapi_security_production_contract.py   assert len(operations) == len(pinned_boundaries())
+They had read 392 against a 399-entry fixture, then 411 against 420 (app served 415),
+then 423 against 431 - three times red on main for a reason unrelated to the tree judged.
+
+Positive control (the pin still bites): deleting one adjudicated entry reddens with
+  "the composed application serves 431 operations while the boundary fixture pins 430"
+Reclassification control: flipping one entry to anonymous_no_auth_guard reddens with the
+  operation named and both boundaries printed.
