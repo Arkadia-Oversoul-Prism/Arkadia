@@ -1,0 +1,45 @@
+C1	drop the workspace_id predicate from the parent-project lookup
+  file: solspire/platform_deliverable_entity.py
+  restored_byte_identical: True (0d425ee4b4b42ab1)
+  result: 1 failed in 0.52s
+
+C2	remove the separation-of-duties refusal on acceptance
+  file: solspire/platform_deliverable_entity.py
+  restored_byte_identical: True (0d425ee4b4b42ab1)
+  result: 1 failed in 0.52s
+
+C3	remove the SUBMITTED precondition from the decision path
+  file: solspire/platform_deliverable_entity.py
+  restored_byte_identical: True (0d425ee4b4b42ab1)
+  result: 1 failed in 0.56s
+
+C4	accept and ignore smuggled scope/decision fields
+  file: solspire/platform_workspace_router.py
+  restored_byte_identical: True (fcf6cfc2126d8eda)
+  result: 1 failed in 0.51s
+
+C5	drop the project-consistency predicate on the production parent
+  file: solspire/platform_deliverable_entity.py
+  restored_byte_identical: True (0d425ee4b4b42ab1)
+  result: 1 failed in 0.54s
+
+W-A	remove the executing step for the deliverable guard
+  file: .github/workflows/solspire-route-composition.yml
+  restored_byte_identical: True (02808f1f1daa9b6b)
+  result: 71 passed in 1.13s
+
+W-A	remove the executing step for the deliverable guard
+  file: .github/workflows/solspire-route-composition.yml
+  restored_byte_identical: True (f8f4651e9350cc28)
+  result: 2 failed, 8 passed in 2.18s
+
+W-B	drop the guard from the pull_request paths filter only
+  file: .github/workflows/solspire-route-composition.yml
+  restored_byte_identical: True (f8f4651e9350cc28)
+  result: 10 passed in 2.14s
+
+W-B	remove the deliverable suite from the pull_request paths filter only
+  file: .github/workflows/solspire-route-composition.yml
+  restored_byte_identical: True (f8f4651e9350cc28)
+  result: 2 failed, 8 passed in 2.16s
+  failing nodes: ['FAILED tests/test_platform_deliverable_ci_wiring.py::test_every_host_selects_the_suite_and_the_surface_it_judges']

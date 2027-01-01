@@ -16,6 +16,7 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_contract import PlatformContractRoute
+from solspire.platform_deliverable_entity import get_deliverable_manager
 from solspire.platform_entity_envelope import attach
 from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,

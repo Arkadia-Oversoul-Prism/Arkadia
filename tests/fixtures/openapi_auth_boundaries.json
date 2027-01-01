@@ -757,6 +757,22 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/members": {
     "classification": "firebase_bearer",
     "security": [
@@ -774,22 +790,6 @@
     ]
   },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{product_id}": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/productions": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}": {
     "classification": "firebase_bearer",
     "security": [
       {
@@ -1485,7 +1485,7 @@
       }
     ]
   },
-  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}": {
+  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}": {
     "classification": "firebase_bearer",
     "security": [
       {
@@ -2070,6 +2070,46 @@
       }
     ]
   },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/accept": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/reject": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/submit": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/supersede": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/invitations": {
     "classification": "firebase_bearer",
     "security": [
@@ -2143,46 +2183,6 @@
     ]
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations/{installation_id}/suspend": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/productions": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/archive": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/complete": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/resume": {
-    "classification": "firebase_bearer",
-    "security": [
-      {
-        "FirebaseBearer": []
-      }
-    ]
-  },
-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}/suspend": {
     "classification": "firebase_bearer",
     "security": [
       {
