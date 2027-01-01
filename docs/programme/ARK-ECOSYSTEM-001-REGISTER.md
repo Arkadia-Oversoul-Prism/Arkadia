@@ -1384,3 +1384,55 @@ Two earlier pulses claimed the same section number, and the reassignments (`13.1
 than applying the reassignment: the register therefore reports `recorded-outstanding`, not
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
+
+---
+
+## 16. Current authoritative state — measured by pulse 94, 2027-01-01
+
+Sections 0.1–0.6, 11, 12, 13, 14 and 15 are left untouched as earlier pulses' measurements. This
+section supersedes them where they disagree. It is appended at end-of-file under a number no earlier
+pulse claimed, so it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **1** — #909 (pulse 93), draft, **24/24 success** | **4 failure**: `router-composition`, `register-integrity`, `security-metadata`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | not re-measured this pulse |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | **0** | not re-measured this pulse |
+
+**Three corrections to §14 and §15.** Both product `main`s have advanced past the SHAs those sections
+record, and **every** open PR on both products has been merged by a human — the queues §14 measured at
+10 and 14 are empty. On Arkadia the queue is **one**, not five: #903–#907 merged, #908 merged as
+`b2ad91ef`, and #909 is the only open head.
+
+**The four red checks at `b2ad91ef` are one root cause and one authority boundary.** Three —
+`router-composition`, `security-metadata`, `register-integrity` — are repaired on **#909**, verified
+independently this pulse (mergeable `clean`, 24/24 check-runs `success` at `98cda111`, and its diff
+restores the eight Deliverable routes, the eight Production fixture entries and §15.1's outstanding-
+collision sentence). The fourth is deployment drift, which needs deployment authority under ADR-016.
+Rank 3 of directive §F is therefore **blocked on human merges and deployment authority**, not on
+engineering.
+
+**What pulse 94 established (detail in [`pulses/PULSE-94.md`](pulses/PULSE-94.md)).** `ASSET` is now a
+universal entity: ten operations on `/api/platform/v1`, a closed category vocabulary, an **optional**
+workspace-scoped parent, custody as a *membership* question (a foreign subject is refused, not
+stored), a retirement that states its reason with a restore that clears it, and an `ARCHIVED` state no
+verb leaves. It was chosen because it already had a **merged** consumer: `rhema-farm-os`'s
+`port.ts` declares `readAssets` and its `discovery.ts` projects each row as a universal `Asset`, so
+directive §D.3 proof item 6 had an adapter asking for an entity the platform never served.
+
+`BOUND_TYPES` gained `ASSET`, so directive §D.1 item 8 now binds **seven** of the eleven universal
+types. The boundary inventory was re-derived from the composed live schema — **431 → 441**, 10 added,
+0 removed, 0 reclassified, fixture diff 80 insertions / 0 deletions — and both count literals stayed
+derived, so the pin was not hand-edited.
+
+**The branch is stacked on #909, deliberately.** Deriving the boundary fixture from `main`'s schema
+would have removed the eight Deliverable entries #909 restores, reverting another pulse's work;
+deriving it from #909's tree keeps this diff purely additive. Recommended merge order is **#909
+first**, and it is the human sovereign's to execute.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `PERSON`, `RESOURCE`, `EVENT` remain unbound, and `PRODUCTION` is **served but publishes
+no `entity_envelope`**, so item 8 is still incomplete and was recorded rather than repaired;
+§D.3 proof item 6 is **unproven by execution** — the entity exists and is discoverable, but no Farm OS
+adapter call has been driven against a live platform; G6's deployed leg is unmeasured; G7, G8, G9 and
+G10 are open. An entity is not an integration, and a merge is not an acceptance.

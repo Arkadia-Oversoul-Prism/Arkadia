@@ -50,6 +50,7 @@ from solspire.platform_entity_envelope import (
     unbound_universal_types,
     violations,
 )
+from solspire.platform_asset_entity import get_asset_manager
 from solspire.platform_product_registry import get_product_registry
 from solspire.platform_workspace_router import router
 
@@ -124,6 +125,14 @@ class Lab:
             201,
         )["deliverable"]
 
+    def asset(self, workspace_id: str, name: str = "Feed mill line 1",
+              kind: str = "EQUIPMENT") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/assets",
+                             json={"display_name": name, "asset_kind": kind}),
+            201,
+        )["asset"]
+
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
@@ -155,6 +164,7 @@ def lab(tmp_path, monkeypatch) -> Lab:
     get_product_registry().ensure_schema()
     projects_module.PlatformProjectManager().ensure_schema()
     tasks_module.PlatformTaskManager().ensure_schema()
+    get_asset_manager().ensure_schema()
 
     app = FastAPI()
     app.include_router(router)
@@ -207,6 +217,7 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "approval": ("APPROVAL", approval),
         "deliverable": ("DELIVERABLE",
                         lab.deliverable(workspace["id"], platform_project["id"])),
+        "asset": ("ASSET", lab.asset(workspace["id"], "Feed mill line 1")),
     }
 
 
