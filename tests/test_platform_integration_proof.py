@@ -159,15 +159,91 @@ def test_every_required_scenario_is_still_implemented(harness):
     reason="set ARKADIA_PROOF_PRODUCT_REPO=<product checkout> to run the operational proof",
 )
 def test_the_real_adapter_integrates_with_the_running_platform():
+    """Both products are provable. ``ARKADIA_PROOF_PRODUCT`` selects the predicate
+    set; it defaults to the harness default, and a checkout that declares a different
+    product is refused as unproven rather than scored against the wrong predicates."""
+    environ = __import__("os").environ
     completed = subprocess.run(
         [sys.executable, str(SCRIPT), "--product-repo",
-         __import__("os").environ["ARKADIA_PROOF_PRODUCT_REPO"], "--json"],
+         environ["ARKADIA_PROOF_PRODUCT_REPO"],
+         "--product", environ.get("ARKADIA_PROOF_PRODUCT", "church-media-os"),
+         "--json"],
         capture_output=True, text=True, timeout=900, check=False,
     )
     assert completed.returncode == 0, completed.stderr[-2000:]
     report = json.loads(completed.stdout)
     assert report["verdict"] == "PASS"
     assert report["summary"]["failed"] == 0
+
+
+# ── 5a. the run must be attributable to the product it is scored as ──────────
+#
+# ``--product`` selects the predicate set and defaults to one product. Before this
+# guard, ``--product-repo <other-product>`` scored a healthy adapter against the
+# wrong predicates and reported four scenario FAILs that belonged to the harness.
+# That is indistinguishable from a real integration defect, so the refusal is
+# pinned here with a negative control: it must fire on the mismatch and stay
+# silent on the correct pairing.
+
+
+def _declaring_checkout(tmp_path: Path, product_id: str | None) -> Path:
+    root = tmp_path / "product"
+    contract = root / harness_declaration_path()
+    contract.parent.mkdir(parents=True, exist_ok=True)
+    declare = (f'export const ARKADIA_PRODUCT_ID = "{product_id}";\n'
+               if product_id is not None else "export const OTHER = 1;\n")
+    contract.write_text(declare, encoding="utf-8")
+    return root
+
+
+def harness_declaration_path():
+    return Path("src") / "lib" / "integration" / "arkadia" / "contract.ts"
+
+
+def test_a_product_repo_that_declares_another_product_is_refused(harness, tmp_path):
+    repo = _declaring_checkout(tmp_path, "rhema-farm-os")
+    reason = harness.product_mismatch(repo, "church-media-os")
+    assert reason is not None
+    assert "declares product 'rhema-farm-os'" in reason
+    assert "--product is 'church-media-os'" in reason
+
+
+def test_control_the_matching_pairing_is_not_refused(harness, tmp_path):
+    repo = _declaring_checkout(tmp_path, "rhema-farm-os")
+    assert harness.product_mismatch(repo, "rhema-farm-os") is None
+
+
+def test_control_a_checkout_that_declares_no_product_is_refused(harness, tmp_path):
+    repo = _declaring_checkout(tmp_path, None)
+    reason = harness.product_mismatch(repo, "rhema-farm-os")
+    assert reason is not None
+    assert "does not declare ARKADIA_PRODUCT_ID" in reason
+
+
+def test_the_cli_exits_2_unproven_rather_than_1_failed(harness, tmp_path):
+    """A mismatch says nothing about either product, so it is UNPROVEN (exit 2)."""
+    repo = _declaring_checkout(tmp_path, "rhema-farm-os")
+    (repo / "scripts").mkdir(parents=True, exist_ok=True)
+    (repo / "scripts" / "arkadia-integration-proof.ts").write_text("// stand-in\n",
+                                                                  encoding="utf-8")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--product-repo", str(repo),
+         "--product", "church-media-os", "--json"],
+        capture_output=True, text=True, timeout=120, check=False,
+    )
+    assert completed.returncode == 2, completed.stderr[-800:]
+    assert "UNPROVEN" in completed.stderr
+    assert "refusing to score" in completed.stderr
+
+
+def test_the_product_declaration_is_read_from_the_checkout_not_the_flag(harness, tmp_path):
+    """The declaration the platform catalogue keys on is the one that decides."""
+    media = _declaring_checkout(tmp_path / "m", "church-media-os")
+    farm = _declaring_checkout(tmp_path / "f", "rhema-farm-os")
+    assert harness.declared_product_id(media) == "church-media-os"
+    assert harness.declared_product_id(farm) == "rhema-farm-os"
+    assert harness.product_mismatch(media, "church-media-os") is None
+    assert harness.product_mismatch(farm, "church-media-os") is not None
 
 
 # ── 6. the farm adapter's claims, with a control per rule ───────────────────

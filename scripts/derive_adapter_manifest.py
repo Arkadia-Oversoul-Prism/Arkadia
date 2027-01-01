@@ -22,8 +22,14 @@ What it will not do
 It never invents a value. A fact the adapter does not declare is reported as a
 declaration gap and the run exits 3 with no manifest: an undeclared dependency
 is a real defect in the product, and guessing it here would hide exactly the
-drift this oracle exists to find. The farm adapter is the current example: it
-reads the platform's failure code but declares no envelope path.
+drift this oracle exists to find.
+
+Measured 2027-01-01: both products now declare every derived fact, so both
+manifests are derived rather than typed. The Farm adapter declares
+``ARKADIA_ERROR_ENVELOPE_PATH`` in its own ``contract.ts`` and derivation exits 0
+against ``8c6c6ac``. (This paragraph previously named the Farm adapter as the
+live example of a declaration gap. That was true when it was written and is now
+stale, which is the drift this tool exists to expose - including in its own prose.)
 
 Nothing here performs a request, opens a database or needs a credential. It
 reads two files and one local git checkout.
