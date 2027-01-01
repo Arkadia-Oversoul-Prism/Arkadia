@@ -1335,3 +1335,41 @@ because dev-mode identity is unsigned without a Firebase service account; G6's *
 unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
+
+## 14. Current authoritative state — measured by pulse 87, 2027-01-01
+
+Sections 0.1–0.6, 11, 12 and 13 are left untouched as the pulse-05/31/32/34/35/37/39/46/47
+measurements. This section supersedes them where they disagree. It is appended at end-of-file and
+uses a number no earlier pulse claimed, so it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **0** | **six red gates**: `adapter-conformance`, `security-metadata`, `router-composition`, `persistence-contract`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `main` red; #20 green and unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `main` red; #14 green and unmerged |
+
+**Two corrections to §12 and §13.** The Arkadia draft queue is **empty** — the 39 heads #863–#901
+were merged by a human, which is what moved `main` to `f604495d`. And Arkadia `main` is **not
+green**: §13's "12 success, 0 failed" is superseded by six failing check-runs at `f604495d`.
+
+**What pulse 87 established (detail in [`pulses/PULSE-87.md`](pulses/PULSE-87.md)).** PR #902 merged
+the universal `Production` entity as a **manager with no address**: `solspire/platform_production_entity.py`
+(434 lines), `tests/test_platform_production_entity.py` (524 lines, 18 nodes) and eight adjudicated
+entries in `tests/fixtures/openapi_auth_boundaries.json` all landed, while the router diff that
+merged was `2+/1-` — the import and a newline. The eight `@router` definitions never landed, so every
+`POST .../productions` was `404` and 23 nodes were red on `main`. They are now restored, and the
+authorization inventory describes the live application again: composed **423**, pinned **423**, with
+**0** stale entries and the three Organisation operations the queue merged unadjudicated now
+adjudicated from the live schema (additions only: 3 added, 0 changed, 0 removed).
+
+Full-suite failing/error node set: `main` **48** nodes (`8d5d30a7…`) → branch **25** (`acbcf81f…`),
+with **zero** nodes only on the branch. The 23 repaired nodes are the 18 Production guard, 3 gate
+wiring and 2 boundary nodes.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main`s stay red until a human merges #20 and #14; four of Arkadia's six red
+gates are untouched; the **Task and Approval entities publish no `entity_envelope`**, so directive
+D.1 item 8 ("universal entity contracts") is measurably absent for two live entities and
+`test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
+is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
+not an accepted capability, and a merge is not an acceptance.

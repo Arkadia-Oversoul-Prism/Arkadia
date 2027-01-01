@@ -1,0 +1,36 @@
+Pulse 87 negative controls — every detector was made to fail on the real source
+=============================================================================
+Pre-control snapshot (sha256sum, all three files restored byte-identically and
+verified with `sha256sum -c` -> OK after every control):
+
+  3b620daf285447d529aa90e960596293e0f9c413729ef9cee3f5825aa05e688a  solspire/platform_workspace_router.py
+  e1cee57f21d6cdf57cdc43568e41122c31360d1a9f2375f928c42278884a3cb3  .github/workflows/platform-adapter-conformance.yml
+  bf978922786fb6ed371a5af6d23e347be4beeab845a1ffb103ff5394392325a4  tests/fixtures/openapi_auth_boundaries.json
+
+C1 — remove the executing step from the real workflow
+  mutation: delete the "Execute the universal Production entity guard" step
+  result:   1 failed, 21 passed
+  node:     test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_universal_production_entity_guard
+
+C2 — drop the guard from the pull_request paths filter only
+  mutation: remove "tests/test_platform_production_entity.py" from the first filter
+  result:   3 failed, 19 passed
+  nodes:    test_the_gate_selects_every_input_its_guard_reads[pull_request]
+            test_both_filters_are_identical[pull_request]
+            test_both_filters_are_identical[push]
+
+C3 — drop the archive route from the real router
+  mutation: delete the POST .../productions/{production_id}/archive definition
+  result:   4 failed, 14 passed
+  nodes:    test_a_non_member_cannot_reach_any_production_path
+            test_completion_is_terminal_and_a_hold_cannot_be_bypassed
+            test_rename_is_version_guarded_and_closed_once_archived
+            test_every_production_route_refuses_an_anonymous_caller
+
+C4 — delete one adjudicated entry from the boundary fixture
+  mutation: remove POST .../productions/{production_id}/archive from the fixture
+  result:   1 failed, 4 passed
+  node:     test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+
+Each control reddens only the nodes that describe the property it removed, so the
+guards are shown to be able to fail rather than merely shown to pass.
