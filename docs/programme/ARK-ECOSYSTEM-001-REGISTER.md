@@ -1328,3 +1328,59 @@ D.1 item 8 ("universal entity contracts") is measurably absent for two live enti
 `test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
 is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
 not an accepted capability, and a merge is not an acceptance.
+
+---
+
+## 15. Current authoritative state — measured by pulse 93, 2027-01-01
+
+Sections 0.1–0.6, 11, 12, 13 and 14 are left untouched as earlier pulses' measurements. This
+section supersedes them where they disagree. It is appended at end-of-file under a number no
+earlier pulse claimed, so it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **0** | `security-metadata` and `router-composition` **failure**; others queued at read time |
+| `Arkadia-Oversoul-Prism/Arkadia` | PR **#909** head `98cda111` | — | **24/24 check-runs success**, including both gates that were red on `main` |
+| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | untouched |
+
+**Two corrections to §14.** The Arkadia draft queue is **empty** — the heads #903–#907 were merged
+by a human, which is what moved `main` to `b2ad91ef`. And pulse 92's bounded move **did not fully
+land**: `pulls/908/files` shows `solspire/platform_workspace_router.py` at **1 addition, 0
+deletions**, so the eight Deliverable operations the slice describes have never been served.
+
+**What pulse 93 established (detail in [`pulses/PULSE-93.md`](pulses/PULSE-93.md)).** The merged
+slice carried the entity module, its 25-node guard, its 10-node wiring guard and its fixture entries
+while the router diff was the import line alone — the "manager with no address" class pulse 87
+recorded for Production, recurring on the entity that replaced it. Because the fixture *did* land and
+its base predated #903, `main` served eight Production operations the fixture no longer pinned while
+pinning eight Deliverable operations it did not serve; both counts were 423, so the count literal
+matched while the identity did not.
+
+The eight operations are now mounted composed with the Production block (both schemas materialised),
+the gate selects **and** executes both Deliverable suites, and the boundary inventory is re-derived
+from the composed live schema: **431** operations, 8 added, 0 removed, 0 reclassified. Both count
+literals are now `len(pinned)` rather than restated — they had been red on `main` three times
+(392 against 399, 411 against 420, 423 against 431) for a reason unrelated to the tree they judged.
+
+Full-suite failing/error node set: `main` **65** nodes (`268cc15b…`) → branch **14**
+(`a3a5823b…`), with **zero** nodes only on the branch. The final tree carries **13**: the register
+append in §15.1 postdates that run and repairs one more node, re-measured by targeted re-run of the
+five files that carried the 14. The 51 repaired nodes are the 24 deliverable-entity nodes,
+the wiring node, the boundary node, the foundation-acceptance envelope node and the **24
+`test_platform_entity_envelope.py`** nodes, whose producer drives the real router and so 404'd on
+every entity while no Deliverable route existed.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `ASSET`, `RESOURCE`, `PERSON` and `EVENT` remain unbound, so directive D.1 item 8 is
+still incomplete and §D.3 proof item 6 ("asset and resource discovery") has no entity to discover;
+both product `main`s were not re-measured this pulse; G6's deployed leg is unmeasured; G7, G8, G9 and
+G10 are open. A restored route is not an accepted capability, and a merge is not an acceptance.
+
+### 15.1 The §13 collision reconciliation is outstanding
+
+Two earlier pulses claimed the same section number, and the reassignments (`13.1` for pulse 48,
+`16.1` for pulse 52) are **not present** in this document. This section records that fact rather
+than applying the reassignment: the register therefore reports `recorded-outstanding`, not
+`applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
+record this pulse did not take; it is left as named, outstanding debt.

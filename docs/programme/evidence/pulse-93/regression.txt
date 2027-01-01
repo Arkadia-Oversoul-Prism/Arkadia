@@ -1,0 +1,47 @@
+Pulse 93 - full-suite regression comparison, same environment, same run
+Command (both trees): python -m pytest tests/ -q -rEf --continue-on-collection-errors
+PYTHONPATH=<repo>/archive/legacy_python
+
+  main b2ad91ef (detached worktree) : 40 failed, 6805 passed, 43 skipped, 2 xfailed, 25 errors  (495.55s)
+  this branch                       : 13 failed, 6864 passed, 43 skipped, 2 xfailed,  1 error   (497.85s)
+
+Failing/error NODE SETS (the load-bearing comparison; totals move with dependency set):
+  main   : 65 nodes  sha256 268cc15b77b332e617d33feecb773bf6790e410bd9f96fa7662122a69a8d8c3d
+  branch : 14 nodes  sha256 a3a5823b15fdf11c7124a82dfbb42a6df5204f9b2886b0f0514960a3b77b2b68
+
+  nodes ONLY on branch (regressions) : 0
+  nodes fixed                        : 51
+
+The 51 fixed nodes are exactly the Deliverable slice that PR #908 merged without a route:
+  24 tests/test_platform_deliverable_entity.py
+   1 tests/test_platform_deliverable_ci_wiring.py::test_a_workflow_executes_the_deliverable_entity_guard
+   1 tests/test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary
+   1 tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope
+  24 tests/test_platform_entity_envelope.py  (its producer drives the real router, so every
+     envelope node 404'd while no Deliverable route existed)
+
+The 14 remaining nodes are PRE-EXISTING debt, unchanged by this branch:
+  tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+      (docs/programme/evidence/pulse-82/legacy-db-probe.py read as production code)
+  tests/test_mission_lifecycle_adapter_contract.py  (10 nodes - needs node_modules/typescript)
+  tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+  tests/test_autonomy.py  (the CE-01 weaver.autonomy module-vs-package collision, 1 ERROR)
+  tests/test_programme_register_structure.py::test_the_register_never_silently_drops_the_collision
+
+tests/architecture: 1 failed, 10 passed on BOTH trees (same node).
+
+--- Correction: the register edit postdates the full-suite run ---
+The full-suite pass above measured this branch BEFORE the register append. The append records the
+section-13 collision (new section 15.1), which repairs a node that was red on main:
+    tests/test_programme_register_structure.py::test_the_register_never_silently_drops_the_collision
+Re-measured on the FINAL tree by running the five files that carried those 14 nodes:
+    pytest tests/architecture/test_layer_boundaries.py \
+      tests/test_ais_w2_living_gate_grove_handoff.py tests/test_autonomy.py \
+      tests/test_mission_lifecycle_adapter_contract.py \
+      tests/test_programme_register_structure.py -q -rEf --continue-on-collection-errors
+    -> 12 failed, 37 passed, 1 error
+    tests/test_programme_register_structure.py -> 18 passed   (was 1 failed)
+
+FINAL failing/error node set on this branch: 13 nodes (12 FAILED + 1 ERROR), not 14.
+Attribution is unchanged: 0 nodes only on the branch, and the 13 are the pre-existing debt
+listed above minus the register-collision node this pulse repaired.

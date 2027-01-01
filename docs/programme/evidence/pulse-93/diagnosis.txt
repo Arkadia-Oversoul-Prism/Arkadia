@@ -1,0 +1,39 @@
+Pulse 93 - root-cause diagnosis: PR #908 merged with a lost half
+Measured 2027-01-01. Base: main b2ad91ef9370c5725337c160f785c8bfacbc10c8
+
+1. main serves 423 operations; the boundary fixture pins 423.
+   The sets differ by EIGHT in each direction:
+     only live   : the 8 universal Production operations (restored by #903)
+     only pinned : the 8 universal Deliverable operations (adjudicated by #908)
+
+2. Why: PR #908's router diff is 1 line added, 0 removed.
+   $ gh api repos/.../pulls/908/files  ->  solspire/platform_workspace_router.py  1+ 0-
+   That single line is `from solspire.platform_deliverable_entity import get_deliverable_manager`.
+   The 8 @router definitions never landed. The entity module (585 lines), its guard
+   (715 lines), the wiring guard (211 lines) and the fixture entries all did land.
+
+   This is the class pulse 87 recorded for Production: "a manager with no address".
+
+3. Three further files the merged PR never carried, although the branch commit
+   53ba6d33 does:
+     .github/workflows/solspire-route-composition.yml      (never selected/executed the suite)
+     tests/test_openapi_boundary_determinism.py            (derived count literal)
+     tests/test_openapi_security_production_contract.py    (derived count literal)
+
+4. Why the branch's workflow diff is NOT restored verbatim: it was written against
+   f604495d, before #907 added the envelope/Organisation steps and the
+   "foundation acceptance last" ordering. Applying it would DELETE newer wiring.
+   The composed workflow is main's + the Deliverable additions only.
+
+5. Red gates on main attributable to this, measured on b2ad91ef:
+     security-metadata   : test_every_composed_operation_keeps_its_adjudicated_boundary
+     router-composition  : 24 deliverable-entity nodes + the envelope node
+   Locally reproduced: tests/test_platform_deliverable_entity.py + boundary determinism
+   -> 25 failed, 4 passed.
+
+6. Fourth pre-existing red node, same slice: 
+   tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope
+   fails on main itself (verified in a detached worktree at b2ad91ef):
+     "Extra items in the right set: 'DELIVERABLE'"
+   BOUND_TYPES claims DELIVERABLE while that producer emits no DELIVERABLE envelope.
+   Pulse 92 updated tests/test_platform_entity_envelope.py's producer but not this one.
