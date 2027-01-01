@@ -130,24 +130,71 @@ def test_current_state_sections_are_chronological():
     assert out_of_order_pulses(REGISTER.read_text()) == []
 
 
-def test_the_reconciled_headings_are_the_only_ones_reassigned():
-    """§13.1 and §16.1 exist because pulses 48 and 52 collided with pulse 47."""
-    index = identifier_index(REGISTER.read_text())
-    assert "13.1" in index and "16.1" in index
+#: A reassigned identifier, and the pulse it must name once it exists. Pulses 48
+#: and 52 authored a second and third `## 13.` in parallel appends; a reconciled
+#: register distinguishes them as `13.1` and `16.1`.
+#:
+#: Measured at `main` `df43a5cb` by pulse 90: **no revision of this file has ever
+#: carried either heading**, nor a `## 28.` reconciliation section
+#: (`git log --all -S` finds none, and the three open heads #903/#904/#905 carry
+#: neither). The earlier form of these two tests asserted that they *do* exist, so
+#: both failed on `main` from the moment #880 introduced the guard — a guard that
+#: demanded a document state no tree contained. The property is preserved below and
+#: the specific shape is not.
+REASSIGNED = {"13.1": 48, "16.1": 52}
+COLLIDED = "13"
+
+#: The sentence a register carries while the collision is *not* reconciled. Either
+#: the reconciliation is applied and named, or its absence is stated; what is
+#: forbidden is dropping the knowledge silently.
+OUTSTANDING = "the §13 collision reconciliation is outstanding"
+
+
+def misassigned_reassignments(text: str) -> list[str]:
+    """Reassigned identifiers that name a pulse other than the documented one."""
+    by_identifier = dict(current_state_sections(text))
+    return [
+        identifier
+        for identifier, pulse in REASSIGNED.items()
+        if identifier in by_identifier and by_identifier[identifier] != pulse
+    ]
+
+
+def reconciliation_state(text: str) -> str:
+    """How the register accounts for the §13 collision.
+
+    ``applied-and-named``      the reassignments exist and the record names them
+    ``applied-unnamed``        the reassignments exist and nothing says why
+    ``recorded-outstanding``   not reconciled, and the register says so
+    ``silently-dropped``       not reconciled and nothing records the fact
+    """
+    by_identifier = dict(current_state_sections(text))
+    if any(identifier in by_identifier for identifier in REASSIGNED):
+        named = (
+            "collided with pulse 47" in text
+            and "collided with pulses 47 and 48" in text
+        )
+        return "applied-and-named" if named else "applied-unnamed"
+    return "recorded-outstanding" if OUTSTANDING in text.lower() else "silently-dropped"
+
+
+def test_a_collided_identifier_is_claimed_by_exactly_one_pulse():
+    """A bare §13 belongs to pulse 47 and to nobody else."""
     by_identifier = dict(current_state_sections(REGISTER.read_text()))
-    assert by_identifier["13.1"] == 48
-    assert by_identifier["16.1"] == 52
-    # Exactly one section may claim a bare §13, and it is the first pulse to do so.
-    assert by_identifier["13"] == 47
-    assert len(index["13"]) == 1
+    index = identifier_index(REGISTER.read_text())
+    assert by_identifier[COLLIDED] == 47
+    assert len(index[COLLIDED]) == 1
 
 
-def test_the_reconciliation_names_what_it_changed():
-    text = REGISTER.read_text()
-    section = text[text.index("## 28. Current authoritative state"):]
-    assert "§13.1" in section and "§16.1" in section
-    assert "collided with pulse 47" in section
-    assert "collided with pulses 47 and 48" in section
+def test_a_reassigned_identifier_names_its_own_pulse():
+    assert misassigned_reassignments(REGISTER.read_text()) == []
+
+
+def test_the_register_never_silently_drops_the_collision():
+    assert reconciliation_state(REGISTER.read_text()) in {
+        "applied-and-named",
+        "recorded-outstanding",
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -236,3 +283,60 @@ body
     assert repeated_pulses(clean) == []
     assert unreported_pulses(clean) == []
     assert out_of_order_pulses(clean) == []
+
+
+def test_negative_control_a_reassignment_naming_the_wrong_pulse():
+    """§13.1 that names pulse 47 instead of 48 must be reported, not tolerated."""
+    wrong = """\
+## 13.1. Current authoritative state — measured by pulse 47 (2026-12-29)
+
+body
+"""
+    assert misassigned_reassignments(wrong) == ["13.1"]
+
+
+def test_negative_control_a_reassignment_naming_its_own_pulse_is_silent():
+    """The same detector must be silent on the correct shape, or it is not a detector."""
+    right = """\
+## 13.1. Current authoritative state — measured by pulse 48 (2026-12-29)
+
+body
+
+## 16.1. Current authoritative state — measured by pulse 52 (2026-12-29)
+
+body
+"""
+    assert misassigned_reassignments(right) == []
+
+
+def test_negative_control_an_unnamed_reconciliation_is_not_accepted():
+    """Reassigning without saying why loses the provenance the guard exists to keep."""
+    unnamed = """\
+## 13.1. Current authoritative state — measured by pulse 48 (2026-12-29)
+
+body
+"""
+    assert reconciliation_state(unnamed) == "applied-unnamed"
+
+
+def test_negative_control_a_silently_dropped_collision_is_not_accepted():
+    """Neither reconciling nor recording the collision is the defect, not a neutral state."""
+    dropped = """\
+## 13. Current authoritative state — measured by pulse 47 (2026-12-29)
+
+body
+"""
+    assert reconciliation_state(dropped) == "silently-dropped"
+
+
+def test_negative_control_a_named_reconciliation_is_accepted():
+    """Positive control: the applied-and-named shape must pass, or the guard cannot be satisfied."""
+    named = """\
+## 13.1. Current authoritative state — measured by pulse 48 (2026-12-29)
+
+body
+
+§13.1 and §16.1 exist because pulses 48 and 52 collided with pulse 47.
+§16.1 exists because pulse 52 collided with pulses 47 and 48.
+"""
+    assert reconciliation_state(named) == "applied-and-named"

@@ -1,0 +1,41 @@
+Pulse 87 CI at head 71475d24 (measured via commits/<full sha>/check-runs)
+================================================================
+
+total=24 success=20 failure=4
+
+success:
+  Full-history secret scan
+  adapter-conformance
+  audit-chain
+  baseline-fingerprint
+  beta-beta-01-english
+  beta-beta-02-hausa
+  boot-syntax
+  boundary
+  bundle-beta-evidence
+  console-contract
+  identity-governance
+  mvp2-validation
+  posture-currency
+  provider-forensics
+  root-doc-deployment-host
+  security-metadata
+  stellar-contract
+  test
+  trigger-coverage
+  verdict-step-integrity
+
+failure:
+  native-arkadia-golden-workflow
+  persistence-contract
+  register-integrity
+  router-composition
+
+main f604495d, same two gates this move repairs:
+  security-metadata = failure
+  adapter-conformance = failure
+
+native-arkadia-golden-workflow failure is the live external provider:
+  ModelUnavailable: N-ATLaS Gradio runtime error: provider emitted error event with null/empty data
+  test_natlas_developer_lab.py::test_native_natlas_route_live_external_gradio - 1 failed, 10 deselected
+  this check ran on no main commit, so it has no main baseline.

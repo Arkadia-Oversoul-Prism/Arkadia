@@ -1,0 +1,21 @@
+Pulse 90 — gate wiring and the dating of the defect
+
+== the gate that owns register-integrity ==
+  .github/workflows/programme-register-integrity.yml
+  executes: tests/test_programme_register_structure.py tests/test_programme_register_ci_wiring.py
+  selects (both filters, symmetric): docs/programme/**, the two guard files, itself
+  dispatchable: 1 (so it can be run at an exact revision)
+  continue-on-error: 0 (a failing step fails the job)
+
+== dating: replay the guard at the merge that introduced it ==
+  revision ed394b9c = Pulse 64 — the register could not receive a pulse, and three pulses claimed §
+  register lines at ed394b9c^ : 1292
+  register lines at ed394b9c  : 1292  <- unchanged by the merge
+  guard present at ed394b9c^  : no
+  guard present at ed394b9c   : yes  <- added by #880
+
+  $ python -m pytest tests/test_programme_register_structure.py -q
+    2 failed, 10 passed in 0.11s
+
+  => the gate was already red at the merge that added it, and the register it judged was
+     main's: the reconciled register pulse 64 wrote against was never merged.

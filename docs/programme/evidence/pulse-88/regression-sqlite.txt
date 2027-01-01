@@ -1,0 +1,5 @@
+# Pulse 88 — SQLite regression on every persistence suite (DATABASE_URL unset)
+
+..............s......................................................... [ 86%]
+s......................                                                  [100%]
+164 passed, 3 skipped in 4.74s

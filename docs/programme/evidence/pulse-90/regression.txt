@@ -1,0 +1,28 @@
+Pulse 90 — full-suite regression, attributed by failing/error NODE IDENTITY (never by count)
+
+Both runs: same sandbox, same dependency set, same interpreter.
+  main  : detached worktree at origin/main f604495dded5b6c295fe565dddfdf362e1130dde
+  branch: prog/pulse-90-register-integrity-01 b9b7ab80
+  command: PYTHONPATH=<repo>/archive/legacy_python python -m pytest tests/ -q -rEf --continue-on-collection-errors
+  (-rEf, not -rf: pytest's default is -r fE and -rf alone hides collection ERROR lines)
+
+== summaries ==
+  main  : 47 failed, 6752 passed, 49 skipped, 2 xfailed, 8 warnings, 1 error in 461.34s (0:07:41)
+  branch: 44 failed, 6762 passed, 48 skipped, 2 xfailed, 8 warnings, 1 error in 456.47s (0:07:36)
+
+== failing/error node counts ==
+  main  : 48 nodes  sha256 3b8752b4c629e9c32b6c84e43468d8909dbcd496afa5b94692a978ce4851c2cb
+  branch: 45 nodes  sha256 8611d9f460283578586be98f4c60b1fa77f1f898da3754252f867e7701f19cfb
+
+== nodes ONLY on main — i.e. repaired by this branch ==
+  tests/test_programme_register_structure.py::test_current_state_sections_are_chronological
+  tests/test_programme_register_structure.py::test_the_reconciled_headings_are_the_only_ones_reassigned
+  tests/test_programme_register_structure.py::test_the_reconciliation_names_what_it_changed
+
+== nodes ONLY on the branch — i.e. introduced ==
+  (none)
+
+== conclusion ==
+  The delta is exactly the three nodes this branch repairs. No node is introduced.
+  The passed count moves because the structure guard gains six nodes (12 -> 18);
+  counts are not the attribution.
