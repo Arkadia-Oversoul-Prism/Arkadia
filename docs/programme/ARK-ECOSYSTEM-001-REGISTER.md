@@ -1436,3 +1436,64 @@ no `entity_envelope`**, so item 8 is still incomplete and was recorded rather th
 §D.3 proof item 6 is **unproven by execution** — the entity exists and is discoverable, but no Farm OS
 adapter call has been driven against a live platform; G6's deployed leg is unmeasured; G7, G8, G9 and
 G10 are open. An entity is not an integration, and a merge is not an acceptance.
+
+---
+
+## 17. Current authoritative state — measured by pulse 95, 2027-01-01
+
+Sections 14, 15 and 16 are the pulse-87, pulse-93 and pulse-94 measurements and are left untouched.
+This section supersedes them where they disagree, is appended at end-of-file, and uses a number no
+earlier pulse claimed, so it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **2** (#909 → #910), plus this branch | **four red**: `security-metadata`, `router-composition`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | — |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | — |
+
+**What pulse 95 established (detail in [`pulses/PULSE-95.md`](pulses/PULSE-95.md)).** The universal
+`Resource` entity is bound: nine operations on `/api/platform/v1`, `BOUND_TYPES` **7 → 8**, the
+boundary inventory re-derived **441 → 450** (9 added, 0 removed, 0 reclassified, fixture diff 72
+insertions / 0 deletions), `api/main.py` untouched at **2600** lines. It was chosen by **measured
+consumer demand**: `rhema-farm-os`'s merged adapter projects every division as a universal `Resource`
+(`discovery.ts`, `mapping.ts::projectDivision`), and `RESOURCE` is the second half of directive §D.3
+proof item 6, whose first half `ASSET` lands in #910. A Resource is a **scope**, not a thing: the
+platform owns identity, hierarchy and scope state, and `_COLUMNS` is asserted against the live
+`PRAGMA table_info` so no product domain data can accumulate in the row.
+
+**A repeated merge defect, now measured twice.** `main`'s `security-metadata` failure is that the
+composed application serves the **Production** routes and mounts **no Deliverable** route while the
+fixture says the reverse. Cause: PR #908's final commit `ef01b5f5` is a **merge commit** that
+resolved `solspire/platform_workspace_router.py` to its first parent's side — the router diff merged
+as **`1+ 0-`**, the import line only — while `platform_deliverable_entity.py +585`, its guard `+715`
+and its wiring judge `+211` landed. At that head **five check-runs were `failure`**, including
+`router-composition` and `security-metadata`, so detection existed and the merge proceeded; `main`
+has no branch protection at this revision. Pulse 87 recorded the identical signature for `Production`
+(`2+/1-`). PR **#909** repairs the routes and is green and unmerged; this pulse does not duplicate it.
+**A decision on branch protection / required checks for `main` is now an outstanding human-authority
+item, not an engineering one.**
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; `PERSON` and `EVENT` remain unbound with no consumer and no surface, and `PRODUCTION` is
+**served but publishes no `entity_envelope`** — its `to_dict()` emits `entity_type: "PRODUCTION"` and
+never calls `attach(...)` — so §D.1 item 8 is measurably incomplete for an entity both adapters
+consume, and that is the recorded next move rather than a repair attempted here; §D.3 proof item 6 is
+**unproven by execution** — the entity exists and is discoverable, but no Farm OS adapter call has
+been driven against a live platform; the `Deployed revision is the pushed revision` check reports
+`MISMATCH`, so G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. `tests/architecture`
+carries one pre-existing failure (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, an evidence
+probe the layer scanner reads as production code), untouched here. An entity is not an integration,
+and a merge is not an acceptance.
+
+**Measured at pulse 95 close, on the pushed head `e14f7f63`.** CI is **23/23
+`completed/success`**, including `router-composition`, `security-metadata`, `register-integrity` and
+`trigger-coverage`. The pushed head was re-read from the remote **before** the PR was opened — 9
+`/resources` route definitions present — because this pulse's own diagnosis (§ above) is that #908
+merged a Deliverable entity whose routes never landed. The full suite reports **16 failed / 6935
+passed / 44 skipped / 2 xfailed / 1 error**, failing node set **17 nodes**,
+`sha256 2cb9e8876adeb2d4a46b702d8b54c766228128d62f5e926e02bdb34ab15e1db8`, **identical** to the base
+`0d602430` re-run in the same environment (`comm -3` empty in both directions) — zero regression,
+attributed by node identity. **G5 is green at that commit and is not a deployed observation:** the
+`Deployed revision is the pushed revision` check still reports `MISMATCH` on `main`, G6's deployed leg
+is unmeasured, and G7/G9/G10 are open. PR **#911** is a draft; merging is human-only, in queue order
+**#909 → #910 → #911**.

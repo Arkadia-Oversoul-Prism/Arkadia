@@ -1,0 +1,27 @@
+Pulse 95 — the gate selects AND executes the Resource guard
+
+The detector is not new. PR #910 generalised tests/test_platform_deliverable_ci_wiring.py
+over a SUITES set precisely so that "a third entity guard added later is judged by the
+same detector". This pulse adds one member and touches no detector:
+
+  tests/test_platform_deliverable_ci_wiring.py
+    SUITES = (SUITE, "tests/test_platform_asset_entity.py")
+           -> (SUITE, "tests/test_platform_asset_entity.py",
+               "tests/test_platform_resource_entity.py")
+
+  .github/workflows/solspire-route-composition.yml
+    + "tests/test_platform_resource_entity.py"   (pull_request paths)
+    + "tests/test_platform_resource_entity.py"   (push paths)
+    + step "Universal Resource entity": python -m pytest tests/test_platform_resource_entity.py -q
+
+Measured:
+  $ python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
+  16 passed in 4.70s          (13 before this pulse: three detectors gained a parametrization)
+  $ python -m pytest tests/test_platform_deliverable_ci_wiring.py --collect-only -q | tail -1
+  16 tests collected
+
+Why the step matters at all, beyond the wiring judge: PR #908 merged the Deliverable
+suite, its wiring judge and its fixture entries while its router diff was 1+ 0-, so the
+suite existed and nothing mounted the routes. See diagnosis.txt. A suite that no
+workflow executes is decoration, and a workflow that executes it must also be selected
+by the file it judges, which is the two-condition invariant the judge states.

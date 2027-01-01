@@ -133,6 +133,14 @@ class Lab:
             201,
         )["asset"]
 
+    def resource(self, workspace_id: str, name: str = "Aquaculture",
+                 kind: str = "DIVISION") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/resources",
+                             json={"display_name": name, "resource_kind": kind}),
+            201,
+        )["resource"]
+
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
@@ -218,6 +226,7 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "deliverable": ("DELIVERABLE",
                         lab.deliverable(workspace["id"], platform_project["id"])),
         "asset": ("ASSET", lab.asset(workspace["id"], "Feed mill line 1")),
+        "resource": ("RESOURCE", lab.resource(workspace["id"], "Aquaculture")),
     }
 
 
