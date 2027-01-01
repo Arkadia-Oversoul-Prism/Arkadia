@@ -309,7 +309,12 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
     # `firebase_bearer`. The literal read 392 while the fixture already carried
     # 399, so this pin was red on `main` before the step; it now states the
     # inventory the fixture holds.
-    assert len(operations) == 411, f"Expected captured 411-operation inventory; got {len(operations)}"
+    #
+    # 411 -> 423 restores the eight universal-Production operations the fixture
+    # already adjudicated while no live route served them, and adjudicates the
+    # three Organisation operations the merged queue left unadjudicated. The
+    # literal was stale by four (it read 411 while the application served 415).
+    assert len(operations) == 423, f"Expected captured 423-operation inventory; got {len(operations)}"
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

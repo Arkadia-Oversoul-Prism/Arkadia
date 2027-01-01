@@ -1,0 +1,6 @@
+# Pulse 89 — envelope oracle, measured on this branch
+# command: python -m pytest tests/test_platform_entity_envelope.py tests/test_platform_organisation_entity.py -q
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................................................                     [100%]
+52 passed in 5.15s

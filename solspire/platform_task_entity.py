@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from persistence import durable
+from solspire.platform_entity_envelope import attach
 from solspire.organisation_workspace_manager import (
     WorkspaceConflict,
     WorkspaceForbidden,
@@ -129,22 +130,30 @@ class PlatformTask:
     external_ref: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "workspace_id": self.workspace_id,
-            "project_id": self.project_id,
-            "display_name": self.display_name,
-            "lifecycle": self.lifecycle,
-            "assignee_ref": self.assignee_ref,
-            "created_by": self.created_by,
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
-            "review_submitted_at": self.review_submitted_at,
-            "version": self.version,
-            "source_product": self.source_product,
-            "external_ref": self.external_ref,
-            "entity_type": "TASK",
-        }
+        return attach(
+            {
+                "id": self.id,
+                "workspace_id": self.workspace_id,
+                "project_id": self.project_id,
+                "display_name": self.display_name,
+                "lifecycle": self.lifecycle,
+                "assignee_ref": self.assignee_ref,
+                "created_by": self.created_by,
+                "created_at": self.created_at,
+                "updated_at": self.updated_at,
+                "review_submitted_at": self.review_submitted_at,
+                "version": self.version,
+                "source_product": self.source_product,
+                "external_ref": self.external_ref,
+                "entity_type": "TASK",
+            },
+            "TASK",
+            entity_id=self.id, workspace_id=self.workspace_id,
+            lifecycle=self.lifecycle, revision=self.version,
+            created_by=self.created_by,
+            source="PRODUCT" if self.source_product else "PLATFORM",
+            external_ref=self.external_ref,
+        )
 
 
 @dataclass(frozen=True)
@@ -161,19 +170,28 @@ class PlatformTaskApproval:
     request_id: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "workspace_id": self.workspace_id,
-            "task_id": self.task_id,
-            "state": self.state,
-            "requested_by": self.requested_by,
-            "requested_at": self.requested_at,
-            "decided_by": self.decided_by,
-            "decided_at": self.decided_at,
-            "rationale": self.rationale,
-            "request_id": self.request_id,
-            "entity_type": "APPROVAL",
-        }
+        return attach(
+            {
+                "id": self.id,
+                "workspace_id": self.workspace_id,
+                "task_id": self.task_id,
+                "state": self.state,
+                "requested_by": self.requested_by,
+                "requested_at": self.requested_at,
+                "decided_by": self.decided_by,
+                "decided_at": self.decided_at,
+                "rationale": self.rationale,
+                "request_id": self.request_id,
+                "entity_type": "APPROVAL",
+            },
+            "APPROVAL",
+            entity_id=self.id, workspace_id=self.workspace_id,
+            lifecycle=self.state,
+            # A decision is immutable once recorded and carries no counter, so the
+            # envelope states an untracked revision instead of inventing one.
+            revision=None,
+            created_by=self.requested_by, source="PLATFORM",
+        )
 
 
 def _task(row: Any) -> PlatformTask:
