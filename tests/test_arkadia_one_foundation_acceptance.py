@@ -1087,6 +1087,11 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
     lab.task_verb(workspace["id"], task["id"], "submit-for-review")
     approval = lab.request_approval(workspace["id"], task["id"])
     deliverable = lab.deliverable(workspace["id"], project["id"])
+    event = lab.ok(
+        lab.client.post(f"{WORKSPACES}/{workspace['id']}/events",
+                        json={"event_type": "farm.harvest.recorded"}),
+        201,
+    )["event"]
 
     owner_membership = next(
         row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
@@ -1104,6 +1109,7 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
         "TASK": task,
         "APPROVAL": approval,
         "DELIVERABLE": deliverable,
+        "EVENT": event,
     }
     for expected_type, payload in payloads.items():
         assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"

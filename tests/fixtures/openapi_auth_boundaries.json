@@ -773,6 +773,22 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/events": {
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ],
+    "classification": "firebase_bearer"
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}": {
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ],
+    "classification": "firebase_bearer"
+  },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/members": {
     "classification": "firebase_bearer",
     "security": [
@@ -2133,6 +2149,22 @@
         "FirebaseBearer": []
       }
     ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/events": {
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ],
+    "classification": "firebase_bearer"
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}/supersede": {
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ],
+    "classification": "firebase_bearer"
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/invitations": {
     "classification": "firebase_bearer",

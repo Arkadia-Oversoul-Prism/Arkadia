@@ -18,6 +18,7 @@ from solspire.organisation_workspace_manager import (
 from solspire.platform_contract import PlatformContractRoute
 from solspire.platform_deliverable_entity import get_deliverable_manager
 from solspire.platform_entity_envelope import attach
+from solspire.platform_event_entity import get_event_manager
 from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,
 )
@@ -36,6 +37,7 @@ async def _platform_lifespan(app):
     get_task_manager().ensure_schema()
     get_production_manager().ensure_schema()
     get_deliverable_manager().ensure_schema()
+    get_event_manager().ensure_schema()
     yield
 
 
@@ -1343,6 +1345,138 @@ def supersede_deliverable(
             "deliverable": deliverable.to_dict(),
             "contract_version": CONTRACT_VERSION,
         }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Event entity
+#
+# Directive section D.1 names Event among the eleven universal entities, and it was
+# the last one with no binding: ASSET, RESOURCE and PRODUCTION are carried by the
+# entity-integration slice and PERSON by its own, but nothing published an EVENT
+# envelope, so D.1 item 8 ("universal entity contracts") could not be satisfied.
+# Section E item 9 ("governed cross-product visibility") also had no record to make
+# visible.
+#
+# The platform owns identity, sequence and provenance; the product keeps the detail.
+# An event is a *reference to something that happened*, not a copy of it, so the
+# platform does not become a second copy of every product's operational data.
+#
+# Declared in this module rather than a second router for the same reason as the
+# Project, Production and Deliverable entities: a nested ``include_router`` is not
+# flattened into the composed application's route table by this FastAPI version, so
+# a second module would publish nothing and would hide these operations from the
+# derived anonymous-caller and idempotency gates.
+# ---------------------------------------------------------------------------
+
+
+class CreateEventBody(BaseModel):
+    """No workspace, lifecycle, recorder or timestamp-of-record field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope or lifecycle field a 422
+    rather than a silently ignored value: the path workspace is the only authority,
+    and who recorded the event is derived from the verified subject.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    event_type: str = Field(min_length=3, max_length=120)
+    project_id: str | None = Field(default=None, max_length=64)
+    production_id: str | None = Field(default=None, max_length=64)
+    deliverable_id: str | None = Field(default=None, max_length=64)
+    subject_ref: str | None = Field(default=None, max_length=200)
+    occurred_at: float | None = Field(default=None)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class SupersedeEventBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    superseded_by: str = Field(min_length=1, max_length=64)
+
+
+def _events():
+    return get_event_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/events")
+def list_events(
+    workspace_id: str,
+    project_id: str | None = Query(default=None, max_length=64),
+    production_id: str | None = Query(default=None, max_length=64),
+    deliverable_id: str | None = Query(default=None, max_length=64),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Every recorded occurrence in the workspace, for any active member."""
+    try:
+        items = _events().list_for_workspace(
+            workspace_id, user["uid"], project_id=project_id,
+            production_id=production_id, deliverable_id=deliverable_id,
+        )
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/events", status_code=201)
+@idempotent
+def record_event(
+    workspace_id: str,
+    body: CreateEventBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Record one occurrence.
+
+    Recording is open to any active member rather than administrators only: an
+    event asserts nothing about entitlement, it reports that something happened.
+    """
+    try:
+        event = _events().create(
+            workspace_id, user["uid"], body.event_type,
+            project_id=body.project_id, production_id=body.production_id,
+            deliverable_id=body.deliverable_id, subject_ref=body.subject_ref,
+            occurred_at=body.occurred_at, source_product=body.source_product,
+            external_ref=body.external_ref, request_id=_request_id(request),
+        )
+        return {"event": event.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/events/{event_id}")
+def get_event(workspace_id: str, event_id: str,
+              user: dict = Depends(require_auth)) -> dict:
+    try:
+        event = _events().get(workspace_id, event_id, user["uid"])
+        return {"event": event, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/events/{event_id}/supersede"
+)
+@idempotent
+def supersede_event(
+    workspace_id: str,
+    event_id: str,
+    request: Request,
+    body: SupersedeEventBody,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Link a correction to the occurrence it corrects.
+
+    The superseded row keeps every field it was recorded with: an event that can be
+    rewritten is not provenance, so a correction is a new fact.
+    """
+    try:
+        event = _events().supersede(
+            workspace_id, event_id, body.superseded_by, user["uid"],
+            _request_id(request),
+        )
+        return {"event": event, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

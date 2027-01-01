@@ -124,6 +124,14 @@ class Lab:
             201,
         )["deliverable"]
 
+    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+              **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+                             json={"event_type": event_type, **extra}),
+            201,
+        )["event"]
+
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
@@ -207,6 +215,7 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "approval": ("APPROVAL", approval),
         "deliverable": ("DELIVERABLE",
                         lab.deliverable(workspace["id"], platform_project["id"])),
+        "event": ("EVENT", lab.event(workspace["id"])),
     }
 
 
