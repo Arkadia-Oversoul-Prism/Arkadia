@@ -250,17 +250,23 @@ router plus lifespan schema materialisation; `BOUND_TYPES` gains `RESOURCE`;
 updated; the wiring judge's `SUITES` gains a member and the gate's two filters plus one step; the
 boundary fixture re-derived (441 → 450, 9 added, 0 removed, 0 reclassified).
 **TESTS:** 28 passed (entity guard); 16 passed (wiring judge); **276 passed / 1 skipped** across 15
-platform suites; 6 live source controls + 2 live workflow controls, each reddening exactly its node,
-every file restored byte-identically (`sha256`); architecture 1 failed / 81 passed, the failure
-pre-existing.
-**CI:** not yet measured at this head — the check-runs are read after the push and recorded in the PR
-body. G5 is **UNKNOWN** until then, not claimed.
+platform suites; full suite **16 failed / 6935 passed / 44 skipped / 2 xfailed / 1 error**, failing
+node set **17 nodes**, `sha256 2cb9e887…`, **identical** to the base `0d602430` in the same environment
+(`comm -3` empty both ways) — **zero regression, attributed by node identity**; 6 live source controls
++ 2 live workflow controls, each reddening exactly its node, every file restored byte-identically
+(`sha256`).
+**CI:** **23/23 `completed/success`** at `e14f7f63`, including `router-composition`,
+`security-metadata`, `register-integrity` and `trigger-coverage`
+(`docs/programme/evidence/pulse-95/ci.txt`). The pushed head was re-read from the remote before the PR
+was opened — 9 `/resources` route definitions present — because this pulse's own diagnosis is that
+#908 merged an entity whose routes never landed. G5 is green **at this commit**; it is not a deployed
+observation, and `Deployed revision is the pushed revision` still reports `MISMATCH`.
 **PR:** draft, base #910's branch, stacked.
 **EVIDENCE:** `docs/programme/evidence/pulse-95/` (`guard.txt`, `controls.txt`, `gate-wiring.txt`,
 `boundary-inventory.txt`, `diagnosis.txt`, `regression.txt`, `regression-node-set.txt`, `ci.txt`).
 **GATES CLOSED:** none.
-**GATES OPEN:** G1/G2/G3/G4 advanced; G5 UNKNOWN at head; G6's deployed leg unmeasured; G7, G8, G9,
-G10 open; CONTRACT-01/02 unratified.
+**GATES OPEN:** G1/G2/G3/G4/G8 advanced; **G5 green at `e14f7f63`** (23/23) but not a deployed
+observation; G6's deployed leg unmeasured; G7, G9, G10 open; CONTRACT-01/02 unratified.
 **BLOCKERS:** §F rank 1 (F-2 dev-mode JWT — reserved); rank 3 (three of `main`'s four red checks are
 repaired on the unmerged #909, and the fourth is deployment drift — plus the **process** finding that
 #908 merged red with no branch protection); rank 2 (contract ratification); rank 4 (`PERSON`,

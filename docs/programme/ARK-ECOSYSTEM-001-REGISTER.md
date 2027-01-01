@@ -1484,3 +1484,16 @@ been driven against a live platform; the `Deployed revision is the pushed revisi
 carries one pre-existing failure (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, an evidence
 probe the layer scanner reads as production code), untouched here. An entity is not an integration,
 and a merge is not an acceptance.
+
+**Measured at pulse 95 close, on the pushed head `e14f7f63`.** CI is **23/23
+`completed/success`**, including `router-composition`, `security-metadata`, `register-integrity` and
+`trigger-coverage`. The pushed head was re-read from the remote **before** the PR was opened — 9
+`/resources` route definitions present — because this pulse's own diagnosis (§ above) is that #908
+merged a Deliverable entity whose routes never landed. The full suite reports **16 failed / 6935
+passed / 44 skipped / 2 xfailed / 1 error**, failing node set **17 nodes**,
+`sha256 2cb9e8876adeb2d4a46b702d8b54c766228128d62f5e926e02bdb34ab15e1db8`, **identical** to the base
+`0d602430` re-run in the same environment (`comm -3` empty in both directions) — zero regression,
+attributed by node identity. **G5 is green at that commit and is not a deployed observation:** the
+`Deployed revision is the pushed revision` check still reports `MISMATCH` on `main`, G6's deployed leg
+is unmeasured, and G7/G9/G10 are open. PR **#911** is a draft; merging is human-only, in queue order
+**#909 → #910 → #911**.
