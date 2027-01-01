@@ -27,6 +27,8 @@ adapter.
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -590,14 +592,48 @@ def test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits(producer
     assert observed <= set(ENTITY_TYPES)
 
 
-def test_the_unbound_universal_types_are_named_not_implied():
+def _foundation_matrix_row_state(required: str) -> str:
+    """Read one capability row's declared state from the foundation matrix.
+
+    Read from the source rather than imported: the matrix module is a test
+    module, and importing it by name depends on pytest's import mode. The row is
+    the thing being judged, so it is read as text and a row that cannot be found
+    fails rather than silently agreeing.
+    """
+    source = (Path(__file__).parent / "test_arkadia_one_foundation_acceptance.py")
+    text = source.read_text(encoding="utf-8")
+    match = re.search(
+        r'Capability\(\s*"' + re.escape(required) + r'",\s*([A-Z]+),', text
+    )
+    assert match is not None, f"{required}: no capability row in the matrix"
+    return match.group(1)
+
+
+def test_the_unbound_types_and_the_capability_row_agree():
+    """The bound set and the capability matrix row may not drift apart.
+
+    This was a one-directional tripwire: it asserted a gap existed, so the day
+    the last universal type was bound it failed and demanded the row be promoted
+    instead of staying a passing skip. That demand is now satisfied, and the
+    tripwire is made two-directional rather than deleted, because a promotion is
+    only correct while the gap stays closed: a type that is unbound again must
+    demote the row, and a row that still advertises a gap while everything is
+    bound fails here.
+    """
     unbound = unbound_universal_types()
     assert unbound == tuple(name for name in UNIVERSAL_TYPES if name not in BOUND_TYPES)
-    assert unbound, (
-        "every universal type is bound, so the capability matrix row claiming a gap "
-        "is stale and must be promoted rather than left as a passing skip"
-    )
     assert not set(unbound) & set(BOUND_TYPES)
+
+    row_state = _foundation_matrix_row_state("Universal entity contracts")
+    if unbound:
+        assert row_state != "PRESENT", (
+            f"{unbound} publish no envelope, so the row may not claim PRESENT"
+        )
+    else:
+        assert row_state == "PRESENT", (
+            "every universal type is bound, so the capability matrix row claiming "
+            "a gap is stale and must be promoted rather than left as a passing skip"
+        )
 
 
 def test_the_envelope_version_is_published_on_every_entity(producers):
