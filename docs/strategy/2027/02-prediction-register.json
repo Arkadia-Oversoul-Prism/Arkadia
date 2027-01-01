@@ -1,0 +1,274 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "ARK-PRED-2027-001",
+  "record_type": "prediction_register",
+  "working_record": "arkadia",
+  "title": "Arkadia 2027 Prediction Register",
+  "status": "proposed_for_founder_review",
+  "accountable_owner": "Founder",
+  "effective_date": "2027-01-01",
+  "first_review_date": "2027-01-31",
+  "linked_records": {
+    "strategic_dossier": "ARK-STRAT-2027-001",
+    "execution_register": "ARK-EXEC-2027-001"
+  },
+  "confidence_scale": "Judgemental planning estimate from 0–100%; not a calibrated probability. Preserve history; never overwrite prior assessments.",
+  "predictions": [
+    {
+      "id": "P01",
+      "claim": "AI agents enter consequential business workflows",
+      "baseline_confidence_percent": 88,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 88,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "critical",
+      "early_warning_signals": "Track verified customer workflows in which agents perform consequential steps; distinguish demos from production use.",
+      "response_if_confirmed": "Build explicit authority-gated execution, approvals and evidence trails.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P02",
+      "claim": "AI governance becomes a purchasing requirement",
+      "baseline_confidence_percent": 84,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 84,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "critical",
+      "early_warning_signals": "Track qualified opportunities that ask about permissions, auditability, data boundaries or human approval.",
+      "response_if_confirmed": "Package governance, access control and audit evidence as buying criteria.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P03",
+      "claim": "Application creation becomes increasingly commoditised",
+      "baseline_confidence_percent": 86,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 86,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "high",
+      "early_warning_signals": "Track competitor releases, build-time reductions, price compression and customer switching.",
+      "response_if_confirmed": "Differentiate through shared infrastructure, domain workflows and institutional knowledge.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P04",
+      "claim": "Production reliability becomes a major agent bottleneck",
+      "baseline_confidence_percent": 85,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 85,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "critical",
+      "early_warning_signals": "Track verified successful outcomes versus attempts, failure/recovery rates and repeat execution defects.",
+      "response_if_confirmed": "Prioritise tests, observability, recovery and bounded execution over feature breadth.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P05",
+      "claim": "AI operating costs and energy constraints shape deployment choices",
+      "baseline_confidence_percent": 78,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 78,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "high",
+      "early_warning_signals": "Track cost per completed outcome, model/API spend, latency and infrastructure cost.",
+      "response_if_confirmed": "Use model routing, caching, smaller models and cost-aware workflow design.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P06",
+      "claim": "Institutional knowledge becomes a key differentiator",
+      "baseline_confidence_percent": 80,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 80,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "high",
+      "early_warning_signals": "Track repeated use of provenance-aware records, retrieval quality and customer demand for continuity.",
+      "response_if_confirmed": "Strengthen Knowledge OS, provenance and project-scoped institutional context.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P07",
+      "claim": "African organisations favour practical AI ROI over novelty",
+      "baseline_confidence_percent": 82,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 82,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "critical",
+      "early_warning_signals": "Track paid pilot conversion, procurement objections, documented time/cost savings and repeat purchase.",
+      "response_if_confirmed": "Sell measurable workflow outcomes and implementation support, not abstract AI novelty.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P08",
+      "claim": "Human-agent operating models reshape small organisations",
+      "baseline_confidence_percent": 73,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 73,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "high",
+      "early_warning_signals": "Track workflows completed per human operator, approval burden and role changes.",
+      "response_if_confirmed": "Build role-aware orchestration, clear handoffs and human approval points.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P09",
+      "claim": "Vertical platforms gain value through integrated operations",
+      "baseline_confidence_percent": 76,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 76,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "high",
+      "early_warning_signals": "Track reuse of common Arkadia capabilities across verticals and demand for connected workflows.",
+      "response_if_confirmed": "Expand vertical shells only on a demonstrably reusable shared core.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    },
+    {
+      "id": "P10",
+      "claim": "Trust and digital-access constraints remain adoption barriers",
+      "baseline_confidence_percent": 85,
+      "confidence_history": [
+        {
+          "date": "2027-01-01",
+          "confidence_percent": 85,
+          "reason": "Initial judgemental planning estimate established at dossier activation; not statistically calibrated.",
+          "evidence_refs": []
+        }
+      ],
+      "impact": "high",
+      "early_warning_signals": "Track onboarding completion, retention, connectivity failures, support burden and trust objections.",
+      "response_if_confirmed": "Simplify onboarding, support low-bandwidth operation and make data/authority boundaries legible.",
+      "current_assessment": "UNVERIFIED_BASELINE",
+      "evidence_log": [],
+      "last_reviewed": "2027-01-01",
+      "next_review": "2027-01-31"
+    }
+  ],
+  "update_protocol": {
+    "cadence": "Monthly, with event-driven updates for material evidence.",
+    "evidence_classes": [
+      "VERIFIED",
+      "CORROBORATED",
+      "OBSERVED",
+      "INFERRED",
+      "HYPOTHESIS",
+      "UNVERIFIED"
+    ],
+    "required_evidence_fields": [
+      "evidence_id",
+      "date_observed",
+      "source",
+      "source_type",
+      "geography",
+      "industry",
+      "summary",
+      "supports_or_contradicts",
+      "reliability",
+      "link_or_artifact_ref"
+    ],
+    "assessment_fields": [
+      "previous_confidence",
+      "revised_confidence",
+      "change",
+      "rationale",
+      "reviewer",
+      "review_date",
+      "decision_implication"
+    ],
+    "actions": [
+      "ACCELERATE",
+      "MAINTAIN",
+      "INVESTIGATE",
+      "REMEDIATE",
+      "DEFER",
+      "STOP"
+    ],
+    "guardrails": [
+      "No confidence change without a dated rationale.",
+      "Log contradictory evidence and source quality.",
+      "Separate global trend evidence from Nigeria/Africa-specific evidence.",
+      "Anecdotes are observations, not proof of market-wide change.",
+      "No task is approved solely because a prediction is likely."
+    ]
+  },
+  "review_dates": [
+    "2027-01-31",
+    "2027-02-28",
+    "2027-03-31",
+    "2027-06-30",
+    "2027-09-30",
+    "2027-12-31"
+  ],
+  "record_state": "BASELINE_ESTABLISHED_EVIDENCE_PENDING"
+}
