@@ -30,6 +30,16 @@ on:
       - "tests/test_platform_entity_envelope.py"
       - "tests/test_platform_entity_envelope_ci_wiring.py"
       - "tests/test_platform_organisation_entity.py"
+      # The universal Deliverable entity is platform surface
+      # (`solspire/platform_deliverable_entity.py`, covered by `solspire/**`) judged
+      # by a suite this gate executes, so the suite must select the gate by its own
+      # path too. PR #908 merged the suite, its wiring judge and its fixture entries
+      # while its router diff was `1+ 0-` and this file was never touched, so the
+      # suite executed nowhere and `main` stayed green with no route served.
+      - "tests/test_platform_deliverable_entity.py"
+      # The wiring guard judges this gate against the suite it must execute, so it
+      # must be selected here too or removing the step goes unnoticed.
+      - "tests/test_platform_deliverable_ci_wiring.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -64,6 +74,11 @@ on:
       - "tests/test_platform_entity_envelope.py"
       - "tests/test_platform_entity_envelope_ci_wiring.py"
       - "tests/test_platform_organisation_entity.py"
+      # See the `pull_request` filter above: this gate executes the universal
+      # Deliverable entity suite and its wiring judge, so it must select both on
+      # both events.
+      - "tests/test_platform_deliverable_entity.py"
+      - "tests/test_platform_deliverable_ci_wiring.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -127,6 +142,21 @@ jobs:
         # publishes its own ORGANISATION envelope and stays tenant-scoped. Executed by
         # no workflow before `f604495d`, and required in this job by the wiring judge.
         run: python -m pytest tests/test_platform_organisation_entity.py -q
+      - name: Universal Deliverable entity
+        # Directive D.1 item 8, and the "approval and deliverable visibility" proof
+        # item both product read-only lists carry: a deliverable lifecycle on
+        # `/api/platform/v1` whose parent chain is workspace-scoped and internally
+        # consistent, whose acceptance must be decided by a subject other than the
+        # submitter, and whose accepted state is history rather than a toggle.
+        # Judges tenant concealment and the entity boundary (no product artifact
+        # columns).
+        run: python -m pytest tests/test_platform_deliverable_entity.py -q
+      - name: Deliverable entity CI-wiring guard
+        # Judges this gate against the suite it must execute: selection without
+        # execution is the defect, and `test_gate_filter_selection.py` cannot see it
+        # because a removed execution satisfies "execution implies selection"
+        # vacuously.
+        run: python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
       - name: Entity-envelope CI-wiring guard
         # Judges this gate's own trigger for the envelope oracle: the oracle and this
         # judge must be named *and* selected by both event filters, the gate must be

@@ -1,0 +1,38 @@
+Pulse 93 - live negative controls
+Every mutation below was applied to the REAL source/workflow file in the working tree,
+the named guard was run, and the file was restored and compared by sha256.
+A synthetic fixture would prove only that the detector agrees with itself.
+
+C1  solspire/platform_workspace_router.py: delete every deliverable @router definition
+    tests/test_platform_deliverable_entity.py  ->  24 failed, 1 passed
+    restored byte-identically: YES
+
+C2  tests/fixtures/openapi_auth_boundaries.json: delete one adjudicated Production entry
+    test_every_composed_operation_keeps_its_adjudicated_boundary  ->  1 failed
+      "the composed application serves 431 operations while the boundary fixture pins 430"
+    restored byte-identically: YES
+
+C3  tests/fixtures/openapi_auth_boundaries.json: reclassify
+    POST .../deliverables/{deliverable_id}/accept to anonymous_no_auth_guard
+    test_every_composed_operation_keeps_its_adjudicated_boundary  ->  1 failed
+      "1 operations changed their auth boundary: {... 'anonymous_no_auth_guard' ...}"
+    restored byte-identically: YES
+
+C4  .github/workflows/solspire-route-composition.yml: remove BOTH deliverable executing steps
+    tests/test_platform_deliverable_ci_wiring.py  ->  3 failed, 7 passed
+      test_a_workflow_executes_the_deliverable_entity_guard
+      test_every_host_executes_the_guard_it_selects
+      test_every_host_executes_this_guard_so_the_judge_actually_runs
+    restored byte-identically: YES
+
+C5  .github/workflows/solspire-route-composition.yml: remove the suite from the
+    pull_request filter ONLY (push filter untouched)
+    tests/test_platform_deliverable_ci_wiring.py  ->  2 failed, 8 passed
+      test_every_host_selects_the_suite_and_the_surface_it_judges
+      test_every_host_keeps_its_event_filters_symmetric
+    restored byte-identically: YES
+
+Note on the shape of C4: the wiring guard is executed by the gate it judges, so removing
+the executing step reddens a judge that is still running. tests/test_gate_filter_selection.py
+cannot see this - it states "execution implies selection", which a removed execution
+satisfies vacuously (measured by pulse 92: 71 passed with the step removed).

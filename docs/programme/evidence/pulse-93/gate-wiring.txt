@@ -1,0 +1,15 @@
+Pulse 93 - gate wiring
+.github/workflows/solspire-route-composition.yml, composed rather than restored:
+
+  pull_request paths : + tests/test_platform_deliverable_entity.py
+                       + tests/test_platform_deliverable_ci_wiring.py
+  push paths         : + the same two lines (filters stay symmetric)
+  steps              : + "Universal Deliverable entity"  (pytest .../test_platform_deliverable_entity.py -q)
+                       + "Deliverable entity CI-wiring guard" (pytest .../test_platform_deliverable_ci_wiring.py -q)
+
+Deliberately NOT taken from the branch commit: that diff was written against f604495d
+and REMOVES the envelope oracle, the Organisation-entity step and the envelope wiring
+judge, and moves "Arkadia One universal foundation acceptance" off the end of the job.
+Main's newer wiring is retained unchanged, including the "broadest suite last" ordering.
+
+YAML parses: pull paths 15, push paths 15, 16 steps in the job.
