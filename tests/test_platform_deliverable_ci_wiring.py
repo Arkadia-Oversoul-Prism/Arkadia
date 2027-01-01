@@ -41,7 +41,11 @@ SUITE = "tests/test_platform_deliverable_entity.py"
 #: The gate is one surface, so the detector is stated over the set rather than
 #: copied per entity: a second entity guard added to the repository must be
 #: selected and executed here too, and adding one must not need a new module.
-SUITES = (SUITE, "tests/test_platform_asset_entity.py")
+SUITES = (
+    SUITE,
+    "tests/test_platform_asset_entity.py",
+    "tests/test_platform_resource_entity.py",
+)
 #: The surface the suite judges: the entity module lives under `solspire/`, so a
 #: change to it must select the gate that executes the suite.
 SURFACE = "solspire/**"

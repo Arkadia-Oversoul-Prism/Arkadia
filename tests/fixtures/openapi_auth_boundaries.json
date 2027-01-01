@@ -845,6 +845,22 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/resources": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/tasks": {
     "classification": "firebase_bearer",
     "security": [
@@ -1542,6 +1558,14 @@
     "classification": "firebase_bearer"
   },
   "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}": {
     "classification": "firebase_bearer",
     "security": [
       {
@@ -2359,6 +2383,54 @@
     ]
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/projects/{project_id}/suspend": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/resources": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/archive": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/parent": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/resume": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/retire": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/suspend": {
     "classification": "firebase_bearer",
     "security": [
       {

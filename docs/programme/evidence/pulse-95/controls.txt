@@ -1,0 +1,53 @@
+Pulse 95 — the guard is proved able to fail
+Every control mutates the real solspire/platform_resource_entity.py (or the real
+.github/workflows/solspire-route-composition.yml), runs the node it should redden,
+then restores the file. Restoration is proved by sha256, not by intent.
+
+SOURCE CONTROLS (solspire/platform_resource_entity.py)
+source sha256 1937f47b9300e4fbffbccc9c3f000068baa0f7b629378e8b6f34688db4654bf8
+
+  C1  workspace predicate dropped from BOTH concealment gates
+      node test_a_foreign_parent_is_concealed_rather_than_refused
+      1 failed                                    restored_byte_identical=True
+  C2  closed parent accepted (lifecycle gate removed)
+      node test_a_closed_scope_takes_no_sub_scope
+      1 failed                                    restored_byte_identical=True
+  C3  cycle check removed from reparent
+      node test_reparent_refuses_a_cycle_and_names_the_reason
+      1 failed                                    restored_byte_identical=True
+  C4  depth bound removed from create
+      node test_the_hierarchy_depth_is_bounded
+      1 failed                                    restored_byte_identical=True
+  C5  open-children precondition removed from retire
+      node test_retiring_refuses_while_a_sub_scope_is_open
+      1 failed                                    restored_byte_identical=True
+  C6  archive reachable from any state
+      node test_archive_is_reachable_only_from_retired_and_is_terminal
+      1 failed                                    restored_byte_identical=True
+
+C1 needed three attempts, and the first two are recorded because they are a finding
+rather than noise. A single-site mutation did NOT redden the node:
+  * removing the predicate from _ancestry alone  -> 1 passed
+  * removing the predicate from _row alone       -> 1 passed
+The two predicates are independent layers that mask one another: _ancestry resolves
+the parent inside the workspace and _row re-resolves it. Concealment therefore holds
+if either survives, and only a mutation of both is a discriminating control. This is
+defence in depth in the source, not a weak test -- but a one-site negative control for
+this property would have looked green and proved nothing.
+
+A fourth attempt that is also worth recording: replacing the _ancestry parameter tuple
+with (current, current) leaves the SQL predicate in place and simply makes the lookup
+never match, which reads as "concealment works" for the wrong reason. A control must
+remove the mechanism, not break the query.
+
+WORKFLOW CONTROLS (.github/workflows/solspire-route-composition.yml)
+workflow sha256 f3f3211f885b0df67db51d6096833075ff8780351bd42b137798e7ef34fea641
+
+  W-A executing step removed
+      2 failed, 14 passed                        restored_byte_identical=True
+        FAILED test_a_workflow_executes_every_entity_guard[tests/test_platform_resource_entity.py]
+        FAILED test_every_host_executes_the_guard_it_selects[tests/test_platform_resource_entity.py]
+  W-B suite dropped from the pull_request filter only
+      2 failed, 14 passed                        restored_byte_identical=True
+        FAILED test_every_host_selects_the_suite_and_the_surface_it_judges[tests/test_platform_resource_entity.py]
+        FAILED test_every_host_keeps_its_event_filters_symmetric
