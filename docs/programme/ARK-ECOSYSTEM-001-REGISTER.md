@@ -1380,3 +1380,19 @@ entities (`Person`, `Asset`, `Resource`, `Event`, `Deliverable`) still have no e
 `register-integrity` is red on `main` with three nodes and is unowned; the deployed runtime reports
 `3abbafbe` against `main` `f604495d`, which no agent may repair by deploying. A guard is not a
 capability, and a merge is not an acceptance.
+
+**Measured at the CI boundary, head `fa34b436`.** `16` check-runs: `12` `success`, `4` `failure`
+(`register-integrity`, `router-composition`, `persistence-contract`, `security-metadata`). The envelope
+repair is **proven in CI**, not only locally: `Universal entity envelope (directive D.1 item 8)`,
+`Organisation entity projection` and `Entity-envelope CI-wiring guard` all `success`, and the foundation
+suite moved from `2 failed, 87 passed` on `main` to **`1 failed, 88 passed`** here. `G5` is therefore
+`FAIL` at this head, on the capability-row node this pulse deliberately did not repair.
+
+**A gate defect this pulse found in its own wiring, and repaired.** At its first head `56b6d5a8` the
+three added steps reported `skipped`: `Arkadia One universal foundation acceptance` sat **above** them
+and is red on `main` for an unrelated reason, and Actions stops a job at its first failing step. Every
+guard below a red broadest suite therefore never runs — the job reports one failure and the guards are
+decoration. The same ordering was masking two **pre-existing** steps (`Universal Task entity and
+approval checkpoint`, `Arkadia One foundation CI-wiring guard`). Wiring a guard into a job is not
+enough; its **position** decides whether it executes. The broadest suite now runs last, with a comment
+stating the constraint so a later edit cannot silently re-mask the guards.

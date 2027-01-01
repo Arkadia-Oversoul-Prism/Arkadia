@@ -223,3 +223,54 @@ bind the next universal entity (`Deliverable`), which §D.2 and §D.3 proof item
 **AUTHORITY REQUIRED:** merge of #20 (Media), #14 (Farm), #903 and #904 (Arkadia); ratification of
 CONTRACT-01/02; the F-2 dev-mode authorization decision; any deployment or commissioning act.
 **STATUS:** COMPLETE for the bounded move; no gate closed, nothing merged, nothing deployed.
+
+## 10. CI at this head — and the ordering defect this pulse found in its own wiring
+
+Measured, not asserted. `check-runs` on head `fa34b436`: **16** total, **12** `success`,
+**4** `failure` (`register-integrity`, `router-composition`, `persistence-contract`,
+`security-metadata`). `adapter-conformance` and `Deployed revision is the pushed revision` are red on
+`main` but do not run on this branch, because their filters do not select it.
+
+**The first CI run disproved part of this pulse's own claim.** At head `56b6d5a8` (run `53075114264`)
+the three steps this pulse added reported `skipped`:
+
+    skipped  Universal entity envelope (directive D.1 item 8)
+    skipped  Organisation entity projection
+    skipped  Entity-envelope CI-wiring guard
+
+`Arkadia One universal foundation acceptance` sat **above** them, and that suite is red on `main` for
+an unrelated reason. Actions stops a job at its first failing step, so every guard below a red
+broadest suite never executes: the job reports one failure and the guards are decoration. The same
+ordering was masking two **pre-existing** steps — `Universal Task entity and approval checkpoint` and
+`Arkadia One foundation CI-wiring guard`. So wiring a guard into a job is not enough; its **position**
+decides whether it runs.
+
+Repair: the broadest, most failure-prone suite moved to the end of the job, with a comment stating the
+constraint so a later edit cannot silently re-mask the guards. No assertion, filter or guard changed —
+step order only.
+
+Re-measured at `fa34b436` (run `53075380053`):
+
+| Step | Outcome |
+| --- | --- |
+| Verify composed EDEN-OPS-02 routes | `success` |
+| Platform workspace payload contract (CONTRACT-02 §5.2) | `success` |
+| Route-composition CI-wiring guard | `success` |
+| Universal Task entity and approval checkpoint | `success` — **previously masked** |
+| **Universal entity envelope (directive D.1 item 8)** | `success` — **executed** |
+| **Organisation entity projection** | `success` — **executed** |
+| **Entity-envelope CI-wiring guard** | `success` |
+| Arkadia One foundation CI-wiring guard | `success` — **previously masked** |
+| Arkadia One universal foundation acceptance | `failure` — `1 failed, 88 passed` |
+
+The envelope repair is therefore **proven at the CI boundary**, not merely locally:
+`test_every_universal_entity_carries_the_shared_envelope` passes in CI (the suite moved from
+`2 failed, 87 passed` on `main` to `1 failed, 88 passed` here), and the only remaining node is the
+capability-row defect named in §5 and §9:
+
+    FAILED test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+      AssertionError: Error handling, observability and recovery:
+      test_a_suspended_member_is_recoverable_without_minting_a_new_membership is not defined here
+
+**G5 is therefore `FAIL` at this head, not `PASS`**, and it is `FAIL` on a node this pulse deliberately
+did not repair. `router-composition` stays red until the next move writes that assertion.

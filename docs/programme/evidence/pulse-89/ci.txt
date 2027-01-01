@@ -1,0 +1,33 @@
+# Pulse 89 — CI at head fa34b436 (measured, not asserted)
+
+## check-runs on fa34b436
+total=16 success=12 failure=4
+failing: register-integrity, router-composition, persistence-contract, security-metadata
+
+## step outcomes of the router-composition gate (run 53075380053)
+success  Verify composed EDEN-OPS-02 routes
+success  Platform workspace payload contract (CONTRACT-02 5.2)
+success  Route-composition CI-wiring guard
+success  Universal Task entity and approval checkpoint
+success  Universal entity envelope (directive D.1 item 8)
+success  Organisation entity projection
+success  Entity-envelope CI-wiring guard
+success  Arkadia One foundation CI-wiring guard
+failure  Arkadia One universal foundation acceptance
+
+## the one remaining node
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+  AssertionError: Error handling, observability and recovery:
+  test_a_suspended_member_is_recoverable_without_minting_a_new_membership is not defined here
+1 failed, 88 passed in 6.66s
+
+## the ordering defect this pulse found in its own wiring
+At head 56b6d5a8 (run 53075114264) the three steps added by this pulse reported:
+skipped  Universal entity envelope (directive D.1 item 8)
+skipped  Organisation entity projection
+skipped  Entity-envelope CI-wiring guard
+skipped  Universal Task entity and approval checkpoint   (pre-existing step)
+skipped  Arkadia One foundation CI-wiring guard          (pre-existing step)
+cause: 'Arkadia One universal foundation acceptance' sat above them and is red on main.
+Actions stops a job at its first failing step, so every guard below it never ran.
+repair: the broadest suite moved to the end of the job; all five guards now execute.
