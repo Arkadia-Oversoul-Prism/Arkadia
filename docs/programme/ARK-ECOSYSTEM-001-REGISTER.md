@@ -1384,3 +1384,68 @@ Two earlier pulses claimed the same section number, and the reassignments (`13.1
 than applying the reassignment: the register therefore reports `recorded-outstanding`, not
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
+
+---
+
+## 25. Current authoritative state — measured by pulse 104, 2027-01-01
+
+Sections 0.1–0.6, 11–15 are left untouched as earlier pulses' measurements. This section supersedes
+them where they disagree. It is appended at end-of-file under a number no open branch has claimed —
+§19–§22 belong to #914–#917, §23 to #918 and §24 to #919, all read from the *branches* rather than
+from `main`, because `main` still ends at §15.1.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **6** (#914–#919) | green: `register-integrity`, `Deployed revision is the pushed revision`, `Full-history secret scan`, `engineering-scheduler`, `root-doc-deployment-host` all `success`; `validate-workflow` `skipped` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **1** (#30) | `validate` + `Typecheck, lint, tests, build` **success** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **2** (#28, #29) | `validate` and `validate-and-test` **failure**; `backup` success |
+
+### 25.1 The bounded move
+
+Farm OS `#25` (canine operations), `#26` (reporting/forecasting) and `#27` (workforce) are recorded
+as merged and are absent from `main`: each named the previous branch's head as its base, so the chain
+merged into itself and terminated on `feat/farmos-reporting-forecasting`. All four merge commits
+(`c6ea0b1`, `b209e4e`, `bdd2b80`, `6186ddf`) fail `git merge-base --is-ancestor` against `main`. The
+class is the third recorded instance in this programme (Arkadia `#910`/`#911`/`#913`, Media OS
+`#21`–`#29`, Farm OS `#24`–`#27`).
+
+`#28` repairs the tree those domains were built on and neither branch contains the other, so
+`compose/farmos-stranded-domains-01` (`3926c38`) is the only tree on which both are present.
+**Farm OS #29** carries it. The full `validate.yml` chain executed on it: 15 migrations from empty,
+typecheck 0 errors, build compiled, unit **279/279**, acceptance **29/29**, atomic **192/192**, e2e
+**17/17** (both `#28`'s node O and the chain's node P), backup **14/14**.
+
+Both resolutions are **parent blobs**, so neither invented a state: `tests/e2e/workflows.test.mjs` is
+byte-identical to the chain tip, and `tests/unit/destructive-database-paths.test.ts` was moved from
+`#28`'s exact enumeration (14 names) to the chain tip's adoption-safe pin, because the composed tree
+has **17** guard users and an exact enumeration reddens on the very adoption its own first test
+demands. That second resolution is a **design** conflict, not a textual one, and it is recorded as
+such.
+
+### 25.2 Correction — "no adapter exists for Farm OS" was a constant, not a measurement
+
+This register's §0.0 asserted that no adapter exists for Farm OS because the catalogue reports
+`adapter_state: "NOT_IMPLEMENTED"`. That value is the dataclass default at
+`solspire/platform_product_registry.py:65`; nothing derives it from either product repository.
+
+Farm OS `main` carries a real read-only adapter — `src/lib/integration/arkadia/` (11 modules),
+`/api/integration/arkadia/{discovery,health}`, `scripts/arkadia-integration-proof.ts` and five test
+files. It executes on the composed tree: **83 unit nodes + 10 atomicity nodes, all passing** —
+identity binding by case-insensitive verified email, division-scoped reads, no-grant reads nothing,
+revocation stops discovery before the reader is used, discovery mutates nothing, `UNKNOWN` is not
+zero, pending approvals are visible but not enactable here.
+
+D.3 read-only proof items 1–4 and 8–9 therefore have executing repository evidence. What is NOT
+proven is the deployed leg (G6) and operation by an authorised identity (G7). **The blocker is
+re-stated rather than closed:** the adapter exists and is tested; its conformance against the live
+platform, and any deployed observation, remain open.
+
+### 25.3 What has NOT changed
+
+CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be `ACCEPTED`. Farm OS `main`
+is still red until a human merges a repair. `PERSON` and `EVENT` bindings sit in open drafts (#916,
+#917) and the four-way composition in #918. Media OS's nine stranded merges are composed in #30 and
+unmerged. G6's deployed leg, G7, G8, G9 and G10 are open. **Nothing was merged, deployed, mutated or
+accepted by this pulse.**
+
+A merge is not an integration, a composition is not a merge, and a green suite is not acceptance.
