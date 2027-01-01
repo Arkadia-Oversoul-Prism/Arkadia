@@ -1328,3 +1328,67 @@ D.1 item 8 ("universal entity contracts") is measurably absent for two live enti
 `test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
 is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
 not an accepted capability, and a merge is not an acceptance.
+
+## 19. Current authoritative state — measured by pulse 98, 2027-01-01
+
+Sections 0.1–0.6 and 11–14 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with a
+number no earlier pulse claimed, so it composes by union with any other pulse that appends — §§15–17
+belong to #909/#910/#911, and **§18 is claimed by both #912 and #913** (a pre-existing collision
+between two open heads, recorded here and not renumbered from this branch).
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **5** drafts (#909–#913) | **4 red / 12 green / 2 skipped**; **all five open heads carry 0 failures** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red (`validate`, `validate-and-test`); the repair on #28 is **green** and `MERGEABLE` |
+
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 97 (PRODUCTION envelope, on #913). **Detail:**
+[`pulses/PULSE-98.md`](pulses/PULSE-98.md).
+
+**What pulse 98 established.** `main`'s four red checks are all BLOCKED on human authority (three
+repaired on #909, one deployment drift), and Farm OS's red `main` is repaired on green #28 — so §F
+rank 3 was free in exactly one place: `tests/architecture`, red on `main` from a single committed
+evidence probe (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, Layer 5 importing Layer 2).
+That artifact cannot be fixed — it is a record of a measurement, and rewriting it to satisfy a later
+gate would destroy the provenance of the measurement — so the **domain** was repaired: ADR-015
+governs the import graph, and a probe is not a node in it. `NON_ARCHITECTURAL_PREFIXES` in
+`tests/architecture/LAYER_MAP.py` declares two `docs/…/evidence` prefixes (never `docs`), applied by
+`_in_architectural_domain` in `test_layer_boundaries.py`, plus four guards that refuse a vacuous, an
+over-broad, and an unfalsifiable exemption and an importable package inside one. Architecture suite
+**1 failed / 10 passed → 15 passed**; full-suite node set **65 → 64** with `comm -13` empty.
+
+**A second finding, recorded because it is the selector and not the guard.** No architecture gate ran
+at `b2ad91ef`: `architecture-budget.yml` is path-filtered to `api/**` and `tests/architecture/**`, and
+the pulse-92 merge touched neither, so the gate was red and unexecuted at the same revision. This
+branch changes `tests/architecture/**`, so both `architecture-budget.yml` and `provider-routing.yml`
+fire and the repair is judged by the gate it repairs.
+
+**Corrected count.** Pulse 97 recorded 13 `success` check-runs at `b2ad91ef`; the live tally is
+**12** (`4 failure / 12 success / 2 skipped`). The four engineering reds and two skips are identical.
+
+**What has NOT changed:** `main` remains red on four checks — merging this branch does not make it
+green and this pulse does not claim it does; CONTRACT-01 and CONTRACT-02 remain unratified, so nothing
+is `ACCEPTED`; no product adapter proof has been executed against the real platform API, so §D.2/§D.3
+remain unproven by execution and G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A green
+architecture suite is not an acceptance, and a merge is not a commissioning.
+
+**Dependency relationships.** #909 → #910 → #911 → #913 form a linear stack and must merge in that
+order; #912 (docs, Farm OS pipeline forensics) and this branch are independent of the stack and of
+each other. Farm OS #28 must merge before Farm OS `main` can be green.
+
+**Human approval requirements (unchanged, and all still open).** Merges of #909–#913, #912, Farm OS
+#28 and this branch are human-only under GOV-03/GOV-04; ratification of CONTRACT-01/02; the F-2
+dev-mode authorization decision; deployment authority for the `Deployed revision is the pushed
+revision` drift; branch protection / required checks for `main`, since #908 merged five red check-runs
+and nothing prevented it; any commissioning act.
+
+**Next eligible bounded move.** Media OS is the only deliverable with a green `main` and no queue
+contention, so the next rank-eligible move is there: the **read-only adapter proof** for §D.2 items
+1–9 executed against the real platform API (organisation/workspace/identity mapping, permission
+enforcement, project and production discovery, task/assignment visibility, approval and deliverable
+visibility, audit provenance, revocation) — the undemonstrated G6 leg. Fallback if Arkadia router
+contention with the stack makes it untestable: the `PERSON` entity, the last universal type both
+product identity mappings would consume.
+
