@@ -1,0 +1,76 @@
+Pulse 90 — queue state, read from GitHub at pulse start (all SHAs full 40-char)
+main: f604495dded5b6c295fe565dddfdf362e1130dde
+
+== open pull requests ==
+  #905 draft=true state=UNSTABLE head=e040c31eff8acf4a7898641f01a9edeb7787b26a Pulse 89 — two universal entities claimed the shared envelope and published none
+  #904 draft=true state=UNSTABLE head=876a06ea97a14ba4c0794bd7c722ac90cc3c14dc Pulse 88 — the migration engine read rows positionally, so no PostgreSQL store could connect
+  #903 draft=true state=UNSTABLE head=63df4de5d22567b7052113893ffedb7587f07a12 Pulse 87 — the Production entity had a manager, a guard and no HTTP surface
+
+== check-runs on main ==
+  failure	Deployed revision is the pushed revision
+  failure	adapter-conformance
+  failure	persistence-contract
+  failure	register-integrity
+  failure	router-composition
+  failure	security-metadata
+  skipped	validate-workflow
+  success	Full-history secret scan
+  success	audit-chain
+  success	baseline-fingerprint
+  success	boot-syntax
+  success	console-contract
+  success	mvp2-validation
+  success	posture-currency
+  success	root-doc-deployment-host
+  success	stellar-contract
+  success	test
+  success	trigger-coverage
+  success	verdict-step-integrity
+
+== failing checks per open head ==
+  #903 (63df4de5d22567b7052113893ffedb7587f07a12):
+    failure  bundle-beta-evidence
+    failure  beta-beta-01-english
+    failure  register-integrity
+    failure  persistence-contract
+    failure  router-composition
+  #904 (876a06ea97a14ba4c0794bd7c722ac90cc3c14dc):
+    failure  register-integrity
+  #905 (e040c31eff8acf4a7898641f01a9edeb7787b26a):
+    failure  router-composition
+    failure  security-metadata
+    failure  persistence-contract
+    failure  register-integrity
+
+== deployment drift ==
+  main                    : f604495dded5b6c295fe565dddfdf362e1130dde
+  production /api/version : 3abbafbe8fc16e60ce20cb57424d168d8cdc56b7  (from the gate log)
+  git merge-base --is-ancestor 3abbafbe main -> ANCESTOR
+
+== durable memory: last 20 commits touching the register ==
+  b9b7ab80 2027-01-01 Pulse 90 — the register's own gate was red on every revision, including the one that a
+  df43a5cb 2026-12-31 Pulse 69 — the queue composes, it is not green, and nobody had measured either (#885)
+  18dd252a 2026-12-31 Pulse 47 — two required capabilities were absent, and the matrix that should have said
+  3716ef77 2026-12-29 Pulse 46 — cross-product authorization and isolation had no test, and the harness coul
+  3f117dff 2026-12-29 Pulse 43 — the eight-open-head queue composes, measured rather than assumed (#859)
+  4a0d9a79 2026-12-29 Pulse 39 — the platform audit trail becomes readable and tamper-evident (#855)
+  f49b7fd9 2026-12-29 prog(pulse-37): record the Media OS merge-loss restoration and the red product mains (#8
+  77f80082 2026-12-29 Close F-1: credential-mutating routes no longer accept anonymous callers (#852)
+  25672105 2026-12-29 Pulse 35 — select the payload contract in the gate that executes it (#848)
+  3cf5c2dd 2026-12-29 Pulse 34 — exercise the farm adapter against the running platform, and gate the proof 
+  4819e933 2026-12-29 prog(pulse-33): derive the farm manifest from a declared envelope path (#844)
+  d9985523 2026-12-29 Pulse 32 — derive the adapter conformance manifest instead of typing it (#843)
+  f3c4a438 2026-12-28 Pulse 31 — exercise the read-only integration against a running platform (9/9, with ne
+  90c71471 2026-12-28 Pulse 29 — compose the twelve-draft Arkadia queue into one exact head (#840)
+  20d78ada 2026-12-28 docs(programme): pulse 17 — Farm OS acceptance suite, and the register repointed (#828
+  1d2bb9ec 2026-12-27 test(programme): acceptance suite for the fifteen Arkadia One capabilities (#821)
+  266ebf0e 2026-12-27 feat(programme): reconcile the platform slice queue and make the register composable (pu
+  aa48f130 2026-12-27 docs(programme): pulse 06 — first measured Farm OS domain audit and land/facilities re
+  016068f0 2026-12-27 docs(programme): pulse 05 — Media OS domain audit and review/approval domain (#816)
+  3453f52d 2026-12-27 feat(platform): idempotency keys for every mutating /api/platform/v1 route (#813)
+
+== pulse record files absent from main ==
+  PULSE-77.md absent
+  PULSE-78.md absent
+  PULSE-83.md absent
+  PULSE-84.md absent

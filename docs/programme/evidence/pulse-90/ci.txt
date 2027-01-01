@@ -1,0 +1,29 @@
+Pulse 90 — CI on the submitted head
+
+head d9da1b5e85903b5a0f1d8cc528206e65568ca659 (full 40-char SHA; an abbreviated SHA silently
+returns total_count 0 from the check-runs API, so it is never used here)
+
+  completed/success	Full-history secret scan
+  completed/success	beta-beta-01-english
+  completed/success	beta-beta-02-hausa
+  completed/success	boot-syntax
+  completed/success	bundle-beta-evidence
+  completed/success	console-contract
+  completed/success	native-arkadia-golden-workflow
+  completed/success	posture-currency
+  completed/success	provider-forensics
+  completed/success	register-integrity
+  completed/success	root-doc-deployment-host
+  completed/success	stellar-contract
+  completed/success	test
+
+  total check-runs: 13
+  non-success     : 0
+
+register-integrity is the gate this pull request repairs, and it ran because the branch
+touches docs/programme/** and tests/test_programme_register_structure.py — both are in its
+pull_request paths filter. Its conclusion above is the runtime proof, not a source claim.
+
+Note: 13 check-runs is fewer than main's 20 because this branch touches no web/, no lab/,
+no solspire/ router and no api/ surface, so the path-filtered gates that judge those do not
+select it. Absence of a run is not a pass; it is unproven for those gates.

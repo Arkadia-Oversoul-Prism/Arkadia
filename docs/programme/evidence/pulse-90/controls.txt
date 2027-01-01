@@ -1,0 +1,32 @@
+Pulse 90 — live negative controls
+Each control plants ONE defect in the real register, runs the real guard, then restores the
+committed file and re-verifies its sha256. A guard that is silent on all three is not a guard.
+
+== control 1: a second bare '## 13.' heading (the collision the guard exists to catch) ==
+  FAILED tests/test_programme_register_structure.py::test_no_new_duplicate_heading_identifiers
+  FAILED tests/test_programme_register_structure.py::test_known_duplicates_are_exactly_the_measured_set
+  FAILED tests/test_programme_register_structure.py::test_current_state_sections_are_chronological
+  FAILED tests/test_programme_register_structure.py::test_a_collided_identifier_is_claimed_by_exactly_one_pulse
+  4 failed, 14 passed in 0.11s
+  restored sha256: 3e910c9703668d38ed4530553d5a818111d2b099143b7a1f23274c27d34db1cd
+
+== control 2: a '13.1' reassignment naming the wrong pulse (47, not 48) ==
+  FAILED tests/test_programme_register_structure.py::test_each_pulse_is_reported_by_at_most_one_section
+  FAILED tests/test_programme_register_structure.py::test_current_state_sections_are_chronological
+  FAILED tests/test_programme_register_structure.py::test_a_reassigned_identifier_names_its_own_pulse
+  FAILED tests/test_programme_register_structure.py::test_the_register_never_silently_drops_the_collision
+  4 failed, 14 passed in 0.11s
+  restored sha256: 3e910c9703668d38ed4530553d5a818111d2b099143b7a1f23274c27d34db1cd
+
+== control 3: the outstanding-collision sentence deleted ==
+  FAILED tests/test_programme_register_structure.py::test_the_register_never_silently_drops_the_collision
+  1 failed, 17 passed in 0.10s
+  restored sha256: 3e910c9703668d38ed4530553d5a818111d2b099143b7a1f23274c27d34db1cd
+
+== control 4: chronological order broken again (pulse 69 block moved back mid-file) ==
+  FAILED tests/test_programme_register_structure.py::test_current_state_sections_are_chronological
+  1 failed, 17 passed in 0.10s
+  restored sha256: 3e910c9703668d38ed4530553d5a818111d2b099143b7a1f23274c27d34db1cd
+
+== after all controls: the real guard ==
+  34 passed in 0.60s
