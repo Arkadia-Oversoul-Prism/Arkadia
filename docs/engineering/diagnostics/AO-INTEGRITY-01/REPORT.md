@@ -191,6 +191,12 @@ deployment runs without Firebase credentials; the fail-open is silent apart from
 So "CI is green on the PR" is not evidence about the merge commit, and no workflow asserts the
 default branch's health.
 
+This pull request demonstrates the filter blindness directly: a 36-file documentation-only change
+runs **7** checks, and none of them imports the application, so the break in §1 is invisible to
+them. The one failure, `native-arkadia-golden-workflow`, is the live N-ATLaS provider returning
+503 from an external runtime — not evidence about the tree.
+
+
 ### 5.2 Local execution on the verified head
 
 | Run | Command | Result |
