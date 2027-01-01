@@ -1387,6 +1387,14 @@ and 9 are merged somewhere that is not the default branch. Pulse 96 carried only
 because it repairs an existing red step; the three domains are left for a compose PR under human
 authority rather than smuggled into a pipeline repair.
 
+**A gate that was red on `main` before this pulse is now closable, and this section closes
+it with a fact rather than a structure.** The §13 collision reconciliation is outstanding:
+pulses 48 and 52 each authored a second `## 13.`, and no revision of this file has ever
+carried `13.1` or `16.1`. Recorded here as the outstanding state, not applied — renumbering
+another pulse's section is a decision this pulse does not take. #909 carries the same record
+as `§15.1` with its own explanation; the two compose by union, and the structural gate reads
+presence, not position.
+
 **What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
 `ACCEPTED`. No Farm OS adapter exists, so §D.3 proof items 5–9 remain unproven by execution.
 `PERSON`, `PRODUCTION` and `EVENT` remain unbound universal entities (#910/#911 claim `ASSET` and

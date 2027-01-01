@@ -12,3 +12,26 @@ FAILED tests/test_programme_register_structure.py::test_the_register_never_silen
 
 ## CP10 mutation boundary judge over this change's paths
 Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+
+## Follow-up: register-integrity node, and its negative control
+
+At the first push, `register-integrity` failed on exactly the node that was already red on `main`:
+
+    FAILED tests/test_programme_register_structure.py::test_the_register_never_silently_drops_the_collision
+
+`reconciliation_state` accepts either an applied-and-named reassignment or a record that the
+collision is outstanding. No revision of the register has ever carried either. §18 now records the
+outstanding state as a fact (`recorded-outstanding`) without renumbering another pulse's section;
+#909 carries the same record as §15.1 with its own explanation, and the two compose by union.
+
+    tests/test_programme_register_structure.py
+    tests/test_programme_register_ci_wiring.py
+    tests/test_programme_queue_composition.py
+    -> 48 passed
+
+Negative control, driving the decision function directly rather than trusting the green:
+
+    committed: recorded-outstanding
+    control  : silently-dropped     (the sentence removed, everything else identical)
+
+So the sentence is load-bearing and the node is a real detector, not a vacuous pass.
