@@ -1,0 +1,4 @@
+# Pulse 94 — wiring guard (both entity suites)
+Command: python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
+.............                                                            [100%]
+13 passed in 3.34s

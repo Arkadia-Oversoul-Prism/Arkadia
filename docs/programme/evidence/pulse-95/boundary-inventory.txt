@@ -1,0 +1,42 @@
+Pulse 95 — the authorization inventory, re-derived from the composed schema
+
+The fixture is derived, not hand-written. The derivation reads api.main.app's composed
+OpenAPI document and merges the live boundary map into the pinned fixture, preserving
+existing entries byte for byte (an earlier attempt at this pulse re-sorted sub-keys and
+produced 144 changed lines for 9 new operations; that was reverted and redone).
+
+MERGE RESULT (measured this pulse, on the stacked branch)
+  fixture, before                     441 entries
+  composed application                450 operations
+  added                                 9
+  removed                               0
+  reclassified (changed)                0
+  fixture, after                      450 entries
+  diffstat                72 insertions(+), 0 deletions(-)   == 9 entries x 8 lines
+
+The 9 are the Resource operations, every one classified `firebase_bearer` with
+security == [{"FirebaseBearer": []}], derived by api.openapi_security from the
+`Depends(require_auth)` dependency:
+
+  GET   /api/platform/v1/organisation-workspaces/{workspace_id}/resources
+  POST  /api/platform/v1/organisation-workspaces/{workspace_id}/resources
+  GET   /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}
+  PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}
+  POST  /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/parent
+  POST  /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/suspend
+  POST  /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/resume
+  POST  /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/retire
+  POST  /api/platform/v1/organisation-workspaces/{workspace_id}/resources/{resource_id}/archive
+
+Router operations: 73 -> 82 (+9). api/main.py untouched at 2600 lines (the budget).
+
+$ python -m pytest tests/test_openapi_boundary_determinism.py \
+                 tests/test_openapi_security_production_contract.py \
+                 tests/test_arkadia_one_foundation_acceptance.py -q
+green (see regression.txt)
+
+The anonymity sweep in tests/test_arkadia_one_foundation_acceptance.py is parametrized
+over the LIVE platform route table, so the nine new operations join the "no published
+route serves an anonymous caller" proof without a new assertion. The envelope sweep in
+the same module enumerates producers explicitly, so RESOURCE was added there and the
+observed-type set is still compared against BOUND_TYPES.

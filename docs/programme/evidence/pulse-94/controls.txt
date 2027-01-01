@@ -1,0 +1,52 @@
+# Pulse 94 — live negative controls
+
+Every control mutates the **real** source or the **real** workflow, runs the
+intended node, and restores the file byte-identically. `sha256` was compared
+before and after each file; both restorations report `True`.
+
+## Entity guard (`solspire/platform_asset_entity.py` → `tests/test_platform_asset_entity.py`)
+
+Source `sha256` before/after: `6a75656c37d07903…` — identical.
+
+| Control | Mutation to the real source | Intended node | Result |
+| --- | --- | --- | --- |
+| C1 | drop the `workspace_id` predicate from the parent-project lookup | `test_a_foreign_project_is_concealed_rather_than_refused` | **REDDENED** |
+| C2 | return instead of refusing when the custodian has no active membership | `test_a_custodian_must_be_an_active_member_of_this_workspace` | **REDDENED** |
+| C3 | let an `ARCHIVED` asset keep accepting verbs | `test_archive_is_terminal_and_refuses_every_verb` | **REDDENED** |
+| C4 | keep the retirement stamp through a restore | `test_restoring_clears_the_retirement_stamp_so_the_next_one_earns_its_own` | **REDDENED** |
+| C5 | stop requiring a stated retirement reason | `test_retirement_requires_a_reason_and_the_reason_is_audited` | **REDDENED** |
+| C6 | accept an `external_ref` with no `source_product` | `test_an_external_reference_without_a_product_is_refused` | **REDDENED** |
+
+Six of six reddened exactly the node they were aimed at, and no other file was
+touched. A guard that stays green under its own defect would be decoration.
+
+## Gate wiring (`.github/workflows/solspire-route-composition.yml` → `tests/test_platform_deliverable_ci_wiring.py`)
+
+Workflow `sha256` before/after: `2000a7d8aa2df9d9…` — identical.
+
+| Control | Mutation to the real workflow | Result |
+| --- | --- | --- |
+| W-A | remove the executing `Universal Asset entity` step | **REDDENED** |
+| W-B | drop `tests/test_platform_asset_entity.py` from the `pull_request` filter only | **REDDENED** |
+| W-C | add `continue-on-error: true` to the executing step | **REDDENED** |
+
+W-C matters because an exempted step cannot redden the run, so it is not an
+execution; the detector reads the exemption, not just the `run:` string.
+
+## Measured regression
+
+| Tree | Result |
+| --- | --- |
+| base `56d0ee87` (PR #909 head) | 12 failed, 6864 passed, 44 skipped, 1 error |
+| branch | 12 failed, 6900 passed, 43 skipped, 1 error |
+
+Failing/error node **sets** are identical: 13 nodes on both, `sha256`
+`6746ccb194f92511…`, `only on branch = []`, `only on base = []`.
+
+The `+35` collected delta is attributed by per-file collection, not inferred
+from the totals: `test_platform_asset_entity.py` +22, the wiring guard +3
+(three detectors now parametrized over two suites), `test_arkadia_one_foundation_acceptance.py`
++10 (the ten new operations join the live-route anonymity sweep). The `+36`
+passed delta against `+35` collected is one node that was skipped on the base and
+runs on the branch; that node was **not** identified this pulse and is recorded
+as an unattributed skip delta rather than given an invented cause.
