@@ -1087,6 +1087,9 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
     lab.task_verb(workspace["id"], task["id"], "submit-for-review")
     approval = lab.request_approval(workspace["id"], task["id"])
     deliverable = lab.deliverable(workspace["id"], project["id"])
+    person = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/people",
+        json={"display_name": "Named Actor"}), 201)["person"]
 
     owner_membership = next(
         row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
@@ -1104,6 +1107,8 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
         "TASK": task,
         "APPROVAL": approval,
         "DELIVERABLE": deliverable,
+        # The identity the D.2/D.3 "identity mapping" proof item names.
+        "PERSON": person,
     }
     for expected_type, payload in payloads.items():
         assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"

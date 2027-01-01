@@ -1384,3 +1384,67 @@ Two earlier pulses claimed the same section number, and the reassignments (`13.1
 than applying the reassignment: the register therefore reports `recorded-outstanding`, not
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
+
+---
+
+## 21. Current authoritative state — measured by pulse 100, 2027-01-01
+
+Measured from GitHub and the repository before any edit; detail in
+[`pulses/PULSE-100.md`](pulses/PULSE-100.md).
+
+| Repository | `main` | Open PRs |
+| --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | #915 draft `ebcc1624` (pulse 99), #914 draft `c6ad247a` (pulse 98) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | #28 draft |
+
+**The `merged=true` correction of §15 holds.** #910 (Asset), #911 (Resource) and #912 (pulse 96) are
+closed as merged and **none of their merge commits is an ancestor of `main`**
+(`git merge-base --is-ancestor … main` → false). A merged PR is not a landed commit, so `ASSET` and
+`RESOURCE` are **not** on the default branch and this register must not describe them as available.
+
+**What pulse 100 changed (detail in [`pulses/PULSE-100.md`](pulses/PULSE-100.md)).** `PERSON` was the
+last universal entity that had both a live platform surface and no binding, and both read-only proof
+lists require it before an integration can be accepted (D.2 item 3 / D.3 item 2 “identity mapping”;
+D.2 items 7–8 / D.3 item 8 name an actor no entity published). It is now served by six operations
+under `/api/platform/v1/organisation-workspaces/{workspace_id}/people`, projected from
+`workspace_memberships` with **no second identity store**, and bound in `BOUND_TYPES`.
+
+The boundary it draws is the reason it is not a rename of the membership: a person carries **no
+authority** — no role, no status, no entitlement — and the guard asserts the live table's columns
+equal `_COLUMNS`, so a later migration cannot make the row a second source of truth. Deactivating a
+person revokes nothing; revoking the membership does. An identity is minted only from an existing
+membership, in any status, so a suspended member keeps a name and loses access. Product identity
+mapping is explicit (`external_ref` requires `source_product`, the product must be in the registry's
+catalogue, and `(workspace, product, external_ref)` is unique) and is published as `PRODUCT`
+provenance. The roster is administrative; a subject may always read their own record by id, which is
+the mapping operation a product needs and does not require the user to be an administrator.
+
+**D.1 item 8 is 7 of 11, not complete.** `unbound_universal_types()` measures
+`('ASSET','RESOURCE','PRODUCTION','EVENT')`. `PRODUCTION` is a separate finding rather than a
+pending merge: it has a manager and eight served operations but its serializer publishes **no**
+shared envelope, so the envelope contract does not cover it. Binding `ASSET`/`RESOURCE` here would
+duplicate the unlanded #910/#911 work.
+
+**Verification actually run (not claimed).** `tests/test_platform_person_entity.py` **27 passed**,
+`tests/test_platform_person_ci_wiring.py` **11 passed**, `tests/test_platform_entity_envelope.py`
+**38 passed** (the oracle is proved in both directions, so the binding required a producer in the
+same change), the platform/foundation/boundary set **177 passed**, the whole wiring-guard set
+**363 passed**, register guards **34 passed**. The boundary inventory is re-derived from the
+**composed** live schema: **437** operations, 6 added, 0 removed, 0 reclassified, and the pinned
+fixture equals it by identity as well as by count. On `main` `08898620` the same platform set was
+**177 passed**, so the delta is attributable and no changed file carried pre-existing failure. The
+one architecture node failing (`test_no_layer_inversions`) fails **identically** on `main` — it is
+`docs/programme/evidence/pulse-82/legacy-db-probe.py`, the pulse-98 lane's repair, and this pulse
+deliberately named its own probe `*.py.txt` rather than reproduce the class.
+
+**Composition and merge order.** This section is numbered `21` because #915 owns `16–18` and `20`,
+and #914 owns `19`. The register guard requires chronological, non-duplicated pulse sections, so
+#915 → #914 → this PR (rebased and renumbered to follow whatever is last) is the order that keeps it
+green; this PR first is equally valid but then #914/#915 must re-append. **No order is claimed as
+authorized** — merges are human-only (GOV-03), and a merge is neither a deployment nor an acceptance.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no entity state is an
+acceptance; nothing was written to either product; no mapping was created against a live product;
+G6 (a real adapter reading these operations), G7 (operational acceptance), G8 (operator runbook),
+G9 and G10 remain open.

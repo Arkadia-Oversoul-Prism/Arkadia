@@ -1,0 +1,42 @@
+# Pulse 100 - gates measured on branch feat/platform-person-entity-01
+# base main 08898620a964f561410e5e600a8e48ca3dc6fc47
+
+## Changed paths
+.github/workflows/solspire-route-composition.yml
+docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+docs/programme/evidence/pulse-100/gates.txt
+docs/programme/evidence/pulse-100/live-probe-output.txt
+docs/programme/evidence/pulse-100/live-probe.py.txt
+docs/programme/pulses/PULSE-100.md
+solspire/platform_entity_envelope.py
+solspire/platform_person_entity.py
+solspire/platform_workspace_router.py
+tests/fixtures/openapi_auth_boundaries.json
+tests/test_arkadia_one_foundation_acceptance.py
+tests/test_platform_entity_envelope.py
+tests/test_platform_person_ci_wiring.py
+tests/test_platform_person_entity.py
+
+## CP10 mutation boundary judge (paths above, stdin)
+Mutation boundary PASS (M02A legitimate-surface + constitutional denylist)
+judge exit=0
+
+## Boot syntax (api/main.py untouched by this pulse)
+py_compile api/main.py OK
+
+## New and edited modules compile
+py_compile OK
+
+## Boot-syntax guard over every tracked .py
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.....                                                                    [100%]
+5 passed in 1.30s
+
+## Architecture suite (pre-existing failure on main, identical node set)
+tests/architecture/test_layer_boundaries.py:222: AssertionError
+=========================== short test summary info ============================
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+1 failed, 10 passed in 2.24s
+
+## Gate workflow parses
+solspire-route-composition.yml YAML OK

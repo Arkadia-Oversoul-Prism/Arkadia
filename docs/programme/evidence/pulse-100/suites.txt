@@ -1,0 +1,44 @@
+# Pulse 100 - suites, same environment, both trees
+
+## main 08898620 (/tmp/wt-main), failing/error node set
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+sha256: 649e7acad4bc0f6d153bbe9cbd028e6b3da5c182b30eecaa65c3e661cbcb7a1e
+summary: 1 failed, 269 passed, 1 skipped in 36.85s
+
+## branch feat/platform-person-entity-01, failing/error node set
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+sha256: 649e7acad4bc0f6d153bbe9cbd028e6b3da5c182b30eecaa65c3e661cbcb7a1e
+summary: 1 failed, 313 passed, 1 skipped in 46.16s
+
+## node-set delta (comm -3 main branch; empty == identical)
+<end>
+
+## The one failing node on both trees
+                f"\n{len(violations)} layer boundary violation(s) detected:\n{report}\n\n"
+                "Fix the import, or register it in REGISTERED_ARCHITECTURAL_DEBT in "
+                "tests/architecture/LAYER_MAP.py with owner, workstream, and exit criterion.\n"
+
+## Attribution of the +44 passed (313 - 269), measured with --collect-only per file
+
+main -> branch, files present on both trees:
+
+  38 ->  38  tests/test_platform_entity_envelope.py
+ 106 -> 112  tests/test_arkadia_one_foundation_acceptance.py     (+6)
+   4 ->   4  tests/test_openapi_boundary_determinism.py
+   1 ->   1  tests/test_openapi_security_production_contract.py
+   4 ->   4  tests/test_solspire_route_composition.py
+  18 ->  18  tests/test_programme_register_structure.py
+  25 ->  25  tests/test_platform_deliverable_entity.py
+  37 ->  37  tests/test_platform_task_entity.py
+  14 ->  14  tests/test_platform_organisation_entity.py
+  13 ->  13  tests/test_platform_idempotency.py
+  11 ->  11  tests/architecture
+
+files new on the branch:
+
+  27  tests/test_platform_person_entity.py
+  11  tests/test_platform_person_ci_wiring.py
+
+27 + 11 + 6 = 44. The +6 is `test_every_published_route_refuses_an_anonymous_caller`,
+parametrized over `_published_routes()`: the six new operations each add one
+anonymous-caller node, and each passes (an anonymous caller gets 401 on all six).

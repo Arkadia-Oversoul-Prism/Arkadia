@@ -124,6 +124,13 @@ class Lab:
             201,
         )["deliverable"]
 
+    def person(self, workspace_id: str, name: str = "Nadia Okafor", **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/people",
+                             json={"display_name": name, **extra}),
+            201,
+        )["person"]
+
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
@@ -207,6 +214,9 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "approval": ("APPROVAL", approval),
         "deliverable": ("DELIVERABLE",
                         lab.deliverable(workspace["id"], platform_project["id"])),
+        # A person is minted from the OWNER's own membership, so this producer
+        # needs no second identity to exist.
+        "person": ("PERSON", lab.person(workspace["id"])),
     }
 
 

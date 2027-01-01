@@ -21,6 +21,7 @@ from solspire.platform_entity_envelope import attach
 from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,
 )
+from solspire.platform_person_entity import get_person_manager
 from solspire.platform_project_entity import get_project_manager
 from solspire.platform_production_entity import get_production_manager
 from solspire.platform_product_registry import CONTRACT_VERSION, get_product_registry
@@ -36,6 +37,7 @@ async def _platform_lifespan(app):
     get_task_manager().ensure_schema()
     get_production_manager().ensure_schema()
     get_deliverable_manager().ensure_schema()
+    get_person_manager().ensure_schema()
     yield
 
 
@@ -1343,6 +1345,154 @@ def supersede_deliverable(
             "deliverable": deliverable.to_dict(),
             "contract_version": CONTRACT_VERSION,
         }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Person entity
+#
+# Directive section D.1 item 8 names Person among the eleven universal entities and
+# it was the last of them with a live surface and no binding. Both read-only proof
+# lists require it: D.2 item 3 / D.3 item 2 ("identity mapping") need a platform
+# identity a product can map its own user onto, and D.2 items 7-8 / D.3 item 8
+# ("approval and deliverable visibility") name an actor no entity published.
+#
+# The platform owns identity only. Role and status stay on the membership and are
+# resolved there on every operation, so a person row grants nothing and
+# deactivating one does not revoke access.
+#
+# Declared in this module rather than a second router for the same reason as the
+# Project, Production and Deliverable entities: a nested ``include_router`` is not
+# flattened into the composed application's route table by this FastAPI version, so
+# a second module would publish nothing and would hide these operations from the
+# derived anonymous-caller and idempotency gates.
+# ---------------------------------------------------------------------------
+
+
+class CreatePersonBody(BaseModel):
+    """No lifecycle, role or authority field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope, lifecycle or role a 422
+    rather than a silently ignored value: the path workspace is the only
+    authority, and the subject is a verified token holder with a membership.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    subject_ref: str | None = Field(default=None, max_length=200)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdatePersonBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=160)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+def _people():
+    return get_person_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/people")
+def list_people(
+    workspace_id: str,
+    lifecycle: str | None = Query(default=None, max_length=16),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """The workspace roster. Administrative, mirroring the membership listing."""
+    try:
+        items = _people().list_for_workspace(workspace_id, user["uid"],
+                                             lifecycle=lifecycle)
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/people", status_code=201)
+@idempotent
+def create_person(
+    workspace_id: str,
+    body: CreatePersonBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Mint an identity for a subject that already holds a membership here."""
+    try:
+        person = _people().create(
+            workspace_id, user["uid"], body.display_name,
+            subject_ref=body.subject_ref,
+            source_product=body.source_product, external_ref=body.external_ref,
+            request_id=_request_id(request),
+        )
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/people/{person_id}")
+def get_person(workspace_id: str, person_id: str,
+               user: dict = Depends(require_auth)) -> dict:
+    """Read one person: an administrator, or the subject the record names."""
+    try:
+        person = _people().get(workspace_id, person_id, user["uid"])
+        return {"person": person, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/people/{person_id}")
+@idempotent
+def update_person(
+    workspace_id: str,
+    person_id: str,
+    body: UpdatePersonBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Rename a person, or declare which product record they are."""
+    try:
+        person = _people().update(
+            workspace_id, person_id, user["uid"], expected_version,
+            display_name=body.display_name,
+            source_product=body.source_product, external_ref=body.external_ref,
+            request_id=_request_id(request),
+        )
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/people/{person_id}/deactivate"
+)
+@idempotent
+def deactivate_person(workspace_id: str, person_id: str, request: Request,
+                      user: dict = Depends(require_auth)) -> dict:
+    """Withdraw an identity from operational use. Access is the membership's."""
+    try:
+        person = _people().deactivate(workspace_id, person_id, user["uid"],
+                                      _request_id(request))
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/people/{person_id}/reactivate"
+)
+@idempotent
+def reactivate_person(workspace_id: str, person_id: str, request: Request,
+                      user: dict = Depends(require_auth)) -> dict:
+    """Return a deactivated identity to use. The same row, not a second person."""
+    try:
+        person = _people().reactivate(workspace_id, person_id, user["uid"],
+                                      _request_id(request))
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 

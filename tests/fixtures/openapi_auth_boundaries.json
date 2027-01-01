@@ -781,6 +781,22 @@
       }
     ]
   },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/people": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/product-installations": {
     "classification": "firebase_bearer",
     "security": [
@@ -1509,6 +1525,14 @@
       }
     ]
   },
+  "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
   "PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/productions/{production_id}": {
     "security": [
       {
@@ -2175,6 +2199,30 @@
     ]
   },
   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/ownership-transfer": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/people": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}/deactivate": {
+    "classification": "firebase_bearer",
+    "security": [
+      {
+        "FirebaseBearer": []
+      }
+    ]
+  },
+  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}/reactivate": {
     "classification": "firebase_bearer",
     "security": [
       {
