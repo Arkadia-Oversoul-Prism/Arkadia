@@ -1,0 +1,338 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "ARK-EXEC-2027-001",
+  "record_type": "execution_register",
+  "working_record": "arkadia",
+  "title": "Arkadia 2027 Execution Register",
+  "status": "proposed_for_founder_review",
+  "accountable_owner": "Founder",
+  "effective_date": "2027-01-01",
+  "first_review_date": "2027-01-31",
+  "linked_records": {
+    "strategic_dossier": "ARK-STRAT-2027-001",
+    "prediction_register": "ARK-PRED-2027-001"
+  },
+  "status_vocabulary": [
+    "PROPOSED",
+    "APPROVED",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "READY_FOR_TEST",
+    "ACCEPTED",
+    "REJECTED",
+    "DEFERRED",
+    "CLOSED"
+  ],
+  "tasks": [
+    {
+      "id": "EX01",
+      "title": "Arkadia Core",
+      "objective": "Establish and maintain dependable shared infrastructure.",
+      "source_predictions": [
+        "P04",
+        "P09"
+      ],
+      "priority": "critical",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-03-31",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Canonical contracts remain shared rather than duplicated.",
+        "Core identity, workspace, project and evidence boundaries pass targeted tests."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX02",
+      "title": "Performance",
+      "objective": "Measure and reduce cold-start, backend wait, repeated loading and critical failure.",
+      "source_predictions": [
+        "P04",
+        "P05"
+      ],
+      "priority": "critical",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-03-31",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Baseline and post-change measurements recorded.",
+        "Critical user journeys meet agreed performance thresholds."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX03",
+      "title": "Arkana conversation experience",
+      "objective": "Stabilise conversation lifecycle, attachments and voice experience.",
+      "source_predictions": [
+        "P01",
+        "P08"
+      ],
+      "priority": "high",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-06-30",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Create/rename/delete/clear/edit/regenerate/cancel journeys verified.",
+        "Attachment and voice capabilities individually tested; unavailable states are explicit."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX04",
+      "title": "Project coordination",
+      "objective": "Verify project ownership, lifecycle, selection and project-scoped context.",
+      "source_predictions": [
+        "P02",
+        "P06"
+      ],
+      "priority": "critical",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-03-31",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Owner isolation and negative access tests pass.",
+        "Project lifecycle and conversation linkage verified end to end."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX05",
+      "title": "Weaver governed execution",
+      "objective": "Ensure consequential execution is authorised, bounded and evidence-producing.",
+      "source_predictions": [
+        "P01",
+        "P02",
+        "P04"
+      ],
+      "priority": "critical",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-03-31",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Unauthorised operations fail closed.",
+        "Authorisation, execution events and evidence can be traced for each consequential action."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX06",
+      "title": "Knowledge OS",
+      "objective": "Strengthen provenance-aware institutional records and retrieval.",
+      "source_predictions": [
+        "P06",
+        "P10"
+      ],
+      "priority": "high",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-09-30",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Source/provenance and unknown states preserved.",
+        "Project-scoped retrieval is tested for correctness and access boundaries."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX07",
+      "title": "Church Media OS",
+      "objective": "Validate a paid church operations implementation using shared Arkadia capabilities.",
+      "source_predictions": [
+        "P07",
+        "P09"
+      ],
+      "priority": "critical",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-06-30",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Written customer scope and approval recorded.",
+        "Paid implementation or signed pilot evidenced.",
+        "Core workflows accepted by the customer with outcome record."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX08",
+      "title": "Rhema Farm OS",
+      "objective": "Complete operational and role-security acceptance for farm workflows.",
+      "source_predictions": [
+        "P02",
+        "P06",
+        "P09"
+      ],
+      "priority": "high",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-09-30",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Role-based negative tests pass.",
+        "Operational records retain provenance and explicit unknown values.",
+        "Module acceptance is recorded separately from deployment."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX09",
+      "title": "Commercial services",
+      "objective": "Acquire and deliver scoped paid governed-AI implementation engagements.",
+      "source_predictions": [
+        "P07",
+        "P08"
+      ],
+      "priority": "critical",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-06-30",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Qualified pipeline and conversion evidence maintained.",
+        "At least one paid engagement in Q1; target two paid pilots/implementations by Q2.",
+        "Delivery cost and customer outcome recorded."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    },
+    {
+      "id": "EX10",
+      "title": "Integrations",
+      "objective": "Make project-scoped external connections repeatable, permissioned and observable.",
+      "source_predictions": [
+        "P02",
+        "P04",
+        "P09"
+      ],
+      "priority": "high",
+      "accountable_owner": "Founder",
+      "delivery_owner": null,
+      "dependencies": [],
+      "target_date": "2027-12-31",
+      "status": "PROPOSED",
+      "approval": {
+        "state": "PENDING_FOUNDER_APPROVAL",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "baseline": null,
+      "acceptance_criteria": [
+        "Connection lifecycle and permissions are explicit.",
+        "Sync/activity evidence and failure states are visible.",
+        "At least one repeated integration pattern is demonstrated."
+      ],
+      "evidence_refs": [],
+      "decision_log": [],
+      "notes": "Planning item carried forward from the 2027 dossier. Not yet an approved commitment; assign a delivery owner, confirm dependencies and baseline, then explicitly approve."
+    }
+  ],
+  "approval_contract": {
+    "required_before_approved": [
+      "Named accountable owner",
+      "Named delivery owner or explicit founder-owned delivery",
+      "Confirmed dependencies",
+      "Measured or explicitly unavailable baseline",
+      "Specific deadline",
+      "Testable acceptance criteria",
+      "Evidence location or evidence plan",
+      "Explicit human approval"
+    ],
+    "rules": [
+      "No task is APPROVED by inclusion in this register.",
+      "Only an authorised human can approve scope, access, spending or consequential execution.",
+      "READY_FOR_TEST is not ACCEPTED.",
+      "ACCEPTED requires evidence against every acceptance criterion.",
+      "Deployment, merge or a green build alone is not acceptance.",
+      "Record changes as dated decision-log entries; preserve prior states."
+    ]
+  },
+  "quarterly_gates_ref": "ARK-STRAT-2027-001",
+  "review_cadence": "Weekly operational review; monthly strategy/evidence reconciliation; quarterly gate decisions.",
+  "record_state": "INITIAL_TASKS_PROPOSED_NOT_APPROVED"
+}
