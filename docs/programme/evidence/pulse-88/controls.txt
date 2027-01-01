@@ -1,0 +1,29 @@
+# Pulse 88 — live negative controls (real source, real workflow), restored byte-identically
+
+## C1: positional accessor restored (schema_migrations._cell -> row[position])
+# equivalent to the pre-repair shape; measured by monkeypatching in the guard's own control node
+.                                                                        [100%]
+1 passed in 0.11s
+
+## C2: pre-repair module (git stash of persistence/schema_migrations.py)
+=========================== short test summary info ============================
+FAILED tests/test_schema_migrations.py::test_the_reconciler_reads_mapping_rows_as_well_as_positional_ones
+FAILED tests/test_schema_migrations.py::test_recorded_versions_are_read_from_mapping_rows
+FAILED tests/test_schema_migrations.py::test_a_positional_read_would_raise_the_defect_this_guard_exists_for
+3 failed, 32 passed in 0.50s
+
+## W-A: contract removed from the executing step
+=========================== short test summary info ============================
+FAILED tests/test_persistence_migration_ci_wiring.py::test_some_workflow_executes_the_contract
+1 failed, 9 passed, 1 skipped in 0.67s
+
+## W-B: persistence/** dropped from the pull_request filter only
+=========================== short test summary info ============================
+FAILED tests/test_persistence_migration_ci_wiring.py::test_executing_workflow_is_a_complete_gate[.github/workflows/solspire-postgres-persistence.yml]
+1 failed, 10 passed in 0.64s
+
+## restored workflow sha256 (must match the committed value)
+317857bbe294b4739654b2724e4f75c4bef9d42e0171ac66210a063571138368  .github/workflows/solspire-postgres-persistence.yml
+## restored guard suite
+...........                                                              [100%]
+11 passed in 0.62s

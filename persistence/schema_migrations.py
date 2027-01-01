@@ -28,6 +28,7 @@ from __future__ import annotations
 import dataclasses
 import re
 import time
+from collections.abc import Mapping
 from typing import Any, Iterable, Sequence
 
 __all__ = [
@@ -145,6 +146,20 @@ def _ensure_table(conn: Any) -> None:
     conn.execute(MIGRATION_TABLE)
 
 
+def _cell(row: Any, position: int, column: str) -> Any:
+    """One value from a row that may be positional *or* a mapping.
+
+    ``durable.connect`` opens psycopg with ``row_factory=dict_row``, so an
+    identical SELECT yields a ``dict`` under PostgreSQL and a tuple or
+    ``sqlite3.Row`` under SQLite. Reading by position alone raises
+    ``KeyError: 0`` on every PostgreSQL connection, which is why the column is
+    named in the query and read by name when the row is a mapping.
+    """
+    if isinstance(row, Mapping):
+        return row[column]
+    return row[position]
+
+
 def applied_versions(conn: Any, store_key: str) -> tuple[int, ...]:
     """The versions already recorded for this store, ascending."""
     _ensure_table(conn)
@@ -152,7 +167,7 @@ def applied_versions(conn: Any, store_key: str) -> tuple[int, ...]:
         "SELECT version FROM schema_migrations WHERE store_key = ? ORDER BY version",
         (store_key,),
     ).fetchall()
-    return tuple(row[0] for row in rows)
+    return tuple(_cell(row, 0, "version") for row in rows)
 
 
 def apply_migrations(
@@ -263,14 +278,14 @@ def _live_columns(conn: Any, table: str, *, dialect: str = "sqlite") -> set[str]
             " WHERE table_name = %s",
             (table,),
         ).fetchall()
-        return {row[0] for row in rows}
+        return {_cell(row, 0, "column_name") for row in rows}
     rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    return {row[1] for row in rows}
+    return {_cell(row, 1, "name") for row in rows}
 
 
-def _row_count(conn: Any, table: str) -> int:
-    row = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
-    return int(row[0]) if row else 0
+def _row_count(conn: Any, table: str, *, dialect: str = "sqlite") -> int:
+    row = conn.execute(f"SELECT COUNT(*) AS row_count FROM {table}").fetchone()
+    return int(_cell(row, 0, "row_count")) if row else 0
 
 
 def _is_safe_addition(definition: str, *, rows: int) -> bool:
@@ -324,7 +339,7 @@ def reconcile_additive_columns(
 
     planned: list[str] = []
     for table, names in absent.items():
-        rows = _row_count(conn, table)
+        rows = _row_count(conn, table, dialect=dialect)
         definitions = dict(declared[table])
         for name in names:
             definition = definitions[name]

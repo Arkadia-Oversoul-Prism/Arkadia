@@ -1,0 +1,47 @@
+# Pulse 88 — CI on the exact pushed head
+# head: 0b4a02f46e3698a3a1f563fc7d8ef23a7cc60ab8
+# base: f604495dded5b6c295fe565dddfdf362e1130dde
+# read: gh api commits/<full-sha>/check-runs (full 40-char SHA, never abbreviated)
+
+failure	register-integrity
+in_progress	console-contract
+success	Full-history secret scan
+success	beta-beta-01-english
+success	beta-beta-02-hausa
+success	boot-syntax
+success	bundle-beta-evidence
+success	knowledge-connection-lifecycle-guard
+success	native-arkadia-golden-workflow
+success	persistence-contract
+success	posture-currency
+success	provider-forensics
+success	root-doc-deployment-host
+success	stellar-contract
+success	test
+success	trigger-coverage
+success	verdict-step-integrity
+
+## persistence-contract: SUCCESS on this head (was failure on main f604495d)
+## register-integrity: failure — the same three nodes as main, re-measured in this run:
+##   3 failed, 25 passed  (test_current_state_sections_are_chronological,
+##   test_the_reconciled_headings_are_the_only_ones_reassigned,
+##   test_the_reconciliation_names_what_it_changed)
+##   => pre-existing register debt from pulses 32-69 appending out of order; not caused by the section-14 append.
+
+## head 3215ee503d375135ea1284e48a3479efe1195549 (this record's shipping revision)
+## delta from 0b4a02f4 is docs/programme only (3 files, 0 non-docs paths), so the code the gate
+## measured is byte-identical. The gate does not run on a docs-only commit because its paths
+## filter selects solspire/**, persistence/**, the named tests and requirements.txt --
+## absence of a run here is NOT a pass, and the green above binds to 0b4a02f4.
+
+queued	Full-history secret scan
+queued	boot-syntax
+queued	console-contract
+queued	knowledge-connection-lifecycle-guard
+queued	posture-currency
+queued	provider-forensics
+queued	root-doc-deployment-host
+queued	stellar-contract
+queued	test
+queued	trigger-coverage
+queued	verdict-step-integrity
