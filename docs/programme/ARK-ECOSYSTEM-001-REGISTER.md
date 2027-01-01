@@ -1384,3 +1384,80 @@ Two earlier pulses claimed the same section number, and the reassignments (`13.1
 than applying the reassignment: the register therefore reports `recorded-outstanding`, not
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
+
+---
+
+## 24. Current authoritative state — measured by pulse 103, 2027-01-01
+
+Sections 0.1–0.6, 11–15 are left untouched as earlier pulses' measurements. This section is appended
+at end-of-file under a number no earlier pulse claimed, so it composes by union with any other pulse
+that appends.
+
+**Pulse numbering collision, recorded first.** This session began at 17:06Z; a concurrent sandbox had
+already appended `## 23. … measured by pulse 102` to #918 at 16:26Z. This pulse therefore reports as
+**103**, and the Media OS record was renumbered to match. Renumbering the *later* claim is the only
+option that does not rewrite a measurement another pulse took. Directive §C forbids overlapping pulses;
+the overlap was invisible on `main` and was found only by reading the **open branches'** register copies.
+
+| Repository | `main` | Open PRs | CI on `main` at read time |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **5** drafts: #914 (98), #915 (99), #916 (100), #917 (101), #918 (the four-way composition) | **green** — every check-run `success`/`skipped` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** at pulse start, +**#30** this pulse | `validate` and `Typecheck, lint, tests, build` **success** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1**: #28 (pulse 96), **now green in CI** | both checks **failure** |
+
+**Two corrections to §15 and to pulse 96's §8.** Arkadia `main` is **green** at `08898620` — the three
+engineering red checks §15 recorded were repaired by the #909–#912 merges. And Farm OS #28, whose G5
+pulse 96 recorded as `UNKNOWN`, is now measured: `validate` **success**, `validate-and-test`
+**success** at head `7315feff`. Neither is a merge and neither is an acceptance.
+
+**What pulse 103 established (detail in [`pulses/PULSE-103.md`](pulses/PULSE-103.md)).** Media OS's
+green `main` and empty queue read like a finished product. They were not: **nine pull requests
+(#21–#29) were merged between 06:17:47Z and 06:20:03Z and every one of them named the previous PR's
+head branch as its base**, so the chain merged into itself and terminated on
+`fix/mediaos-deterministic-font-build-01`. `main` stayed on `93acb10f`, the #20 merge from
+06:17:30Z — seventeen seconds before the chain began.
+
+Six of the thirteen required D.2 domains are in that chain and absent from the default branch:
+**3** projects and briefs, **8** post-production, **10** distribution transport, **11** report time
+series, **12** operational finance and costing, **13** auditability and data protection — plus the
+executable thirteen-domain coverage contract, the operational-workflow acceptance suite, and five
+forward migrations. On `main`, `grep -rniE "\b(budget|cost|finance|expense|invoice)\b" src` matches
+**10** lines, all `Equipment.cost` and report labels: domain 12 has no implementation to find. This is
+the **fourth** recorded instance of *a merge is not an integration* (Arkadia's 39-head queue, Farm OS
+#24–#27, Arkadia #910/#911/#913, and now Media OS #21–#29).
+
+**The composition is lossless by construction, and that is measured, not argued.** Squash merges
+destroyed ancestry, so a naive merge conflicted on `prisma/schema.prisma` and
+`src/lib/validation/schemas.ts` although both sides agree on #20 — `main` carries it as the squash
+`93acb10f`, the chain carries it as #20's own head `c7b34c5`. Two measurements settle the resolution:
+
+```
+git diff --stat origin/main c7b34c5            -> empty   (main's tree IS #20's head tree)
+git merge-base --is-ancestor c7b34c5 02cea1d   -> exit 0  (#20's content is inside the chain tip)
+=> every path in main is already inside the chain tip; conflicts resolve to the stack side
+git diff --stat 02cea1d                        -> empty   (composed tree IS the chain tip tree)
+```
+
+So the merge cannot have invented a state present in neither parent: the composed tree is byte-identical
+to one parent's tree, and that parent contains the other's entire content.
+
+**Executed, not asserted.** The whole `ci.yml` chain was reproduced on the composed tree against a
+disposable `postgres:17` with CI's own environment variables: `db:generate` exit 0, `typecheck` **0
+errors**, `lint` clean, `db:migrate` **from a clean database** applying all five new migrations,
+`npm test` **380 passed / 380 across 33 files**, `npm run build` **compiled successfully** with the new
+`/finance`, `/data-protection`, `/projects` and `/post-production` routes.
+
+**A finding this pulse records and does not repair: a squash merge is not a CI subject.** The chain tip
+`02cea1d2` was fully green, but the squash commit `8a5e68c` it terminated on carries **only**
+`Vercel Preview Comments` — `ci.yml` pushes only on `main` and a squash commit is not a PR head, so
+**no CI ever ran on it**. Nine PRs green in CI produced a merged commit whose tree CI never verified.
+The branch this pulse pushes is what creates the missing subject; G5 is read from *its* result.
+
+**What has NOT changed.** CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`; G6's deployed leg
+is unmeasured for both products; G7, G8, G9 and G10 are open; F-2 (dev-mode JWT verification) is open
+and reserved because changing when authentication is enforced is an authorization-model change.
+No merge, no deployment, no data mutation, no credential change and no acceptance was performed.
+
+**Next eligible bounded move.** Compose the **Farm OS** stranded set — #25, #26 and #27 — onto Farm OS
+`main`, the same class in the neighbouring repository, measured rather than assumed. It must be done
+after #28 merges, or composed with it, because #28 restores the tree those domains were built on.
