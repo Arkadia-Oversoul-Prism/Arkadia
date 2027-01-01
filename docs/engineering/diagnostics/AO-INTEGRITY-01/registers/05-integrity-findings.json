@@ -1,0 +1,149 @@
+{
+ "register": "05-integrity-findings",
+ "measured_at": "2027-01-01T23:34:29+00:00",
+ "findings": [
+  {
+   "id": "F-01",
+   "severity": "CRITICAL",
+   "title": "Arkadia main does not import",
+   "detail": "solspire/platform_workspace_router.py:1554 SyntaxError: expected 'except' or 'finally' block. record_event (059d01af1, PR #917) lost its except clause; the next @router decorator is glued to the try body.",
+   "evidence": [
+    "python3 -m py_compile solspire/platform_workspace_router.py",
+    "git blame -L 1536,1556",
+    "junit: 190 collection errors"
+   ],
+   "impact": "no platform route is served; API cannot start; all entity suites error"
+  },
+  {
+   "id": "F-02",
+   "severity": "CRITICAL",
+   "title": "Red PR merged; no protection",
+   "detail": "PR #917 merged at 2027-01-01T21:26:52Z with 13 failing checks (test, boot-syntax, router-composition, adapter-conformance, security-metadata, persistence-contract, audit-chain, stellar-contract, posture-currency, console-contract, mvp2-validation, beta-beta-01-english, bundle-beta-evidence). Branch protection disabled, 0 rulesets in all three repos.",
+   "evidence": [
+    "gh pr checks 917",
+    "repos/.../branches/main",
+    "repos/.../rulesets"
+   ],
+   "impact": "any merge can land red; nothing gates main"
+  },
+  {
+   "id": "F-03",
+   "severity": "HIGH",
+   "title": "Full suite never runs on main",
+   "detail": "provider-routing.yml has pull_request + workflow_dispatch only (no push) and ~25 path filters; 51 of 57 push-triggered workflows are path-filtered.",
+   "evidence": [
+    "evidence/workflows-arkadia.json",
+    "gh run list --branch main"
+   ],
+   "impact": "default branch health is unobserved"
+  },
+  {
+   "id": "F-04",
+   "severity": "HIGH",
+   "title": "Capability claim exceeds tree",
+   "detail": "#918 claims 11/11 bound, 2106 router lines, 92 decorators and a PRESENT capability row; main has 9/11 bound, 1846 lines, 83 decorators, and 52bbb2e7 touches neither envelope nor router.",
+   "evidence": [
+    "solspire/platform_entity_envelope.py",
+    "git show --stat 52bbb2e7",
+    "PR 918 body"
+   ],
+   "impact": "readers trust a row that is false for the shipped tree"
+  },
+  {
+   "id": "F-05",
+   "severity": "HIGH",
+   "title": "29 PRs merged to feature branches",
+   "detail": "14 Arkadia, 11 Media, 4 Farm PRs merged into branches that are not ancestors of main; 54/43/34 files respectively absent from default branches.",
+   "evidence": [
+    "registers/02",
+    "per-file blob comparison"
+   ],
+   "impact": "reported work is not delivered"
+  },
+  {
+   "id": "F-06",
+   "severity": "HIGH",
+   "title": "Product domains absent from default branches",
+   "detail": "Media main lacks migrations data_protection, production_projects, operational_finance, post_production; Farm main lacks canine_certificates, farm_forecasts, workforce_and_responsibilities.",
+   "evidence": [
+    "absent-file listing by chain head"
+   ],
+   "impact": "Media OS and Farm OS are not complete as claimed"
+  },
+  {
+   "id": "F-07",
+   "severity": "MEDIUM",
+   "title": "Two universal types have no working surface",
+   "detail": "PERSON: module + unused import at router:26, zero routes. EVENT: single route inside the non-compiling block.",
+   "evidence": [
+    "route inventory",
+    "grep people"
+   ],
+   "impact": "identity mapping required by D.2/D.3 cannot be served"
+  },
+  {
+   "id": "F-08",
+   "severity": "MEDIUM",
+   "title": "Dev-mode auth fail-open",
+   "detail": "api/auth.py get_current_user decodes the JWT payload without verifying the signature when Firebase credentials are absent; only a debug log records it.",
+   "evidence": [
+    "api/auth.py _dev_mode path"
+   ],
+   "impact": "silent trust of unverified tokens wherever credentials are missing"
+  },
+  {
+   "id": "F-09",
+   "severity": "MEDIUM",
+   "title": "Deployed state unverifiable",
+   "detail": "Arkadia host unreachable (100 s, 0 bytes); Media has no recorded public host; Farm /api/health returns 200 but no revision.",
+   "evidence": [
+    "HTTP observations",
+    "railway.json",
+    "render.yaml"
+   ],
+   "impact": "G7/G10 cannot be assessed"
+  },
+  {
+   "id": "F-10",
+   "severity": "MEDIUM",
+   "title": "Integration proof is local dev-mode at a superseded revision",
+   "detail": "14/14 scenarios against 127.0.0.1:57193, signature verification off, platform revision 08898620, product-side stand-in data.",
+   "evidence": [
+    "farm-proof.json"
+   ],
+   "impact": "not acceptance evidence for a deployment"
+  },
+  {
+   "id": "F-11",
+   "severity": "LOW",
+   "title": "No CI assertion against a running platform",
+   "detail": "Conformance tests compare manifests to fixtures; none starts the app and exercises the contract.",
+   "evidence": [
+    "platform-adapter-conformance.yml"
+   ],
+   "impact": "contract drift is caught only by fixture edits"
+  }
+ ],
+ "verified_sound": [
+  {
+   "item": "product pins",
+   "result": "both pins equal the live default-branch heads"
+  },
+  {
+   "item": "adapter presence",
+   "result": "adapter files exist at both pinned commits"
+  },
+  {
+   "item": "endpoint shapes",
+   "result": "3/3 per product match routes declared on main"
+  },
+  {
+   "item": "credential model",
+   "result": "per-request user tokens; no service account, no shared secret"
+  },
+  {
+   "item": "F-1 from the previous pulse",
+   "result": "repaired in code (require_sovereign); unverified because the proving suite cannot import"
+  }
+ ]
+}

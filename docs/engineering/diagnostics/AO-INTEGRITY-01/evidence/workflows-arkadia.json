@@ -1,0 +1,1993 @@
+[
+ {
+  "file": "alxai-conformance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "feat/alxai-04-state-sync"
+  ],
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "alxai/**",
+   "tests/conformance/**",
+   ".github/workflows/alxai-conformance.yml"
+  ],
+  "jobs": [
+   "conformance"
+  ]
+ },
+ {
+  "file": "architecture-budget.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/architecture-budget.yml",
+   "api/**",
+   "tests/architecture/**",
+   "tests/test_architecture_budget_ci_wiring.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/architecture-budget.yml",
+   "api/**",
+   "tests/architecture/**",
+   "tests/test_architecture_budget_ci_wiring.py"
+  ],
+  "jobs": [
+   "architecture-budget"
+  ]
+ },
+ {
+  "file": "arkadia-android-webview-poc.yml",
+  "triggers": [
+   "pull_request",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "arkadia-webview-poc/**",
+   ".github/workflows/arkadia-android-webview-poc.yml"
+  ],
+  "jobs": [
+   "build"
+  ]
+ },
+ {
+  "file": "arkadia-console-android.yml",
+  "triggers": [
+   "pull_request",
+   "push"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "arkadia-console-android/**",
+   ".github/workflows/arkadia-console-android.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "arkadia-console-android/**",
+   ".github/workflows/arkadia-console-android.yml"
+  ],
+  "jobs": [
+   "build"
+  ]
+ },
+ {
+  "file": "arkadia-engineering-scheduler.yml",
+  "triggers": [
+   "pull_request",
+   "schedule",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/arkadia-engineering-scheduler.yml",
+   "weaver/engineering_router.py",
+   "weaver/engineering_worker.py",
+   "weaver/mission_runner.py",
+   "weaver/delivery_cycle.py",
+   "docs/control-plane/trajectory.schema.json",
+   "docs/control-plane/TRAJECTORY-*.yaml",
+   "tests/test_scheduler_trajectory_conformance.py",
+   "tests/test_trajectory_schema_conformance.py"
+  ],
+  "jobs": [
+   "engineering-scheduler"
+  ]
+ },
+ {
+  "file": "arkana-signal-conformance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/arkana-signal-conformance.yml",
+   "api/arkana_signal_routes.py",
+   "schemas/arkana/signal/**",
+   "tests/test_arkana_signal_schema_guard.py",
+   "tests/test_arkana_signal_schema_conformance.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/arkana-signal-conformance.yml",
+   "api/arkana_signal_routes.py",
+   "schemas/arkana/signal/**",
+   "tests/test_arkana_signal_schema_guard.py",
+   "tests/test_arkana_signal_schema_conformance.py"
+  ],
+  "jobs": [
+   "stdlib-guard",
+   "conformance"
+  ]
+ },
+ {
+  "file": "authenticated-canonical-render-acceptance.yml",
+  "triggers": [
+   "pull_request",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/authenticated-canonical-render-acceptance.yml"
+  ],
+  "jobs": [
+   "validate",
+   "acceptance"
+  ]
+ },
+ {
+  "file": "baseline-fingerprint.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/baseline-fingerprint.yml",
+   "scripts/baseline_fingerprint.py",
+   "tests/test_baseline_fingerprint.py",
+   "tests/test_baseline_fingerprint_ci_wiring.py",
+   "tests/fixtures/**",
+   ".bootstrap/01_STATE.md",
+   "MISSION.md",
+   "NEXT_AGENT.md",
+   "docs/phase1/CONTINUATION_LEDGER.md"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/baseline-fingerprint.yml",
+   "scripts/baseline_fingerprint.py",
+   "tests/test_baseline_fingerprint.py",
+   "tests/test_baseline_fingerprint_ci_wiring.py",
+   "tests/fixtures/**",
+   ".bootstrap/01_STATE.md",
+   "MISSION.md",
+   "NEXT_AGENT.md",
+   "docs/phase1/CONTINUATION_LEDGER.md"
+  ],
+  "jobs": [
+   "baseline-fingerprint"
+  ]
+ },
+ {
+  "file": "baseline-preflight.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/baseline-preflight.yml",
+   "scripts/baseline_preflight.py",
+   "tests/test_baseline_preflight.py",
+   "tests/test_baseline_preflight_ci_wiring.py",
+   "scripts/agents_md_encoding_audit.py",
+   "requirements.txt"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/baseline-preflight.yml",
+   "scripts/baseline_preflight.py",
+   "tests/test_baseline_preflight.py",
+   "tests/test_baseline_preflight_ci_wiring.py",
+   "scripts/agents_md_encoding_audit.py",
+   "requirements.txt"
+  ],
+  "jobs": [
+   "baseline-preflight"
+  ]
+ },
+ {
+  "file": "boot-syntax.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/boot-syntax.yml",
+   "**/*.py",
+   "*.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/boot-syntax.yml",
+   "**/*.py",
+   "*.py"
+  ],
+  "jobs": [
+   "boot-syntax"
+  ]
+ },
+ {
+  "file": "build-apk.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main",
+   "feature/**"
+  ],
+  "push_paths": [
+   "arkadia-android/**",
+   ".github/workflows/build-apk.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "arkadia-android/**"
+  ],
+  "jobs": [
+   "build-arkadia"
+  ]
+ },
+ {
+  "file": "canonical-render-acceptance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/canonical-render-acceptance.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/canonical-render-acceptance.yml"
+  ],
+  "jobs": [
+   "validate-workflow",
+   "acceptance-record"
+  ]
+ },
+ {
+  "file": "canonical-render-browser-smoke.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/canonical-render-browser-smoke.yml",
+   "scripts/canonical_browser_report.py",
+   "tests/test_canonical_browser_report.py",
+   "web/arkadia_console/**",
+   "web/console/**",
+   "api/frontend_routes.py",
+   "Dockerfile"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/canonical-render-browser-smoke.yml",
+   "scripts/canonical_browser_report.py",
+   "tests/test_canonical_browser_report.py"
+  ],
+  "jobs": [
+   "browser"
+  ]
+ },
+ {
+  "file": "canonical-render-runtime-probe.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "scripts/production_runtime_probe.py",
+   "scripts/served_asset_manifest.py",
+   "tests/test_served_asset_manifest.py",
+   "tests/test_production_runtime_probe_budget.py",
+   ".github/workflows/canonical-render-runtime-probe.yml",
+   "api/**",
+   "web/arkadia_console/**",
+   "web/console/**",
+   "Dockerfile",
+   "architecture/runtime_manifest.yaml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "scripts/production_runtime_probe.py",
+   "scripts/served_asset_manifest.py",
+   "tests/test_served_asset_manifest.py",
+   "tests/test_production_runtime_probe_budget.py",
+   ".github/workflows/canonical-render-runtime-probe.yml",
+   "api/**",
+   "web/arkadia_console/**",
+   "web/console/**",
+   "Dockerfile",
+   "architecture/runtime_manifest.yaml"
+  ],
+  "jobs": [
+   "production-read-only-probe"
+  ]
+ },
+ {
+  "file": "ci-gate-trigger-coverage.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/ci-gate-trigger-coverage.yml",
+   "tests/test_ci_gate_trigger_coverage.py",
+   "tests/test_ci_gate_trigger_coverage_ci_wiring.py",
+   "tests/test_gate_filter_selection.py",
+   "tests/test_workflow_pr_base_selection.py",
+   "tests/test_workflow_default_branch_monitoring.py",
+   ".github/workflows/**"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/ci-gate-trigger-coverage.yml",
+   "tests/test_ci_gate_trigger_coverage.py",
+   "tests/test_ci_gate_trigger_coverage_ci_wiring.py",
+   "tests/test_gate_filter_selection.py",
+   "tests/test_workflow_pr_base_selection.py",
+   "tests/test_workflow_default_branch_monitoring.py",
+   ".github/workflows/**"
+  ],
+  "jobs": [
+   "trigger-coverage"
+  ]
+ },
+ {
+  "file": "ci-verdict-step-integrity.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/**",
+   "tests/test_ci_verdict_step_integrity.py",
+   "tests/test_ci_verdict_step_integrity_ci_wiring.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/**",
+   "tests/test_ci_verdict_step_integrity.py",
+   "tests/test_ci_verdict_step_integrity_ci_wiring.py"
+  ],
+  "jobs": [
+   "verdict-step-integrity"
+  ]
+ },
+ {
+  "file": "codex-cold-warm-acceptance-probe.yml",
+  "triggers": [
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/codex-cold-warm-acceptance-probe.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "cold-warm-probe"
+  ]
+ },
+ {
+  "file": "distribution-upload-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "api/distribution.py",
+   "tests/test_distribution_upload_extension_contract.py",
+   ".github/workflows/distribution-upload-contract.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "api/distribution.py",
+   "tests/test_distribution_upload_extension_contract.py",
+   ".github/workflows/distribution-upload-contract.yml"
+  ],
+  "jobs": [
+   "distribution-upload-contract"
+  ]
+ },
+ {
+  "file": "economic-seam-engine.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "economic_seams/**",
+   "api/economic_seam_routes.py",
+   "scripts/prism_coherence_check.py",
+   "tests/**",
+   ".github/workflows/economic-seam-engine.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "economic_seams/**",
+   "api/economic_seam_routes.py",
+   "scripts/prism_coherence_check.py",
+   "tests/**",
+   ".github/workflows/economic-seam-engine.yml"
+  ],
+  "jobs": [
+   "test"
+  ]
+ },
+ {
+  "file": "executive-office-identity-governance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "executive_office/**",
+   "weaver/authorization_revocation.py",
+   "weaver/console_adapter.py",
+   "weaver/enterprise_orchestration.py",
+   "api/executive_routes.py",
+   "api/openapi_security.py",
+   "api/main.py",
+   "tests/test_executive_identity_governance.py",
+   "tests/test_executive_api_boundary.py",
+   "tests/test_executive_dispatch_revocation_hardening.py",
+   "tests/test_gate2_revocation_consistency.py",
+   "tests/test_gate2b_agent_loop_delegation.py",
+   "tests/test_gate2c_grant_scope_immutability.py",
+   "tests/test_lab_execution_boundary_ws2.py",
+   "tests/test_gate2e_runtime_recovery_assurance.py",
+   "lab/engineering_lab/runtime.py",
+   "lab/engineering_lab/store.py",
+   "lab/engineering_lab/tools.py",
+   "lab/engineering_lab/agent_loop.py",
+   "lab/engineering_lab/models.py",
+   "solspire/voice_pipeline.py",
+   "api/lab_routes.py",
+   "tests/test_openapi_security_production_contract.py",
+   ".github/workflows/executive-office-identity-governance.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "executive_office/**",
+   "weaver/authorization_revocation.py",
+   "weaver/console_adapter.py",
+   "weaver/enterprise_orchestration.py",
+   "api/executive_routes.py",
+   "api/openapi_security.py",
+   "api/main.py",
+   "tests/test_executive_identity_governance.py",
+   "tests/test_executive_api_boundary.py",
+   "tests/test_executive_dispatch_revocation_hardening.py",
+   "tests/test_gate2_revocation_consistency.py",
+   "tests/test_gate2b_agent_loop_delegation.py",
+   "tests/test_gate2c_grant_scope_immutability.py",
+   "tests/test_lab_execution_boundary_ws2.py",
+   "tests/test_gate2e_runtime_recovery_assurance.py",
+   "lab/engineering_lab/runtime.py",
+   "lab/engineering_lab/store.py",
+   "lab/engineering_lab/tools.py",
+   "lab/engineering_lab/agent_loop.py",
+   "lab/engineering_lab/models.py",
+   "solspire/voice_pipeline.py",
+   "api/lab_routes.py",
+   "tests/test_openapi_security_production_contract.py",
+   ".github/workflows/executive-office-identity-governance.yml"
+  ],
+  "jobs": [
+   "identity-governance"
+  ]
+ },
+ {
+  "file": "federation-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "federation/**",
+   "tests/test_federation_agent_card.py",
+   "tests/test_federation_endpoint_uri_contract.py",
+   ".github/workflows/federation-contract.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "federation/**",
+   "tests/test_federation_agent_card.py",
+   "tests/test_federation_endpoint_uri_contract.py",
+   ".github/workflows/federation-contract.yml"
+  ],
+  "jobs": [
+   "federation-contract"
+  ]
+ },
+ {
+  "file": "gate2-production-observation.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "scripts/gate2_production_observation.py",
+   "scripts/version_reconciliation.py",
+   "kernel/revision_identity.py",
+   "tests/test_gate2_production_observation.py",
+   "tests/test_gate2_production_observation_ci_wiring.py",
+   "web/arkadia_console/index.html",
+   "archive/frontend/arkadia-prism/web/public_prism/index.html",
+   ".github/workflows/gate2-production-observation.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "scripts/gate2_production_observation.py",
+   "scripts/version_reconciliation.py",
+   "kernel/revision_identity.py",
+   "tests/test_gate2_production_observation.py",
+   "tests/test_gate2_production_observation_ci_wiring.py",
+   "web/arkadia_console/index.html",
+   "archive/frontend/arkadia-prism/web/public_prism/index.html",
+   ".github/workflows/gate2-production-observation.yml"
+  ],
+  "jobs": [
+   "gate2-observation"
+  ]
+ },
+ {
+  "file": "gemini-agent-genesis.yml",
+  "triggers": [
+   "issue_comment",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "weaver_evolution"
+  ]
+ },
+ {
+  "file": "gitleaks-config-guard.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".gitleaks.toml",
+   ".github/workflows/gitleaks-config-guard.yml",
+   "tests/test_gitleaks_config_guard.py",
+   "tests/test_gitleaks_config_guard_ci_wiring.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".gitleaks.toml",
+   ".github/workflows/gitleaks-config-guard.yml",
+   "tests/test_gitleaks_config_guard.py",
+   "tests/test_gitleaks_config_guard_ci_wiring.py"
+  ],
+  "jobs": [
+   "gitleaks-config-guard"
+  ]
+ },
+ {
+  "file": "gov04-platform-preconditions.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/gov04-platform-preconditions.yml",
+   "scripts/gov04_platform_preconditions.py",
+   "tests/test_gov04_platform_preconditions.py",
+   "tests/test_gov04_platform_preconditions_ci_wiring.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/gov04-platform-preconditions.yml",
+   "scripts/gov04_platform_preconditions.py",
+   "tests/test_gov04_platform_preconditions.py",
+   "tests/test_gov04_platform_preconditions_ci_wiring.py"
+  ],
+  "jobs": [
+   "platform-preconditions"
+  ]
+ },
+ {
+  "file": "http-error-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "api/**",
+   "tests/test_http_error_contract.py",
+   "tests/test_http_error_contract_ci_wiring.py",
+   ".github/workflows/http-error-contract.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "api/**",
+   "tests/test_http_error_contract.py",
+   "tests/test_http_error_contract_ci_wiring.py",
+   ".github/workflows/http-error-contract.yml"
+  ],
+  "jobs": [
+   "http-error-contract"
+  ]
+ },
+ {
+  "file": "keep_alive.yml",
+  "triggers": [
+   "schedule",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "radiance"
+  ]
+ },
+ {
+  "file": "knowledge-connection-lifecycle-guard.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/knowledge-connection-lifecycle-guard.yml",
+   "knowledge/**",
+   "persistence/**",
+   "tests/test_knowledge_connection_recovery.py",
+   "tests/test_knowledge_shared_connection_lifecycle.py",
+   "tests/test_knowledge_graph_health_read_boundary.py",
+   "tests/test_knowledge_graph_health_ci_wiring.py",
+   "tests/test_knowledge_shared_connection_lifecycle_ci_wiring.py",
+   "tests/test_sqlite_busy_timeout.py",
+   "tests/test_durable_substrate.py",
+   "tests/test_durable_substrate_ci_wiring.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/knowledge-connection-lifecycle-guard.yml",
+   "knowledge/**",
+   "persistence/**",
+   "tests/test_knowledge_connection_recovery.py",
+   "tests/test_knowledge_shared_connection_lifecycle.py",
+   "tests/test_knowledge_graph_health_read_boundary.py",
+   "tests/test_knowledge_graph_health_ci_wiring.py",
+   "tests/test_knowledge_shared_connection_lifecycle_ci_wiring.py",
+   "tests/test_sqlite_busy_timeout.py",
+   "tests/test_durable_substrate.py",
+   "tests/test_durable_substrate_ci_wiring.py"
+  ],
+  "jobs": [
+   "knowledge-connection-lifecycle-guard"
+  ]
+ },
+ {
+  "file": "lab-security-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "lab/observatory/git.py",
+   "lab/service.py",
+   "api/lab_routes.py",
+   "weaver/recon.py",
+   "tests/test_repository_remote_redaction.py",
+   ".github/workflows/lab-security-contract.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "lab/observatory/git.py",
+   "lab/service.py",
+   "api/lab_routes.py",
+   "weaver/recon.py",
+   "tests/test_repository_remote_redaction.py",
+   ".github/workflows/lab-security-contract.yml"
+  ],
+  "jobs": [
+   "lab-security-contract"
+  ]
+ },
+ {
+  "file": "lane-doc-currency.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "docs/control-plane/parallel-ui/**",
+   "scripts/lane_state.py",
+   "scripts/lane_state_refresh.py",
+   "tests/test_lane_instruction_doc_currency.py",
+   "tests/test_lane_currency_ci_wiring.py",
+   "tests/test_lane_aggregate_pr_classification.py",
+   ".github/workflows/lane-doc-currency.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "docs/control-plane/parallel-ui/**",
+   "scripts/lane_state.py",
+   "scripts/lane_state_refresh.py",
+   "tests/test_lane_instruction_doc_currency.py",
+   "tests/test_lane_currency_ci_wiring.py",
+   "tests/test_lane_aggregate_pr_classification.py",
+   ".github/workflows/lane-doc-currency.yml"
+  ],
+  "jobs": [
+   "lane-doc-currency"
+  ]
+ },
+ {
+  "file": "mie-android-build.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main",
+   "feature/**"
+  ],
+  "push_paths": [
+   "sonata-android/**",
+   "musical-intention-engine/**",
+   "tests/test_android_unit_test_classpath.py",
+   ".github/workflows/mie-android-build.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "sonata-android/**",
+   "musical-intention-engine/**",
+   "tests/test_android_unit_test_classpath.py",
+   ".github/workflows/mie-android-build.yml"
+  ],
+  "jobs": [
+   "build"
+  ]
+ },
+ {
+  "file": "mie-studio-android.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main",
+   "feature/**",
+   "mie-studio/**"
+  ],
+  "push_paths": [
+   "mie-android/**",
+   "tests/test_android_unit_test_classpath.py",
+   ".github/workflows/mie-studio-android.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "mie-android/**",
+   "tests/test_android_unit_test_classpath.py",
+   ".github/workflows/mie-studio-android.yml"
+  ],
+  "jobs": [
+   "build"
+  ]
+ },
+ {
+  "file": "n-atlas-developer-lab.yml",
+  "triggers": [
+   "pull_request",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "lab/engineering_lab/gateway.py",
+   "lab/engineering_lab/natlas.py",
+   "api/lab_routes.py",
+   "tests/test_natlas_developer_lab.py",
+   "tests/test_natlas_selfhost_contract.py",
+   "tests/test_natlas_selfhost_ci_wiring.py",
+   "deploy/n-atlas-server/**",
+   "web/arkadia_console/**",
+   "api/main.py",
+   "api/operator_security_routes.py",
+   "api/frontend_routes.py",
+   "Dockerfile",
+   "tests/test_canonical_frontend_routing.py",
+   "tests/test_operator_security_verification.py",
+   "docs/verification/OPERATOR_SECURITY_CONTROL.md",
+   "docs/control-plane/evidence/canonical-render-single-runtime-01/**",
+   ".github/workflows/n-atlas-developer-lab.yml",
+   "docs/architecture/NATLAS_DEVELOPER_LAB_V0.1.md",
+   ".github/workflows/n-atlas-developer-lab.yml"
+  ],
+  "jobs": [
+   "backend",
+   "frontend",
+   "selfhost-image",
+   "canonical-runtime-image"
+  ]
+ },
+ {
+  "file": "n-atlas-external-beta.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "feat/n-atlas-developer-lab"
+  ],
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "beta",
+   "native-golden",
+   "bundle"
+  ]
+ },
+ {
+  "file": "n-atlas-provider-forensics.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "fix/natlas-forensics-capture-sse-payload"
+  ],
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "provider-forensics"
+  ]
+ },
+ {
+  "file": "openapi-security-metadata.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "api/main.py",
+   "api/openapi_security.py",
+   "api/auth.py",
+   "api/key_routes.py",
+   "api/lab_routes.py",
+   "api/**",
+   "solspire/**",
+   "tests/test_openapi_security_*.py",
+   "tests/test_github_webhook_surface_inventory.py",
+   "tests/test_forge_openapi_security_boundary.py",
+   "tests/test_openapi_boundary_determinism.py",
+   "tests/test_credential_route_authorization.py",
+   "tests/fixtures/openapi_auth_boundaries.json",
+   ".github/workflows/openapi-security-metadata.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "api/main.py",
+   "api/openapi_security.py",
+   "api/auth.py",
+   "api/key_routes.py",
+   "api/lab_routes.py",
+   "api/**",
+   "solspire/**",
+   "tests/test_openapi_security_*.py",
+   "tests/test_github_webhook_surface_inventory.py",
+   "tests/test_forge_openapi_security_boundary.py",
+   "tests/test_openapi_boundary_determinism.py",
+   "tests/test_credential_route_authorization.py",
+   "tests/fixtures/openapi_auth_boundaries.json",
+   ".github/workflows/openapi-security-metadata.yml"
+  ],
+  "jobs": [
+   "security-metadata"
+  ]
+ },
+ {
+  "file": "operator-console-posture.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/operator-console-posture.yml",
+   "tests/test_console_posture_currency.py",
+   "tests/test_console_posture_currency_ci_wiring.py",
+   "web/arkadia_console/**",
+   "tests/**",
+   "api/**"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/operator-console-posture.yml",
+   "tests/test_console_posture_currency.py",
+   "tests/test_console_posture_currency_ci_wiring.py",
+   "web/arkadia_console/**",
+   "tests/**",
+   "api/**"
+  ],
+  "jobs": [
+   "posture-currency"
+  ]
+ },
+ {
+  "file": "oversoul-prism-conformance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/oversoul-prism-conformance.yml",
+   "research/**",
+   "scripts/validate_oversoul_prism_12x12_registry.py",
+   "docs/architecture/oversoul_prism_12x12_registry.json",
+   "tests/test_oversoul_prism_conformance.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/oversoul-prism-conformance.yml",
+   "research/**",
+   "scripts/validate_oversoul_prism_12x12_registry.py",
+   "docs/architecture/oversoul_prism_12x12_registry.json",
+   "tests/test_oversoul_prism_conformance.py"
+  ],
+  "jobs": [
+   "conformance"
+  ]
+ },
+ {
+  "file": "phase6-persistent-execution.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "kernel/jobs.py",
+   "kernel/worker.py",
+   "lab/execution/persistence.py",
+   "tests/test_phase6_persistent_execution.py",
+   ".github/workflows/phase6-persistent-execution.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "kernel/jobs.py",
+   "kernel/worker.py",
+   "lab/execution/persistence.py",
+   "tests/test_phase6_persistent_execution.py",
+   ".github/workflows/phase6-persistent-execution.yml"
+  ],
+  "jobs": [
+   "phase6"
+  ]
+ },
+ {
+  "file": "platform-adapter-conformance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "solspire/platform_adapter_conformance.py",
+   "solspire/platform_contract.py",
+   "solspire/platform_product_registry.py",
+   "solspire/platform_workspace_router.py",
+   "solspire/platform_production_entity.py",
+   "solspire/platform_event_entity.py",
+   "tests/test_platform_event_entity.py",
+   "scripts/arkadia_adapter_conformance.py",
+   "scripts/derive_adapter_manifest.py",
+   "tests/test_platform_adapter_conformance.py",
+   "tests/test_platform_contract_version_negotiation.py",
+   "tests/test_derive_adapter_manifest.py",
+   "tests/test_platform_adapter_conformance_ci_wiring.py",
+   "tests/test_platform_integration_proof.py",
+   "tests/test_platform_cross_product_isolation.py",
+   "tests/test_platform_failure_isolation.py",
+   "tests/test_platform_production_entity.py",
+   "scripts/platform_integration_proof.py",
+   "tests/fixtures/adapter_conformance/**",
+   ".github/workflows/platform-adapter-conformance.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/platform_adapter_conformance.py",
+   "solspire/platform_contract.py",
+   "solspire/platform_product_registry.py",
+   "solspire/platform_workspace_router.py",
+   "solspire/platform_production_entity.py",
+   "solspire/platform_event_entity.py",
+   "tests/test_platform_event_entity.py",
+   "scripts/arkadia_adapter_conformance.py",
+   "scripts/derive_adapter_manifest.py",
+   "tests/test_platform_adapter_conformance.py",
+   "tests/test_platform_contract_version_negotiation.py",
+   "tests/test_derive_adapter_manifest.py",
+   "tests/test_platform_adapter_conformance_ci_wiring.py",
+   "tests/test_platform_integration_proof.py",
+   "tests/test_platform_cross_product_isolation.py",
+   "tests/test_platform_failure_isolation.py",
+   "tests/test_platform_production_entity.py",
+   "scripts/platform_integration_proof.py",
+   "tests/fixtures/adapter_conformance/**",
+   ".github/workflows/platform-adapter-conformance.yml"
+  ],
+  "jobs": [
+   "adapter-conformance"
+  ]
+ },
+ {
+  "file": "platform-audit-chain.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "solspire/platform_audit_chain.py",
+   "solspire/organisation_workspace_manager.py",
+   "solspire/platform_workspace_router.py",
+   "tests/test_platform_audit_chain_verifiability.py",
+   "tests/test_platform_audit_chain_ci_wiring.py",
+   "tests/fixtures/audit_chain_vectors.json",
+   ".github/workflows/platform-audit-chain.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/platform_audit_chain.py",
+   "solspire/organisation_workspace_manager.py",
+   "solspire/platform_workspace_router.py",
+   "tests/test_platform_audit_chain_verifiability.py",
+   "tests/test_platform_audit_chain_ci_wiring.py",
+   "tests/fixtures/audit_chain_vectors.json",
+   ".github/workflows/platform-audit-chain.yml"
+  ],
+  "jobs": [
+   "audit-chain"
+  ]
+ },
+ {
+  "file": "portfolio-state.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "docs/control-plane/openhands/hourly-weaver/**",
+   "scripts/portfolio_state.py",
+   "scripts/portfolio_state_refresh.py",
+   "tests/test_portfolio_state_ledger.py",
+   ".github/workflows/portfolio-state.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "docs/control-plane/openhands/hourly-weaver/**",
+   "scripts/portfolio_state.py",
+   "scripts/portfolio_state_refresh.py",
+   "tests/test_portfolio_state_ledger.py",
+   ".github/workflows/portfolio-state.yml"
+  ],
+  "jobs": [
+   "portfolio-state"
+  ]
+ },
+ {
+  "file": "pr-wave-dry-run.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "scripts/pr_wave_dry_run.py",
+   "tests/test_pr_wave_dry_run.py",
+   ".github/workflows/pr-wave-dry-run.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "scripts/pr_wave_dry_run.py",
+   "tests/test_pr_wave_dry_run.py",
+   ".github/workflows/pr-wave-dry-run.yml"
+  ],
+  "jobs": [
+   "wave-dry-run"
+  ]
+ },
+ {
+  "file": "pr814-hardening-integration.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "feat/arkadia-engineering-maturity-01"
+  ],
+  "push_paths": [
+   "lab/execution/orchestration.py",
+   "tests/test_aos05_orchestration.py",
+   "lab/execution/governed_sandbox.py",
+   "tests/test_exe04_governed_sandbox.py",
+   "lab/engineering_lab/github_observability.py",
+   "tests/test_geo01_github_observability.py",
+   "knowledge/reliability.py",
+   "tests/test_kor02_knowledge_reliability.py",
+   "apps/arkadia-one/**",
+   ".github/workflows/pr814-hardening-integration.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "lab/execution/orchestration.py",
+   "tests/test_aos05_orchestration.py",
+   "lab/execution/governed_sandbox.py",
+   "tests/test_exe04_governed_sandbox.py",
+   "lab/engineering_lab/github_observability.py",
+   "tests/test_geo01_github_observability.py",
+   "knowledge/reliability.py",
+   "tests/test_kor02_knowledge_reliability.py",
+   "apps/arkadia-one/**",
+   ".github/workflows/pr814-hardening-integration.yml"
+  ],
+  "jobs": [
+   "python-hardening-contracts",
+   "frontend-base-vs-head"
+  ]
+ },
+ {
+  "file": "prism-console-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "web/arkadia_console/**",
+   "api/frontend_routes.py",
+   "scripts/console_contract_domain.py",
+   "tests/**",
+   "docs/control-plane/overnight/PRISM-UI-INVENTORY.md",
+   ".github/workflows/prism-console-contract.yml",
+   ".github/workflows/canonical-render-browser-smoke.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "web/arkadia_console/**",
+   "api/frontend_routes.py",
+   "scripts/console_contract_domain.py",
+   "tests/**",
+   "docs/control-plane/overnight/PRISM-UI-INVENTORY.md",
+   ".github/workflows/prism-console-contract.yml",
+   ".github/workflows/canonical-render-browser-smoke.yml"
+  ],
+  "jobs": [
+   "console-contract"
+  ]
+ },
+ {
+  "file": "prism-execution-workevent-governance.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "feat/prism-execution-workevent-governance"
+  ],
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "weaver/enterprise_orchestration.py",
+   "weaver/execution_workevent_bridge.py",
+   "solspire/workevent_manager.py",
+   "tests/test_prism_execution_workevent_governance.py",
+   "tests/test_execution_workevent_boundary.py",
+   "tests/test_authority_api_enterprise_boundary.py",
+   "tests/test_authority_boundary.py",
+   "tests/test_evidence_verification_boundary.py",
+   "tests/test_workevent_evidence_boundary.py",
+   ".github/workflows/prism-execution-workevent-governance.yml"
+  ],
+  "jobs": [
+   "governance"
+  ]
+ },
+ {
+  "file": "programme-register-integrity.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "docs/programme/**",
+   "tests/test_programme_register_structure.py",
+   "tests/test_programme_register_ci_wiring.py",
+   ".github/workflows/programme-register-integrity.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "docs/programme/**",
+   "tests/test_programme_register_structure.py",
+   "tests/test_programme_register_ci_wiring.py",
+   ".github/workflows/programme-register-integrity.yml"
+  ],
+  "jobs": [
+   "register-integrity"
+  ]
+ },
+ {
+  "file": "provider-routing.yml",
+  "triggers": [
+   "pull_request",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "kernel/**",
+   "scripts/**",
+   "runtime_worker/**",
+   "spiral_grove/**",
+   "alxai/**",
+   "execution_authority/**",
+   "growth/**",
+   ".github/workflows/provider-routing.yml",
+   "scripts/provider_routing_gate.py",
+   "scripts/baseline_fingerprint.py",
+   "tests/test_provider_routing_gate.py",
+   "weaver/**",
+   "providers/**",
+   "tests/architecture/**",
+   "api/main.py",
+   "tests/test_ci_gate_trigger_coverage.py",
+   "tests/test_weaver_k2.py",
+   "tests/test_key_pool.py",
+   "tests/test_ci_suite_collection_continuation.py",
+   "tests/test_history_depth_ci_wiring.py",
+   "AGENTS.md",
+   "docs/verification/PROVIDER-ROUTING-AUDIT-BASELINE.md",
+   "tests/test_gov04_bounded_merge_delegation.py",
+   "tests/test_gov04_conformance_ci_wiring.py",
+   "docs/control-plane/evidence/gov-04-bounded-merge-delegation/AUTHORIZATION.md",
+   "docs/control-plane/WORKER_CONTRACT.md",
+   "docs/control-plane/overnight/PRISM-UI-RECONCILIATION.md",
+   "docs/control-plane/parallel-ui/SHARED-CONTRACTS.md"
+  ],
+  "jobs": [
+   "provider-routing"
+  ]
+ },
+ {
+  "file": "root-doc-deployment-host.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/root-doc-deployment-host.yml",
+   "tests/test_root_doc_deployment_host_currency.py",
+   "tests/test_root_doc_deployment_host_ci_wiring.py",
+   "architecture/runtime_manifest.yaml",
+   "**/*.md",
+   "*.md"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/root-doc-deployment-host.yml",
+   "tests/test_root_doc_deployment_host_currency.py",
+   "tests/test_root_doc_deployment_host_ci_wiring.py",
+   "architecture/runtime_manifest.yaml",
+   "**/*.md",
+   "*.md"
+  ],
+  "jobs": [
+   "root-doc-deployment-host"
+  ]
+ },
+ {
+  "file": "root-doc-link-integrity.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "*.md",
+   "tests/test_root_doc_link_integrity.py",
+   ".github/workflows/root-doc-link-integrity.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "*.md",
+   "tests/test_root_doc_link_integrity.py",
+   ".github/workflows/root-doc-link-integrity.yml"
+  ],
+  "jobs": [
+   "root-doc-links"
+  ]
+ },
+ {
+  "file": "root-doc-module-map.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "*.md",
+   "architecture/**",
+   "web/**",
+   "tests/test_root_doc_module_map_currency.py",
+   ".github/workflows/root-doc-module-map.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "*.md",
+   "architecture/**",
+   "web/**",
+   "tests/test_root_doc_module_map_currency.py",
+   ".github/workflows/root-doc-module-map.yml"
+  ],
+  "jobs": [
+   "root-doc-module-map"
+  ]
+ },
+ {
+  "file": "runtime-revision-identity.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "scripts/version_reconciliation.py",
+   "kernel/revision_identity.py",
+   "tests/test_version_reconciliation.py",
+   "tests/test_runtime_revision_identity_ci_wiring.py",
+   ".github/workflows/runtime-revision-identity.yml"
+  ],
+  "jobs": [
+   "validate-workflow",
+   "revision-identity"
+  ]
+ },
+ {
+  "file": "security-secret-scan.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "gitleaks"
+  ]
+ },
+ {
+  "file": "sg-02-fe-2-v.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "web/arkadia_console/**",
+   "spiral_grove/**",
+   "lab/**",
+   "api/lab_routes.py",
+   "tests/test_spiral_grove_frontend_projection.py",
+   "tests/test_spiral_grove_chambers.py",
+   "tests/test_spiral_grove_learning_path.py",
+   "tests/test_spiral_grove_learning_path_projection.py",
+   "tests/test_engineering_lab.py",
+   "tests/test_engineering_lab_api.py",
+   "tests/test_phase3_harness_selftest.py",
+   "tests/test_phase3_council.py",
+   "lab/council/**",
+   "lab/evolution/**",
+   "lab/execution/**",
+   "tests/test_phase5_governed_execution.py",
+   "tests/test_phase4_evolution_planner.py",
+   "scripts/cp10_mutation_boundary_policy.py",
+   "tests/test_m02a_ci_gate_integrity.py",
+   "tests/test_solspire_project_execution_service.py",
+   "tests/test_engineering_lab_candidate_proposals.py",
+   "tests/test_solspire_integration_health.py",
+   "tests/test_solspire_larder_graph_binding.py",
+   "tests/test_solspire_template_health_contract.py",
+   "tests/test_phase7_calibration.py",
+   "tests/test_phase8_possibility.py",
+   "tests/test_phase9_decision_queue.py",
+   "tests/test_phase10_binding.py",
+   "requirements.txt",
+   ".github/workflows/sg-02-fe-2-v.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "web/arkadia_console/**",
+   "spiral_grove/**",
+   "lab/**",
+   "api/lab_routes.py",
+   "tests/test_spiral_grove_frontend_projection.py",
+   "tests/test_spiral_grove_chambers.py",
+   "tests/test_spiral_grove_learning_path.py",
+   "tests/test_spiral_grove_learning_path_projection.py",
+   "tests/test_engineering_lab.py",
+   "tests/test_engineering_lab_api.py",
+   "tests/test_phase3_harness_selftest.py",
+   "tests/test_phase3_council.py",
+   "lab/council/**",
+   "lab/evolution/**",
+   "lab/execution/**",
+   "tests/test_phase5_governed_execution.py",
+   "tests/test_phase4_evolution_planner.py",
+   "scripts/cp10_mutation_boundary_policy.py",
+   "tests/test_m02a_ci_gate_integrity.py",
+   "tests/test_solspire_project_execution_service.py",
+   "tests/test_engineering_lab_candidate_proposals.py",
+   "tests/test_solspire_integration_health.py",
+   "tests/test_solspire_larder_graph_binding.py",
+   "tests/test_solspire_template_health_contract.py",
+   "tests/test_phase7_calibration.py",
+   "tests/test_phase8_possibility.py",
+   "tests/test_phase9_decision_queue.py",
+   "tests/test_phase10_binding.py",
+   "requirements.txt",
+   ".github/workflows/sg-02-fe-2-v.yml"
+  ],
+  "jobs": [
+   "validate"
+  ]
+ },
+ {
+  "file": "solspire-postgres-persistence.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "solspire/**",
+   "persistence/**",
+   "tests/test_schema_migrations.py",
+   "tests/test_persistence_migration_ci_wiring.py",
+   "tests/test_solspire_postgres_persistence_contract.py",
+   "tests/test_organisation_workspace_manager.py",
+   "tests/test_platform_workspace_router.py",
+   "tests/test_platform_product_registry.py",
+   "tests/test_platform_product_registry_router.py",
+   "tests/test_platform_identity_introspection.py",
+   "tests/test_platform_idempotency.py",
+   "requirements.txt",
+   ".github/workflows/solspire-postgres-persistence.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/**",
+   "persistence/**",
+   "tests/test_schema_migrations.py",
+   "tests/test_persistence_migration_ci_wiring.py",
+   "tests/test_solspire_postgres_persistence_contract.py",
+   "tests/test_organisation_workspace_manager.py",
+   "tests/test_platform_workspace_router.py",
+   "tests/test_platform_product_registry.py",
+   "tests/test_platform_product_registry_router.py",
+   "tests/test_platform_identity_introspection.py",
+   "tests/test_platform_idempotency.py",
+   "requirements.txt",
+   ".github/workflows/solspire-postgres-persistence.yml"
+  ],
+  "jobs": [
+   "persistence-contract"
+  ]
+ },
+ {
+  "file": "solspire-project-execution.yml",
+  "triggers": [
+   "pull_request",
+   "workflow_dispatch"
+  ],
+  "push_branches": null,
+  "push_paths": null,
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/project_execution_boundary.py",
+   "solspire/project_execution_service.py",
+   "solspire/project_store.py",
+   "solspire/integration_health.py",
+   "solspire/console_router.py",
+   "solspire/**",
+   "tests/test_solspire_router_async_blocking_io_contract.py",
+   "api/lab_routes.py",
+   "lab/engineering_lab/**",
+   "tests/solspire/**",
+   "tests/test_solspire_project_execution_service.py",
+   "tests/test_solspire_integration_health.py",
+   "tests/test_engineering_lab_candidate_proposals.py",
+   ".github/workflows/solspire-project-execution.yml"
+  ],
+  "jobs": [
+   "boundary"
+  ]
+ },
+ {
+  "file": "solspire-r1-validation.yml",
+  "triggers": [
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "recon/solspire-r0"
+  ],
+  "push_paths": [
+   "solspire/project_execution.py",
+   "weaver/governance.py",
+   "weaver/execution.py",
+   "weaver/pass_spec.py",
+   "tests/test_solspire_r1_governance_convergence.py",
+   "tests/test_weaver_mvp2_exec_binding.py",
+   ".github/workflows/solspire-r1-validation.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "r1-validation"
+  ]
+ },
+ {
+  "file": "solspire-r2-validation.yml",
+  "triggers": [
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "recon/solspire-r0"
+  ],
+  "push_paths": [
+   "solspire/tools_github.py",
+   "tests/test_solspire_r2_github_mutation.py",
+   "docs/architecture/SOLSPIRE_RECONCILIATION_R2.md",
+   ".github/workflows/solspire-r2-validation.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "r2-validation"
+  ]
+ },
+ {
+  "file": "solspire-r3-validation.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "recon/solspire-r0",
+   "main"
+  ],
+  "push_paths": [
+   "solspire/execution_runtime.py",
+   "solspire/planner.py",
+   "tests/test_solspire_r3_execution_runtime.py",
+   "docs/architecture/SOLSPIRE_RECONCILIATION_R3.md",
+   ".github/workflows/solspire-r3-validation.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/execution_runtime.py",
+   "solspire/planner.py",
+   "tests/test_solspire_r3_execution_runtime.py",
+   "docs/architecture/SOLSPIRE_RECONCILIATION_R3.md",
+   ".github/workflows/solspire-r3-validation.yml"
+  ],
+  "jobs": [
+   "r3-validation"
+  ]
+ },
+ {
+  "file": "solspire-r4-validation.yml",
+  "triggers": [
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "recon/solspire-r0"
+  ],
+  "push_paths": [
+   "solspire/console_router.py",
+   "tests/test_solspire_r4_run_orchestration.py",
+   "docs/architecture/SOLSPIRE_RECONCILIATION_R4.md",
+   ".github/workflows/solspire-r4-validation.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": null,
+  "jobs": [
+   "r4-validation"
+  ]
+ },
+ {
+  "file": "solspire-route-composition.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "solspire/**",
+   "tests/test_solspire_route_composition.py",
+   "tests/test_solspire_route_composition_ci_wiring.py",
+   "tests/test_platform_workspace_router.py",
+   "tests/test_arkadia_one_foundation_acceptance.py",
+   "tests/test_arkadia_one_foundation_ci_wiring.py",
+   "tests/test_platform_task_entity.py",
+   "tests/test_platform_entity_envelope.py",
+   "tests/test_platform_entity_envelope_ci_wiring.py",
+   "tests/test_platform_organisation_entity.py",
+   "tests/test_platform_deliverable_entity.py",
+   "tests/test_platform_asset_entity.py",
+   "tests/test_platform_resource_entity.py",
+   "tests/test_platform_deliverable_ci_wiring.py",
+   "tests/test_platform_person_entity.py",
+   "tests/test_platform_person_ci_wiring.py",
+   "tests/test_platform_workspace_payload_contract.py",
+   "scripts/production_runtime_probe.py",
+   ".github/workflows/solspire-route-composition.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/**",
+   "tests/test_solspire_route_composition.py",
+   "tests/test_solspire_route_composition_ci_wiring.py",
+   "tests/test_platform_workspace_router.py",
+   "tests/test_arkadia_one_foundation_acceptance.py",
+   "tests/test_arkadia_one_foundation_ci_wiring.py",
+   "tests/test_platform_task_entity.py",
+   "tests/test_platform_entity_envelope.py",
+   "tests/test_platform_entity_envelope_ci_wiring.py",
+   "tests/test_platform_organisation_entity.py",
+   "tests/test_platform_deliverable_entity.py",
+   "tests/test_platform_asset_entity.py",
+   "tests/test_platform_resource_entity.py",
+   "tests/test_platform_deliverable_ci_wiring.py",
+   "tests/test_platform_person_entity.py",
+   "tests/test_platform_person_ci_wiring.py",
+   "tests/test_platform_workspace_payload_contract.py",
+   "scripts/production_runtime_probe.py",
+   ".github/workflows/solspire-route-composition.yml"
+  ],
+  "jobs": [
+   "router-composition"
+  ]
+ },
+ {
+  "file": "source-sync-error-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "api/source_routes.py",
+   "api/source_connections.py",
+   "tests/test_source_sync_error_disclosure.py",
+   ".github/workflows/source-sync-error-contract.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "api/source_routes.py",
+   "api/source_connections.py",
+   "tests/test_source_sync_error_disclosure.py",
+   ".github/workflows/source-sync-error-contract.yml"
+  ],
+  "jobs": [
+   "source-sync-error-contract"
+  ]
+ },
+ {
+  "file": "static-ingestion-corpus.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   ".github/workflows/static-ingestion-corpus.yml",
+   "docs/adr/**",
+   "knowledge/static_ingestion.py",
+   "tests/test_static_ingestion_sources.py",
+   "tests/test_static_ingestion_corpus_ci_wiring.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   ".github/workflows/static-ingestion-corpus.yml",
+   "docs/adr/**",
+   "knowledge/static_ingestion.py",
+   "tests/test_static_ingestion_sources.py",
+   "tests/test_static_ingestion_corpus_ci_wiring.py"
+  ],
+  "jobs": [
+   "static-ingestion-corpus"
+  ]
+ },
+ {
+  "file": "stellar-cartography-contract.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "kernel/stellar.py",
+   "api/main.py",
+   "scripts/stellar_contract_domain.py",
+   "tests/**",
+   ".github/workflows/stellar-cartography-contract.yml"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "kernel/stellar.py",
+   "api/main.py",
+   "scripts/stellar_contract_domain.py",
+   "tests/**",
+   ".github/workflows/stellar-cartography-contract.yml"
+  ],
+  "jobs": [
+   "stellar-contract"
+  ]
+ },
+ {
+  "file": "weaver-mvp2-validation.yml",
+  "triggers": [
+   "pull_request",
+   "push",
+   "workflow_dispatch"
+  ],
+  "push_branches": [
+   "main"
+  ],
+  "push_paths": [
+   "solspire/**",
+   "weaver/**",
+   "archive/frontend/arkadia-prism/web/public_prism/src/pages/ProjectDashboard.tsx",
+   "tests/test_weaver_mvp2_05.py",
+   "tests/test_weaver_mvp2_07.py",
+   "tests/test_evidence_verification_boundary.py",
+   "tests/test_workevent_evidence_boundary.py",
+   "tests/test_verification_review_boundary.py",
+   "tests/test_execution_workevent_boundary.py",
+   "tests/test_authority_boundary.py",
+   "weaver/enterprise_orchestration.py",
+   "RECONCILED-BOUNDARY-MAP-01.md",
+   ".github/workflows/weaver-mvp2-validation.yml",
+   "tests/test_engineering_router_status_truthfulness.py",
+   "tests/test_engineering_scheduler_bootstrap.py",
+   "tests/test_router_schema_vocabulary_closure.py",
+   "tests/test_attention_truthfulness.py",
+   "tests/test_worker_attention_composition.py"
+  ],
+  "pr_branches": null,
+  "pr_paths": [
+   "solspire/**",
+   "weaver/**",
+   "archive/frontend/arkadia-prism/web/public_prism/src/pages/ProjectDashboard.tsx",
+   "tests/test_weaver_mvp2_05.py",
+   "tests/test_weaver_mvp2_07.py",
+   "tests/test_evidence_verification_boundary.py",
+   "tests/test_workevent_evidence_boundary.py",
+   "tests/test_verification_review_boundary.py",
+   "tests/test_execution_workevent_boundary.py",
+   "tests/test_authority_boundary.py",
+   "weaver/enterprise_orchestration.py",
+   "RECONCILED-BOUNDARY-MAP-01.md",
+   ".github/workflows/weaver-mvp2-validation.yml",
+   "tests/test_engineering_router_status_truthfulness.py",
+   "tests/test_engineering_scheduler_bootstrap.py",
+   "tests/test_router_schema_vocabulary_closure.py",
+   "tests/test_attention_truthfulness.py",
+   "tests/test_worker_attention_composition.py"
+  ],
+  "jobs": [
+   "mvp2-validation"
+  ]
+ }
+]

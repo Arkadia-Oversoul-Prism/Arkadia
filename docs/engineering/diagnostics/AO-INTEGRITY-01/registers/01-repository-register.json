@@ -1,0 +1,60 @@
+{
+ "register": "01-repository-register",
+ "programme": "ARK-ECOSYSTEM-001",
+ "issue": 923,
+ "measured_at": "2027-01-01T23:33:13+00:00",
+ "method": "gh api + git object inspection in a fresh sandbox; read-only",
+ "repositories": [
+  {
+   "repository": "Arkadia-Oversoul-Prism/Arkadia",
+   "default_branch": "main",
+   "verified_head": "c49f6e6dd1e72d6aa4fa59670efc06942353ed4e",
+   "pushed_at": "2027-01-01T23:10:39Z",
+   "private": false,
+   "archived": false,
+   "branch_protection_reported": false,
+   "rulesets_count": 0,
+   "required_status_checks": "none declared (protection disabled)",
+   "protection_admin_detail": "UNREADABLE (403 Resource not accessible by integration)",
+   "deployment": {
+    "config": "railway.json (Dockerfile, healthcheck /api/heartbeat)",
+    "revision_identity_endpoint": "/api/version",
+    "observed": "UNREACHABLE from sandbox (100 s, 0 bytes)"
+   }
+  },
+  {
+   "repository": "Arkadia-Oversoul-Prism/church-media-os",
+   "default_branch": "main",
+   "verified_head": "93acb10fec9466e01aef5335882129c1b4e31717",
+   "pushed_at": "2027-01-01T17:13:58Z",
+   "private": false,
+   "archived": false,
+   "branch_protection_reported": false,
+   "rulesets_count": 0,
+   "required_status_checks": "none declared (protection disabled)",
+   "protection_admin_detail": "UNREADABLE (403 Resource not accessible by integration)",
+   "deployment": {
+    "config": "render.yaml + vercel.json",
+    "revision_identity_endpoint": "none",
+    "observed": "no public host recorded; deployed revision unknown"
+   }
+  },
+  {
+   "repository": "Arkadia-Oversoul-Prism/rhema-farm-os",
+   "default_branch": "main",
+   "verified_head": "8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef",
+   "pushed_at": "2027-01-01T18:14:11Z",
+   "private": false,
+   "archived": false,
+   "branch_protection_reported": false,
+   "rulesets_count": 0,
+   "required_status_checks": "none declared (protection disabled)",
+   "protection_admin_detail": "UNREADABLE (403 Resource not accessible by integration)",
+   "deployment": {
+    "config": "vercel.app",
+    "revision_identity_endpoint": "none",
+    "observed": "HTTP 200 status=ok, no revision field, 2027-01-01T23:26:47Z"
+   }
+  }
+ ]
+}

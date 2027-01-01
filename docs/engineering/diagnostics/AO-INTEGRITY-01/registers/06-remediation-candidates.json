@@ -1,0 +1,84 @@
+{
+ "register": "06-remediation-candidates",
+ "measured_at": "2027-01-01T23:34:36+00:00",
+ "status": "NOT IMPLEMENTED \u2014 awaiting authority; no branch, no PR, no code change was made by this audit",
+ "ordering_rule": "security/data-integrity > architectural dependency > broken build > missing capability > contract > workflow > test > documentation",
+ "candidates": [
+  {
+   "id": "R-01",
+   "rank": 3,
+   "title": "Restore the missing except clause in record_event",
+   "scope": "one clause in solspire/platform_workspace_router.py; prove `import api.main` and the 11 entity suites",
+   "closes": [
+    "G2",
+    "G4"
+   ],
+   "risk": "LOW (additive; the handler is currently unreachable)",
+   "authority": "engineering PR only"
+  },
+  {
+   "id": "R-02",
+   "rank": 1,
+   "title": "Land product recovery PRs: media #30, then farm #28 and #29",
+   "scope": "already authored and mergeable; recovers 7 migrations and ~77 files",
+   "closes": [
+    "G2",
+    "G4"
+   ],
+   "risk": "MEDIUM (migrations; requires review of the migration SQL before merge)",
+   "authority": "HUMAN MERGE"
+  },
+  {
+   "id": "R-03",
+   "rank": 2,
+   "title": "Require checks on main and give the full suite a push trigger",
+   "scope": "branch protection: boot-syntax, test, router-composition, adapter-conformance; add push to provider-routing.yml (or a main-only suite workflow)",
+   "closes": [
+    "G5"
+   ],
+   "risk": "LOW",
+   "authority": "HUMAN (repository settings)"
+  },
+  {
+   "id": "R-04",
+   "rank": 4,
+   "title": "Re-measure the capability matrix on the repaired tree and correct the row",
+   "scope": "run the 11 suites; set Universal entity contracts to the measured value",
+   "closes": [
+    "G4",
+    "G8"
+   ],
+   "risk": "LOW",
+   "authority": "engineering"
+  },
+  {
+   "id": "R-05",
+   "rank": 5,
+   "title": "Route PERSON and relocate EVENT out of the broken block",
+   "scope": "declare the six person operations, move record_event above the syntax break",
+   "closes": [
+    "G2"
+   ],
+   "risk": "MEDIUM (new surface; needs the identity boundary tests to run first)",
+   "authority": "engineering"
+  },
+  {
+   "id": "R-06",
+   "rank": 6,
+   "title": "Publish revision identity per product and re-run the proof against a deployment",
+   "scope": "/api/version for Arkadia already exists; add an equivalent for Media and Farm; re-run platform_integration_proof with verified tokens",
+   "closes": [
+    "G6",
+    "G7",
+    "G10"
+   ],
+   "risk": "MEDIUM",
+   "authority": "HUMAN (deployment)"
+  }
+ ],
+ "explicitly_not_recommended": [
+  "re-deriving the media/farm recovery work \u2014 it exists, is mergeable, and re-authoring it would create competing branches",
+  "closing G5 on the strength of PR-head runs \u2014 F-02 shows that path is exactly how a red tree reached main",
+  "treating the 14/14 local proof as G6 evidence \u2014 it predates the break and runs with signature verification off"
+ ]
+}

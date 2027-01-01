@@ -1,0 +1,1972 @@
+{
+ "register": "02-pr-inclusion-matrix",
+ "measured_at": "2027-01-01T23:34:17+00:00",
+ "method": "merge-commit and head ancestry vs verified default branch; per-file blob comparison for non-integrated",
+ "repositories": {
+  "Arkadia": [
+   {
+    "number": 823,
+    "state": "MERGED",
+    "base": "prog/pulse-11-composition-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-27T14:06:42Z",
+    "merge_sha": "da3d89d81010002ca86c491d234f0a9111c928cf",
+    "content_check": {
+     "files_in_pr": 9,
+     "identical_in_main": 3,
+     "different_in_main": 5,
+     "absent_from_main": 1
+    },
+    "why": "merged into prog/pulse-11-composition-01, which is not main and not an ancestor of it",
+    "title": "docs(programme): pulse 12 \u2014 Media OS editorial calendar (domain 4)"
+   },
+   {
+    "number": 824,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-27T14:07:07Z",
+    "merge_sha": "ec48cb9ee495660db2d69f773e8d3eedef09135c",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 13 \u2014 Media OS read-only Arkadia integration adapter"
+   },
+   {
+    "number": 825,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-27T14:07:32Z",
+    "merge_sha": "44d4ca65448687c84a995a1f2cb7ed21185ba963",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 14 \u2014 Media OS workspace panel, and why M6 is blocked"
+   },
+   {
+    "number": 826,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-27T14:07:50Z",
+    "merge_sha": "04ef50ba6faae3a0a79c3e857f7097a8d238e911",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 15 \u2014 Media OS gates did not select stacked pull requests"
+   },
+   {
+    "number": 827,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-27T14:08:10Z",
+    "merge_sha": "bbf6e67a480377734d691d0b437d393d975c590b",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "gate-hygiene: five Arkadia pull-request gates did not select stacked pull requests"
+   },
+   {
+    "number": 828,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:07:45Z",
+    "merge_sha": "20d78ada96dc961ff7c60901216befdea0bac8e9",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 17 \u2014 Farm OS acceptance suite, and the register repointed"
+   },
+   {
+    "number": 829,
+    "state": "MERGED",
+    "base": "prog/pulse-17-farmos-acceptance-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-28T22:08:23Z",
+    "merge_sha": "84973251e97c64236a47f64b606d7438603afa18",
+    "content_check": {
+     "files_in_pr": 3,
+     "identical_in_main": 2,
+     "different_in_main": 1,
+     "absent_from_main": 0
+    },
+    "why": "merged into prog/pulse-17-farmos-acceptance-01, which is not main and not an ancestor of it",
+    "title": "docs(programme): pulse 18 \u2014 Farm OS read-only Arkadia adapter (M6)"
+   },
+   {
+    "number": 830,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:08:44Z",
+    "merge_sha": "5813b7443cfe76f50ffd46bd0c1490f6f10d19f2",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Restore the four platform guards the CONTRACT-02 \u00a76 envelope invalidated, and the gate that never selected the"
+   },
+   {
+    "number": 831,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:09:14Z",
+    "merge_sha": "8f92a4c0c4c7e6cd15f1ce88a2aa1ce932f0bb7b",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 20 \u2014 a read-only oracle for a product adapter's platform dependencies"
+   },
+   {
+    "number": 832,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:09:37Z",
+    "merge_sha": "f14ba97376c9ebc233cba33fdf564b0827767fd7",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 21 \u2014 both product adapters read an error path the platform stopped serving"
+   },
+   {
+    "number": 833,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:10:27Z",
+    "merge_sha": "7c43bec549858d896f595fe93311b8fc555090a4",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 22 \u2014 the PostgreSQL render of a SQLite rowid key, and the gate that selected the translator without judg"
+   },
+   {
+    "number": 834,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:10:47Z",
+    "merge_sha": "5a103c4e3c3b8e4c6799884bfbe614b26c084692",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 23 \u2014 the webhook inventory recorded two of the three ingress operations, and no gate selected the guard "
+   },
+   {
+    "number": 835,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:11:09Z",
+    "merge_sha": "1343d45cdd0152821a2c33c63eebb0fd1322ddfe",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 24 \u2014 the browser smoke decided two verdicts its gate never enforced"
+   },
+   {
+    "number": 836,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:11:31Z",
+    "merge_sha": "7c9ed99e19aafe0573881536941781c73e043782",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 25 \u2014 the platform persistence contract verified pull requests and never the default branch"
+   },
+   {
+    "number": 837,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:11:46Z",
+    "merge_sha": "bf72d940121984c5fee6d2d26fd612e44d0aef13",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 26 \u2014 Media OS review and calendar domains composed on one head"
+   },
+   {
+    "number": 838,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:12:51Z",
+    "merge_sha": "c43557abba3d5bbdbe72c57711c5056abfdab722",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 27: make /me/workspaces declare its workspace class, proven by driving the real Farm OS adapter live"
+   },
+   {
+    "number": 839,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:13:07Z",
+    "merge_sha": "13edb9b44e78b61bebf0579618b015235c058ea3",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 28 \u2014 publishing and distribution records for Media OS"
+   },
+   {
+    "number": 840,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:14:26Z",
+    "merge_sha": "90c71471ecc5650721cc9f41be41abc1313e7cd9",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 29 \u2014 compose the twelve-draft Arkadia queue into one exact head"
+   },
+   {
+    "number": 841,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-28T22:14:41Z",
+    "merge_sha": "f3c4a438200af4e8d86689666119e16d7fa615df",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 31 \u2014 exercise the read-only integration against a running platform (9/9, with negative controls)"
+   },
+   {
+    "number": 842,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T00:44:11Z",
+    "merge_sha": "f7c63a99671896091dec951d0881b25c6d9016a2",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Close the live-evidence gates: real Docker isolation, real PostgreSQL lifecycle, live GitHub read-only probe"
+   },
+   {
+    "number": 843,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T00:44:52Z",
+    "merge_sha": "d9985523d118bccc9958599e96efb3f7ac18ae24",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 32 \u2014 derive the adapter conformance manifest instead of typing it"
+   },
+   {
+    "number": 844,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T02:16:37Z",
+    "merge_sha": "4819e9330395b5eab614694584743bbab901f9ce",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "prog(pulse-33): derive the farm manifest from a declared envelope path"
+   },
+   {
+    "number": 845,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T02:16:54Z",
+    "merge_sha": "9f34f934a3ae57650f6dc717b171bf242b4047dd",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Fix the cold-start stall: materialise the Knowledge schema once, and stop parking read sessions"
+   },
+   {
+    "number": 846,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T02:56:51Z",
+    "merge_sha": "3cf5c2dd55b90f082b7bffe031a4fa89998813be",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 34 \u2014 exercise the farm adapter against the running platform, and gate the proof"
+   },
+   {
+    "number": 847,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T02:57:36Z",
+    "merge_sha": "89ee2c7c1071a4e00c4f6f7833a81a7ada1ef6bc",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "perf(transmissions): hydrate only the requested page, not the whole feed"
+   },
+   {
+    "number": 848,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:59:12Z",
+    "merge_sha": "256721056d43190caf81e9b5ee98ddafe870d22d",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 35 \u2014 select the payload contract in the gate that executes it"
+   },
+   {
+    "number": 849,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:59:30Z",
+    "merge_sha": "769242cba4acaa8ab8fbb9c3db3710dfea5da18a",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Execution authority: inventory, AO1-EXEC-AUTH-v1 spec, and one gated boundary"
+   },
+   {
+    "number": 850,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T04:09:29Z",
+    "merge_sha": "accd44b8a0afc6b77dcfea59171c41251bb1ce29",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Complete the Arkana conversation lifecycle: governed deletion, regenerate, honest share text"
+   },
+   {
+    "number": 851,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:25:27Z",
+    "merge_sha": "9ee9f9b659a0d4242e514b8b8473feeff12d3ed9",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Register: record CI closure and merge for the execution-authority pulse"
+   },
+   {
+    "number": 852,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:25:43Z",
+    "merge_sha": "77f80082a1a7d52189fd73d93915c86e1dbe139b",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Close F-1: credential-mutating routes no longer accept anonymous callers"
+   },
+   {
+    "number": 853,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:26:05Z",
+    "merge_sha": "f49b7fd93e3768363cdc651ebeef8ca3854d06ed",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 37 record \u2014 the Media OS merge discarded the schema its own migration creates"
+   },
+   {
+    "number": 854,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:26:56Z",
+    "merge_sha": "0685551c1b21569fda31feabfbff7521f7ea1f86",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 38 record \u2014 Farm OS main was red on a proof script that never compiled, with a second cause behind it"
+   },
+   {
+    "number": 855,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:27:43Z",
+    "merge_sha": "4a0d9a7982aa964ccc3b2e266b26fd158b842620",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 39 \u2014 the platform audit trail becomes readable and tamper-evident"
+   },
+   {
+    "number": 856,
+    "state": "MERGED",
+    "base": "security/credential-route-authorization-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-29T15:28:00Z",
+    "merge_sha": "58134ab9c0a86f3fa287088cb595d68dfe319a47",
+    "content_check": {
+     "files_in_pr": 22,
+     "identical_in_main": 16,
+     "different_in_main": 6,
+     "absent_from_main": 0
+    },
+    "why": "merged into security/credential-route-authorization-01, which is not main and not an ancestor of it",
+    "title": "Close F-1b: no credential read answers an anonymous caller"
+   },
+   {
+    "number": 857,
+    "state": "MERGED",
+    "base": "feat/platform-audit-trail-read-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-29T15:28:18Z",
+    "merge_sha": "ba65ffe3d634acf30a7c5ce1adf799096ce49e11",
+    "content_check": {
+     "files_in_pr": 24,
+     "identical_in_main": 15,
+     "different_in_main": 9,
+     "absent_from_main": 0
+    },
+    "why": "merged into feat/platform-audit-trail-read-01, which is not main and not an ancestor of it",
+    "title": "feat(platform): universal Project entity with lifecycle, isolation and audit trail"
+   },
+   {
+    "number": 858,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:29:12Z",
+    "merge_sha": "20fc43825ed343e071a1a6bb57df2a4f59e6f377",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 42 \u2014 the runtime-observation gate could not reach a verdict"
+   },
+   {
+    "number": 859,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:30:52Z",
+    "merge_sha": "3f117dff00094045b4e735e7e10025c0e78544e0",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 43 \u2014 the eight-open-head queue composes, measured rather than assumed"
+   },
+   {
+    "number": 860,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:31:41Z",
+    "merge_sha": "f02eda546bbd347540aad121ac9b6af0e9b993aa",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 44 \u2014 the capability gap audit abstained on `main`, and recovery had no detector"
+   },
+   {
+    "number": 861,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:33:39Z",
+    "merge_sha": "7a7d978b287a9b2998be39d954eac3b6dece61b1",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 45 \u2014 the ten-head composition carried a dormant guard, and the naive resolution reddens `main`"
+   },
+   {
+    "number": 862,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T15:34:17Z",
+    "merge_sha": "3716ef77bebfd3b60b75a3745cc0af6b1e96f634",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 46 \u2014 cross-product authorization and isolation had no test, and the harness could only see one product"
+   },
+   {
+    "number": 863,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T19:35:27Z",
+    "merge_sha": "18dd252a282f2c48ffc5be2cb180f457692165db",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 47 \u2014 two required capabilities were absent, and the matrix that should have said so was itself red"
+   },
+   {
+    "number": 864,
+    "state": "MERGED",
+    "base": "prog/pulse-47-governed-task-execution-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T19:35:54Z",
+    "merge_sha": "464a85972b22724754cf8766c5f0aae88a7a7f67",
+    "content_check": {
+     "files_in_pr": 31,
+     "identical_in_main": 19,
+     "different_in_main": 12,
+     "absent_from_main": 0
+    },
+    "why": "merged into prog/pulse-47-governed-task-execution-01, which is not main and not an ancestor of it",
+    "title": "Pulse 48 \u2014 one universal entity envelope on every platform entity"
+   },
+   {
+    "number": 865,
+    "state": "MERGED",
+    "base": "prog/pulse-48-universal-entity-envelope-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T19:36:36Z",
+    "merge_sha": "664853478d87f50eb3b4b6b47a826c64a1eadb3f",
+    "content_check": {
+     "files_in_pr": 44,
+     "identical_in_main": 33,
+     "different_in_main": 11,
+     "absent_from_main": 0
+    },
+    "why": "merged into prog/pulse-48-universal-entity-envelope-01, which is not main and not an ancestor of it",
+    "title": "Pulse 49 \u2014 the Organisation universal entity, projected over the row it already is"
+   },
+   {
+    "number": 866,
+    "state": "MERGED",
+    "base": "prog/pulse-49-organisation-entity-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T19:36:59Z",
+    "merge_sha": "dbfbc931054245dc5af746c50bffaec544367c37",
+    "content_check": {
+     "files_in_pr": 65,
+     "identical_in_main": 55,
+     "different_in_main": 10,
+     "absent_from_main": 0
+    },
+    "why": "merged into prog/pulse-49-organisation-entity-01, which is not main and not an ancestor of it",
+    "title": "Pulse 50 \u2014 membership suspension was a one-way door"
+   },
+   {
+    "number": 867,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T19:38:01Z",
+    "merge_sha": "9659ccd1e120277f71ab85f8cb4945205217d2a9",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 51 \u2014 the last absent Media OS domain had no model, and the audit that named it had gone stale"
+   },
+   {
+    "number": 868,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T19:39:00Z",
+    "merge_sha": "e6d49733a7e5d28a9a615f10ee5ecdd5a7b855a5",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 52 - Farm OS domain 11 harvest records; register section 13"
+   },
+   {
+    "number": 869,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:09:33Z",
+    "merge_sha": "e865ee01f34e339a15477b1f469769fce8bd503c",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 53 \u2014 the farm could count feed and milled product but not the gloves it holds"
+   },
+   {
+    "number": 870,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:20:58Z",
+    "merge_sha": "cf18c2784a325c6fe5826db55c22ec9a5298964e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 54 \u2014 media OS domain 13 data protection; register \u00a718"
+   },
+   {
+    "number": 871,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:22:06Z",
+    "merge_sha": "07226c061b909f32d1fa90de7e8484c16894a2aa",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 55 \u2014 Media OS domain 3 (projects + briefs); register \u00a719"
+   },
+   {
+    "number": 872,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:22:54Z",
+    "merge_sha": "a2ff7699f9b70163e80e0b02914beea8451b9662",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 56 \u2014 Media OS domain 8 post-production; register \u00a720 re-derives the Media domain table"
+   },
+   {
+    "number": 873,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:23:36Z",
+    "merge_sha": "2fe19214972024782e2a7a2126c13011b8c33cda",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 57 \u2014 the farm could buy nothing, and the audit that said so was three weeks old"
+   },
+   {
+    "number": 874,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:24:16Z",
+    "merge_sha": "ef761fd473dfae1d58f5b7ace2426996a9226c02",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 58 \u2014 Media OS domain 10 gained a publishing transport; register \u00a722"
+   },
+   {
+    "number": 875,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:25:23Z",
+    "merge_sha": "e58395bb8858ef047f3a3aef48612c8f5ffc2e73",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 59 \u2014 farm domain 14: a proposal is not a record; register \u00a723"
+   },
+   {
+    "number": 876,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:26:08Z",
+    "merge_sha": "2b7bc897b70d4dc6784999516c60b90be9812387",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 60 \u2014 Farm OS division access is enforced against the actor's organisation; register \u00a724"
+   },
+   {
+    "number": 877,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:26:54Z",
+    "merge_sha": "32a503fd33c8899097abf3296a08c3837d0adb9e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 61 \u2014 a customer belongs to an organisation; register \u00a725"
+   },
+   {
+    "number": 878,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:27:49Z",
+    "merge_sha": "0a72d396b7156a18f6b7abfdda005e42344d15e7",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 62 \u2014 Farm OS database writes fail closed, and the ledger ships code again"
+   },
+   {
+    "number": 879,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:28:39Z",
+    "merge_sha": "b4d3ebb46862c57415a4bb83233a422d79075e84",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 63 \u2014 a non-org-wide actor could create an operational record with no division"
+   },
+   {
+    "number": 880,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:29:38Z",
+    "merge_sha": "ed394b9c17b6099cce35981ce479402593e14ce1",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 64 \u2014 the register could not receive a pulse, and three pulses claimed \u00a713"
+   },
+   {
+    "number": 881,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:30:24Z",
+    "merge_sha": "759ae5175d530d8bf620490a45b7dba6c00672e5",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 65 \u2014 the adapters declared a contract version the platform never read"
+   },
+   {
+    "number": 882,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:31:03Z",
+    "merge_sha": "d06e5376c1ed72bf1516532bd2212a38c4ae2e6e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 66 \u2014 every platform failure is coded and correlated, and one product's failure stays inside it"
+   },
+   {
+    "number": 883,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:31:44Z",
+    "merge_sha": "7c69b147a0b11eb499bf180796c9ca178b5a05e3",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 67 \u2014 both product `main`s are red, and the Farm queue is one dependency chain rooted at #14"
+   },
+   {
+    "number": 884,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:32:40Z",
+    "merge_sha": "9738a176c92b7e466975410c1cba769f7564c76a",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 68 \u2014 `main` was red on two gates nobody ran, and the queue is two sibling lines"
+   },
+   {
+    "number": 885,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:32:57Z",
+    "merge_sha": "df43a5cb7de557d0829087d9cb2aa787c088220c",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 69 \u2014 the queue composes, it is not green, and nobody had measured either"
+   },
+   {
+    "number": 886,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:36:07Z",
+    "merge_sha": "37b74b41fe96c3b1f44b0973ee42c648be3c9bc7",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 70 \u2014 the queue composes into a green tree, and the reconciled register was not content-preserving"
+   },
+   {
+    "number": 887,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:37:50Z",
+    "merge_sha": "746137113e7b61beb819f632fbdd36e71226a503",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 71 \u2014 `main` was red on its own gate pins, and the recovery claim named a test that never existed"
+   },
+   {
+    "number": 888,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:38:39Z",
+    "merge_sha": "c2378d135de17b276092ff5dffc27820c89b697f",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 72 \u2014 Media OS could count, not trend, and the previous pulse's next move was reserved"
+   },
+   {
+    "number": 889,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:39:25Z",
+    "merge_sha": "34a1bc92bb24469c76da599ef8f643e4eb2520af",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 73 \u2014 Media OS domain completeness was prose, and the register's table could not add up"
+   },
+   {
+    "number": 890,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:40:03Z",
+    "merge_sha": "3d28b41f26cc7c07c1f06efe6dafb879b81eb29f",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 74 \u2014 the Media build gate was nondeterministic, and a flaky gate is worse than a red one"
+   },
+   {
+    "number": 891,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:40:45Z",
+    "merge_sha": "3abbafbe8fc16e60ce20cb57424d168d8cdc56b7",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 75 \u2014 the Farm composition head was red for a reason nobody had read"
+   },
+   {
+    "number": 892,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:44:10Z",
+    "merge_sha": "628df962c85bcb591e3179c39180d9361b1e4a05",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 76 \u2014 the queue composition was five heads stale, and #887 collides with the queue in two gate files"
+   },
+   {
+    "number": 893,
+    "state": "MERGED",
+    "base": "prog/pulse-76-queue-composition-current",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T21:45:09Z",
+    "merge_sha": "d6a11d95c050b65512f6597bbb75b96f91d98834",
+    "content_check": {
+     "files_in_pr": 18,
+     "identical_in_main": 9,
+     "different_in_main": 0,
+     "absent_from_main": 9
+    },
+    "why": "merged into prog/pulse-76-queue-composition-current, which is not main and not an ancestor of it",
+    "title": "Pulse 77 \u2014 Media OS had no operational acceptance, and the recommended next move was already satisfied"
+   },
+   {
+    "number": 894,
+    "state": "MERGED",
+    "base": "prog/pulse-77-mediaos-operational-acceptance",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T21:46:14Z",
+    "merge_sha": "375310b9e4589f2f8b116c039a7aa758d165df2a",
+    "content_check": {
+     "files_in_pr": 27,
+     "identical_in_main": 9,
+     "different_in_main": 0,
+     "absent_from_main": 18
+    },
+    "why": "merged into prog/pulse-77-mediaos-operational-acceptance, which is not main and not an ancestor of it",
+    "title": "Pulse 78 \u2014 Farm domain 5 was a third of a canine operation, and the shortfall was a record nothing could check"
+   },
+   {
+    "number": 895,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:46:56Z",
+    "merge_sha": "8f5b7208e7d493b99ac50394f596bf3ef0f3c843",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 79 \u2014 Farm domain 13 gains a forecast path that refuses to invent a number"
+   },
+   {
+    "number": 896,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:48:49Z",
+    "merge_sha": "0de3463ed46d362faa97962777926cfe662257e9",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 80 \u2014 Farm domain 9 was the last measured gap, and the roster could have invented a number"
+   },
+   {
+    "number": 897,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:49:31Z",
+    "merge_sha": "b9053259d38e2df878b93cdaff81b9b47e0f804a",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 81 \u2014 the audit chain was verifiable only by the store that wrote it"
+   },
+   {
+    "number": 898,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:50:29Z",
+    "merge_sha": "a013059e7a0c3fdd3357266aa115402dba9d381e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 82 \u2014 required capability 15 was absent, and the platform store could not read its own history"
+   },
+   {
+    "number": 899,
+    "state": "MERGED",
+    "base": "prog/pulse-82-backward-compatible-migrations",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T21:51:07Z",
+    "merge_sha": "17d68e411c3eed5ef99800ec6282388eb43c8013",
+    "content_check": {
+     "files_in_pr": 22,
+     "identical_in_main": 8,
+     "different_in_main": 4,
+     "absent_from_main": 10
+    },
+    "why": "merged into prog/pulse-82-backward-compatible-migrations, which is not main and not an ancestor of it",
+    "title": "Pulse 83 \u2014 a database could be migrated but never asked whether it needed to be"
+   },
+   {
+    "number": 900,
+    "state": "MERGED",
+    "base": "prog/pulse-83-schema-currency-report",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-31T21:51:56Z",
+    "merge_sha": "116de688760afb6775a3a819907378dc00830f46",
+    "content_check": {
+     "files_in_pr": 29,
+     "identical_in_main": 7,
+     "different_in_main": 6,
+     "absent_from_main": 16
+    },
+    "why": "merged into prog/pulse-83-schema-currency-report, which is not main and not an ancestor of it",
+    "title": "Pulse 84 \u2014 the architecture contract was executed for 53 of 920 Python files"
+   },
+   {
+    "number": 901,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:52:35Z",
+    "merge_sha": "b5deb8e48f67f233c231394734a18bced28de583",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 85 \u2014 seven source trees had tests, and no gate that selects them executed one"
+   },
+   {
+    "number": 902,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-31T21:54:34Z",
+    "merge_sha": "f604495dded5b6c295fe565dddfdf362e1130dde",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 86 \u2014 `Production` was one of the eleven universal entities and the one both adapters must discover"
+   },
+   {
+    "number": 903,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:00:32Z",
+    "merge_sha": "579adebeca57ecd8052d03f12dc8c9ed2f064a8c",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 87 \u2014 the Production entity had a manager, a guard and no HTTP surface"
+   },
+   {
+    "number": 904,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:01:11Z",
+    "merge_sha": "de4b7b2b01f5f8636885534f6db3e557f0a26e31",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 88 \u2014 the migration engine read rows positionally, so no PostgreSQL store could connect"
+   },
+   {
+    "number": 905,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:01:52Z",
+    "merge_sha": "7814e0e6293ff2f6dc835f5fcbdff66991004c11",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 89 \u2014 two universal entities claimed the shared envelope and published none"
+   },
+   {
+    "number": 906,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:02:35Z",
+    "merge_sha": "8459e8359b060adee2245b2e12db987c5697532d",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 90 \u2014 the register's own gate was red on every revision, including the one that added it"
+   },
+   {
+    "number": 907,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:03:13Z",
+    "merge_sha": "3aaa9b565fd738434b24a23e8d1fd66ae6b10b5f",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 91 \u2014 capability 14 cited a recovery assertion nobody had written"
+   },
+   {
+    "number": 908,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:05:18Z",
+    "merge_sha": "b2ad91ef9370c5725337c160f785c8bfacbc10c8",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 92 \u2014 bind the universal Deliverable entity, and the gate that must run its guard"
+   },
+   {
+    "number": 909,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T12:12:31Z",
+    "merge_sha": "8411f664524205811cc5207da83891585ee638f1",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 93 \u2014 the Deliverable entity merged with a manager and no address (#908)"
+   },
+   {
+    "number": 910,
+    "state": "MERGED",
+    "base": "fix/platform-deliverable-routes-restore-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T12:12:49Z",
+    "merge_sha": "07cbbed1e37ffcb87246b7e8e73a0ff6b6a69489",
+    "content_check": {
+     "files_in_pr": 29,
+     "identical_in_main": 21,
+     "different_in_main": 8,
+     "absent_from_main": 0
+    },
+    "why": "merged into fix/platform-deliverable-routes-restore-01, which is not main and not an ancestor of it",
+    "title": "Bind the universal Asset entity (directive D.1 item 8 / D.3 proof item 6)"
+   },
+   {
+    "number": 911,
+    "state": "MERGED",
+    "base": "feat/platform-asset-entity-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T12:13:05Z",
+    "merge_sha": "b0398de4fa8322952e25b91010b5db2b9019b148",
+    "content_check": {
+     "files_in_pr": 40,
+     "identical_in_main": 33,
+     "different_in_main": 7,
+     "absent_from_main": 0
+    },
+    "why": "merged into feat/platform-asset-entity-01, which is not main and not an ancestor of it",
+    "title": "Pulse 95 \u2014 bind the universal Resource entity, the scope a merged Farm OS adapter already projects"
+   },
+   {
+    "number": 912,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T12:13:47Z",
+    "merge_sha": "08898620a964f561410e5e600a8e48ca3dc6fc47",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(programme): pulse 96 \u2014 Farm OS `main` was red at step five, and that hid four more steps"
+   },
+   {
+    "number": 913,
+    "state": "MERGED",
+    "base": "feat/platform-resource-entity-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T12:14:16Z",
+    "merge_sha": "b4fb3f006b93f177763f3a5a9da8f95a6360030c",
+    "content_check": {
+     "files_in_pr": 47,
+     "identical_in_main": 40,
+     "different_in_main": 7,
+     "absent_from_main": 0
+    },
+    "why": "merged into feat/platform-resource-entity-01, which is not main and not an ancestor of it",
+    "title": "Bind the universal PRODUCTION envelope \u2014 the last entity with a live surface and two consumers"
+   },
+   {
+    "number": 914,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:21:40Z",
+    "merge_sha": "55a76782de65deb439ae5db5c722754e9d257f03",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 98 \u2014 the architecture gate was red, and nothing executed it at the revision that made it red"
+   },
+   {
+    "number": 915,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:23:11Z",
+    "merge_sha": "d56b66d8eb3cfb8b8768c91f322bb68f72625fee",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 99 \u2014 three PRs recorded as merged, and none of them on `main`"
+   },
+   {
+    "number": 916,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:25:13Z",
+    "merge_sha": "5727edfeb31c5188407a759ffc3241905e4e41ad",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 100 \u2014 `PERSON` was the last universal entity with a surface and no binding"
+   },
+   {
+    "number": 917,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:26:52Z",
+    "merge_sha": "059d01af15a026c5740702d64fed81efe3b76e6d",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Bind the universal EVENT entity \u2014 the last unbound universal type"
+   },
+   {
+    "number": 918,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:29:02Z",
+    "merge_sha": "52bbb2e780bb8488f6d93d0cb61f5cf3fcc0353b",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Compose the four entity drafts: all eleven universal types bound, verified on one tree"
+   },
+   {
+    "number": 919,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:30:04Z",
+    "merge_sha": "152fe4bce740b2a883178c27b1a8bdea19081b54",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 103 \u2014 nine Media OS pull requests were merged, and `main` received none"
+   },
+   {
+    "number": 920,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:30:49Z",
+    "merge_sha": "ba0998c77d14f5cfa91f4378ed17145ce689e57c",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 104 \u2014 three Farm OS domains were merged, and `main` received none of them"
+   },
+   {
+    "number": 921,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T21:31:54Z",
+    "merge_sha": "3a44a6ed210e96c0cc3f1517048f37110e7b75c6",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 105 \u2014 the Farm OS read-only integration, executed; and the gate that now runs it"
+   },
+   {
+    "number": 922,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T23:10:39Z",
+    "merge_sha": "c49f6e6dd1e72d6aa4fa59670efc06942353ed4e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs: add Arkadia 2027 linked strategic records"
+   }
+  ],
+  "church-media-os": [
+   {
+    "number": 1,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-17T18:46:33Z",
+    "merge_sha": "21cc9f79e4d3f600255cdf236fe0b9e39bbf286f",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Revert direct main push to restore PR deployment workflow"
+   },
+   {
+    "number": 2,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-17T21:14:48Z",
+    "merge_sha": "a45db013a29537caa50e7ccf9a83aa0199a6c35d",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Church Media OS MVP: services, production, equipment, volunteers, media, archive"
+   },
+   {
+    "number": 3,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-17T23:42:25Z",
+    "merge_sha": "8453d50e2924bebb176eb4bcd6c2fb53c2a3f064",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Use the Arkadia Sovereign ID Firebase project for sign-in"
+   },
+   {
+    "number": 4,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-18T01:37:46Z",
+    "merge_sha": "e86f0d3cc6a1048d90d3618721ea3180d00018a7",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Add read-only production auth and database diagnostics"
+   },
+   {
+    "number": 5,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-21T08:15:20Z",
+    "merge_sha": "54cd71cd65b9569d2c7104e1bb5664803efc360e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Make auth diagnostics resilient to invalid database configuration"
+   },
+   {
+    "number": 6,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-18T03:08:50Z",
+    "merge_sha": "702e8616a806b936c834095c572e5fadb578cdaa",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Add Render production deployment blueprint"
+   },
+   {
+    "number": 7,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-18T05:26:07Z",
+    "merge_sha": "a34f8235ea03bc804c05272fa361fb0c75245342",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Verify and harden Render Firebase session cookie handoff"
+   },
+   {
+    "number": 8,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-21T08:29:56Z",
+    "merge_sha": "a0cc17cc199f0acc29a5c5c49c2a554d1a3dc1ef",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "fix(setup): allow first-time Firebase identity to bootstrap institution"
+   },
+   {
+    "number": 9,
+    "state": "MERGED",
+    "base": "diagnostics/render-session-cookie",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-21T05:31:22Z",
+    "merge_sha": "70d14b5a6b58e3b9a338fe6e4f94bf7ac1dc2e9b",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Create isolated Kingdom Life Christian Centre sales demo"
+   },
+   {
+    "number": 10,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-21T06:16:28Z",
+    "merge_sha": "301e16812e7058aa403fc707d1e88b1111f36438",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat: premium Church Media OS operations transformation"
+   },
+   {
+    "number": 11,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-26T09:10:54Z",
+    "merge_sha": "f53fe438f4294d2d4c30e54731b13b51b871413d",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "fix(ci): give the verification job the PostgreSQL service its tests need"
+   },
+   {
+    "number": 12,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:47:27Z",
+    "merge_sha": "a16201e7d103781a6cd1343c002ccc4691cc573f",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(media): record review decisions bound to the reviewed version"
+   },
+   {
+    "number": 13,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:47:42Z",
+    "merge_sha": "d7e16866c7630103cf7c78e3db5f4934b0241494",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(media): editorial calendar and scheduling with approval-gated slots"
+   },
+   {
+    "number": 14,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:48:04Z",
+    "merge_sha": "e275b9bc10640eb9a4c06f4a16ee3e1b42f218c4",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(media): read-only Arkadia One integration adapter (programme pulse 13)"
+   },
+   {
+    "number": 15,
+    "state": "MERGED",
+    "base": "feat/arkadia-readonly-integration-adapter",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-29T03:48:19Z",
+    "merge_sha": "c10801bcaa92cc2a71930653b5c8a542f5fcfc38",
+    "content_check": {
+     "files_in_pr": 18,
+     "identical_in_main": 15,
+     "different_in_main": 3,
+     "absent_from_main": 0
+    },
+    "why": "merged into feat/arkadia-readonly-integration-adapter, which is not main and not an ancestor of it",
+    "title": "feat(media): read-only Arkadia workspace panel in Settings (programme pulse 14)"
+   },
+   {
+    "number": 16,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:48:32Z",
+    "merge_sha": "63fdf5c4727f75db6accd5b3f9fb38d1bea39e81",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "fix(ci): verify every pull request, not only those based on main"
+   },
+   {
+    "number": 17,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:48:47Z",
+    "merge_sha": "aa975b1efad31f3069592861c8ce88543a4e673f",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(media): compose the review-decision and editorial-calendar domains into one head"
+   },
+   {
+    "number": 18,
+    "state": "MERGED",
+    "base": "feat/mediaos-review-and-calendar-composed-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2026-12-29T03:49:02Z",
+    "merge_sha": "0dd6b0e767efecc79cc3a0596cea225b8a79411d",
+    "content_check": {
+     "files_in_pr": 26,
+     "identical_in_main": 26,
+     "different_in_main": 0,
+     "absent_from_main": 0
+    },
+    "why": "merged into feat/mediaos-review-and-calendar-composed-01, which is not main and not an ancestor of it",
+    "title": "feat(media): publishing and distribution records for approved media versions (programme pulse 28)"
+   },
+   {
+    "number": 19,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:53:51Z",
+    "merge_sha": "df3dd60db075ccec4069420115932a6929fb193e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Pulse 30 \u2014 compose the seven Media OS drafts into one head, and repair the adapter's failure-envelope read"
+   },
+   {
+    "number": 20,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:17:30Z",
+    "merge_sha": "93acb10fec9466e01aef5335882129c1b4e31717",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Restore the seven files the #19 merge resolution discarded (main does not build)"
+   },
+   {
+    "number": 21,
+    "state": "MERGED",
+    "base": "fix/mediaos-restore-merge-loss-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:17:47Z",
+    "merge_sha": "9bc4091792f13c38dc966615ad5cb15bef623f34",
+    "content_check": {
+     "files_in_pr": 15,
+     "identical_in_main": 3,
+     "different_in_main": 4,
+     "absent_from_main": 8
+    },
+    "why": "merged into fix/mediaos-restore-merge-loss-01, which is not main and not an ancestor of it",
+    "title": "Media OS domain 12 \u2014 operational finance and costing"
+   },
+   {
+    "number": 22,
+    "state": "MERGED",
+    "base": "feat/mediaos-finance-costing-domain-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:18:03Z",
+    "merge_sha": "ee9646f47b6a4b390f68de4a834fc10a0bed40ad",
+    "content_check": {
+     "files_in_pr": 23,
+     "identical_in_main": 3,
+     "different_in_main": 5,
+     "absent_from_main": 15
+    },
+    "why": "merged into feat/mediaos-finance-costing-domain-01, which is not main and not an ancestor of it",
+    "title": "Media OS domain 13 \u2014 retention, subject export and erasure"
+   },
+   {
+    "number": 23,
+    "state": "MERGED",
+    "base": "feat/mediaos-data-protection-domain-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:18:20Z",
+    "merge_sha": "ba47f6d84db13e6a2711c2862314e705c4f33735",
+    "content_check": {
+     "files_in_pr": 30,
+     "identical_in_main": 3,
+     "different_in_main": 7,
+     "absent_from_main": 20
+    },
+    "why": "merged into feat/mediaos-data-protection-domain-01, which is not main and not an ancestor of it",
+    "title": "Media OS domain 3 \u2014 production projects and briefs"
+   },
+   {
+    "number": 24,
+    "state": "MERGED",
+    "base": "feat/mediaos-production-projects-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:18:38Z",
+    "merge_sha": "96b06a09e2824f92dd089bb1947b58de3037a5b0",
+    "content_check": {
+     "files_in_pr": 38,
+     "identical_in_main": 3,
+     "different_in_main": 10,
+     "absent_from_main": 25
+    },
+    "why": "merged into feat/mediaos-production-projects-01, which is not main and not an ancestor of it",
+    "title": "Media OS domain 8 \u2014 post-production stages, derived state and a version-bound review handoff"
+   },
+   {
+    "number": 25,
+    "state": "MERGED",
+    "base": "feat/mediaos-post-production-domain-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:19:00Z",
+    "merge_sha": "6cb2c117b2ae13db7c7d7be6eaa78e89c85d8d9c",
+    "content_check": {
+     "files_in_pr": 46,
+     "identical_in_main": 3,
+     "different_in_main": 13,
+     "absent_from_main": 30
+    },
+    "why": "merged into feat/mediaos-post-production-domain-01, which is not main and not an ancestor of it",
+    "title": "Media OS domain 10 \u2014 a publishing transport, so deliveries actually leave the system"
+   },
+   {
+    "number": 26,
+    "state": "MERGED",
+    "base": "feat/mediaos-distribution-transport-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:19:15Z",
+    "merge_sha": "e09c03e4ae1fc4838ce343e066e67a83e1bc308f",
+    "content_check": {
+     "files_in_pr": 51,
+     "identical_in_main": 3,
+     "different_in_main": 15,
+     "absent_from_main": 33
+    },
+    "why": "merged into feat/mediaos-distribution-transport-01, which is not main and not an ancestor of it",
+    "title": "Media OS domain 11 \u2014 reports gain a time series, so a number can be read as a trend"
+   },
+   {
+    "number": 27,
+    "state": "MERGED",
+    "base": "feat/mediaos-reporting-analytics-domain-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:19:29Z",
+    "merge_sha": "d72e61ce06f3f08e5246d2dbb5f5a18d83380d48",
+    "content_check": {
+     "files_in_pr": 55,
+     "identical_in_main": 3,
+     "different_in_main": 16,
+     "absent_from_main": 36
+    },
+    "why": "merged into feat/mediaos-reporting-analytics-domain-01, which is not main and not an ancestor of it",
+    "title": "Media OS domains 1-13 \u2014 the domain list becomes an executable contract"
+   },
+   {
+    "number": 28,
+    "state": "MERGED",
+    "base": "feat/mediaos-domain-acceptance-contract-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:19:44Z",
+    "merge_sha": "cf3f87d9bbad5ae69fc5612772f5de0db6224f3e",
+    "content_check": {
+     "files_in_pr": 60,
+     "identical_in_main": 3,
+     "different_in_main": 17,
+     "absent_from_main": 40
+    },
+    "why": "merged into feat/mediaos-domain-acceptance-contract-01, which is not main and not an ancestor of it",
+    "title": "Media OS: the production build no longer fetches Google Fonts, so a red build is attributable"
+   },
+   {
+    "number": 29,
+    "state": "MERGED",
+    "base": "fix/mediaos-deterministic-font-build-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:20:03Z",
+    "merge_sha": "8a5e68c8820d79c9a339e80530ac231acb8f55ba",
+    "content_check": {
+     "files_in_pr": 61,
+     "identical_in_main": 3,
+     "different_in_main": 17,
+     "absent_from_main": 41
+    },
+    "why": "merged into fix/mediaos-deterministic-font-build-01, which is not main and not an ancestor of it",
+    "title": "Media OS operational acceptance \u2014 one production lifecycle composed across the domains"
+   },
+   {
+    "number": 30,
+    "state": "OPEN",
+    "base": "main",
+    "class": "NOT_INTEGRATED",
+    "merged_at": null,
+    "merge_sha": null,
+    "content_check": null,
+    "why": "PR open, not merged",
+    "title": "Media OS: integrate the nine merged-but-stranded PRs into main"
+   }
+  ],
+  "rhema-farm-os": [
+   {
+    "number": 1,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-12T03:10:18Z",
+    "merge_sha": "4570058ce0de737c8dc1b9e0d2e495e8bdc0bee3",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Rhema Farm OS MVP \u2014 bounded implementation of RHEMA-FARM-OS-MVP-001"
+   },
+   {
+    "number": 2,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-21T14:37:18Z",
+    "merge_sha": "084efaad48e86eed862282fa3a98dbef50e488d7",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "security: separate migration database identity"
+   },
+   {
+    "number": 3,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-22T01:49:40Z",
+    "merge_sha": "0b22b3b98cff1bd008ded9a1148d8f3cddb87886",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(backup): encrypted PostgreSQL backups to Dropbox"
+   },
+   {
+    "number": 4,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-22T02:16:17Z",
+    "merge_sha": "dcd6770f32b532c4460cc0715737900c61fe2985",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "fix(backup): install age post-quantum recipient plugin"
+   },
+   {
+    "number": 5,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-22T05:19:24Z",
+    "merge_sha": "2b59cd69453e193ca283f240ca5e7793fc3e01a2",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(aquaculture): add auditable cohort operations workflows"
+   },
+   {
+    "number": 6,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-24T21:29:33Z",
+    "merge_sha": "d712da0983fbcf88e57458b9152c377129ddd235",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(archive): add governed historical reconstruction archive"
+   },
+   {
+    "number": 7,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:46:11Z",
+    "merge_sha": "3f4e4e5ac4cd6c246a01a00ca1a0cc2fe49f173e",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "docs(prod): audit production recovery and migration alignment"
+   },
+   {
+    "number": 8,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-25T22:34:11Z",
+    "merge_sha": "b6c3a355822f9583c7e0e01d000a80f89306ee0a",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "fix: apply Prisma migrations before production builds"
+   },
+   {
+    "number": 9,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-26T01:04:59Z",
+    "merge_sha": "aa422a4bb551f76e7e3a55d2c868de99290e8a23",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat: premium agricultural operations experience"
+   },
+   {
+    "number": 10,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-26T11:27:27Z",
+    "merge_sha": "241ae03cbc255985d68080d44a46b13ed4f5f78a",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Add provenance-aware aquaculture holdings snapshots"
+   },
+   {
+    "number": 11,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:46:24Z",
+    "merge_sha": "c6b5234451583c784961a53c104e41c8e1c37cd9",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(facilities): land and facilities register with provenance-aware maintenance"
+   },
+   {
+    "number": 12,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:46:41Z",
+    "merge_sha": "12eba0ac20e971708a60126f5f59b926aabbc4fd",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "test(acceptance): make the directive's Farm OS domain list and provenance rules executable"
+   },
+   {
+    "number": 13,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2026-12-29T03:46:59Z",
+    "merge_sha": "f8e10472aac93a4034943d80fb5c46d3fa7bae21",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "feat(integration): read-only Arkadia One adapter (programme pulse 18, M6)"
+   },
+   {
+    "number": 14,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:11:50Z",
+    "merge_sha": "7838e240b02b1207c3ff1b16c3ab8d32aa88c250",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Restore Farm OS main: the proof script typechecks and the domain audit stops requiring a live gap"
+   },
+   {
+    "number": 15,
+    "state": "MERGED",
+    "base": "fix/farmos-proof-script-typecheck-01",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:12:11Z",
+    "merge_sha": "a4f011d7b68aafb14007ac3d37f5a84a2738acd5",
+    "content_check": null,
+    "why": "head commit is ancestor of origin/main (rebase/ff)",
+    "title": "Farm OS domain 11 - production and harvest records become a primary-source record"
+   },
+   {
+    "number": 16,
+    "state": "MERGED",
+    "base": "feat/farmos-harvest-records-01",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:12:27Z",
+    "merge_sha": "db27295f7bab15aae60950b3800d9b7d35c61048",
+    "content_check": null,
+    "why": "head commit is ancestor of origin/main (rebase/ff)",
+    "title": "Farm OS domain 7 \u2014 inventory and stock, as an append-only ledger"
+   },
+   {
+    "number": 17,
+    "state": "MERGED",
+    "base": "feat/farmos-inventory-and-stock-01",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:12:44Z",
+    "merge_sha": "62306daa7864bfaac7e6a6db5309d18b77b6ce87",
+    "content_check": null,
+    "why": "head commit is ancestor of origin/main (rebase/ff)",
+    "title": "Farm OS domain 8 \u2014 purchase orders, supplier engagements, and a receipt that names its order"
+   },
+   {
+    "number": 18,
+    "state": "MERGED",
+    "base": "feat/farmos-procurement-and-suppliers-01",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:13:01Z",
+    "merge_sha": "0227230bce691395dd302f1523a06e499fabfc3c",
+    "content_check": null,
+    "why": "head commit is ancestor of origin/main (rebase/ff)",
+    "title": "Farm OS domain 14 \u2014 an AI proposal is not a record, and an unknown is not zero"
+   },
+   {
+    "number": 19,
+    "state": "MERGED",
+    "base": "feat/farmos-ai-capture-knowledge-01",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:13:19Z",
+    "merge_sha": "258404a4e2db720d269dc3c0a9fa95639c74c8c3",
+    "content_check": null,
+    "why": "head commit is ancestor of origin/main (rebase/ff)",
+    "title": "Farm OS: the actor's organisation is part of its identity, so division access is enforced against it"
+   },
+   {
+    "number": 20,
+    "state": "MERGED",
+    "base": "fix/farmos-org-scoped-division-access-01",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:13:36Z",
+    "merge_sha": "2290096254d76b271c6dc2a4be9af50c3325e851",
+    "content_check": null,
+    "why": "head commit is ancestor of origin/main (rebase/ff)",
+    "title": "Farm OS: a customer belongs to an organisation"
+   },
+   {
+    "number": 21,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:14:04Z",
+    "merge_sha": "376ee9cb502fec6c652d69443889a3864db236db",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Farm OS: refuse database writes to a database this product does not own"
+   },
+   {
+    "number": 22,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:14:22Z",
+    "merge_sha": "f267ebc5fa1afc2d046fdb964f852ca133f47fc5",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Farm OS: a non-org-wide actor can no longer create an operational record with no division"
+   },
+   {
+    "number": 23,
+    "state": "MERGED",
+    "base": "main",
+    "class": "INTEGRATED",
+    "merged_at": "2027-01-01T06:15:30Z",
+    "merge_sha": "8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef",
+    "content_check": null,
+    "why": "merge commit is ancestor of origin/main",
+    "title": "Compose the nine Farm OS drafts into one head: `main` typechecks again, and the database guard is enforced on "
+   },
+   {
+    "number": 24,
+    "state": "MERGED",
+    "base": "compose/farm-queue-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:15:50Z",
+    "merge_sha": "c6ea0b12c9e90e68acf971c2194fafa6af836769",
+    "content_check": {
+     "files_in_pr": 1,
+     "identical_in_main": 0,
+     "different_in_main": 1,
+     "absent_from_main": 0
+    },
+    "why": "merged into compose/farm-queue-01, which is not main and not an ancestor of it",
+    "title": "Farm OS: the end-to-end suite names the division its records belong to"
+   },
+   {
+    "number": 25,
+    "state": "MERGED",
+    "base": "fix/farmos-e2e-record-division-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:16:31Z",
+    "merge_sha": "b209e4ef0361d90db1718dd2cc3f16cc5b37c2b9",
+    "content_check": {
+     "files_in_pr": 13,
+     "identical_in_main": 0,
+     "different_in_main": 8,
+     "absent_from_main": 5
+    },
+    "why": "merged into fix/farmos-e2e-record-division-01, which is not main and not an ancestor of it",
+    "title": "Farm OS domain 5 \u2014 a pedigree is a claim until someone else verifies it"
+   },
+   {
+    "number": 26,
+    "state": "MERGED",
+    "base": "feat/farmos-canine-operations-01",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:16:48Z",
+    "merge_sha": "bdd2b8041b1c6cd69d44b52623b902142683836f",
+    "content_check": {
+     "files_in_pr": 21,
+     "identical_in_main": 0,
+     "different_in_main": 9,
+     "absent_from_main": 12
+    },
+    "why": "merged into feat/farmos-canine-operations-01, which is not main and not an ancestor of it",
+    "title": "Farm OS domain 13 \u2014 a forecast path that refuses to invent a number"
+   },
+   {
+    "number": 27,
+    "state": "MERGED",
+    "base": "feat/farmos-reporting-forecasting",
+    "class": "MERGED_TO_FEATURE",
+    "merged_at": "2027-01-01T06:17:03Z",
+    "merge_sha": "6186ddf4c468e7297c711cd04015090ce763aafe",
+    "content_check": {
+     "files_in_pr": 40,
+     "identical_in_main": 0,
+     "different_in_main": 16,
+     "absent_from_main": 24
+    },
+    "why": "merged into feat/farmos-reporting-forecasting, which is not main and not an ancestor of it",
+    "title": "Farm OS domain 9 \u2014 shifts, competencies and responsibilities, on a roster that cannot invent a number"
+   },
+   {
+    "number": 28,
+    "state": "OPEN",
+    "base": "main",
+    "class": "NOT_INTEGRATED",
+    "merged_at": null,
+    "merge_sha": null,
+    "content_check": null,
+    "why": "PR open, not merged",
+    "title": "Farm OS: restore the tenant-scoping helper a merge dropped, and the pins it invalidated"
+   },
+   {
+    "number": 29,
+    "state": "OPEN",
+    "base": "main",
+    "class": "NOT_INTEGRATED",
+    "merged_at": null,
+    "merge_sha": null,
+    "content_check": null,
+    "why": "PR open, not merged",
+    "title": "Farm OS: compose the three stranded domains (#25\u2013#27) onto the pipeline repair (#28)"
+   }
+  ]
+ },
+ "verified_specifically": {
+  "Arkadia#918": {
+   "merge": "52bbb2e780bb",
+   "files_carried": 7,
+   "claim": "11 of 11 bound, 2106 router lines, 92 decorators",
+   "measured_on_main": {
+    "bound": 9,
+    "unbound": [
+     "PERSON",
+     "EVENT"
+    ],
+    "router_lines": 1846,
+    "decorators": 83
+   },
+   "verdict": "CLAIM_NOT_REPRODUCIBLE"
+  },
+  "Arkadia#919": {
+   "merge": "152fe4bce740",
+   "files_carried": 1,
+   "verdict": "DOCUMENTATION_ONLY"
+  },
+  "Arkadia#920": {
+   "merge": "ba0998c77d14",
+   "files_carried": 1,
+   "verdict": "DOCUMENTATION_ONLY"
+  },
+  "Arkadia#921": {
+   "merge": "3a44a6ed210e",
+   "files_carried": 11,
+   "verdict": "PRESENT_BUT_PROOF_LOCAL_DEV_MODE_AT_08898620"
+  },
+  "Arkadia#922": {
+   "merge": "c49f6e6dd1e7",
+   "files_carried": 3,
+   "verdict": "DOCUMENTATION_ONLY"
+  },
+  "church-media-os#30": {
+   "state": "open",
+   "base": "main",
+   "files": 63,
+   "additions": 11180,
+   "deletions": 128,
+   "mergeable": true,
+   "verdict": "RECOVERY_CANDIDATE_NOT_MERGED"
+  },
+  "rhema-farm-os#28": {
+   "state": "open",
+   "base": "main",
+   "files": 9,
+   "additions": 356,
+   "deletions": 12,
+   "mergeable": true,
+   "verdict": "RECOVERY_CANDIDATE_NOT_MERGED"
+  },
+  "rhema-farm-os#29": {
+   "state": "open",
+   "base": "main",
+   "files": 52,
+   "additions": 4932,
+   "deletions": 64,
+   "mergeable": true,
+   "stacked_on": "#28",
+   "verdict": "RECOVERY_CANDIDATE_NOT_MERGED"
+  }
+ }
+}

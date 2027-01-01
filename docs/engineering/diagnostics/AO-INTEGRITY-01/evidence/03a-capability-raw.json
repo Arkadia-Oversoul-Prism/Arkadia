@@ -1,0 +1,113 @@
+{
+ "ORGANISATION": {
+  "module": "solspire/platform_organisation_entity.py",
+  "module_lines": 106,
+  "routes_declared_static": 78,
+  "test_files": [
+   "test_platform_organisation_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.40s",
+  "imports_router": false
+ },
+ "WORKSPACE": {
+  "module": "solspire/organisation_workspace_manager.py",
+  "module_lines": 1023,
+  "routes_declared_static": 76,
+  "test_files": [
+   "test_platform_workspace_payload_contract.py",
+   "test_platform_workspace_router.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.43s",
+  "imports_router": false
+ },
+ "PERSON": {
+  "module": "solspire/platform_person_entity.py",
+  "module_lines": 486,
+  "routes_declared_static": 0,
+  "test_files": [
+   "test_platform_person_ci_wiring.py",
+   "test_platform_person_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.68s",
+  "imports_router": false
+ },
+ "PROJECT": {
+  "module": "solspire/platform_project_entity.py",
+  "module_lines": 382,
+  "routes_declared_static": 7,
+  "test_files": [
+   "test_platform_project_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.40s",
+  "imports_router": false
+ },
+ "TASK": {
+  "module": "solspire/platform_task_entity.py",
+  "module_lines": 701,
+  "routes_declared_static": 10,
+  "test_files": [
+   "test_platform_task_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.40s",
+  "imports_router": false
+ },
+ "APPROVAL": {
+  "module": "solspire/platform_task_entity.py",
+  "module_lines": 701,
+  "routes_declared_static": 4,
+  "test_files": [],
+  "test_outcome_on_main": "no test file",
+  "imports_router": false
+ },
+ "DELIVERABLE": {
+  "module": "solspire/platform_deliverable_entity.py",
+  "module_lines": 585,
+  "routes_declared_static": 8,
+  "test_files": [
+   "test_platform_deliverable_ci_wiring.py",
+   "test_platform_deliverable_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.70s",
+  "imports_router": false
+ },
+ "ASSET": {
+  "module": "solspire/platform_asset_entity.py",
+  "module_lines": 614,
+  "routes_declared_static": 10,
+  "test_files": [
+   "test_platform_asset_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.46s",
+  "imports_router": false
+ },
+ "RESOURCE": {
+  "module": "solspire/platform_resource_entity.py",
+  "module_lines": 713,
+  "routes_declared_static": 9,
+  "test_files": [
+   "test_platform_resource_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.44s",
+  "imports_router": false
+ },
+ "PRODUCTION": {
+  "module": "solspire/platform_production_entity.py",
+  "module_lines": 445,
+  "routes_declared_static": 8,
+  "test_files": [
+   "test_platform_production_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.41s",
+  "imports_router": false
+ },
+ "EVENT": {
+  "module": "solspire/platform_event_entity.py",
+  "module_lines": 458,
+  "routes_declared_static": 1,
+  "test_files": [
+   "test_platform_event_entity.py"
+  ],
+  "test_outcome_on_main": "1 error in 0.41s",
+  "imports_router": false
+ }
+}
