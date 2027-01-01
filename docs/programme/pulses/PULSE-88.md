@@ -152,7 +152,7 @@ move**, not executed here.
 | G2 Implementation | **CLOSED for this defect** — the reconciler executes on PostgreSQL. |
 | G3 Security | **OPEN** — the tenant-isolation suite now executes and passes, but F-2 caps identity strength. |
 | G4 Testing | **CLOSED for this defect** — 108 passed on a live server; 164 passed / 3 skipped on SQLite. |
-| G5 CI | **UNKNOWN at this revision** — `persistence-contract` is green locally on the exact command; the CI run on the pushed head is the evidence that matters and is recorded on the PR, not asserted here. |
+| G5 CI | **CLOSED for this gate** — `persistence-contract` reports **success** on head `0b4a02f4`, the exact revision this record ships in. `register-integrity` remains red on the same head with the identical three nodes it carries on `main`. |
 | G6 Integration | Unchanged by this move. |
 | G7 Operational acceptance | **OPEN** — no authorised identity has exercised a product workflow. |
 | G8 Documentation | This record and register §14. |
@@ -182,11 +182,11 @@ move did not close. **A repair is not an acceptance, and a local green run is no
 | BOUNDED MOVE | make the additive-migration reconciler row-shape agnostic, and make the gate select and execute it |
 | IMPLEMENTATION | `persistence/schema_migrations.py`, `tests/test_schema_migrations.py`, `tests/test_persistence_migration_ci_wiring.py`, `.github/workflows/solspire-postgres-persistence.yml` |
 | TESTS | 108 passed on `postgres:17` (exact CI command); 164 passed / 3 skipped on SQLite; 4 live negative controls |
-| CI | recorded on the pull request for the pushed head |
+| CI | head `0b4a02f4`: `persistence-contract` **success**; 14 other checks `success`; `register-integrity` **failure** with the same three pre-existing nodes as `main`. Evidence: `docs/programme/evidence/pulse-88/ci.txt` |
 | PR | opened from `fix/persistence-migration-row-shape-01` |
 | EVIDENCE | `docs/programme/evidence/pulse-88/` |
 | GATES CLOSED | G2, G4 for this defect |
-| GATES OPEN | G1 (unchanged), G3, G5 (pending CI), G6, G7, G8, G9, G10 |
+| GATES OPEN | G1 (unchanged), G3, G6, G7, G9, G10; G5 open for the rest of `main`'s red set, closed for this gate |
 | BLOCKERS | human merge of #903 (two red gates), human merge of Media #20 / Farm #14, F-2, CONTRACT-01/02, `router-composition` + `register-integrity` debt |
 | NEXT PULSE | `router-composition` reports `TASK publishes no envelope` — a shared-entity-envelope capability gap — alongside a capability-matrix node naming a test that exists nowhere. Diagnose both before selecting; the matrix defect is the cheaper of the two. |
 | AUTHORITY REQUIRED | merge execution (GOV-04 operator only); CONTRACT-01/02 ratification; F-2 authorization-model change |

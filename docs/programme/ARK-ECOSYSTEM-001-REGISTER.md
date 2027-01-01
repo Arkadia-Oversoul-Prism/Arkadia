@@ -1375,7 +1375,9 @@ narrowed — each reddened exactly its intended node, and the workflow was resto
 `ACCEPTED`. `adapter-conformance` and `security-metadata` stay red pending the human merge of #903;
 `router-composition` (`TASK publishes no envelope`) and `register-integrity` (three register-structure
 nodes, identical on `main` and on this branch) are separate bounded repairs. G3 is **open** — the
-tenant-isolation suite now executes and passes, but F-2 caps identity strength — and G5 is **UNKNOWN**
-at this revision until CI reports on the pushed head. G7, G9 and G10 are open. A repair is not an
+tenant-isolation suite now executes and passes, but F-2 caps identity strength. G5 is **closed for this
+gate**: `persistence-contract` reports **success** on head `0b4a02f4` (14 other checks `success`;
+`register-integrity` still red there with the same three nodes it carries on `main`, so the §14 append
+added no node). G7, G9 and G10 are open. A repair is not an
 acceptance, and a local green run is not a CI result.
 
