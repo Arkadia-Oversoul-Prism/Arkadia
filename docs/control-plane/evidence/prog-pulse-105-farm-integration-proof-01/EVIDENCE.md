@@ -164,3 +164,43 @@ thirteen are red on `main` before it.
 
 Attribution is by node identity, never by count: the passed count (6875) moves with the
 installed dependency set and says nothing about this change.
+
+## 9. CI on the submitted head — including the new job, which this PR itself triggers
+
+`gh pr checks 921` on `3a32e9a2`: **16 pass, 1 fail, 1 pending** (plus the two matrix legs of the
+new job, counted in the passes).
+
+The two legs of the job this PR adds ran and passed **in CI**, which is the runtime proof the
+wiring guard can only assert in source:
+
+```
+integration-proof (church-media-os, .../church-media-os, 93acb10f...)   pass  52s
+integration-proof (rhema-farm-os,  .../rhema-farm-os,  8c6c6ac8...)     pass  1m18s
+```
+
+Both legs also executed the new manifest re-derivation step against the pinned checkout, so the
+fixtures repaired here are proven against the product revisions they name.
+
+Also green: `adapter-conformance`, `register-integrity`, `trigger-coverage`, `boot-syntax`,
+`baseline-fingerprint`, `test`, `verdict-step-integrity`, `Full-history secret scan`.
+
+### The one red is pre-existing debt in the base tree
+
+`provider-routing` fails at `tests/architecture/test_layer_boundaries.py::test_no_layer_inversions`
+with **one** violation:
+
+```
+docs/programme/evidence/pulse-82/legacy-db-probe.py:
+  Layer 5 imports from Layer 2: 'solspire.organisation_workspace_manager' (ADR-015)
+```
+
+That file predates this pulse by 23 pulses and this change does not touch it. Re-run in a
+detached worktree at `main` `08898620`, the same node fails with the same violation, so it is
+**not attributable to this branch**. It surfaces here only because `provider-routing` is
+path-filtered and this PR matches its filter — the same class already recorded in this
+repository ("a path-filtered gate's red can surface on an unrelated PR; the failing assertion can
+live in the base tree").
+
+**Not repaired here, deliberately.** Registering the import in `REGISTERED_ARCHITECTURAL_DEBT`
+needs an owner, a workstream and an exit criterion, and `LAYER_MAP.py` carries a freeze rule that
+forbids adding entries casually. It is a separate bounded change.
