@@ -22,6 +22,15 @@ on:
       # too. Guard: `tests/test_gate_filter_selection.py` (execution implies
       # selection over the whole workflow corpus).
       - "tests/test_platform_task_entity.py"
+      # The universal Deliverable entity is platform surface
+      # (`solspire/platform_deliverable_entity.py`, covered by `solspire/**`) judged
+      # by a suite this gate executes, so the suite must select the gate by its own
+      # path too. Guard: `tests/test_gate_filter_selection.py` (execution implies
+      # selection over the whole workflow corpus).
+      - "tests/test_platform_deliverable_entity.py"
+      # The wiring guard judges this gate against the suite it must execute, so
+      # it must be selected here too or removing the step goes unnoticed.
+      - "tests/test_platform_deliverable_ci_wiring.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -50,6 +59,10 @@ on:
       # See the `pull_request` filter above: this gate executes the task-entity
       # suite and the payload contract, so it must select both on both events.
       - "tests/test_platform_task_entity.py"
+      # See the `pull_request` filter above: this gate executes the universal
+      # Deliverable entity suite, so it must select it on both events.
+      - "tests/test_platform_deliverable_entity.py"
+      - "tests/test_platform_deliverable_ci_wiring.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -105,6 +118,20 @@ jobs:
         # not issue. Judges separation of duties, the review-freshness rule, tenant
         # concealment and the entity boundary (no product domain columns).
         run: python -m pytest tests/test_platform_task_entity.py -q
+      - name: Universal Deliverable entity
+        # Directive D.1 item 8, and the "approval and deliverable visibility" proof
+        # item both product read-only lists carry: a deliverable lifecycle on
+        # `/api/platform/v1` whose parent chain is workspace-scoped and consistent,
+        # whose acceptance must be decided by a subject other than the submitter, and
+        # whose accepted state is history rather than a toggle. Judges tenant
+        # concealment and the entity boundary (no product artifact columns).
+        run: python -m pytest tests/test_platform_deliverable_entity.py -q
+      - name: Deliverable entity CI-wiring guard
+        # Judges this gate against the suite it must execute: selection without
+        # execution is the defect, and `test_gate_filter_selection.py` cannot see
+        # it because a removed execution satisfies "execution implies selection"
+        # vacuously.
+        run: python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
       - name: Arkadia One foundation CI-wiring guard
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.

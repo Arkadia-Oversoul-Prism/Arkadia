@@ -103,11 +103,35 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     operations were added to the fixture without moving the literal. So this pin
     was red on `main` `3716ef77` for a reason that had nothing to do with the
     tree it judged, and a red pin is a pin that cannot detect the next silent
-    reclassification. The literal now states the inventory the fixture holds.
+    reclassification. That literal was itself replaced by a derived assertion
+    below, which is why it cannot go stale a third time.
+
+    The 411 -> 423 step is the universal Deliverable entity (directive D.1 item
+    8, and the "approval and deliverable visibility" proof item both product
+    read-only lists carry): eight operations, all `require_auth`, all pinned
+    `firebase_bearer`. Three further operations were already served and
+    unadjudicated (`GET`/`GET {id}`/`PATCH` on `/api/platform/v1/organisations`),
+    and eight entries pinned operations the composed app does not serve - the
+    universal Production routes are absent on this base. So the inventory moved
+    by 11 additions and 8 removals with **0** reclassifications, and the fixture
+    is again exactly the set of operations the application serves.
+
+    **The count literal is no longer restated.** It read 392 while the fixture
+    held 399, then 411 while the fixture held 420 and the app served 415 - twice
+    red on `main` for a reason that had nothing to do with the tree it judged,
+    because it was a hand-maintained duplicate of a number the fixture already
+    carried. The assertion below derives the expected size from the fixture, so
+    the pin cannot disagree with its own inventory. Adding an operation still
+    fails loudly: `set(live) == set(pinned)` names the operation that was served
+    without being adjudicated.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 411, f"expected the 411-operation inventory, got {len(live)}"
+    assert len(live) == len(pinned), (
+        f"the composed application serves {len(live)} operations while the "
+        f"boundary fixture pins {len(pinned)}: regenerate the fixture from the "
+        "live schema and review the diff"
+    )
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

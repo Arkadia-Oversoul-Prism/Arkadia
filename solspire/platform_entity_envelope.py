@@ -97,7 +97,7 @@ ENTITY_TYPES: tuple[str, ...] = UNIVERSAL_TYPES + PLATFORM_RECORD_TYPES
 #: directions: every type named here has a producer that emits a conformant
 #: envelope, and every producer that emits one is named here.
 BOUND_TYPES: tuple[str, ...] = (
-    "ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL",
+    "ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL", "DELIVERABLE",
 )
 
 #: Where an entity's record originated. ``UNKNOWN`` is a first-class value: a

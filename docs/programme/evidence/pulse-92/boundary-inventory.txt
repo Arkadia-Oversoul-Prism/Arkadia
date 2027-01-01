@@ -1,0 +1,29 @@
+# OpenAPI auth-boundary inventory — regenerated from the live composed schema
+
+fixture before (main f604495d): 420 entries
+composed application (this branch): 423 operations
+fixture after:                    423 entries
+
+added: 11
+  + GET   /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables            firebase_bearer
+  + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables            firebase_bearer
+  + GET   /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{id}       firebase_bearer
+  + PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{id}       firebase_bearer
+  + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{id}/submit   firebase_bearer
+  + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{id}/accept   firebase_bearer
+  + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{id}/reject   firebase_bearer
+  + POST  /api/platform/v1/organisation-workspaces/{workspace_id}/deliverables/{id}/supersede firebase_bearer
+  + GET   /api/platform/v1/organisations                     firebase_bearer   (already served, was unadjudicated)
+  + GET   /api/platform/v1/organisations/{organisation_id}   firebase_bearer   (already served, was unadjudicated)
+  + PATCH /api/platform/v1/organisations/{organisation_id}   firebase_bearer   (already served, was unadjudicated)
+
+removed: 8  — entries that pinned operations the composed app does not serve
+  - GET/POST/PATCH  /api/platform/v1/organisation-workspaces/{workspace_id}/productions
+  - GET/PATCH       .../productions/{production_id}
+  - POST            .../productions/{production_id}/{archive,complete,resume,suspend}
+  The universal Production routes are absent on main f604495d (its entity module and
+  guard exist; the router imports get_production_manager and mounts no route for it).
+  PR #903 restores the routes and re-adds these entries — see the reconciliation note
+  in PULSE-92.md section 6.
+
+changed: 0  — no existing operation was reclassified

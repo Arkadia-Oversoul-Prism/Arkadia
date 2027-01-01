@@ -1,0 +1,15 @@
+# Architecture suite
+$ python -m pytest tests/architecture -q
+E             • docs/programme/evidence/pulse-82/legacy-db-probe.py: Layer 5 imports from Layer 2: 'solspire.organisation_workspace_manager' (violation of ADR-015)
+E           
+E           Fix the import, or register it in REGISTERED_ARCHITECTURAL_DEBT in tests/architecture/LAYER_MAP.py with owner, workstream, and exit criterion.
+E           Read the freeze rule in LAYER_MAP.py before adding an entry.
+tests/architecture/test_layer_boundaries.py:222: AssertionError
+=========================== short test summary info ============================
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+1 failed, 10 passed in 2.23s
+
+# The same command on main f604495d (detached worktree) reports the same result,
+# so the single failure is pre-existing. Its subject is
+# docs/programme/evidence/pulse-82/legacy-db-probe.py, a committed evidence probe
+# that the layer scanner reads as code (layer 5 importing layer 2).

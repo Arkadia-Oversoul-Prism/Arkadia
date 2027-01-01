@@ -116,6 +116,14 @@ class Lab:
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/{verb}")
         )["task"]
 
+    def deliverable(self, workspace_id: str, project_id: str,
+                    name: str = "Series 1 master") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/deliverables",
+                             json={"display_name": name, "project_id": project_id}),
+            201,
+        )["deliverable"]
+
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/approvals",
@@ -197,6 +205,8 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "project.platform": ("PROJECT", platform_project),
         "task": ("TASK", task),
         "approval": ("APPROVAL", approval),
+        "deliverable": ("DELIVERABLE",
+                        lab.deliverable(workspace["id"], platform_project["id"])),
     }
 
 

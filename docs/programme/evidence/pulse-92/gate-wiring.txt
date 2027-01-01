@@ -1,0 +1,5 @@
+# Wiring guard
+$ python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+..........                                                               [100%]
+10 passed in 2.12s

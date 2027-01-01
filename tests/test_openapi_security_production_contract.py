@@ -304,12 +304,21 @@ def test_all_composed_operations_have_adjudicated_security_boundaries():
             f"{method.upper()} {path} must require the Firebase bearer"
         )
 
-    # 399 -> 411 is the universal Task entity and its approval checkpoint
-    # (directive D.1 items 12 and 13): twelve `require_auth` operations, all
-    # `firebase_bearer`. The literal read 392 while the fixture already carried
-    # 399, so this pin was red on `main` before the step; it now states the
-    # inventory the fixture holds.
-    assert len(operations) == 411, f"Expected captured 411-operation inventory; got {len(operations)}"
+    # The inventory size is derived from the boundary fixture, which
+    # `tests/test_openapi_boundary_determinism.py` pins to the composed
+    # application. This module used to restate it as a literal (392, then 411)
+    # and went red on `main` twice for a reason unrelated to the tree it judged:
+    # a hand-maintained duplicate of a number that already had a source of truth.
+    # A count that cannot be satisfied by any tree is not a guard, so the
+    # expected size is read from the fixture instead of remembered here.
+    pinned = json.loads(
+        (Path(__file__).parent / "fixtures" / "openapi_auth_boundaries.json")
+        .read_text(encoding="utf-8")
+    )
+    assert len(operations) == len(pinned), (
+        f"the composed application serves {len(operations)} operations while the "
+        f"boundary fixture pins {len(pinned)}"
+    )
     assert "FirebaseBearer" in schema["components"]["securitySchemes"]
     assert "ExecutiveMachineBearer" in schema["components"]["securitySchemes"]
     assert "SovereignKeyHeader" in schema["components"]["securitySchemes"]

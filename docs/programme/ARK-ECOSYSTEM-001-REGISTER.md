@@ -1335,3 +1335,119 @@ because dev-mode identity is unsigned without a Firebase service account; G6's *
 unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
+
+## 14. Current authoritative state — measured by pulse 92 (2027-01-01)
+
+**Detail in [`pulses/PULSE-92.md`](pulses/PULSE-92.md).** This section appends one measurement; it
+rewrites no earlier pulse's record. Note that the "Last updated" line in this file's header still
+reads pulse 17 — that is stale, is **not** repaired here (PR #906 owns register ordering and the
+header), and should not be read as the current state.
+
+### 14.1 Repository state, re-read from GitHub before any work
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **5**, all **draft** (#903–#907) | **6 failure**, 12 `success`, 1 `skipped` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | not re-measured this pulse | not re-measured |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | not re-measured this pulse | not re-measured |
+
+The Arkadia draft queue is **not** empty, and `main` is **not** green — both facts differ from §13,
+which measured `0` open PRs and `0` failed checks at `3716ef77`.
+
+### 14.2 `main`'s six red checks, and who owns each
+
+| Check at `f604495d` | Failure | Owner |
+| --- | --- | --- |
+| `security-metadata` | boundary count literal vs live operation count | **#903** |
+| `adapter-conformance` | Production entity guard is executed by no gate | **#903** |
+| `persistence-contract` | migration engine `KeyError: 0` | **#904** |
+| `register-integrity` | `out_of_order_pulses(...) == []` | **#906** |
+| `router-composition` | capability row cites a function that does not exist | **#907** |
+| `Deployed revision is the pushed revision` | deployed `3abbafbe…` vs `main` `f604495d…` | **human** — deployment authority (ADR-016) |
+
+Directive §F rank 3 is therefore **BLOCKED on human merges and deployment authority**, not on
+engineering. No pulse may treat an unmerged repair as a closed gate.
+
+### 14.3 What pulse 92 delivered (directive §D.1 item 8)
+
+The universal **Deliverable** entity is bound. It is the one unbound entity that **both** product
+proof lists name — §D.2 item 8 "Approval and deliverable visibility" and §D.3 item 8 "Event and
+deliverable visibility" — and no open head implemented it.
+
+- `solspire/platform_deliverable_entity.py` — identity, lifecycle
+  (`DRAFT` → `SUBMITTED` → `ACCEPTED` → `SUPERSEDED`), parent chain, decision record, audit,
+  envelope. Eight operations on `/api/platform/v1`, all `require_auth`, all `firebase_bearer`.
+- **The parent chain is workspace-scoped and internally consistent.** A foreign project is the same
+  `404` as an absent one, and a named production must resolve **inside the same project** as the
+  deliverable — otherwise the two references could disagree about what the artifact belongs to.
+- **Acceptance must be decided by a subject other than the submitter**, and it is **not a toggle**:
+  `SUPERSEDED` is `ACCEPTED`'s only exit, and a rejection clears the submission stamp so a
+  resubmission cannot inherit the withdrawn decision.
+- A GUEST may read but not submit (`_require_contributor`); a MEMBER may submit, because production
+  work is done by members and the administrative act is the decision that follows. This is the one
+  place the entity is *wider* than Task, whose every mutation is ADMIN/OWNER.
+- `BOUND_TYPES` gains `DELIVERABLE`, so `unbound_universal_types()` drops from six to five:
+  `PERSON`, `ASSET`, `RESOURCE`, `EVENT` remain.
+- Guards: `tests/test_platform_deliverable_entity.py` (25 nodes),
+  `tests/test_platform_deliverable_ci_wiring.py` (10 nodes). Gate: `solspire-route-composition.yml`
+  both selects and executes them.
+
+### 14.4 Two defects found by this pulse's own controls
+
+**The wiring gap.** Removing the executing step from the gate did **not** redden
+`tests/test_gate_filter_selection.py` (71 passed): that guard states *execution implies selection*,
+which a removed execution satisfies **vacuously**. Nothing in the repository noticed that a guard had
+stopped running. `tests/test_platform_deliverable_ci_wiring.py` is the missing direction and is
+executed by the gate it judges. This is the third instance of the recorded class "a guard no workflow
+executes is decoration" — and the first where the *existing* detector was structurally unable to see
+the deletion.
+
+**The boundary inventory was wrong in both directions.** At `f604495d` the fixture held **420**
+entries while the composed app served **415**: **3** operations were served without being
+adjudicated (`GET`/`GET {id}`/`PATCH` on `/api/platform/v1/organisations`) and **8** entries pinned
+operations that are not served (the universal Production routes, absent at this base — its entity
+module and guard exist, the router mounts nothing for it). The fixture now holds **423**, matching
+this branch exactly: **11 additions, 8 removals, 0 reclassifications**. Both count literals were
+**derived from the fixture** instead of restated; they had read `392` against a 399-entry fixture and
+`411` against a 420-entry fixture, so each was red on `main` for a reason unrelated to the tree it
+judged.
+
+**The 8 removals are a consequence, not a judgement.** `#903` restores the Production routes and
+re-adds those entries. Whichever of `#903` and pulse 92 merges **second** must **re-derive** the
+fixture from the composed schema: the composed tree serves **both** families, so it is **431**
+entries, not 423. Because the count is now derived, the re-derivation is the only manual step.
+
+### 14.5 Gates
+
+**None closed.** G1/G2/G3/G4 advanced and are evidenced. G5 is **UNKNOWN** at this head until its
+check-runs are read — a green local run is not a CI result. G6's **deployed** leg remains unmeasured
+for both products, and the `Deployed revision is the pushed revision` check reports a real mismatch.
+G7, G8, G9 and G10 stay open. CONTRACT-01 and CONTRACT-02 remain **unratified**, so nothing can be
+`ACCEPTED`.
+
+### 14.6 Ranked blockers (directive §F)
+
+1. **Security — F-2.** Dev-mode JWT signatures are unverified without a Firebase service account.
+   Making the dev-mode path fail closed is an authorization-model change: **owner-reserved**.
+2. **Architecture — CONTRACT-01/02 unratified.** Owner authority.
+3. **Pipelines — five of `main`'s six red checks** are repaired on unmerged heads and need human
+   merges; the sixth needs deployment authority. **BLOCKED.**
+4. **Missing universal capabilities.** `PERSON`, `ASSET`, `RESOURCE`, `EVENT` remain unbound.
+   `ASSET` and `RESOURCE` are the two that §D.3 proof item 6 ("asset and resource discovery")
+   requires, and neither is claimed by an open head.
+5. Integration contracts unratified. 6. Product workflows blocked by rank 3. 7. Product acceptance
+   suites exist on their own branches. 8. Adapter runbook claimed by #866.
+
+### 14.7 Next eligible bounded move
+
+The **`ASSET`** entity, for §D.3 proof item 6. Alternative if router contention with `#903` has grown:
+repair the pre-existing `tests/architecture` failure — `docs/programme/evidence/pulse-82/legacy-db-probe.py`
+is a committed evidence probe that the layer scanner reads as production code, so the layer model is
+red on `main` for a reason unrelated to layers. Decide whether evidence scripts belong in the
+scanner's domain or in an exclusion, rather than registering debt for a probe.
+
+**What has NOT changed:** both products remain independently authoritative for their own domain
+records and **neither adapter calls the new operations**, so the "deliverable visibility" proof item
+is **unproven by execution** — the entity a product must discover now exists, and that is all this
+establishes. No deployed environment was contacted. No merge, deployment, data mutation, credential
+change or acceptance occurred. A capability is not a delivery, and a merge is not an acceptance.

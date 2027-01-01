@@ -16,6 +16,7 @@ from solspire.organisation_workspace_manager import (
     WorkspaceNotFound, canonical_subject_ref, get_organisation_workspace_manager,
 )
 from solspire.platform_contract import PlatformContractRoute
+from solspire.platform_deliverable_entity import get_deliverable_manager
 from solspire.platform_entity_envelope import attach
 from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,
@@ -33,6 +34,7 @@ async def _platform_lifespan(app):
     get_product_registry().ensure_schema()
     get_project_manager().ensure_schema()
     get_task_manager().ensure_schema()
+    get_deliverable_manager().ensure_schema()
     yield
 
 
@@ -957,6 +959,212 @@ def decide_task_approval(
             body.rationale, _request_id(request),
         )
         return {"approval": approval.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+class CreateDeliverableBody(BaseModel):
+    """No workspace, lifecycle, submitter or decider field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope or decision field a 422
+    rather than a silently ignored value: the path workspace is the only
+    authority, and who submitted or decided is derived from the verified subject.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    project_id: str = Field(min_length=1, max_length=64)
+    production_id: str | None = Field(default=None, max_length=64)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdateDeliverableBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+class DecideDeliverableBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision_note: str | None = Field(default=None, max_length=1000)
+
+
+def _deliverables():
+    return get_deliverable_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/deliverables")
+def list_deliverables(
+    workspace_id: str,
+    project_id: str | None = Query(default=None, max_length=64),
+    production_id: str | None = Query(default=None, max_length=64),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Every deliverable in the workspace, for any active member.
+
+    This is the read the adapters' "approval and deliverable visibility" proof
+    item consumes, so it is scoped by workspace and optionally narrowed by the
+    parent it belongs to.
+    """
+    try:
+        items = _deliverables().list_for_workspace(
+            workspace_id, user["uid"], project_id=project_id,
+            production_id=production_id,
+        )
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/deliverables", status_code=201)
+@idempotent
+def create_deliverable(
+    workspace_id: str,
+    body: CreateDeliverableBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Declare a deliverable. Administrative, because it defines a unit of output."""
+    try:
+        deliverable = _deliverables().create(
+            workspace_id, user["uid"], body.display_name, body.project_id,
+            production_id=body.production_id,
+            source_product=body.source_product, external_ref=body.external_ref,
+            request_id=_request_id(request),
+        )
+        return {
+            "deliverable": deliverable.to_dict(),
+            "contract_version": CONTRACT_VERSION,
+        }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}")
+def get_deliverable(workspace_id: str, deliverable_id: str,
+                    user: dict = Depends(require_auth)) -> dict:
+    try:
+        deliverable = _deliverables().get(workspace_id, deliverable_id, user["uid"])
+        return {"deliverable": deliverable, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}")
+@idempotent
+def rename_deliverable(
+    workspace_id: str,
+    deliverable_id: str,
+    body: UpdateDeliverableBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        deliverable = _deliverables().rename(
+            workspace_id, deliverable_id, user["uid"], body.display_name,
+            expected_version, _request_id(request),
+        )
+        return {
+            "deliverable": deliverable.to_dict(),
+            "contract_version": CONTRACT_VERSION,
+        }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/submit"
+)
+@idempotent
+def submit_deliverable(workspace_id: str, deliverable_id: str, request: Request,
+                       user: dict = Depends(require_auth)) -> dict:
+    """Hand an artifact over for acceptance. Any active member may submit."""
+    try:
+        deliverable = _deliverables().submit(
+            workspace_id, deliverable_id, user["uid"], _request_id(request)
+        )
+        return {
+            "deliverable": deliverable.to_dict(),
+            "contract_version": CONTRACT_VERSION,
+        }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/accept"
+)
+@idempotent
+def accept_deliverable(
+    workspace_id: str,
+    deliverable_id: str,
+    request: Request,
+    body: DecideDeliverableBody | None = None,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Record acceptance. Refused for the subject that submitted it."""
+    try:
+        deliverable = _deliverables().accept(
+            workspace_id, deliverable_id, user["uid"],
+            body.decision_note if body else None, _request_id(request),
+        )
+        return {
+            "deliverable": deliverable.to_dict(),
+            "contract_version": CONTRACT_VERSION,
+        }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/reject"
+)
+@idempotent
+def reject_deliverable(
+    workspace_id: str,
+    deliverable_id: str,
+    request: Request,
+    body: DecideDeliverableBody | None = None,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Send a submitted deliverable back for rework."""
+    try:
+        deliverable = _deliverables().reject(
+            workspace_id, deliverable_id, user["uid"],
+            body.decision_note if body else None, _request_id(request),
+        )
+        return {
+            "deliverable": deliverable.to_dict(),
+            "contract_version": CONTRACT_VERSION,
+        }
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/deliverables/{deliverable_id}/supersede"
+)
+@idempotent
+def supersede_deliverable(
+    workspace_id: str,
+    deliverable_id: str,
+    request: Request,
+    body: DecideDeliverableBody | None = None,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Retire an accepted deliverable that a newer revision replaced."""
+    try:
+        deliverable = _deliverables().supersede(
+            workspace_id, deliverable_id, user["uid"],
+            body.decision_note if body else None, _request_id(request),
+        )
+        return {
+            "deliverable": deliverable.to_dict(),
+            "contract_version": CONTRACT_VERSION,
+        }
     except WorkspaceError as exc:
         _raise(exc)
 
