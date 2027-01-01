@@ -238,3 +238,26 @@ plus its guard would close the last served-but-unenveloped entity.
 ratification of CONTRACT-01/02; the dev-mode authorization decision; deployment authority for the
 `Deployed revision is the pushed revision` drift; any commissioning act.
 **STATUS:** COMPLETE for the bounded move; no gate closed, nothing merged, nothing deployed.
+
+---
+
+## 10. CI at the pushed head — measured, then recorded
+
+The §J report above was written **before** the push and states G5 as `UNKNOWN`, which was correct at
+that moment. It was re-read at the exact full 40-character head SHA
+`d127af5d5d9617a905c0d9f50d6f70b14a5f2150` (an abbreviated SHA makes this query return
+`total_count: 0` silently, which reads as "no runs" rather than "wrong query"):
+
+| Check | Result |
+| --- | --- |
+| **all check-runs** | **23 `success`, 0 failure, 0 pending** |
+| `router-composition` | **success** — the gate this pulse extends executes the new guard |
+| `register-integrity` | **success** — §16 satisfies the outstanding-collision requirement |
+| `security-metadata` | **success** — the 10 new operations are classified |
+| `trigger-coverage`, `boundary`, `boot-syntax`, `baseline-fingerprint` | **success** |
+| PR state | `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`, `isDraft: true` |
+
+**G5 is therefore measured at this head, and no gate is closed by it.** A green run is evidence about
+one tree; it is not production readiness, not acceptance, and not commissioning. The draft state is
+deliberate: OpenHands does not inherit the sovereign's merge authority, and marking a PR ready because
+an agent finished its turn is prohibited.
