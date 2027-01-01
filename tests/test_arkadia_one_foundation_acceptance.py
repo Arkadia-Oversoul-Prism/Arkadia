@@ -506,16 +506,9 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_installation_rejects_unregistered_products_unsupported_versions_and_smuggled_scope"),
     ),
     Capability(
-        "Universal entity contracts", PARTIAL,
-        ("test_a_project_is_created_and_moves_through_its_own_lifecycle",),
-        gap="Project, Task and Approval now have platform entities: an "
-            "identity, a lifecycle, a workspace scope and a product reference "
-            "the platform never dereferences. The other six the directive names "
-            "- Person, Asset, Resource, Production, Event, Deliverable - still "
-            "have no universal contract, and there is no shared entity envelope "
-            "binding the three that exist.",
-        gap_detector=lambda: (_no_platform_route("/entities")
-                              and "universal_entity" not in _platform_sources().lower()),
+        "Universal entity contracts", PRESENT,
+        ("test_a_project_is_created_and_moves_through_its_own_lifecycle",
+         "test_every_universal_entity_carries_the_shared_envelope"),
     ),
     Capability(
         "Versioned platform API under /api/platform/v1", PRESENT,
