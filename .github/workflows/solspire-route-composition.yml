@@ -52,6 +52,12 @@ on:
       # The wiring guard judges this gate against the suites it must execute, so it
       # must be selected here too or removing the step goes unnoticed.
       - "tests/test_platform_deliverable_ci_wiring.py"
+      # Directive D.1 item 8: `PERSON` was the last universal entity with a live
+      # surface and no binding. The suite is platform surface (`solspire/**`) and
+      # this gate executes it, so it must select the gate by its own path too, and
+      # its wiring judge likewise. Guard: `tests/test_platform_person_ci_wiring.py`.
+      - "tests/test_platform_person_entity.py"
+      - "tests/test_platform_person_ci_wiring.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -93,6 +99,10 @@ on:
       - "tests/test_platform_asset_entity.py"
       - "tests/test_platform_resource_entity.py"
       - "tests/test_platform_deliverable_ci_wiring.py"
+      # See the `pull_request` filter above: this gate executes the universal Person
+      # entity suite and its wiring judge, so it must select both on both events.
+      - "tests/test_platform_person_entity.py"
+      - "tests/test_platform_person_ci_wiring.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -185,6 +195,22 @@ jobs:
         # because a removed execution satisfies "execution implies selection"
         # vacuously.
         run: python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
+      - name: Universal Person entity
+        # Directive D.1 item 8, and the "identity mapping" proof item both product
+        # read-only lists carry: an identity record on `/api/platform/v1` that is
+        # minted from a membership rather than invented, that carries no authority
+        # (role and status stay on the membership), that the roster read is
+        # administrative while a subject may always read their own, and whose
+        # product mapping is explicit, unique per workspace and declared as PRODUCT
+        # provenance. Judges tenant concealment, the entity boundary (no product
+        # profile columns) and the audit chain.
+        run: python -m pytest tests/test_platform_person_entity.py -q
+      - name: Person entity CI-wiring guard
+        # Judges this gate against the suite it must execute, and the suite against
+        # the route table: "a manager with no address" is the defect class where a
+        # merged slice carries the entity, its guard and its fixture while the router
+        # diff is the import line alone.
+        run: python -m pytest tests/test_platform_person_ci_wiring.py -q
       - name: Entity-envelope CI-wiring guard
         # Judges this gate's own trigger for the envelope oracle: the oracle and this
         # judge must be named *and* selected by both event filters, the gate must be
