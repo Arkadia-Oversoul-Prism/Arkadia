@@ -1,0 +1,5 @@
+# Pulse 94 — guard: the universal Asset entity
+
+Command: python -m pytest tests/test_platform_asset_entity.py -q
+......................                                                   [100%]
+22 passed in 3.74s

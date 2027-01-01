@@ -1385,80 +1385,79 @@ than applying the reassignment: the register therefore reports `recorded-outstan
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
 
-## 22. Current authoritative state — measured by pulse 101, 2027-01-01
+## 19. Current authoritative state — measured by pulse 98, 2027-01-01
 
-This section is measured, not inherited. It was appended at end-of-file under a number no
-earlier pulse or open branch claimed (§§16–18 and 20 are owned by #915, §19 by #914 and §21
-by #916), so it composes by union with any of them that appends.
+Sections 0.1–0.6 and 11–15 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with a
+number no earlier pulse claimed, so it composes by union with any other pulse that appends (§§16–18
+remain claimed by open heads; #912 merged without landing a register section).
 
 | Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `08898620a964f561410e5e600a8e48ca3dc6fc47` | **#914, #915, #916** (all draft) | green — `root-doc-deployment-host`, `register-integrity`, `Full-history secret scan`, `Deployed revision is the pushed revision`; `validate-workflow` skipped |
-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10fec9466e01aef5335882129c1b4e31717` | — | green — `Typecheck, lint, tests, build`, `validate` |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef` | **#28** (mergeable, green) | **RED** — `validate` and `validate-and-test` failure; `backup` success |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914, this pulse) | **green: 4 success / 1 skipped / 0 failure**, including `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red (`validate`, `validate-and-test`); the repair on #28 is **green** and `MERGEABLE` |
 
-**Two corrections to this register's own record, stated rather than silently applied.**
+**`main` moved twice during this pulse** (`b2ad91ef` → `8411f664` #909 → `08898620` #912), so the
+table above is the live reading and the pulse-start reading is recorded in `pulses/PULSE-98.md` §1.
+Arkadia `main` is **green**, and the deployment drift pulses 92 and 97 recorded as `MISMATCH` is
+closed — by a human act, not by this pulse.
 
-1. The register records pulse records through **96**. Pulses **97–100 exist only on open
-   branches** (#914, #915, #916 and their predecessors). They are not merged, so they are not
-   authoritative state and this section does not restate them as such.
-2. **#913 was merged into the feature branch `feat/platform-resource-entity-01`, not into
-   `main`.** The register's phrasing implies it landed on `main`. It did not.
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 97 (PRODUCTION envelope, on #913). **Detail:**
+[`pulses/PULSE-98.md`](pulses/PULSE-98.md).
 
-### 22.1 What pulse 101 established
+**What pulse 98 established.** `main`'s four red checks are all BLOCKED on human authority (three
+repaired on #909, one deployment drift), and Farm OS's red `main` is repaired on green #28 — so §F
+rank 3 was free in exactly one place: `tests/architecture`, red on `main` from a single committed
+evidence probe (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, Layer 5 importing Layer 2).
+That artifact cannot be fixed — it is a record of a measurement, and rewriting it to satisfy a later
+gate would destroy the provenance of the measurement — so the **domain** was repaired: ADR-015
+governs the import graph, and a probe is not a node in it. `NON_ARCHITECTURAL_PREFIXES` in
+`tests/architecture/LAYER_MAP.py` declares two `docs/…/evidence` prefixes (never `docs`), applied by
+`_in_architectural_domain` in `test_layer_boundaries.py`, plus four guards that refuse a vacuous, an
+over-broad, and an unfalsifiable exemption and an importable package inside one. Architecture suite
+**1 failed / 10 passed → 15 passed**; full-suite node set **65 → 64** with `comm -13` empty.
 
-Detail in [`pulses/PULSE-101.md`](pulses/PULSE-101.md) and
-[`evidence/pulse-101/`](evidence/pulse-101/README.md).
+**A second finding, recorded because it is the selector and not the guard.** No architecture gate ran
+at `b2ad91ef`: `architecture-budget.yml` is path-filtered to `api/**` and `tests/architecture/**`, and
+the pulse-92 merge touched neither, so the gate was red and unexecuted at the same revision. This
+branch changes `tests/architecture/**`, so both `architecture-budget.yml` and `provider-routing.yml`
+fire and the repair is judged by the gate it repairs.
 
-`EVENT` was **the last of the eleven universal types with no producer anywhere in the
-queue**. `ASSET`, `RESOURCE` and `PRODUCTION` are carried by the open entity-integration
-slice and `PERSON` by #916; nothing bound `EVENT`, so directive **D.1 item 8** ("universal
-entity contracts") could not be satisfied and **E item 9** had no record to make visible.
-Both read-only proof lists require it: **D.2 item 8** and **D.3 item 7**.
+**Corrected count.** Pulse 97 recorded 13 `success` check-runs at `b2ad91ef`; the live tally is
+**12** (`4 failure / 12 success / 2 skipped`). The four engineering reds and two skips are identical.
 
-The entity is bound with four workspace-scoped operations. The platform owns identity,
-sequence and provenance; the product keeps the detail — an event is a *reference* to
-something that happened, not a copy of it, and the declared column set is asserted against
-the live table so no product domain data can be added later. Three invariants are specific
-to it: it is **append-only** (no `PATCH`/`PUT`/`DELETE` is published), a **superseding event
-must be recorded after** the event it corrects, and **an occurrence cannot be in the future**.
+**What has NOT changed:** `main` remains red on four checks — merging this branch does not make it
+green and this pulse does not claim it does; CONTRACT-01 and CONTRACT-02 remain unratified, so nothing
+is `ACCEPTED`; no product adapter proof has been executed against the real platform API, so §D.2/§D.3
+remain unproven by execution and G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A green
+architecture suite is not an acceptance, and a merge is not a commissioning.
 
-`BOUND_TYPES` **6 → 7**. Composed operations **431 → 435**, re-derived from the live schema
-with `added=4 changed=0 removed=0`; the fixture diff is 32 insertions and 0 deletions.
+**A merge is not a landing — the stack's upper three PRs are not on `main`.** #910 (Asset), #911
+(Resource) and #913 (PRODUCTION envelope) all report `MERGED`, and **none of their merge commits is an
+ancestor of `main`** (`07cbbed1`, `b0398de4`, `b4fb3f00` all `NO`): they were stacked, so each merged
+into its parent *branch*, and #909 was squash-merged, so that branch will never reach `main`. The
+content is **absent, not lagging** — `platform_asset_entity.py` and `platform_resource_entity.py` do
+not exist on `main`, and `BOUND_TYPES` is six of nine. Recorded as the programme's highest-ranked open
+engineering item (`docs/programme/evidence/pulse-98/drift-and-orphaned-stack.txt`), which is why the
+next move is a re-landing rather than a new capability.
 
-**Regression, by node identity.** Same environment, same command, both trees:
+**Dependency relationships.** #914 is independent of everything; Farm OS #28 must merge before Farm OS
+`main` can be green; the orphaned stack must be re-landed as **one** composition from `main` (merge
+`b4fb3f00`, re-derive `BOUND_TYPES`/producers/`LEGACY_KEYS` and the OpenAPI boundary fixture from the
+composed schema) rather than re-applied branch by branch.
 
-| | `main` `08898620` | branch |
-| --- | --- | --- |
-| outcome | 12 failed / 6864 passed / 44 skipped / 1 error | 12 failed / 6900 passed / 43 skipped / 1 error |
-| collected | 6921 | 6956 (**+35**) |
-| failing/error nodes | 13 | 13 |
-| node-set sha256 | `40f0231e…` | `40f0231e…` |
+**Human approval requirements (all still open).** Merge of #914 and of Farm OS #28 are human-only
+under GOV-03/GOV-04; a decision on **re-landing the orphaned stack**, because re-opening or
+re-targeting already-merged PRs is a human act; ratification of CONTRACT-01/02; the F-2 dev-mode
+authorization decision; **branch protection / required checks for `main`** — `main` is green today by a
+human's diligence, not by an enforced gate, and #908 previously merged five red check-runs with
+nothing to stop it; any commissioning act.
 
-**Nodes only on the branch: 0. Nodes only on `main`: 0.** The `+35` is attributable
-exactly: 30 new guard nodes, 1 new wiring node, 4 operations the security-contract
-parametrization gains from the boundary fixture. The `+36` passed carries one conditional
-skip→pass in `tests/test_engineering_lab_test_boundary.py` (its skip branch fires when a
-container runtime is reachable); that module passes **41/41 in isolation on both trees**, so
-the flip is session state and cannot be a regression.
+**Next eligible bounded move.** **Re-land the orphaned stack** (§ "A merge is not a landing"). It
+outranks new capability because the programme already records that work as done: recovering a merged
+PR whose content never reached `main` is worth more than adding a fourth entity. After that, the **Media
+OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
+leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
-Three live negative controls were run against the real files and restored byte-identically
-(`sha256sum -c` verified): removing the executing step reddens exactly the wiring node,
-dropping the guard from both `paths` filters reddens both selection nodes, and keeping
-`EVENT` in `BOUND_TYPES` without a producer reddens the envelope oracle.
-
-`api/main.py` is **untouched** — 2600 lines, compiles.
-
-### 22.2 What has NOT changed
-
-**Four universal types remain unbound on `main`** (`PERSON`, `ASSET`, `RESOURCE`,
-`PRODUCTION`), so directive D.1 item 8 is **still incomplete**; binding the last *unowned*
-type does not close it. D.3 proof item 6 ("asset and resource discovery") still has no
-entity to discover. CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`. **Farm OS `main` is red** — owned by Farm OS #28, not repaired here. **G5 is not
-claimed**: no CI run exists on this commit. **G6/G7 are not claimed**: a passing entity guard
-is not an adapter round trip against a real Farm OS or Media OS instance. G8, G9 and G10
-remain open.
-
-A restored or newly bound entity is not an accepted capability, a green local suite is not
-CI, and a merge is not an acceptance.

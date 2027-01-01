@@ -1,0 +1,22 @@
+== pulse 98 — full-suite regression, measured in one environment on both trees ==
+
+environment: same sandbox, same dependency set, PYTHONPATH=<repo>/archive/legacy_python
+command:    python -m pytest tests/ -q -rEf --continue-on-collection-errors -p no:randomly
+
+main  b2ad91ef9370c5725337c160f785c8bfacbc10c8 : 40 failed, 6804 passed, 44 skipped, 2 xfailed, 25 errors (464.73s)
+branch (this head)                               : 39 failed, 6810 passed, 43 skipped, 2 xfailed, 25 errors (468.97s)
+
+failing/error NODE SET (the load-bearing comparison; counts move with the installed dependency set)
+  main   : 65 nodes, sha256 f2166e78b093ed04d0e1dcc6423110401c56972a885857800c43d64181951b2f
+  branch : 64 nodes, sha256 8452f9dfc96244fecd5fd74be3477794a9aa1226f38d66c5aa0cba799306d9b4
+
+nodes only on main (repaired):
+  FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+
+nodes only on branch (regressions):
+  (none — comm -13 is empty)
+
+attribution of the +6 passed: 4 new guard nodes in tests/architecture/test_layer_boundaries.py
+(test_every_evidence_probe_is_outside_the_architectural_domain, test_the_exclusion_covers_no_product_code,
+test_an_excluded_directory_cannot_host_importable_architecture, test_the_exclusion_is_load_bearing)
+plus 1 repaired node (test_no_layer_inversions) plus 1 node that is no longer skipped.

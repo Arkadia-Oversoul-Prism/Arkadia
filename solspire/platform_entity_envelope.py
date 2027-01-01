@@ -96,9 +96,13 @@ ENTITY_TYPES: tuple[str, ...] = UNIVERSAL_TYPES + PLATFORM_RECORD_TYPES
 #: claim, and ``tests/test_platform_entity_envelope.py`` proves it in both
 #: directions: every type named here has a producer that emits a conformant
 #: envelope, and every producer that emits one is named here.
+#:
+#: ``PERSON`` is bound to the identity record ``/people`` serves, not to the
+#: ``PERSONAL`` workspace class - a personal workspace is a ``WORKSPACE`` and is
+#: already bound as one, and relabelling it would give one row two types.
 BOUND_TYPES: tuple[str, ...] = (
     "ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL", "DELIVERABLE",
-    "EVENT",
+    "ASSET", "RESOURCE", "PRODUCTION",
 )
 
 #: Where an entity's record originated. ``UNKNOWN`` is a first-class value: a

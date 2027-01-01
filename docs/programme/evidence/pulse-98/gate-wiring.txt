@@ -1,0 +1,36 @@
+== pulse 98 — the gate that must execute the changed paths ==
+
+-- workflows selecting tests/architecture/** --
+.github/workflows/architecture-budget.yml:3:# `tests/architecture/test_layer_boundaries.py::test_api_main_line_count_within_budget`
+.github/workflows/architecture-budget.yml:25:      - "tests/architecture/**"
+.github/workflows/architecture-budget.yml:32:      - "tests/architecture/**"
+.github/workflows/architecture-budget.yml:59:        run: python -m pytest tests/architecture -q -rEf
+.github/workflows/provider-routing.yml:50:      - "tests/architecture/**"
+.github/workflows/provider-routing.yml:52:      # incidental source: `tests/architecture/test_layer_boundaries.py::
+.github/workflows/provider-routing.yml:128:          python -m pytest tests/architecture -q
+
+-- architecture-budget.yml: dispatchable, and executing the suite --
+35:  # `workflow_dispatch` lets the budget be checked against an exact revision on
+37:  workflow_dispatch:
+59:        run: python -m pytest tests/architecture -q -rEf
+
+-- provider-routing.yml: executing the suite --
+128:          python -m pytest tests/architecture -q
+
+-- architecture job present in the check-runs at main b2ad91ef? --
+  NONE — the gate was red and unexecuted at that revision
+
+-- changed paths of this branch (each must intersect a filter above) --
+docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+docs/programme/evidence/pulse-98/architecture.txt
+docs/programme/evidence/pulse-98/control-c1.txt
+docs/programme/evidence/pulse-98/control-c2.txt
+docs/programme/evidence/pulse-98/control-c3.txt
+docs/programme/evidence/pulse-98/controls.txt
+docs/programme/evidence/pulse-98/gate-wiring.txt
+docs/programme/evidence/pulse-98/regression-node-set-branch.txt
+docs/programme/evidence/pulse-98/regression-node-set-main.txt
+docs/programme/evidence/pulse-98/regression.txt
+docs/programme/pulses/PULSE-98.md
+tests/architecture/LAYER_MAP.py
+tests/architecture/test_layer_boundaries.py

@@ -1,0 +1,28 @@
+# Pulse 99 — three PRs recorded as merged were absent from the default branch
+# measured 2027-01-01T13:11:07Z at main 08898620a964f561410e5e600a8e48ca3dc6fc47
+
+## pull request merge state (GitHub API, pulls/{n})
+#909  merged=true  merge_commit=8411f664524205811cc5207da83891585ee638f1  base=main
+#910  merged=true  merge_commit=07cbbed1e37ffcb87246b7e8e73a0ff6b6a69489  base=fix/platform-deliverable-routes-restore-01
+#911  merged=true  merge_commit=b0398de4fa8322952e25b91010b5db2b9019b148  base=feat/platform-asset-entity-01
+#912  merged=true  merge_commit=08898620a964f561410e5e600a8e48ca3dc6fc47  base=main
+#913  merged=true  merge_commit=b4fb3f006b93f177763f3a5a9da8f95a6360030c  base=feat/platform-resource-entity-01
+
+## is the merge commit an ancestor of origin/main?
+8411f664524205811cc5207da83891585ee638f1   ON MAIN
+07cbbed1e37ffcb87246b7e8e73a0ff6b6a69489   NOT on main
+b0398de4fa8322952e25b91010b5db2b9019b148   NOT on main
+b4fb3f006b93f177763f3a5a9da8f95a6360030c   NOT on main
+
+## universal entity binding on main vs composed tree
+main  bound  : ORGANISATION, WORKSPACE, PROJECT, TASK, APPROVAL, DELIVERABLE
+main  unbound: PERSON, ASSET, RESOURCE, PRODUCTION, EVENT
+tree  bound  : ORGANISATION, WORKSPACE, PROJECT, TASK, APPROVAL, DELIVERABLE, ASSET, RESOURCE, PRODUCTION
+tree  unbound: PERSON, EVENT
+
+## conflict resolution: stack side is a pure superset of main
+ .github/workflows/solspire-route-composition.yml |  30 +-
+ docs/programme/ARK-ECOSYSTEM-001-REGISTER.md     | 163 ++++++++
+ solspire/platform_workspace_router.py            | 472 +++++++++++++++++++++++
+ tests/test_arkadia_one_foundation_acceptance.py  |  33 ++
+ 4 files changed, 697 insertions(+), 1 deletion(-)
