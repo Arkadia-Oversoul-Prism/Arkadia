@@ -1,0 +1,32 @@
+Pulse 102 — what the open queue's composition actually measures
+Measured 2027-01-01 in a fresh sandbox, Arkadia main = 08898620a964f561410e5e600a8e48ca3dc6fc47
+
+1. The queue at pulse start (re-read from GitHub, not inherited)
+   Arkadia 08898620  open: 4 drafts  #914 (p98) #915 (p99) #916 (p100) #917 (p101)
+   Media   93acb10f  open: 0         main green (validate, Typecheck/lint/tests/build)
+   Farm    8c6c6ac  open: 1 (#28)    main red (validate, validate-and-test) — claimed by #28
+
+2. Does the queue compose?  (git merge in a detached worktree)
+   Merge #916 onto #915 head ebcc1624:
+     CONFLICT tests/test_arkadia_one_foundation_acceptance.py
+     CONFLICT tests/test_platform_entity_envelope.py
+     CONFLICT solspire/platform_entity_envelope.py
+     CONFLICT solspire/platform_workspace_router.py
+     CONFLICT docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+   The exact-set boundary fixture AUTO-MERGED to a correct union:
+     tests/fixtures/openapi_auth_boundaries.json -> 456 entries = 431 (main) + 19 (#915) + 6 (#916)
+
+3. Each head is a PURE INSERTION set against main, so composition is deterministic
+   #915  router +472 = 2 imports + 2 schema lines + 72 body-class lines + 396 EOF block
+   #916  router +150 = 1 import + 1 schema line + 148 EOF block
+   #917  router +134 = 1 import + 1 schema line + 132 EOF block
+   Composed router = 1350 (main) + 472 + 150 + 134 = 2106 lines   [measured 2106]
+
+4. Universal entity coverage, measured on the composed tree
+   UNIVERSAL_TYPES 11 -> BOUND_TYPES 11 -> unbound ()
+   main: 6 of 11 (#915 alone: 9 of 11; #915+#916: 10 of 11)
+
+5. Exact-set boundary pin, measured
+   main 431 -> composed 460 = 431 + 19 (ASSET/RESOURCE/PRODUCTION envelope) + 6 (PERSON) + 4 (EVENT)
+   The composed live app serves exactly that set: tests/test_openapi_boundary_determinism.py
+   and test_openapi_security_production_contract.py pass, 0 stale entries.

@@ -1,0 +1,44 @@
+C1 revert attach() in the Production entity
+  mutation -> 2 errors in 0.54s
+  reddened: NONE
+  restored sha256 ea21ae01cfa015cd9398b659dd18a29e993b81610c6113e9f5988f2b68c2ca78
+
+C2 drop PRODUCTION from BOUND_TYPES
+  mutation -> 2 failed, 176 passed in 24.70s
+  reddened: ['test_every_universal_entity_carries_the_shared_envelope', 'test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits']
+  restored sha256 09f6a1bf41369072ad2284df62eaaf7d583a4d99029ad77c879fcae88ab7248e
+
+C3 always report PLATFORM provenance
+  mutation -> 1 failed, 52 passed in 8.56s
+  reddened: ['test_a_production_reports_product_provenance_when_a_product_owns_it']
+  restored sha256 ea21ae01cfa015cd9398b659dd18a29e993b81610c6113e9f5988f2b68c2ca78
+
+C4 freeze the envelope lifecycle at ACTIVE
+  mutation -> 1 failed, 52 passed in 8.40s
+  reddened: ['test_a_production_envelope_tracks_the_row_across_a_transition']
+  restored sha256 ea21ae01cfa015cd9398b659dd18a29e993b81610c6113e9f5988f2b68c2ca78
+
+C5 drop production from the conformance list
+  mutation -> 1 failed, 51 passed in 8.06s
+  reddened: ['test_the_conformance_guard_covers_every_producer']
+  restored sha256 075a4a7fe411b59d7b6cd1c78e14fd378f9a4e828f95b8021c1245aad1cd658f
+
+C6 drop production from LEGACY_KEYS
+  mutation -> 1 failed, 51 passed in 7.98s
+  reddened: ['test_the_additive_guard_covers_every_producer']
+  restored sha256 075a4a7fe411b59d7b6cd1c78e14fd378f9a4e828f95b8021c1245aad1cd658f
+
+AFTER ALL CONTROLS: 196 passed in 28.13s
+
+C1a attach() returns its payload unchanged (definition-level)
+  mutation -> 25 failed, 153 passed in 25.60s
+  FAILED: ['test_a_declared_product_reference_is_reported_as_product_provenance', 'test_a_production_envelope_tracks_the_row_across_a_transition', 'test_a_production_reports_platform_provenance_when_no_product_declared_it', 'test_a_production_reports_product_provenance_when_a_product_owns_it', 'test_an_installation_states_that_it_withholds_its_actor', 'test_an_untracked_revision_is_declared_rather_than_invented', 'test_attach_leaves_every_published_key_intact', 'test_every_live_entity_carries_a_conformant_envelope[approval]', 'test_every_live_entity_carries_a_conformant_envelope[asset]', 'test_every_live_entity_carries_a_conformant_envelope[deliverable]', 'test_every_live_entity_carries_a_conformant_envelope[installation]', 'test_every_live_entity_carries_a_conformant_envelope[membership]', 'test_every_live_entity_carries_a_conformant_envelope[organisation]', 'test_every_live_entity_carries_a_conformant_envelope[production]', 'test_every_live_entity_carries_a_conformant_envelope[project.platform]', 'test_every_live_entity_carries_a_conformant_envelope[project.product]', 'test_every_live_entity_carries_a_conformant_envelope[resource]', 'test_every_live_entity_carries_a_conformant_envelope[task]', 'test_every_live_entity_carries_a_conformant_envelope[workspace.organisation]', 'test_every_live_entity_carries_a_conformant_envelope[workspace.personal]', 'test_every_universal_entity_carries_the_shared_envelope', 'test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits', 'test_the_envelope_identity_agrees_with_the_entity_it_describes', 'test_the_envelope_version_is_published_on_every_entity', 'test_the_production_read_surfaces_publish_the_create_envelope']
+  ERROR: []
+  restored byte-identically, sha256 09f6a1bf41369072ad2284df62eaaf7d583a4d99029ad77c879fcae88ab7248e
+C1b Production discriminator changed to PROJECT
+  mutation -> 3 failed, 175 passed in 26.03s
+  FAILED: ['test_every_live_entity_carries_a_conformant_envelope[production]', 'test_every_universal_entity_carries_the_shared_envelope', 'test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits']
+  ERROR: []
+  restored byte-identically, sha256 ea21ae01cfa015cd9398b659dd18a29e993b81610c6113e9f5988f2b68c2ca78
+
+AFTER ALL CONTROLS: 196 passed in 27.95s

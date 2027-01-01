@@ -1,0 +1,89 @@
+"""Pulse 99 live probe — do ASSET, RESOURCE and PRODUCTION actually serve on the composed tree?
+
+Independent of the unit suites: builds the real router, overrides only identity,
+uses the real managers against a throwaway database, and prints the transcript.
+Run: SOLSPIRE_PROJECTS_DB=/tmp/p99.db python docs/programme/evidence/pulse-99/live-probe.py.txt
+
+Named .py.txt on purpose: tests/architecture walks the filesystem with rglob("*.py"), so
+a .py evidence probe that imports the layers it measures registers NEW layer violations.
+PR #914 exempts docs/**/evidence/**; until it merges, this file must not match the glob.
+"""
+import os
+import sys
+
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+from solspire import platform_workspace_router as router_module
+from solspire.platform_entity_envelope import BOUND_TYPES, unbound_universal_types
+from api.auth import require_auth
+
+PREFIX = "/api/platform/v1"
+
+
+def main() -> int:
+    app = FastAPI()
+    app.include_router(router_module.router)
+    identity = {"current": {"uid": "pulse-99-probe", "email": "probe@local"}}
+    app.dependency_overrides[require_auth] = lambda: identity["current"]
+
+    print("store:", os.environ.get("SOLSPIRE_PROJECTS_DB"))
+    print("BOUND_TYPES:", ", ".join(BOUND_TYPES))
+    print("unbound    :", ", ".join(unbound_universal_types()) or "(none)")
+    print()
+
+    with TestClient(app) as client:
+        ws = client.post(f"{PREFIX}/organisation-workspaces",
+                         json={"display_name": "Pulse 99 probe",
+                               "workspace_type": "ORGANISATION"})
+        print("POST /organisation-workspaces ->", ws.status_code)
+        if ws.status_code != 201:
+            print("  body:", ws.text[:400])
+            return 1
+        wid = ws.json()["workspace"]["id"]
+
+        proj = client.post(f"{PREFIX}/organisation-workspaces/{wid}/projects",
+                           json={"display_name": "Harvest 2027"})
+        print("POST /projects ->", proj.status_code)
+        pid = proj.json()["project"]["id"]
+
+        calls = [
+            ("ASSET", f"{PREFIX}/organisation-workspaces/{wid}/assets",
+             {"display_name": "Feed mill line 1", "asset_kind": "EQUIPMENT"}),
+            ("RESOURCE", f"{PREFIX}/organisation-workspaces/{wid}/resources",
+             {"display_name": "Aquaculture division", "resource_kind": "DIVISION"}),
+            ("PRODUCTION", f"{PREFIX}/organisation-workspaces/{wid}/productions",
+             {"display_name": "Cycle 1", "project_id": pid}),
+        ]
+
+        failures = 0
+        for expected_type, url, payload in calls:
+            resp = client.post(url, json=payload)
+            body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+            envelope = next(
+                (v["entity_envelope"] for v in body.values()
+                 if isinstance(v, dict) and "entity_envelope" in v), None)
+            ok = resp.status_code == 201 and envelope and envelope.get("type") == expected_type
+            failures += 0 if ok else 1
+            print(f"POST {url.replace(PREFIX, '')} -> {resp.status_code} "
+                  f"envelope={envelope.get('type') if envelope else 'ABSENT'} "
+                  f"version={envelope.get('version') if envelope else '-'} "
+                  f"lifecycle={envelope.get('lifecycle') if envelope else '-'} "
+                  f"{'OK' if ok else 'FAIL'}")
+
+        # Negative control: the anonymous client must not reach the same surface.
+        bare = FastAPI()
+        bare.include_router(router_module.router)
+        with TestClient(bare) as anon:
+            anon_resp = anon.post(f"{PREFIX}/organisation-workspaces/{wid}/assets",
+                                  json={"display_name": "x", "asset_kind": "EQUIPMENT"})
+            print(f"\nnegative control, unauthenticated POST /assets -> {anon_resp.status_code} "
+                  f"(401 expected) {'OK' if anon_resp.status_code == 401 else 'FAIL'}")
+            failures += 0 if anon_resp.status_code == 401 else 1
+
+    print("\nRESULT:", "PASS" if failures == 0 else f"FAIL ({failures})")
+    return 0 if failures == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

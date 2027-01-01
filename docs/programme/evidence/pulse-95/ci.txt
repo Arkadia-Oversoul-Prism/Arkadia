@@ -1,0 +1,38 @@
+Pulse 95 — CI at the pushed head
+
+Commit: e14f7f63997f74e1089f2402c2b14f5f5d1343a8 (full 40-char SHA; an abbreviated
+SHA is silently treated as "no runs" by the Actions API, so it is never used here)
+
+  $ gh api .../commits/e14f7f63997f74e1089f2402c2b14f5f5d1343a8/check-runs
+  total 23 — non-success (pending or red): NONE
+
+23/23 completed/success, including the checks this branch is about:
+  router-composition      the gate that now selects AND executes the Resource guard
+  security-metadata       the 450-operation boundary inventory
+  register-integrity      register section 17
+  trigger-coverage        the gate's own paths filters
+  boot-syntax, adapter-conformance, persistence-contract, console-contract,
+  boundary, baseline-fingerprint, audit-chain, verdict-step-integrity,
+  provider-forensics, bundle-beta-evidence, beta-beta-01-english,
+  beta-beta-02-hausa, root-doc-deployment-host, mvp2-validation,
+  stellar-contract, posture-currency, Full-history secret scan,
+  native-arkadia-golden-workflow
+
+PR #911: draft=true, mergeable=MERGEABLE, base=feat/platform-asset-entity-01.
+
+The pushed head was re-read from the remote before the PR was opened, because this
+pulse's own diagnosis is that PR #908 merged an entity whose routes never landed:
+
+  local  e14f7f63997f74e1089f2402c2b14f5f5d1343a8
+  remote e14f7f63997f74e1089f2402c2b14f5f5d1343a8          match: YES
+  pushed solspire/platform_workspace_router.py  ->  9 '/resources' route definitions
+  pushed solspire/platform_resource_entity.py   ->  713 lines
+  pushed solspire/platform_entity_envelope.py   ->  BOUND_TYPES includes RESOURCE
+
+A green check on a tree is evidence about that tree. The route-definition count is the
+evidence that the tree contains the thing the checks are green about.
+
+G5's caveat, stated rather than implied: a green check-run is not a deployed
+observation. The `Deployed revision is the pushed revision` check reports MISMATCH on
+`main`, and nothing in this branch contacted a deployed environment. G5 is green at
+this commit; G6's deployed leg and G10 remain open.

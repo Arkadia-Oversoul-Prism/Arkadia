@@ -30,10 +30,24 @@ _HERE = Path(__file__).resolve().parent
 _ROOT = _HERE.parent.parent
 
 sys.path.insert(0, str(_HERE))
-from LAYER_MAP import REGISTERED_ARCHITECTURAL_DEBT, REGISTERED_CIRCULAR_DEBT, LAYER_MAP, ORTHOGONAL_GROUPS, PROJECT_ROOT  # noqa: E402
+from LAYER_MAP import REGISTERED_ARCHITECTURAL_DEBT, REGISTERED_CIRCULAR_DEBT, LAYER_MAP, NON_ARCHITECTURAL_PREFIXES, ORTHOGONAL_GROUPS, PROJECT_ROOT  # noqa: E402
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
+
+def _in_architectural_domain(path: Path) -> bool:
+    """Return False for a record that is not a node in the product's import graph.
+
+    Evidence probes measure the implementation from outside and are never
+    imported by it, so ADR-015's question ("does this dependency point the right
+    way?") has no answer for them. See NON_ARCHITECTURAL_PREFIXES in LAYER_MAP.py
+    for why this is a declared domain boundary rather than a per-file exemption.
+    """
+    rel = str(path.relative_to(PROJECT_ROOT)).replace("\\", "/")
+    return not any(
+        rel.startswith(prefix + "/") for prefix in NON_ARCHITECTURAL_PREFIXES
+    )
+
 
 def _layer_for(path: Path) -> int | None:
     """Return the layer number for a file path, or None if unmapped."""
@@ -115,6 +129,8 @@ def collect_violations() -> list[dict]:
     violations = []
 
     for py_file in _python_files(PROJECT_ROOT):
+        if not _in_architectural_domain(py_file):
+            continue  # evidence record, not a node in the import graph
         importer_layer = _layer_for(py_file)
         if importer_layer is None:
             continue  # unmapped file — skip (tests, scripts, etc.)
@@ -500,6 +516,129 @@ def test_from_package_import_resolves_package_layer():
         assert kernel_agents[0]["importer_layer"] == 2
     finally:
         REGISTERED_ARCHITECTURAL_DEBT[:] = saved
+
+
+# ── Domain boundary: an evidence record is not architecture ──────────────────
+
+def _evidence_probes() -> list[Path]:
+    """Every Python file under a declared non-architectural prefix.
+
+    Derived from the filesystem the scanner itself walks, so a probe added to an
+    evidence directory later is judged by the same assertions rather than
+    escaping by being left out of a literal.
+    """
+    probes = []
+    for path in _python_files(PROJECT_ROOT):
+        rel = str(path.relative_to(PROJECT_ROOT)).replace("\\", "/")
+        if any(rel.startswith(prefix + "/") for prefix in NON_ARCHITECTURAL_PREFIXES):
+            probes.append(path)
+    return probes
+
+
+def test_every_evidence_probe_is_outside_the_architectural_domain():
+    """A probe measures the implementation; it is never imported by it."""
+    probes = _evidence_probes()
+    assert probes, (
+        "no Python file was found under any NON_ARCHITECTURAL_PREFIXES entry, so "
+        "this guard proves nothing. Either an evidence record was deleted (which "
+        "destroys provenance) or the declaration points at a directory that no "
+        "longer exists."
+    )
+
+    for probe in probes:
+        assert probe.exists(), f"{probe} is declared non-architectural but is absent"
+        assert not _in_architectural_domain(probe), (
+            f"{probe} is an evidence probe but the scanner still judges it. "
+            "ADR-015 asks whether a dependency points the right way; a probe's "
+            "purpose is to depend on the implementation, so it can never answer."
+        )
+
+    named = {v["file"] for v in collect_violations()}
+    leaked = sorted(named & {
+        str(p.relative_to(PROJECT_ROOT)).replace("\\", "/") for p in probes
+    })
+    assert not leaked, f"evidence probes were reported as violations: {leaked}"
+
+
+def test_the_exclusion_covers_no_product_code():
+    """The declaration is a record boundary, not a place to hide a violation."""
+    for prefix in NON_ARCHITECTURAL_PREFIXES:
+        segments = prefix.strip("/").split("/")
+        assert prefix.startswith("docs/"), (
+            f"{prefix!r} is outside `docs/`; ADR-015 is exempted only for evidence "
+            "records, never for a source tree"
+        )
+        assert segments[-1] == "evidence", (
+            f"{prefix!r} does not name an `evidence` directory, so it exempts more "
+            "than a record"
+        )
+        assert len(segments) >= 3, (
+            f"{prefix!r} is too broad to be a single evidence collection"
+        )
+
+    for product_path in (
+        "api/main.py",
+        "kernel/tts.py",
+        "solspire/platform_workspace_router.py",
+        "knowledge/db.py",
+        "providers/base.py",
+    ):
+        assert _in_architectural_domain(PROJECT_ROOT / product_path), (
+            f"{product_path} must stay inside the architectural domain"
+        )
+
+    # `docs/` is not wholly exempt: a module beside an evidence directory is still
+    # judged, so the exclusion cannot be widened by adding a sibling directory.
+    assert _in_architectural_domain(PROJECT_ROOT / "docs/programme/probe.py"), (
+        "a Python file under docs/ but outside an evidence directory must remain "
+        "in the architectural domain"
+    )
+
+
+def test_an_excluded_directory_cannot_host_importable_architecture():
+    """Excluded directories must not be importable packages.
+
+    A package inside an exempt prefix would let real architecture sit outside the
+    scanner's domain while still being importable, which is the one way this
+    exemption could hide a genuine inversion rather than a record.
+    """
+    offenders = sorted(
+        str(p.relative_to(PROJECT_ROOT)).replace("\\", "/")
+        for p in _evidence_probes()
+        if p.name == "__init__.py"
+    )
+    assert not offenders, (
+        f"an exempt evidence directory is an importable package: {offenders}. "
+        "Product code must not live outside the architectural domain."
+    )
+
+
+def test_the_exclusion_is_load_bearing(monkeypatch):
+    """Disable the boundary at its definition; the real violation must return.
+
+    Without this control the repair is indistinguishable from a detector that
+    never saw the probe, and a later editor could delete the declaration believing
+    the tree was always clean.
+    """
+    probe = "docs/programme/evidence/pulse-82/legacy-db-probe.py"
+    assert (PROJECT_ROOT / probe).exists(), (
+        f"{probe} is the record this exclusion exists for and it is absent"
+    )
+    assert not [
+        v for v in collect_violations() if v["file"] == probe
+    ], "the probe is already judged; the exclusion is not the thing suppressing it"
+
+    monkeypatch.setattr(
+        sys.modules[__name__], "_in_architectural_domain", lambda _path: True
+    )
+    reported = [v for v in collect_violations() if v["file"] == probe]
+    assert reported, (
+        "with the domain boundary disabled the probe must be reported as a layer "
+        "inversion. It was not, so either the probe no longer imports the "
+        "implementation (make the exclusion unnecessary and remove it) or the "
+        "predicate is not the mechanism doing the work."
+    )
+    assert reported[0]["imported_layer"] < reported[0]["importer_layer"]
 
 
 # ── Main (for manual runs) ──────────────────────────────────────────────────

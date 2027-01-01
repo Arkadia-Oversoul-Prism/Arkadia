@@ -1,0 +1,56 @@
+Pulse 95 — how a merged entity ended up with no address, measured
+
+The `security-metadata` failure on `main` b2ad91ef reads:
+
+  AssertionError: operations were added or removed without re-pinning the boundary
+  fixture: only live=['GET .../productions', 'POST .../productions', ...]
+  only pinned=['GET .../deliverables', 'POST .../deliverables', ...]
+
+i.e. the composed application SERVES the Production routes and MOUNTS no Deliverable
+route, while the fixture expects the reverse.
+
+Step 1 — what the PR carried
+  $ gh api repos/.../pulls/908/files --jq '.[] | select(.filename|test("workspace_router"))'
+    +1 -0
+  The pull request's own record says the router changed by one line. Pulse 92's report
+  claimed +206 for that file. The report and the pushed branch disagree.
+
+Step 2 — what the branch head carried
+  $ gh api .../contents/solspire/platform_workspace_router.py?ref=ef01b5f5 | base64 -d | grep -c deliverables
+    0
+
+Step 3 — where the loss happened
+  $ gh api repos/.../pulls/908/commits --jq '.[] | "\(.sha[0:10]) \(.commit.message|split("\n")[0])"'
+    53ba6d333f Pulse 92 — bind the universal Deliverable entity, and the gate that must run its guard
+    ce5ed868f1 Run the Deliverable guards before the foundation step that already fails
+    ef01b5f502 Merge branch 'main' into feat/platform-deliverable-entity-01
+
+  The final commit is a MERGE COMMIT. Its diff carries
+    solspire/platform_deliverable_entity.py        +585
+    tests/test_platform_deliverable_entity.py      +715
+    tests/test_platform_deliverable_ci_wiring.py   +211
+    solspire/platform_workspace_router.py            +1
+  so the merge resolved the router to its first parent's side and kept only the import.
+
+Step 4 — was it detectable at the time?
+  $ gh api .../commits/ef01b5f5/check-runs (full sha)
+    5 failure: bundle-beta-evidence, security-metadata, router-composition,
+               beta-beta-02-hausa, register-integrity
+  Yes. `router-composition` and `security-metadata` were both red on the merged head.
+  Detector present, merge proceeded. `main` carries no branch protection at this
+  revision (`/branches/main/protection` has no ruleset in force), so nothing blocked it.
+
+This is the SECOND occurrence of the identical signature. Pulse 87 recorded it for the
+Production entity: "the router diff that merged was 2+/1- — the import and a newline.
+The eight @router definitions never landed." The same hand-resolution defect, the same
+file, the same shape.
+
+Consequence for this pulse's method: every entity guard here builds its app from the
+real router, so the suite DOES fail when the routes are absent — the guard was not the
+missing piece. What was missing was the merge respecting it. PR #909 restores the eight
+routes (225 lines, 24/24 checks green) and is unmerged; this pulse did not duplicate it,
+and instead verified at PR time that its own router diff carries real route decorators
+rather than imports alone:
+
+  $ gh api .../pulls/910/files | grep -cE '^\+@router\.(get|post|patch|delete)'
+    10
