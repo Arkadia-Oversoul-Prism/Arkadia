@@ -204,12 +204,15 @@ node set is **13 nodes and byte-identical to `main`** (`comm -3` empty, sha256
 `40f0231e…`), so zero regression; 119 passed (entity suites), 140 passed / 1 failed (boundary +
 foundation + architecture), 52 passed (register + route composition); live probe PASS with a 401
 negative control; CP10 judge PASS; `py_compile` clean.
-**CI:** not yet measured at this head — read after the push and recorded in the PR. G5 is **UNKNOWN**
-until then, not claimed.
-**PR:** draft, base `main`.
+**CI:** measured at `d1bb0edd` — **23/23 check-runs `completed/success`, 0 failures**, including
+`security-metadata`, `router-composition`, `persistence-contract`, `adapter-conformance` and
+`register-integrity`. Four of those did not execute at `main` `08898620` at all, so this PR also
+establishes their state at a revision for the first time since the stack landed. **G5 is VERIFIED at
+`d1bb0edd`** and is not claimed for the documentation head that records it.
+**PR:** `Arkadia-Oversoul-Prism/Arkadia#915` — **draft**, base `main`.
 **EVIDENCE:** `docs/programme/evidence/pulse-99/` (`diagnosis.txt`, `live-probe.py.txt`, `live-probe.txt`, `gates.txt`).
-**GATES CLOSED:** none.
-**GATES OPEN:** G5 UNKNOWN at the head; G6 deployed leg unmeasured; G7, G8, G9, G10 open;
+**GATES CLOSED:** G5 for this change, at `d1bb0edd` only (23/23 check-runs success). A green CI run is not acceptance, and this gate closes for the revision that produced it, not for the programme.
+**GATES OPEN:** G6 deployed leg unmeasured; G7, G8, G9, G10 open;
 CONTRACT-01/02 unratified; `test_no_layer_inversions` red on both trees (#914 owns it).
 **BLOCKERS:** the §20/§19 register merge-order constraint in section 6; `PERSON` and `EVENT` remain
 unbound; #914 unmerged; Farm OS #28 unmerged; Farm OS `#24`–`#27` still absent from its default branch;
