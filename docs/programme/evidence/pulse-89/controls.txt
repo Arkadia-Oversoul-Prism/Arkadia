@@ -1,0 +1,78 @@
+# Pulse 89 — live negative controls
+
+Each control mutates the **real** file, runs the oracle, and restores it
+byte-identically (`sha256sum -c` -> OK). A guard proved only on conformant input
+may be asserting nothing.
+
+## C1 — revert only the TASK producer to its pre-repair shape
+
+`solspire/platform_task_entity.py`: `PlatformTask.to_dict()` returns the bare dict
+again (no `attach`). Measured:
+
+    4 failed, 34 passed
+    FAILED test_every_live_entity_carries_a_conformant_envelope[task]
+    FAILED test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits
+    FAILED test_the_envelope_version_is_published_on_every_entity
+    FAILED test_the_envelope_identity_agrees_with_the_entity_it_describes
+
+Restored: `sha256sum -c` -> `solspire/platform_task_entity.py: OK`.
+
+## C2 — revert only the APPROVAL producer to its pre-repair shape
+
+`PlatformTaskApproval.to_dict()` returns the bare dict again. Measured:
+
+    5 failed, 33 passed
+    FAILED test_every_live_entity_carries_a_conformant_envelope[approval]
+    FAILED test_an_untracked_revision_is_declared_rather_than_invented
+    FAILED test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits
+    FAILED test_the_envelope_version_is_published_on_every_entity
+    FAILED test_the_envelope_identity_agrees_with_the_entity_it_describes
+
+C1 and C2 redden different sets: the two producers are judged independently, and
+only the approval carries the untracked-revision rule.
+
+Restored: `sha256sum -c` -> `solspire/platform_task_entity.py: OK`.
+
+## W-A — remove the executing step from the real workflow
+
+`.github/workflows/solspire-route-composition.yml`: the
+`Universal entity envelope (directive D.1 item 8)` step is deleted. Measured on
+`tests/test_platform_entity_envelope_ci_wiring.py`:
+
+    1 failed, 4 passed, 5 skipped
+    FAILED test_at_least_one_gate_both_names_and_selects_the_oracle
+    E   AssertionError: no workflow names tests/test_platform_entity_envelope.py in a pytest step
+
+## W-B — drop the oracle from the `pull_request` filter only
+
+Same file, one path line removed from the first (pull_request) filter. Measured:
+
+    2 failed, 4 passed, 4 skipped
+    FAILED test_at_least_one_gate_both_names_and_selects_the_oracle
+    FAILED test_every_naming_workflow_also_selects_the_oracle[solspire-route-composition.yml]
+
+So execution alone and selection alone are each detected; neither implies the other.
+
+Restored: `sha256sum -c` -> `.github/workflows/solspire-route-composition.yml: OK`,
+and `yaml.safe_load` -> OK.
+
+## Positive control — the repaired wiring
+
+`python -m pytest tests/test_platform_entity_envelope_ci_wiring.py -q` -> **10 passed**
+(the 5 nodes that skipped on `main` now execute, because a workflow finally names
+the oracle).
+
+## Boundary and boot conventions
+
+    printf 'solspire/platform_task_entity.py\n.github/workflows/solspire-route-composition.yml\n' \
+      | python scripts/cp10_mutation_boundary_policy.py --judge
+    -> Mutation boundary PASS (M02A legitimate-surface + constitutional denylist), exit 0
+
+    python -m py_compile api/main.py solspire/platform_task_entity.py
+    -> OK  (api/main.py is untouched by this pulse and stays at its current size)
+
+## Encoding
+
+The first edit introduced U+041E (Cyrillic capital O) into the `"PLATFORM"` literal.
+Detected by codepoint scan and corrected; the file now contains **0** characters in
+U+0400..U+04FF and **0** non-ASCII characters.

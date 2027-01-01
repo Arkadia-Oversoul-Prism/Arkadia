@@ -1,0 +1,14 @@
+# Pulse 89 — queue and CI state re-read from GitHub before any mutation (2027-01-01)
+
+Arkadia main: f604495dded5b6c295fe565dddfdf362e1130dde
+Arkadia open drafts: 2 (#903 pulse 87 production-route restoration, #904 pulse 88 migration row shape)
+church-media-os main: df3dd60db075ccec4069420115932a6929fb193e  open: 10 (#20-#29)
+rhema-farm-os main: f8e10472aac93a4034943d80fb5c46d3fa7bae21  open: 14 (#14-#27)
+
+main check-runs at f604495d (failures only):
+  security-metadata  (owned by #903)
+  adapter-conformance (owned by #903)
+  persistence-contract (owned by #904)
+  router-composition  (2 nodes: envelope -> REPAIRED here; capability row -> open)
+  register-integrity  (3 nodes, unowned pre-existing)
+  Deployed revision is the pushed revision (deployed 3abbafbe != f604495d; no agent deploy authority)

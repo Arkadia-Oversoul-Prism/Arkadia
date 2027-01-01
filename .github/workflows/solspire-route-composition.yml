@@ -22,6 +22,14 @@ on:
       # too. Guard: `tests/test_gate_filter_selection.py` (execution implies
       # selection over the whole workflow corpus).
       - "tests/test_platform_task_entity.py"
+      # Directive D.1 item 8 (*universal entity contracts*). The envelope oracle and
+      # the Organisation-entity oracle were measured at `f604495d` as executed by **no**
+      # workflow, so TASK and APPROVAL claimed membership of `BOUND_TYPES` while
+      # publishing no envelope and `main` stayed green. The judge below requires this
+      # gate to name *and* select all three, so removing any line fails CI.
+      - "tests/test_platform_entity_envelope.py"
+      - "tests/test_platform_entity_envelope_ci_wiring.py"
+      - "tests/test_platform_organisation_entity.py"
       # This gate executes the payload contract in its own step, so a change to it
       # must select the gate. Measured on `main` @ `89ee2c7c`: it was executed and
       # selected by neither filter, so `trigger-coverage` was red on `main` and a
@@ -50,6 +58,12 @@ on:
       # See the `pull_request` filter above: this gate executes the task-entity
       # suite and the payload contract, so it must select both on both events.
       - "tests/test_platform_task_entity.py"
+      # See the `pull_request` filter above: this gate executes the envelope oracle,
+      # its wiring judge and the Organisation-entity oracle, so it must select all
+      # three on both events.
+      - "tests/test_platform_entity_envelope.py"
+      - "tests/test_platform_entity_envelope_ci_wiring.py"
+      - "tests/test_platform_organisation_entity.py"
       # See the `pull_request` filter above: this gate executes the payload
       # contract, so it must select it on both events.
       - "tests/test_platform_workspace_payload_contract.py"
@@ -105,6 +119,23 @@ jobs:
         # not issue. Judges separation of duties, the review-freshness rule, tenant
         # concealment and the entity boundary (no product domain columns).
         run: python -m pytest tests/test_platform_task_entity.py -q
+      - name: Universal entity envelope (directive D.1 item 8)
+        # Every platform entity publishes one namespaced envelope. This drives the real
+        # router and compares the declared `BOUND_TYPES` against the types a live
+        # producer actually emits, in both directions. Measured at `f604495d` it was
+        # executed by no workflow, so TASK and APPROVAL were claimed bound while
+        # publishing no envelope. Guard: tests/test_platform_entity_envelope_ci_wiring.py.
+        run: python -m pytest tests/test_platform_entity_envelope.py -q
+      - name: Organisation entity projection
+        # The Organisation is a projection over the workspace row; this asserts it
+        # publishes its own ORGANISATION envelope and stays tenant-scoped. Executed by
+        # no workflow before `f604495d`, and required in this job by the wiring judge.
+        run: python -m pytest tests/test_platform_organisation_entity.py -q
+      - name: Entity-envelope CI-wiring guard
+        # Judges this gate's own trigger for the envelope oracle: the oracle and this
+        # judge must be named *and* selected by both event filters, the gate must be
+        # dispatchable, and no step may be exempted from failing the run.
+        run: python -m pytest tests/test_platform_entity_envelope_ci_wiring.py -q
       - name: Arkadia One foundation CI-wiring guard
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.

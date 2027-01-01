@@ -1335,3 +1335,48 @@ because dev-mode identity is unsigned without a Firebase service account; G6's *
 unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
+
+## 14. Current authoritative state — measured by pulse 89 (2027-01-01)
+
+Sections 0–13 above are left untouched as the pulse-05/31/32/34/35/36/37/39/46/47 measurements. This
+section supersedes them where they disagree. **The register on `main` is 42 pulses behind the queue**
+(it ends at §13 / pulse 47); this append records pulse 89 rather than rewriting the intervening record,
+because a register that silently rewrites another pulse's section destroys provenance.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **2** (#903 pulse 87, #904 pulse 88) | **6 `failure`** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | red; #20 green and unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | red; #14 green and unmerged |
+
+**Correction to §0.0/§0.2/§13:** the 39-head Arkadia queue those sections describe has been largely
+merged by a human. The survivors are the two heads above, and `main` is **not** green — §13's
+"`main` is fully green" was true at `3716ef77` and is false at `f604495d`.
+
+**What pulse 89 established (detail in [`pulses/PULSE-89.md`](pulses/PULSE-89.md)).** Directive §D.1
+item 8 requires *universal entity contracts*. The platform declares
+`BOUND_TYPES = (ORGANISATION, WORKSPACE, PROJECT, TASK, APPROVAL)`, and measured at `f604495d` two of
+those five were claims: `PlatformTask.to_dict()` and `PlatformTaskApproval.to_dict()` published
+`entity_type` and **no `entity_envelope`**. Both now call `attach(...)`, with provenance derived from
+the row (a task's `source` follows its declared `source_product`; an approval declares an **untracked**
+revision rather than inventing one). The change is additive: every published key is byte-identical.
+
+**The oracle that says so was executed by no workflow, and neither was the Organisation oracle.** That
+is why a false declaration survived on `main`. `solspire-route-composition.yml` now executes *and*
+selects `tests/test_platform_entity_envelope.py`, its wiring judge, and
+`tests/test_platform_organisation_entity.py`, in both `paths` filters; the wiring judge requires all
+three, so removing any line fails CI. Measured: the envelope oracle **6 failed → 0**, the wiring judge
+**1 failed → 10 passed** (5 nodes that skipped now execute), affected set **10F/199P → 2F/212P**, and
+the platform-scoped node-set diff is **31 → 23** with **0** new failures.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable is
+`ACCEPTED`. `router-composition` is **not** fully unred — its second node,
+`test_no_row_claims_progress_without_an_executable_assertion`, is a *different* contract: the
+capability row for *Error handling, observability and recovery* names
+`test_a_suspended_member_is_recoverable_without_minting_a_new_membership`, which the file does not
+define. The behaviour exists (`restore_membership`, `POST .../members/{membership_id}/restore`), so
+the missing artefact is the assertion, and writing it is the next bounded move. Five universal
+entities (`Person`, `Asset`, `Resource`, `Event`, `Deliverable`) still have no envelope producer;
+`register-integrity` is red on `main` with three nodes and is unowned; the deployed runtime reports
+`3abbafbe` against `main` `f604495d`, which no agent may repair by deploying. A guard is not a
+capability, and a merge is not an acceptance.
