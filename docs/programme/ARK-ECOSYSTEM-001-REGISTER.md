@@ -1336,63 +1336,40 @@ unmeasured for both products; G7, G8, G9 and G10 are open; six universal entitie
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
 
-## 14. Current authoritative state — measured by pulse 89 (2027-01-01)
+## 14. Current authoritative state — measured by pulse 87, 2027-01-01
 
-Sections 0–13 above are left untouched as the pulse-05/31/32/34/35/36/37/39/46/47 measurements. This
-section supersedes them where they disagree. **The register on `main` is 42 pulses behind the queue**
-(it ends at §13 / pulse 47); this append records pulse 89 rather than rewriting the intervening record,
-because a register that silently rewrites another pulse's section destroys provenance.
+Sections 0.1–0.6, 11, 12 and 13 are left untouched as the pulse-05/31/32/34/35/37/39/46/47
+measurements. This section supersedes them where they disagree. It is appended at end-of-file and
+uses a number no earlier pulse claimed, so it composes by union with any other pulse that appends.
 
-| Repository | `main` | Open drafts | Measured CI on `main` |
+| Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **2** (#903 pulse 87, #904 pulse 88) | **6 `failure`** |
-| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | red; #20 green and unmerged |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | red; #14 green and unmerged |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **0** | **six red gates**: `adapter-conformance`, `security-metadata`, `router-composition`, `persistence-contract`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `main` red; #20 green and unmerged |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `main` red; #14 green and unmerged |
 
-**Correction to §0.0/§0.2/§13:** the 39-head Arkadia queue those sections describe has been largely
-merged by a human. The survivors are the two heads above, and `main` is **not** green — §13's
-"`main` is fully green" was true at `3716ef77` and is false at `f604495d`.
+**Two corrections to §12 and §13.** The Arkadia draft queue is **empty** — the 39 heads #863–#901
+were merged by a human, which is what moved `main` to `f604495d`. And Arkadia `main` is **not
+green**: §13's "12 success, 0 failed" is superseded by six failing check-runs at `f604495d`.
 
-**What pulse 89 established (detail in [`pulses/PULSE-89.md`](pulses/PULSE-89.md)).** Directive §D.1
-item 8 requires *universal entity contracts*. The platform declares
-`BOUND_TYPES = (ORGANISATION, WORKSPACE, PROJECT, TASK, APPROVAL)`, and measured at `f604495d` two of
-those five were claims: `PlatformTask.to_dict()` and `PlatformTaskApproval.to_dict()` published
-`entity_type` and **no `entity_envelope`**. Both now call `attach(...)`, with provenance derived from
-the row (a task's `source` follows its declared `source_product`; an approval declares an **untracked**
-revision rather than inventing one). The change is additive: every published key is byte-identical.
+**What pulse 87 established (detail in [`pulses/PULSE-87.md`](pulses/PULSE-87.md)).** PR #902 merged
+the universal `Production` entity as a **manager with no address**: `solspire/platform_production_entity.py`
+(434 lines), `tests/test_platform_production_entity.py` (524 lines, 18 nodes) and eight adjudicated
+entries in `tests/fixtures/openapi_auth_boundaries.json` all landed, while the router diff that
+merged was `2+/1-` — the import and a newline. The eight `@router` definitions never landed, so every
+`POST .../productions` was `404` and 23 nodes were red on `main`. They are now restored, and the
+authorization inventory describes the live application again: composed **423**, pinned **423**, with
+**0** stale entries and the three Organisation operations the queue merged unadjudicated now
+adjudicated from the live schema (additions only: 3 added, 0 changed, 0 removed).
 
-**The oracle that says so was executed by no workflow, and neither was the Organisation oracle.** That
-is why a false declaration survived on `main`. `solspire-route-composition.yml` now executes *and*
-selects `tests/test_platform_entity_envelope.py`, its wiring judge, and
-`tests/test_platform_organisation_entity.py`, in both `paths` filters; the wiring judge requires all
-three, so removing any line fails CI. Measured: the envelope oracle **6 failed → 0**, the wiring judge
-**1 failed → 10 passed** (5 nodes that skipped now execute), affected set **10F/199P → 2F/212P**, and
-the platform-scoped node-set diff is **31 → 23** with **0** new failures.
+Full-suite failing/error node set: `main` **48** nodes (`8d5d30a7…`) → branch **25** (`acbcf81f…`),
+with **zero** nodes only on the branch. The 23 repaired nodes are the 18 Production guard, 3 gate
+wiring and 2 boundary nodes.
 
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable is
-`ACCEPTED`. `router-composition` is **not** fully unred — its second node,
-`test_no_row_claims_progress_without_an_executable_assertion`, is a *different* contract: the
-capability row for *Error handling, observability and recovery* names
-`test_a_suspended_member_is_recoverable_without_minting_a_new_membership`, which the file does not
-define. The behaviour exists (`restore_membership`, `POST .../members/{membership_id}/restore`), so
-the missing artefact is the assertion, and writing it is the next bounded move. Five universal
-entities (`Person`, `Asset`, `Resource`, `Event`, `Deliverable`) still have no envelope producer;
-`register-integrity` is red on `main` with three nodes and is unowned; the deployed runtime reports
-`3abbafbe` against `main` `f604495d`, which no agent may repair by deploying. A guard is not a
-capability, and a merge is not an acceptance.
-
-**Measured at the CI boundary, head `fa34b436`.** `16` check-runs: `12` `success`, `4` `failure`
-(`register-integrity`, `router-composition`, `persistence-contract`, `security-metadata`). The envelope
-repair is **proven in CI**, not only locally: `Universal entity envelope (directive D.1 item 8)`,
-`Organisation entity projection` and `Entity-envelope CI-wiring guard` all `success`, and the foundation
-suite moved from `2 failed, 87 passed` on `main` to **`1 failed, 88 passed`** here. `G5` is therefore
-`FAIL` at this head, on the capability-row node this pulse deliberately did not repair.
-
-**A gate defect this pulse found in its own wiring, and repaired.** At its first head `56b6d5a8` the
-three added steps reported `skipped`: `Arkadia One universal foundation acceptance` sat **above** them
-and is red on `main` for an unrelated reason, and Actions stops a job at its first failing step. Every
-guard below a red broadest suite therefore never runs — the job reports one failure and the guards are
-decoration. The same ordering was masking two **pre-existing** steps (`Universal Task entity and
-approval checkpoint`, `Arkadia One foundation CI-wiring guard`). Wiring a guard into a job is not
-enough; its **position** decides whether it executes. The broadest suite now runs last, with a comment
-stating the constraint so a later edit cannot silently re-mask the guards.
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; both product `main`s stay red until a human merges #20 and #14; four of Arkadia's six red
+gates are untouched; the **Task and Approval entities publish no `entity_envelope`**, so directive
+D.1 item 8 ("universal entity contracts") is measurably absent for two live entities and
+`test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`
+is red on `main`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A restored route is
+not an accepted capability, and a merge is not an acceptance.
