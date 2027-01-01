@@ -1335,3 +1335,74 @@ because dev-mode identity is unsigned without a Firebase service account; G6's *
 unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
+
+---
+
+## 14. Current authoritative state — measured by pulse 91 (2027-01-01)
+
+Every row was re-read from GitHub at pulse start. Nothing below is inherited prose.
+
+| Repository | `main` | Open PRs | Note |
+| --- | --- | --- | --- |
+| Arkadia | `f604495dded5b6c295fe565dddfdf362e1130dde` | **4** (#903–#906) | 5 red gates + deployment drift |
+| church-media-os | `df3dd60db075ccec4069420115932a6929fb193e` | 10 (#20–#29) | `main` red; #20 green, unmerged |
+| rhema-farm-os | `f8e10472aac93a4034943d80fb5c46d3fa7bae21` | 14 (#14–#27) | `main` red; #14 green, unmerged |
+
+**The queue collapsed.** Pulses 67–86 were merged in one batch on 2026-12-31 between 21:31 and
+21:54. The four open heads are **independent** (`baseRefName == main`), not a stack, and each is
+unmerged:
+
+| PR | Pulse | Repairs |
+| --- | --- | --- |
+| #903 | 87 | `adapter-conformance`, `security-metadata` — the `Production` entity had a manager and no HTTP surface |
+| #904 | 88 | `persistence-contract` — the migration engine read rows positionally |
+| #905 | 89 | `router-composition` — two universal entities claimed the shared envelope and published none |
+| #906 | 90 | `register-integrity` — the register's own gate was red on every revision |
+
+**`main` carries six non-success checks** at `f604495d`: the four above, plus
+`Deployed revision is the pushed revision`, which is **drift, not divergence** — production reports
+`3abbafbe`, an ancestor of `main`.
+
+### Capability 14's cited assertion existed nowhere
+
+Directive §D.1 item 14 (*error handling, observability and recovery*) was `PARTIAL` and named four
+evidence nodes. Three existed. `test_a_suspended_member_is_recoverable_without_minting_a_new_membership`
+was cited at line 524 and **defined nowhere in the repository**, so the row claimed recovery evidence
+no assertion produced and `main` was red on `router-composition` — the gate that runs that file by
+name and is path-filtered to it.
+
+The capability was not missing. `OrganisationWorkspaceManager.restore_membership` exists, is mounted
+at `POST .../members/{membership_id}/restore`, and is covered by
+`tests/test_platform_membership_restore.py`. What was missing is *this suite's* reading of it, which
+the matrix requires (`globals().get`) so a row cannot cite another module's node and drift from it
+unnoticed. Pulse 91 adds that node and asserts the property the row names — the membership is
+recovered **in place**, with its id, its version advanced, its row count unchanged, still nameable
+while suspended, and the restore attributable to it in the audit store — rather than that an endpoint
+exists. Four live negative controls each reddened exactly their intended assertion against the real
+source, which was restored byte-identically. Full-suite node-set delta: **-1 repaired, 0 introduced**.
+
+### Two defects recorded, not repaired
+
+1. **`test_a_documented_recovery_procedure_is_executed` is defined three times** in
+   `tests/test_arkadia_one_foundation_acceptance.py` — lines 329, 547 and 1244. Only the last
+   executes; the other two are dead code no runner reaches. Choosing which body is canonical is a
+   decision, not a mechanical edit.
+2. **`tests/architecture/test_layer_boundaries.py::test_no_layer_inversions` fails on clean `main`**
+   because `docs/programme/evidence/pulse-82/legacy-db-probe.py` — a throwaway evidence probe — is
+   scanned as a layer-5 module importing `solspire.organisation_workspace_manager`. The architecture
+   suite is therefore red on `main` and on every head. Whether the scanner should skip evidence
+   directories or the probe should not be `.py` is a real decision.
+
+### Durable-memory debt
+
+Seventeen pulses (70–86) appended a `docs/programme/pulses/PULSE-nn.md` record and **no** register
+current-state section; the newest before pulse 90's is pulse 69's. Four pulse records do not exist
+(`PULSE-77`, `-78`, `-83`, `-84`) although commits naming them do. This section adds one entry; it
+does not reconstruct the missing seventeen.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`. F-2 still caps production authentication strength (dev-mode identity is unsigned without
+a Firebase service account) and repairing it changes *when* authentication is enforced, which is
+reserved to the owner. G6's **deployed** leg is unmeasured for both products; G7, G8, G9 and G10 are
+open. `Person`, `Asset`, `Resource`, `Event` and `Deliverable` still have no platform identity. A
+capability is not a delivery, a merge is not an acceptance, and a green branch is not a merge.

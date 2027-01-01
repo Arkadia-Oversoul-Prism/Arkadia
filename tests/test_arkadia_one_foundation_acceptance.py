@@ -1277,6 +1277,75 @@ def test_a_documented_recovery_procedure_is_executed():
     )
 
 
+def test_a_suspended_member_is_recoverable_without_minting_a_new_membership(lab):
+    """Capability 14's membership-recovery leg: suspension is reversible in place.
+
+    The capability row named this assertion from pulse 45 onward and no definition
+    existed, so the row claimed recovery evidence that nothing produced. The
+    behaviour itself was implemented and covered in
+    ``tests/test_platform_membership_restore.py``; what was missing is this suite's
+    own reading of it, which the matrix requires (``globals().get``) because a row
+    that cites another module's node cannot be checked by this module.
+
+    The property asserted is the one the matrix names, not "a restore endpoint
+    exists": recovering a suspended person must keep **that membership's identity**.
+    Re-invitation also restores access and is the wrong answer — it mints a second
+    row, so one human's audit trail is split across two membership ids and the row
+    the suspension was recorded against becomes unreachable. So the restore is
+    judged against the durable membership table, not against the listing, and the
+    count of rows for that subject must be unchanged.
+    """
+    owner = lab.act_as("owner-recover-1")
+    workspace = lab.create_workspace("Recovery")
+    member = lab.admit(workspace["id"], "member-recover-1@example.com", "MEMBER")
+    membership_id = member["id"]
+
+    def rows_for(subject_ref: str) -> list[dict]:
+        with lab.workspaces._db() as conn:
+            found = conn.execute(
+                """SELECT id, status, version FROM workspace_memberships
+                   WHERE workspace_id=? AND subject_ref=? ORDER BY created_at""",
+                (workspace["id"], subject_ref),
+            ).fetchall()
+        return [dict(row) for row in found]
+
+    before = rows_for(member["subject_ref"])
+    assert len(before) == 1 and before[0]["id"] == membership_id, before
+
+    lab.act_as(owner)
+    suspended = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{membership_id}/suspend"))
+    assert suspended["status"] == "SUSPENDED"
+
+    # A suspended membership must stay *nameable*. Suspension removes the row from
+    # the ACTIVE listing, which was the only listing, so without the status filter
+    # an administrator could suspend someone and then have no address to restore.
+    assert membership_id not in [row["id"] for row in lab.members(workspace["id"])]
+    discoverable = lab.ok(lab.client.get(
+        f"{WORKSPACES}/{workspace['id']}/members", params={"status": "SUSPENDED"}))
+    assert membership_id in [row["id"] for row in discoverable["items"]], discoverable
+
+    restored = lab.ok(lab.client.post(
+        f"{WORKSPACES}/{workspace['id']}/members/{membership_id}/restore"))["membership"]
+
+    assert restored["id"] == membership_id, "recovery minted a different membership"
+    assert restored["status"] == "ACTIVE"
+    assert restored["version"] > before[0]["version"], "the restore was not a write"
+
+    after = rows_for(member["subject_ref"])
+    assert [row["id"] for row in after] == [membership_id], (
+        f"one subject now holds {len(after)} membership rows: {after}"
+    )
+    assert membership_id in [row["id"] for row in lab.members(workspace["id"])]
+
+    restored_events = [event for event in lab.audit(workspace["id"])
+                       if event["event_type"] == "MEMBERSHIP_RESTORED"]
+    assert [event["target"] for event in restored_events] == [membership_id], (
+        f"the restore is not attributable to the membership it recovered: "
+        f"{restored_events}"
+    )
+
+
 def test_the_audit_trail_records_actor_event_and_request_id(lab):
     owner = lab.act_as(_subject())
     workspace = lab.create_workspace("Audited")
