@@ -1,0 +1,41 @@
+Regression measurement — attribute by failing/error NODE SET, never by totals.
+
+Command (identical on both trees, same interpreter, same PYTHONPATH):
+  PYTHONPATH=<tree>/archive/legacy_python python -m pytest tests/ -q -rEf \
+      --continue-on-collection-errors -p no:cacheprovider
+
+  -rEf, not -rf: a bare -rf suppresses pytest's ERROR summary lines, so a collection
+  error is invisible to a line-based extractor and the fingerprint is a SUBSET.
+  --continue-on-collection-errors: a bare run INTERRUPTS at the CE-01 collision and
+  reports "1 skipped, 1 error" having executed nothing.
+
+BASE   39f87903 (detached worktree /tmp/base-wt, untouched):
+  12 failed, 6939 passed, 44 skipped, 2 xfailed, 1 error in 497.77s
+BRANCH 62a57859:
+  12 failed, 6955 passed, 43 skipped, 2 xfailed, 1 error in 493.84s
+
+FAILING/ERROR NODE SET — identical on both trees, 13 nodes:
+  sha256 3c2b87d80b6fffe25b6e4db695af504c5ec718ceb3ec993c4449951d225496bd
+  comm -23 / comm -13 -> empty both directions; diff -q -> identical
+
+  1  ERROR tests/test_autonomy.py
+     (the sovereign-reserved CE-01 module-vs-package collision, not this workstream)
+  1  tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+     (a committed evidence script read as production code — see architecture.txt)
+  1  tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+  10 tests/test_mission_lifecycle_adapter_contract.py::*
+     (needs web/arkadia_console/node_modules/typescript, absent in both checkouts)
+
+ATTRIBUTION OF THE PASSED DELTA, by --collect-only per file (not inferred from the count):
+  tests/test_platform_entity_envelope.py          38 -> 53   (+15)
+  tests/test_arkadia_one_foundation_acceptance.py 125 -> 125  (extended in place, +0 nodes)
+  tests/test_platform_production_entity.py         18 -> 18   (+0)
+
+  The +15 decomposes as: 4 conformance parametrizations (deliverable, asset, resource,
+  production), 4 additive parametrizations, 2 coverage guards, 5 Production properties.
+
+UNATTRIBUTED, STATED RATHER THAN SMOOTHED: the run shows +16 passed and -1 skipped,
+one more than the +15 collected nodes. The difference is a skip-STATE change between
+the main checkout and the detached worktree, not a failure-state change — the
+failing/error set is byte-identical, so it cannot mask a regression. It is recorded as
+unattributed rather than claimed as part of this change.

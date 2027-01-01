@@ -1497,3 +1497,53 @@ attributed by node identity. **G5 is green at that commit and is not a deployed 
 `Deployed revision is the pushed revision` check still reports `MISMATCH` on `main`, G6's deployed leg
 is unmeasured, and G7/G9/G10 are open. PR **#911** is a draft; merging is human-only, in queue order
 **#909 → #910 → #911**.
+
+## 18. Current authoritative state — measured by pulse 97, 2027-01-01
+
+Sections 0.1–0.6, 11–17 are left untouched as earlier pulses' measurements. This section
+supersedes them where they disagree. It is appended at end-of-file and uses a number no earlier
+pulse claimed, so it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **4** (#909–#912) | **four red gates**: `security-metadata`, `router-composition`, `register-integrity`, `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | untouched |
+
+**Two corrections to §14.** The queue is a **linear stack**, not four independent heads: #909 is on
+`main`, #910 is based on #909's head, #911 is based on #910's head, and #912 is docs-only on `main`.
+And `main` is red on **four** checks, not six — `adapter-conformance` and `persistence-contract`
+were repaired by the pulse-92 merge.
+
+**All three stacked heads are fully green.** `commits/<head>/check-runs` reports zero failures for
+`56d0ee87` (#909), `0d602430` (#910) and `39f87903` (#911), so the stack is a verified base.
+
+**Three of `main`'s four red checks are one PR's scope.** `security-metadata`,
+`router-composition` and `register-integrity` all trace to the pulse-92 merge, which landed the
+`Deliverable` entity's manager, guard and boundary entries while the router diff that serves its
+eight operations did not land — so the boundary fixture pins Deliverable operations the app does not
+serve and omits Production operations it does. #909 restores the routes. The fourth,
+`Deployed revision is the pushed revision`, is deployment drift and needs deployment authority
+(ADR-016), which is human.
+
+**What pulse 97 established (detail in [`pulses/PULSE-97.md`](pulses/PULSE-97.md)).** `PRODUCTION`
+was the last universal type with a **live surface and two consuming adapters** and no envelope:
+`platform_production_entity.py` published `entity_type: "PRODUCTION"` inside a plain dict and never
+called `attach(...)`, so `unbound_universal_types()` named it. It is now bound, with provenance that
+reads `PRODUCT` only when the row declares a product, and a lifecycle/revision taken from the row so
+the envelope tracks a transition rather than its creation. Two hand-maintained coverage lists in the
+oracle were found incomplete and completed — `deliverable`, `asset` and `resource` had their
+envelope **conformance** never asserted, and four entities had their **additive** property unproven.
+Both are now guarded against drift by a comparison against the fixture's own keys.
+
+**Directive §D.1 item 8 is now complete for every universal entity that exists.**
+`unbound_universal_types()` returns exactly `('PERSON', 'EVENT')`, and neither has a surface, a
+consumer, or a directive clause requiring it. Inventing them would be a claim with no live
+behaviour behind it.
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`; the product `main`s stay red until a human merges their heads; `tests/architecture` is
+**red on `main`** because a committed *evidence* script
+(`docs/programme/evidence/pulse-82/legacy-db-probe.py`) is read as production code — a scanner-domain
+question, not a layer-model defect; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A
+bound envelope is not an integration, and a merge is not an acceptance.
