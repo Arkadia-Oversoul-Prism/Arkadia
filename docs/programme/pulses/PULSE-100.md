@@ -201,9 +201,22 @@ would carry it — the blocker ranked second in §2.
 
 ## 8. CI on the pushed head
 
-Recorded after the push; see `docs/programme/evidence/pulse-100/ci.txt` for the verbatim
-`check-runs` output and §21 of the register for the composition note. The gate that must be green is
-`router-composition`, which now selects and executes both new suites.
+Head `c4997db8dc8177d4683a2b2bf8a7a64648aecacf`, PR **#916** (draft): **all 23 check-runs `pass`**,
+`mergeable=MERGEABLE`, `mergeStateStatus=CLEAN`, `reviewDecision` empty. Verbatim output in
+`docs/programme/evidence/pulse-100/ci.txt`.
+
+The gate that had to bite is `router-composition` — it now selects **and executes** both new suites,
+and the step log (not the job conclusion) shows them running:
+
+```
+Universal Person entity              27 passed in 3.81s
+Person entity CI-wiring guard        11 passed in 2.08s
+Universal entity envelope            38 passed in 4.20s
+Arkadia One universal foundation    112 passed in 11.30s
+```
+
+`console-contract` was still running when the first snapshot was taken and finished `pass`; it is
+recorded as measured, not as skipped. No check was red and none was exempted.
 
 ## 9. Merge order (human authority)
 

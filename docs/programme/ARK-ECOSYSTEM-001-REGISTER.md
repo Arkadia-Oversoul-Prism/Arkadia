@@ -1438,6 +1438,10 @@ one architecture node failing (`test_no_layer_inversions`) fails **identically**
 `docs/programme/evidence/pulse-82/legacy-db-probe.py`, the pulse-98 lane's repair, and this pulse
 deliberately named its own probe `*.py.txt` rather than reproduce the class.
 
+**CI on the pushed head** `c4997db8` (PR #916, draft): **23/23 check-runs `pass`**, `MERGEABLE`,
+`CLEAN`, no reviews. `router-composition` executed both new suites and the step log reads `27 passed`
+and `11 passed` — a green job alone would not have proved the suites ran.
+
 **Composition and merge order.** This section is numbered `21` because #915 owns `16–18` and `20`,
 and #914 owns `19`. The register guard requires chronological, non-duplicated pulse sections, so
 #915 → #914 → this PR (rebased and renumbered to follow whatever is last) is the order that keeps it
