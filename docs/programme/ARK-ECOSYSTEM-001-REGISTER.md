@@ -1384,3 +1384,68 @@ Two earlier pulses claimed the same section number, and the reassignments (`13.1
 than applying the reassignment: the register therefore reports `recorded-outstanding`, not
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
+
+## 16. Current authoritative state — measured by pulse 105, 2027-01-01
+
+Sections 0.1–0.6, 11–14 and 15 are left untouched as earlier pulses' measurements. This
+section supersedes them where they disagree, and is appended at end-of-file under a number no
+earlier pulse claimed so it composes by union with any other pulse that appends.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **7** (#914–#920) | 5 `success`, 1 `skipped`, **0 failure** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **1** (#30) | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **2** (#28, #29) | **red** — `validate` and `validate-and-test`; both repaired by open, green #28/#29 |
+
+**Every open head is green.** Ranks 3, 4 and 6 of directive §F are therefore not free: the
+repair exists and waits on a human merge. That is a queue problem, not an engineering one, and
+no pulse may close it by merging.
+
+### 16.1 Farm OS read-only integration — §E items 1–9 have executing evidence
+
+Measured 2027-01-01 by running `scripts/platform_integration_proof.py --product rhema-farm-os`
+against the real `/api/platform/v1` router on loopback, driving the Farm repository's own
+`scripts/arkadia-integration-proof.ts`: **14 / 14 scenarios PASS**. Media OS at `93acb10f` exits
+0 as the control. Report:
+`docs/control-plane/evidence/prog-pulse-105-farm-integration-proof-01/farm-proof.json`; detail in
+[`pulses/PULSE-105.md`](pulses/PULSE-105.md).
+
+Three corrections to §2's Deliverable 3 entry follow, and the older text is left standing:
+
+* **"No adapter exists for Farm OS" is superseded.** `rhema-farm-os` `main` carries a real
+  read-only adapter (`src/lib/integration/arkadia/`) whose own entry point integrates with the
+  running platform. The `adapter_state: "NOT_IMPLEMENTED"` value in
+  `solspire/platform_product_registry.py` is a dataclass default that nothing derives from
+  either product repository; it should stop being read as a measurement.
+* **The conformance manifest is no longer underivable.** The Farm `contract.ts` declares
+  `ARKADIA_ERROR_ENVELOPE_PATH`, and `scripts/derive_adapter_manifest.py` exits 0 against it.
+  Both committed manifests had nevertheless **drifted in provenance** (`church-media-os`
+  pinned a PR head `9a01f19a` not the product's `93acb10f`; `rhema-farm-os` pinned `01cefe36`
+  not `8c6c6ac`) because **no workflow executed `--verify` at all**. Both were re-derived by
+  the tool rather than edited; every derived fact was unchanged.
+* **§E item 10** (backward compatibility) is covered by
+  `tests/test_platform_contract_version_negotiation.py`, not by the proof run.
+
+### 16.2 What is still open
+
+G6 is **PARTIAL**: the repository-side read-only leg is proven by execution; the **deployed** leg
+is unmeasured. Token-signature verification is `BLOCKED` on a Firebase project credential, and
+the proof reports it rather than assuming it. Product-side data resolution is a declared
+stand-in in the product's own entry point. G7, G8, G9 and G10 remain open, CONTRACT-01 and
+CONTRACT-02 remain unratified, and no deliverable may move to `ACCEPTED`.
+
+**An executed proof is evidence about the revisions it names, not acceptance of either product.**
+
+### 16.3 Register currency is a standing defect, and pulse 105 did not close it
+
+`main`'s register ends at §15.1 while pulses 97–104 append their sections on their own branches
+(§19–§24 in #914–#919, §25 in #920). A reader of `main` therefore reads a
+register nine pulses behind the programme. This section is the newest measurement on `main`,
+not a reconciliation of those branches: reconciling them would rewrite records this pulse did
+not take.
+
+### 16.4 The §13 collision reconciliation is still outstanding
+
+§15.1 records that two earlier pulses claimed section 13 and that the reassignments are not
+present in this document. That remains true and is not repaired here, for the reason §15.1
+gives: applying it means renumbering another pulse's section.

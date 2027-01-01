@@ -40,6 +40,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -116,6 +117,45 @@ def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+#: The product declares its own identity, and this is the only place it does.
+#: ``PRODUCTS`` above is the harness's expectation; this is the product's claim.
+PRODUCT_DECLARATION = Path("src") / "lib" / "integration" / "arkadia" / "contract.ts"
+_PRODUCT_ID_DECLARATION = re.compile(r"ARKADIA_PRODUCT_ID\s*=\s*[\"']([^\"']+)[\"']")
+
+
+def declared_product_id(product_repo: Path) -> str | None:
+    """The product id the checkout claims for itself, or ``None`` if it claims none.
+
+    ``--product`` selects which predicate set scores the run, and it defaults to one
+    product. A checkout of the *other* product therefore scores a healthy adapter
+    against predicates written for a different payload shape and reports a FAIL that
+    belongs to the harness, not to the product. Read the claim instead of trusting the
+    flag: the declaration is the product's, and it is what the platform catalogue keys
+    on, so disagreement means the run cannot be scored at all.
+    """
+    path = product_repo / PRODUCT_DECLARATION
+    if not path.is_file():
+        return None
+    match = _PRODUCT_ID_DECLARATION.search(path.read_text(encoding="utf-8", errors="replace"))
+    return match.group(1) if match else None
+
+
+def product_mismatch(product_repo: Path, product_id: str) -> str | None:
+    """Why this checkout cannot be scored as ``product_id``, or ``None`` when it can.
+
+    Unscorable is exit 2 (unproven), never exit 1 (a scenario failed): scoring an
+    adapter against another product's predicates says nothing about either.
+    """
+    declared = declared_product_id(product_repo)
+    if declared is None:
+        return (f"{product_repo} does not declare ARKADIA_PRODUCT_ID in {PRODUCT_DECLARATION}; "
+                f"the run could not be attributed to a product")
+    if declared != product_id:
+        return (f"{product_repo} declares product {declared!r} but --product is {product_id!r}; "
+                f"refusing to score one product's adapter against another product's predicates")
+    return None
 
 
 # ── platform process ─────────────────────────────────────────────────────────
@@ -388,6 +428,12 @@ def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, An
 
     if product_id not in PRODUCTS:
         raise SystemExit(f"unknown product {product_id!r}; known: {sorted(PRODUCTS)}")
+
+    # Checked here as well as in ``main`` so a programmatic caller cannot produce a
+    # scored report for a checkout that declares a different product.
+    mismatch = product_mismatch(product_repo, product_id)
+    if mismatch is not None:
+        raise SystemExit(2)
 
     results: list[dict[str, Any]] = []
     data_dir = tempfile.mkdtemp(prefix="arkadia-platform-proof-")
@@ -814,6 +860,11 @@ def main(argv: list[str] | None = None) -> int:
     entrypoint = product_repo / PRODUCTS[args.product]["entrypoint"]
     if not entrypoint.is_file():
         print(f"[proof] UNPROVEN: {entrypoint} does not exist.", file=sys.stderr)
+        return 2
+
+    mismatch = product_mismatch(product_repo, args.product)
+    if mismatch is not None:
+        print(f"[proof] UNPROVEN: {mismatch}", file=sys.stderr)
         return 2
 
     report = prove(product_repo, args.product)

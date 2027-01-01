@@ -284,7 +284,9 @@ def test_the_media_manifest_records_the_revision_it_was_derived_from():
     manifest = load_manifest(MEDIA)
 
     assert manifest["derived_by"] == tool.TOOL_NAME
-    assert manifest["product_commit"] == "9a01f19a08f964335f32b6b2d2493a6791ce7162"
+    # Re-derived 2027-01-01 from church-media-os main; the fixture previously named
+    # 9a01f19a, a pull-request head that is not the product default branch.
+    assert manifest["product_commit"] == "93acb10fec9466e01aef5335882129c1b4e31717"
     assert manifest["error_envelope_path"] == ["error", "code"]
 
 
@@ -293,7 +295,7 @@ def test_the_media_manifest_is_conformant():
 
 
 def test_the_farm_manifest_records_the_revision_it_was_derived_from():
-    """Measured at ``rhema-farm-os`` ``01cefe36``, the revision the fixture names.
+    """Measured at ``rhema-farm-os`` ``8c6c6ac``, the revision the fixture names.
 
     Farm's contract module now declares ``ARKADIA_ERROR_ENVELOPE_PATH``, so the
     manifest is regenerated from the product by the same tool that derives the
@@ -302,7 +304,9 @@ def test_the_farm_manifest_records_the_revision_it_was_derived_from():
     manifest = load_manifest(FARM)
 
     assert manifest["derived_by"] == tool.TOOL_NAME
-    assert manifest["product_commit"] == "01cefe36446aa07548da8bed894be293c2e2919a"
+    # Re-derived 2027-01-01 from rhema-farm-os main; the fixture previously named
+    # 01cefe36. Only the recorded revision had moved — every derived fact was unchanged.
+    assert manifest["product_commit"] == "8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef"
     assert manifest["error_envelope_path"] == ["error", "code"]
     assert manifest["error_request_id_path"] == ["error", "request_id"]
     assert "derivation" not in manifest, "a derived manifest must not carry a failed attempt"

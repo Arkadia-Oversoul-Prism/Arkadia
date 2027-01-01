@@ -293,3 +293,105 @@ def test_control_a_base_filtered_pull_request_trigger_is_a_defect():
     document = {"on": {"pull_request": {"branches": ["main"]}}}
     trigger = _on(document)["pull_request"]
     assert "branches" in trigger
+
+
+# ── the gate must execute the proof itself, not only its guards ─────────────
+#
+# Until this guard, the proof job's comment said the proof "runs on demand", and
+# on-demand meant never: no workflow executed it, so nothing in this repository
+# could report that a real product adapter had stopped integrating with the real
+# platform. Three earlier lessons in this file are the same class. The detector is
+# a pure function of the workflow document so it can be fed a gate without the job
+# and proved to react.
+
+PROOF_JOB = "integration-proof"
+PROOF_SCRIPT = "scripts/platform_integration_proof.py"
+PRODUCT_NAMESPACE = "Arkadia-Oversoul-Prism/"
+
+
+def _harness_products() -> set[str]:
+    """The products the harness can score, read from the harness itself."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "_wiring_proof_harness", REPO_ROOT / PROOF_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return set(module.PRODUCTS)
+
+
+def _proof_job_defects(document: dict) -> list[str]:
+    """Everything wrong with executing the operational proof in this gate."""
+    import re
+
+    defects: list[str] = []
+    job = (document.get("jobs") or {}).get(PROOF_JOB)
+    if job is None:
+        return ["the gate does not execute the operational proof at all"]
+
+    executed = [step.get("run") for step in (job.get("steps") or [])
+                if isinstance(step.get("run"), str)]
+    joined = "\n".join(executed)
+    if PROOF_SCRIPT not in joined:
+        defects.append("the proof job never invokes the proof script")
+    if "--product-repo" not in joined:
+        defects.append("the proof job drives no product checkout")
+    # ``--verify`` is the only path that makes a committed manifest answer to a
+    # checkout. Both fixtures had drifted while every local suite stayed green
+    # because nothing executed it, so the gate must execute it too.
+    if "derive_adapter_manifest.py" not in joined or "--verify" not in joined:
+        defects.append("the proof job never re-derives the committed manifest from the checkout")
+
+    matrix = ((job.get("strategy") or {}).get("matrix") or {}).get("include") or []
+    if not matrix:
+        defects.append("the proof job drives no product")
+    else:
+        products = {str(entry.get("product")) for entry in matrix}
+        if products != _harness_products():
+            defects.append(
+                f"the proof job drives {sorted(products)} but the harness scores "
+                f"{sorted(_harness_products())}")
+        for entry in matrix:
+            revision = str(entry.get("revision") or "")
+            if not re.fullmatch(r"[0-9a-f]{40}", revision):
+                defects.append(f"{entry.get('product')}: revision {revision!r} is not a pinned sha")
+            if not str(entry.get("repository") or "").startswith(PRODUCT_NAMESPACE):
+                defects.append(f"{entry.get('product')}: repository is outside the programme")
+    return defects
+
+
+def test_the_gate_executes_the_operational_proof_itself():
+    assert _proof_job_defects(_load(GATE_WORKFLOW)) == []
+
+
+def test_control_a_gate_without_the_proof_job_is_reported():
+    document = _load(GATE_WORKFLOW)
+    stripped = {"jobs": {k: v for k, v in document["jobs"].items() if k != PROOF_JOB}}
+    assert _proof_job_defects(stripped) == [
+        "the gate does not execute the operational proof at all"]
+
+
+def test_control_a_floating_revision_is_reported():
+    document = _load(GATE_WORKFLOW)
+    for entry in document["jobs"][PROOF_JOB]["strategy"]["matrix"]["include"]:
+        entry["revision"] = "main"
+    defects = _proof_job_defects(document)
+    assert any("is not a pinned sha" in defect for defect in defects), defects
+
+
+def test_control_a_mis_pointed_matrix_entry_is_reported():
+    document = _load(GATE_WORKFLOW)
+    for entry in document["jobs"][PROOF_JOB]["strategy"]["matrix"]["include"]:
+        entry["product"] = "church-media-os"
+    defects = _proof_job_defects(document)
+    assert any("the proof job drives" in defect for defect in defects), defects
+
+
+def test_control_a_job_that_never_verifies_the_manifest_is_reported():
+    document = _load(GATE_WORKFLOW)
+    job = document["jobs"][PROOF_JOB]
+    job["steps"] = [s for s in job["steps"]
+                    if "derive_adapter_manifest.py" not in str(s.get("run", ""))]
+    defects = _proof_job_defects(document)
+    assert any("never re-derives the committed manifest" in d for d in defects), defects
