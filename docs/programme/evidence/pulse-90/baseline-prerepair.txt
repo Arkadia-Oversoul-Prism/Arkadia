@@ -1,0 +1,23 @@
+Pulse 90 — baseline (pre-repair) measurement of the register gate
+Tree: origin/main f604495dded5b6c295fe565dddfdf362e1130dde, in a detached worktree, untouched.
+
+$ python -m pytest tests/test_programme_register_structure.py -q -rEf
+  FAILED tests/test_programme_register_structure.py::test_current_state_sections_are_chronological
+  FAILED tests/test_programme_register_structure.py::test_the_reconciled_headings_are_the_only_ones_reassigned
+  FAILED tests/test_programme_register_structure.py::test_the_reconciliation_names_what_it_changed
+  3 failed, 9 passed in 0.12s
+
+$ python -m pytest tests/test_programme_register_ci_wiring.py -q -rEf
+  16 passed in 0.54s
+
+The two phantom nodes, in full:
+  test_the_reconciled_headings_are_the_only_ones_reassigned
+    assert '13.1' in index and '16.1' in index  -> AssertionError
+  test_the_reconciliation_names_what_it_changed
+    text.index('## 28. Current authoritative state') -> ValueError: substring not found
+
+Neither §13.1, §16.1 nor '## 28.' exists in ANY revision:
+$ git log --all --oneline -S'## 28. Current authoritative state' -- docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+  (no output = the section has never existed)
+$ git log --all --oneline -S'## 13.1' -- docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+  (no output)

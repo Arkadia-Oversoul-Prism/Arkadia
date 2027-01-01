@@ -110,10 +110,18 @@ Beyond the gate itself, three facts about durable memory that no earlier pulse h
 | --- | --- |
 | `pytest tests/test_programme_register_structure.py -q` (pre-repair, `main`) | **3 failed, 9 passed** |
 | the same at `ed394b9c` (merge of #880) | **2 failed, 10 passed** |
-| `pytest tests/test_programme_register_structure.py tests/test_programme_register_ci_wiring.py -q` (post-repair) | **35 passed** |
-| live negative control: delete the outstanding-collision sentence from the register | `test_the_register_never_silently_drops_the_collision` reddens, alone |
-| live negative control: restore the pre-repair two nodes | the same 2 nodes redden on `main`'s shape |
-| full suite, failing/error node **set** vs `main` | see `evidence/pulse-90/regression.txt` |
+| `pytest tests/test_programme_register_structure.py tests/test_programme_register_ci_wiring.py -q` (post-repair) | **34 passed** |
+| live control 1: a second bare `## 13.` heading | 4 nodes redden, incl. `test_a_collided_identifier_is_claimed_by_exactly_one_pulse` |
+| live control 2: a `13.1` naming pulse 47 instead of 48 | 4 nodes redden, incl. `test_a_reassigned_identifier_names_its_own_pulse` |
+| live control 3: the outstanding-collision sentence deleted | `test_the_register_never_silently_drops_the_collision` — **alone** |
+| live control 4: the pulse-69 block moved back mid-file | `test_current_state_sections_are_chronological` — **alone** |
+| after all four controls, the real guard | **34 passed**; register restored byte-identically each time (`3e910c97…`) |
+| full suite `-q -rEf --continue-on-collection-errors`, `main` `f604495d` | 47 failed / 6752 passed / 49 skipped / 1 error — **48** nodes, `3b8752b4…` |
+| the same on this branch | 44 failed / 6762 passed / 48 skipped / 1 error — **45** nodes, `8611d9f4…` |
+| node-set delta | **only on `main`: exactly the three repaired nodes. Only on branch: none.** |
+
+The `+10 passed` is not a signal: the structure guard gains six nodes (12 → 18). Attribution is by
+node identity.
 
 Evidence: [`docs/programme/evidence/pulse-90/`](../evidence/pulse-90/).
 
@@ -148,7 +156,7 @@ G6's deployed leg unmeasured. G7 has no authorised identity exercising a product
 | FINAL SHA | the head of `prog/pulse-90-register-integrity-01` (recorded in the PR) |
 | BOUNDED MOVE | make `register-integrity` judge the property it exists to protect, and restore the register's chronological log |
 | IMPLEMENTATION | `tests/test_programme_register_structure.py` (2 phantom nodes → 3 property nodes + 4 controls); register §0.2.1 relocated byte-identically; §14 appended; this record |
-| TESTS | 35 passed across both register gates; live negative controls redden exactly the intended node |
+| TESTS | 34 passed across both register gates; four live negative controls each redden the intended node; full-suite node set 48 -> 45, no node introduced |
 | CI | measured after push; recorded in the PR |
 | PR | `prog/pulse-90-register-integrity-01` — **draft**, merge human-only |
 | EVIDENCE | `docs/programme/evidence/pulse-90/` |
