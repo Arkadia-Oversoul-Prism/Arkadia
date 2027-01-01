@@ -1,0 +1,5 @@
+
+tests/test_arkadia_one_foundation_acceptance.py:1098: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope
+1 failed, 106 passed in 9.61s

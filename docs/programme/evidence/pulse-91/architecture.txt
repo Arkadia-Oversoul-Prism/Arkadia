@@ -1,0 +1,4 @@
+tests/architecture/test_layer_boundaries.py:222: AssertionError
+=========================== short test summary info ============================
+FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+1 failed, 10 passed in 2.21s

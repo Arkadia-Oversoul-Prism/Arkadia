@@ -1,0 +1,16 @@
+baseline sha256 d95015661705fbe2b41dfd8689833d25fb9114200730ec83401d4439fe393662
+
+C1 a second membership row is minted
+  exit=1  E       AssertionError: one subject now holds 2 membership rows: [{'id': '35858626-174b-4016-a161-d3fe5b8284b4', 'status': 'ACTIVE', 'version': 3}, {'id': '5d7ea2db-fee7-480d-a678-d7ca8818559c', 'status': 'SUSPENDED', 'version': 1}] | E       assert ['35858626-17...d7ca8818559c'] == ['35858626-17...d3fe5b8284b4'] | E          | E         Left contains one more item: '5d7ea2db-fee7-480d-a678-d7ca8818559c'
+
+C2 the recovered membership is a different row
+  exit=1  E       AssertionError: recovery minted a different membership | E       assert '726c4de5-9ed...-d189928d8652' == '925655b2-67b...-d812a2ca37fc' | E          | E         - 925655b2-67b4-4901-81c1-d812a2ca37fc
+
+C3 a suspended membership is not nameable
+  exit=1  E       AssertionError: {'items': [{'id': 'd3dfcfb4-6c61-4d6c-86d4-a936b5091f05', 'workspace_id': '630effb1-642e-44c3-8186-bd03da92e3fb', 'subject_ref': 'owner-recover-1', 'role': 'OWNER', ...}], 'contract_version': '1'} | E       assert '8af642c8-ff36-4e0a-abdb-5840090775a0' in ['d3dfcfb4-6c61-4d6c-86d4-a936b5091f05'] | FAILED tests/test_arkadia_one_foundation_acceptance.py::test_a_suspended_member_is_recoverable_without_minting_a_new_membership | 1 failed in 1.38s
+
+C4 the restore is not attributable to its membership
+  exit=1  E       AssertionError: the restore is not attributable to the membership it recovered: [{'event_type': 'MEMBERSHIP_RESTORED', 'actor': 'owner-recover-1', 'target': None, 'request_id': None}] | E       assert [None] == ['18e79f01-00...43a4517b6364'] | E          | E         At index 0 diff: None != '18e79f01-00d6-451f-9e74-43a4517b6364'
+
+restored byte-identically after every control
+unmutated: 1 passed in 0.49s

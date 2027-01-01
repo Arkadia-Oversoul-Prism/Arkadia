@@ -1,0 +1,9 @@
+main  : 47 failed, 6753 passed, 48 skipped, 2 xfailed, 8 warnings, 1 error in 483.40s (0:08:03)
+branch: 46 failed, 6755 passed, 48 skipped, 2 xfailed, 8 warnings, 1 error in 479.42s (0:07:59)
+
+node-set only on main (repaired):
+tests/test_arkadia_one_foundation_acceptance.py::test_no_row_claims_progress_without_an_executable_assertion
+node-set only on branch (introduced):
+
+3b8752b4c629e9c32b6c84e43468d8909dbcd496afa5b94692a978ce4851c2cb  /tmp/main-nodes.txt
+2c1e540dd96180824370a00780d81d1a344d94c2f4a0ed04680eb5a1f238311a  /tmp/branch-nodes.txt
