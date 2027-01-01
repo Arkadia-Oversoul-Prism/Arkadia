@@ -1,0 +1,56 @@
+Pulse 95 — regression, attributed by node identity
+
+Full suite, once, on the branch (the contract allows at most one per pulse):
+  $ PYTHONPATH=$PWD/archive/legacy_python python -m pytest tests/ -q -rEf \
+      --continue-on-collection-errors
+  16 failed, 6935 passed, 44 skipped, 2 xfailed, 8 warnings, 1 error in 501.97s (0:08:21)
+
+Failing/error node SET (not the counts): 17 nodes, sha256
+2cb9e8876adeb2d4a46b702d8b54c766228128d62f5e926e02bdb34ab15e1db8
+
+The base comparison is a TARGETED re-run of the same six files on the base tree
+(PR #910's head 0d602430) rather than a second full suite, which the contract does
+not allow. It is a subset measurement and is labelled as one:
+
+  $ git worktree add --detach /tmp/base-wt 0d60243019144b9234e0004d95c97a9ecfc0dde9
+  $ cd /tmp/base-wt && PYTHONPATH=... python -m pytest \
+      tests/architecture/test_layer_boundaries.py \
+      tests/test_agents_md_encoding_adjudication.py \
+      tests/test_ais_w2_living_gate_grove_handoff.py \
+      tests/test_autonomy.py \
+      tests/test_lane_instruction_doc_currency.py \
+      tests/test_mission_lifecycle_adapter_contract.py -q -rEf --continue-on-collection-errors
+  16 failed, 120 passed, 2 skipped, 1 error in 7.99s
+
+base node set: 17 nodes, sha256
+2cb9e8876adeb2d4a46b702d8b54c766228128d62f5e926e02bdb34ab15e1db8
+
+  $ comm -13 base branch   ->  (empty)   nodes only on the branch
+  $ comm -23 base branch   ->  (empty)   nodes only on the base
+
+IDENTICAL. Zero regression, attributed by node identity rather than by count.
+
+The `+28 passed` this branch adds is exactly its own guard: --collect-only per file
+reports 28 for tests/test_platform_resource_entity.py, and the wiring judge gains 3
+(13 -> 16) because three parametrized detectors each take one more member. No other
+node is added or removed.
+
+What the 17 nodes are, and why none is attributable to this branch:
+  * tests/test_autonomy.py                                       1 ERROR
+      the sovereign-reserved CE-01 (module-vs-package collision)
+  * tests/test_mission_lifecycle_adapter_contract.py             9 FAILED
+      environment-only: needs web/arkadia_console/node_modules/typescript
+  * tests/test_lane_instruction_doc_currency.py                  3 FAILED
+      snapshot staleness: the snapshot is derived from `main` b2ad91ef, not from a
+      stacked branch's parent
+  * tests/architecture/test_layer_boundaries.py                  1 FAILED
+      docs/programme/evidence/pulse-82/legacy-db-probe.py -- a committed evidence
+      probe the layer scanner reads as production code. Committed by pulse 82,
+      untouched here
+  * tests/test_agents_md_encoding_adjudication.py                1 FAILED
+      the shallow-clone oracle-revision class recorded in the operating contract
+  * tests/test_ais_w2_living_gate_grove_handoff.py               1 FAILED
+      pre-existing on the base tree as well; identical outcome there
+
+Every one of these is present, with the same outcome, on the base tree in the same
+environment. None is new.

@@ -1,0 +1,3 @@
+# Pulse 94 — affected suites
+Command: pytest <12 affected files> -q
+618 passed in 37.51s
