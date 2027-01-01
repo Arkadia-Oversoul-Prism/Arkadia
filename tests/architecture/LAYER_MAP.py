@@ -100,6 +100,31 @@ LAYER_MAP: dict[str, int] = {
     # (used by the test, not the numeric layer assignment above)
 }
 
+# ── Outside the architectural domain ─────────────────────────────────────────
+#
+# ADR-015 governs the direction of dependencies inside the product's *import
+# graph*. An evidence probe is not a node in that graph: it is a measurement
+# instrument that exists to exercise the implementation from outside, and the
+# implementation never imports it. A probe committed under `docs/` (layer 5,
+# Constitution — "nothing depends on it") can therefore never be compliant,
+# because depending on the implementation is its entire purpose.
+#
+# The artifact is a record of a pulse, so it must not be edited to satisfy a
+# later gate: rewriting a measurement to make a check green destroys the
+# provenance of the measurement. When a probe trips the layer scanner, the
+# defect is the *domain*, not the probe.
+#
+# So the exclusion is declared here rather than worked around at a call site,
+# and it is deliberately narrow — a `docs/…/evidence` directory, never a
+# product root, never a bare `docs/`. Removing a prefix here does not make a
+# violation acceptable; it makes the scanner stop asking a question that has no
+# answer for a record. `tests/architecture/test_layer_boundaries.py` proves the
+# list stays narrow and that a real inversion outside it still fails.
+NON_ARCHITECTURAL_PREFIXES: tuple[str, ...] = (
+    "docs/programme/evidence",
+    "docs/control-plane/evidence",
+)
+
 # Which directories belong to which orthogonal group at layer 3
 ORTHOGONAL_GROUPS: dict[str, str] = {
     "knowledge":            "knowledge",
