@@ -1335,3 +1335,47 @@ because dev-mode identity is unsigned without a Firebase service account; G6's *
 unmeasured for both products; G7, G8, G9 and G10 are open; six universal entities (`Person`, `Asset`,
 `Resource`, `Production`, `Event`, `Deliverable`) still have no contract and there is no shared entity
 envelope. A capability is not a delivery, and a merge is not an acceptance.
+
+## 14. Current authoritative state — measured by pulse 88 (2027-01-01)
+
+Sections 0.1–0.6, 11, 12 and 13 are left untouched as the pulse-05/31/32/34/35/37/39/46/47
+measurements. This section supersedes them where they disagree.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `f604495d` | **1** (#903, draft, head `63df4de5`) | **6 failure** (`adapter-conformance`, `security-metadata`, `router-composition`, `persistence-contract`, `register-integrity`, `Deployed revision is the pushed revision`), 12 `success`, 1 `skipped` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `df3dd60d` | **10** (#20–#29) | `validate` **failure**, `Typecheck, lint, tests, build` **failure** |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `f8e10472` | **14** (#14–#27) | `validate` **failure**, `validate-and-test` **failure** |
+
+**Three corrections to §13.** The Arkadia queue is **not** empty: **#903** carries pulse 87's repair of
+`adapter-conformance` and `security-metadata` and is **unmerged**, so both gates are still red on `main`.
+`main` is **not** green: it carries six red gates, not zero. And the Farm queue grew from **1** to **14**.
+
+**What pulse 88 established (detail in [`pulses/PULSE-88.md`](pulses/PULSE-88.md)).** `main` could not
+open a single PostgreSQL store connection. `persistence/durable.py::connect` opens psycopg with
+`row_factory=dict_row`, so rows are mappings, while `persistence/schema_migrations.py` read every row
+positionally — and `reconcile_additive_columns` runs on **every** `connect`. Three read sites
+(`_live_columns`, `_row_count`, `applied_versions`) raised `KeyError: 0`, so the entire
+`persistence-contract` gate — the suite holding the PostgreSQL tenant predicate — executed **nothing**:
+**1 failed, 32 passed, 29 errors**. One accessor that reads by name when the row is a mapping and by
+position otherwise repairs all three; the same gate command is now **62 passed**, and the nine files it
+now runs are **108 passed** on a real `postgres:17` service.
+
+**The gate did not judge the engine, which is why the defect reached `main`.**
+`grep -rn "test_schema_migrations" .github/workflows/` returned **0**, and the gate's `paths` filters
+named `solspire/**` but **not** `persistence/**`, so a change to the shared migration engine triggered
+**no gate anywhere in the repository**. Both filters now select `persistence/**` and the contract, the
+executing step runs the contract, and `tests/test_persistence_migration_ci_wiring.py` (11 nodes) states
+the invariant over the workflow corpus with four exemption negative controls. Four live controls —
+positional accessor restored, pre-repair module restored, executing step emptied, `pull_request` filter
+narrowed — each reddened exactly its intended node, and the workflow was restored byte-identically
+(`sha256sum` `317857bb...`).
+
+**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`. `adapter-conformance` and `security-metadata` stay red pending the human merge of #903;
+`router-composition` (`TASK publishes no envelope`) and `register-integrity` (three register-structure
+nodes, identical on `main` and on this branch) are separate bounded repairs. G3 is **open** — the
+tenant-isolation suite now executes and passes, but F-2 caps identity strength — and G5 is **UNKNOWN**
+at this revision until CI reports on the pushed head. G7, G9 and G10 are open. A repair is not an
+acceptance, and a local green run is not a CI result.
+

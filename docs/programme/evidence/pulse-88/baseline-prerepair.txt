@@ -1,0 +1,6 @@
+# Pulse 88 — PRE-REPAIR baseline on the same tree (schema_migrations.py at main f604495d)
+# command: ARKADIA_TEST_DATABASE_URL=<postgres:17> python -m pytest -q <the seven files the gate ran on main>
+
+ERROR tests/test_platform_product_registry_router.py::test_foreign_workspace_is_indistinguishable_from_a_nonexistent_one
+ERROR tests/test_platform_product_registry_router.py::test_non_admin_mutation_is_403
+1 failed, 32 passed, 29 errors in 3.05s

@@ -1,0 +1,8 @@
+# Pulse 88 — register structure guard, measured on main f604495d and on this branch
+
+## branch worktree:
+=========================== short test summary info ============================
+FAILED tests/test_programme_register_structure.py::test_current_state_sections_are_chronological
+FAILED tests/test_programme_register_structure.py::test_the_reconciled_headings_are_the_only_ones_reassigned
+FAILED tests/test_programme_register_structure.py::test_the_reconciliation_names_what_it_changed
+3 failed, 9 passed in 0.11s
