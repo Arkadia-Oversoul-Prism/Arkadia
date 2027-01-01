@@ -1,0 +1,6 @@
+# Negative control 3 — keep EVENT in BOUND_TYPES but remove its producer
+
+tests/test_platform_entity_envelope.py:443: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_platform_entity_envelope.py::test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits
+1 failed, 37 passed in 5.56s

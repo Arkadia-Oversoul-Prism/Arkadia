@@ -125,36 +125,13 @@ class Lab:
             201,
         )["deliverable"]
 
-    def asset(self, workspace_id: str, name: str = "Feed mill line 1",
-              kind: str = "EQUIPMENT") -> dict:
+    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+              **extra) -> dict:
         return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/assets",
-                             json={"display_name": name, "asset_kind": kind}),
+            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+                             json={"event_type": event_type, **extra}),
             201,
-        )["asset"]
-
-    def resource(self, workspace_id: str, name: str = "Aquaculture",
-                 kind: str = "DIVISION") -> dict:
-        return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/resources",
-                             json={"display_name": name, "resource_kind": kind}),
-            201,
-        )["resource"]
-
-    def production(self, workspace_id: str, project_id: str,
-                   name: str = "Series 1 run") -> dict:
-        return self.ok(
-            self.client.post(f"{WORKSPACES}/{workspace_id}/productions",
-                             json={"display_name": name, "project_id": project_id}),
-            201,
-        )["production"]
-
-    def production_verb(self, workspace_id: str, production_id: str,
-                        verb: str) -> dict:
-        return self.ok(
-            self.client.post(
-                f"{WORKSPACES}/{workspace_id}/productions/{production_id}/{verb}")
-        )["production"]
+        )["event"]
 
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
