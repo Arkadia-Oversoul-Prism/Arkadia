@@ -57,7 +57,7 @@ def rebuilt_schema():
 
 
 def test_every_composed_operation_keeps_its_adjudicated_boundary():
-    """The whole-app pin: 411 operations, each with its recorded boundary.
+    """The whole-app pin: every composed operation, each with its recorded boundary.
 
     Adding an operation is a deliberate act: regenerate this fixture and review the
     diff. The point is that a *silent* reclassification — the defect this file
@@ -109,14 +109,36 @@ def test_every_composed_operation_keeps_its_adjudicated_boundary():
     operations, which the fixture already adjudicated while no live route served
     them, and adjudicates the three Organisation operations that the merged
     queue left unadjudicated. The literal read 411 while the composed
-    application served 415, so it was stale by four before this change; it now
-    states the inventory the fixture holds. Additions only, every one
-    `firebase_bearer` with the `FirebaseBearer` scheme (measured: 3 added, 0
-    changed, 0 removed, and 0 stale entries remaining).
+    application served 415, so it was stale by four before this change.
+
+    The 423 -> 431 step is the composition of two entities that were merged
+    separately and never served together. PR #908 landed the Deliverable entity,
+    its guard and a fixture that adjudicated eight Deliverable operations while
+    removing the eight Production ones, because its base predated the Production
+    routes. Its router diff was `1+ 0-`, so no Deliverable route was ever
+    mounted: `main` served the eight Production operations the fixture no longer
+    pinned while pinning eight Deliverable operations it did not serve. Both
+    families are now mounted, the fixture is derived from the composed schema
+    (measured: 8 added, 0 removed, 0 reclassified, all `firebase_bearer`), and
+    the count is no longer restated.
+
+    **The count literal is no longer restated here.** It read 392 while the
+    fixture held 399, then 411 while the fixture held 420 and the application
+    served 415, then 423 while the application served 431 - three times red on
+    `main` for a reason unrelated to the tree it judged, because it was a
+    hand-maintained duplicate of a number the fixture already carries. The
+    assertion below derives the expected size from the fixture, so the pin cannot
+    disagree with its own inventory. Adding an operation still fails loudly:
+    `set(live) == set(pinned)` names the operation served without being
+    adjudicated, and deleting an entry reddens it with that entry named.
     """
     pinned = json.loads(FIXTURE.read_text(encoding="utf-8"))
     live = _boundary_map(app.openapi())
-    assert len(live) == 423, f"expected the 423-operation inventory, got {len(live)}"
+    assert len(live) == len(pinned), (
+        f"the composed application serves {len(live)} operations while the "
+        f"boundary fixture pins {len(pinned)}: regenerate the fixture from the "
+        "live schema and review the diff"
+    )
     assert set(live) == set(pinned), (
         "operations were added or removed without re-pinning the boundary fixture: "
         f"only live={sorted(set(live) - set(pinned))[:5]} "

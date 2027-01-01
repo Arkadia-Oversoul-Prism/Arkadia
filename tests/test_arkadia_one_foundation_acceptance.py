@@ -168,6 +168,15 @@ class Lab:
             201,
         )["task"]
 
+    def deliverable(self, workspace_id: str, project_id: str,
+                    display_name: str = "Envelope master") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/deliverables",
+                             json={"display_name": display_name,
+                                   "project_id": project_id}),
+            201,
+        )["deliverable"]
+
     def task_verb(self, workspace_id: str, task_id: str, verb: str) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/tasks/{task_id}/{verb}")
@@ -1077,6 +1086,7 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
     lab.task_verb(workspace["id"], task["id"], "start")
     lab.task_verb(workspace["id"], task["id"], "submit-for-review")
     approval = lab.request_approval(workspace["id"], task["id"])
+    deliverable = lab.deliverable(workspace["id"], project["id"])
 
     owner_membership = next(
         row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
@@ -1093,6 +1103,7 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
         "PROJECT": project,
         "TASK": task,
         "APPROVAL": approval,
+        "DELIVERABLE": deliverable,
     }
     for expected_type, payload in payloads.items():
         assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"

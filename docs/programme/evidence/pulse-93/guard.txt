@@ -1,0 +1,13 @@
+Pulse 93 - guard results (this branch, PYTHONPATH=<repo>/archive/legacy_python)
+tests/test_platform_deliverable_entity.py                       25 passed
+tests/test_platform_deliverable_ci_wiring.py                    10 passed
+tests/test_openapi_boundary_determinism.py                       4 passed
+tests/test_openapi_security_production_contract.py               (in the 302 below)
+tests/test_arkadia_one_foundation_acceptance.py                106 passed
+Combined affected set (13 suites incl. architecture):
+  1 failed, 320 passed
+  the failure is tests/architecture/test_layer_boundaries.py::test_no_layer_inversions,
+  PRE-EXISTING on main b2ad91ef (verified in a detached worktree: 1 failed, 10 passed,
+  same node, cause = docs/programme/evidence/pulse-82/legacy-db-probe.py read as
+  production code by the layer scanner). Unchanged by this branch.
+CP10 mutation boundary: PASS (git diff --name-only b2ad91ef | policy --judge)

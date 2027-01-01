@@ -1,0 +1,22 @@
+Pulse 93 - CI at the submitted head
+Commit 98cda1115bc0dceee462d2f8bd5b09bafcd253c2 (full 40-char SHA; an abbreviated
+SHA returns total_count 0 from this API and reads as "no runs")
+PR #909, base main b2ad91ef
+
+  $ gh api repos/.../commits/98cda111.../check-runs
+  total_count: 24
+  group_by(conclusion): [{ "n": 24, "state": "success" }]
+  non-success: (none)
+
+ALL 24 CHECK-RUNS SUCCESS. G5 is VERIFIED at this head.
+
+The two gates that were RED on main b2ad91ef are green here:
+  security-metadata   : failure on main  ->  success
+  router-composition  : failure on main  ->  success
+as are the others this change touches: register-integrity, adapter-conformance,
+persistence-contract, boot-syntax, trigger-coverage, audit-chain, test,
+Full-history secret scan.
+
+console-contract was still in_progress at the first read and completed success; it is
+recorded here because it is intermittent on this repository (main itself has carried
+two runs of it with opposite conclusions at one SHA). At this head it is success.

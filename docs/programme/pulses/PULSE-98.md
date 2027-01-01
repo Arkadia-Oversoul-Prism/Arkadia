@@ -27,11 +27,51 @@ repository.
 "4 failure, 13 success, 2 skipped" at `b2ad91ef`. The live tally at the same SHA is **12** success,
 not 13. The four engineering reds and the two skips are identical. This section supersedes that count.
 
-### 1.1 The one fact that decides this pulse
+### 1.1 `main` moved twice while this pulse was open, and three "merged" PRs are not on it
 
-`main` is red on four checks. Three are repaired on #909 and the fourth is deployment drift, so
-directive §F rank 3 for Arkadia is **BLOCKED on human merges and on deployment authority** — not on
-engineering. Pulse 96 had already taken rank 3 in Farm OS, where the repair is **green on #28**
+Re-measured after this branch was pushed, because a base recorded at pulse start is a **historical**
+statement and not a description of the tree a reader will find:
+
+| `main` | Event |
+| --- | --- |
+| `b2ad91ef` | pulse-start base (pulse 92) |
+| `8411f664` | **#909 merged** — pulse 93, the Deliverable routes restored |
+| `08898620` | **#912 merged** — pulse 96 forensics; **live `main`** |
+
+Two consequences, both measured rather than assumed.
+
+**`main` is now green.** `commits/08898620…/check-runs` reports **4 `success`, 1 `skipped`, 0
+`failure`** — including `Deployed revision is the pushed revision`, so the deployment drift that
+pulses 92 and 97 recorded as `MISMATCH` is closed. **By a human act, not by this pulse.** §F rank 3 is
+now empty for Arkadia.
+
+**#910, #911 and #913 report `MERGED`, and none of their content is on `main`.** They were stacked
+PRs, so each merged into its **parent branch**, not into `main`:
+
+| PR | base | merge commit | ancestor of `main` |
+| --- | --- | --- | --- |
+| #910 (Asset entity) | `fix/platform-deliverable-routes-restore-01` | `07cbbed1` | **NO** |
+| #911 (Resource entity) | `feat/platform-asset-entity-01` | `b0398de4` | **NO** |
+| #913 (PRODUCTION envelope) | `feat/platform-resource-entity-01` | `b4fb3f00` | **NO** |
+
+Because #909 was **squash**-merged (`8411f664`), its branch is no longer an ancestor of `main`, and
+the three merges stack on top of a branch that will never reach it. The content is absent, not merely
+lagging: `platform_asset_entity.py` and `platform_resource_entity.py` do not exist on `main`, and
+`main`'s `BOUND_TYPES` is
+`("ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL", "DELIVERABLE")` — six of nine.
+
+`MERGED` is a property of the pull request, not of the deployment tree. This is the same class as the
+register's existing "a merge API success alone is not integration verification", and it is recorded
+here as the programme's highest-ranked open engineering item (see §9, next pulse) rather than repaired
+inside this pulse, because re-landing three entities is a different bounded move.
+
+
+### 1.2 The fact that decided the move selection at pulse start (superseded by §1.1)
+
+**Measured at pulse start; §1.1 supersedes the current state.** `main` was red on four checks.
+Three were repaired on #909 and the fourth was deployment drift, so directive §F rank 3 for Arkadia
+was **BLOCKED on human merges and on deployment authority** — not on engineering. That is why the
+move was selected in the *other* rank-3 site. Pulse 96 had already taken rank 3 in Farm OS, where the repair is **green on #28**
 (`validate` and `validate-and-test` both `success`, `MERGEABLE`/`CLEAN`), which is also BLOCKED on a
 merge.
 
@@ -167,27 +207,37 @@ CP10 mutation boundary: **PASS** on the changed paths.
 | `docs/programme/ARK-ECOSYSTEM-001-REGISTER.md` | #909–#913 | end-of-file appends |
 | `tests/architecture/*` | **none** — no open head touches the architecture suite | this branch is the sole owner |
 
-This branch appends register **§19**. §§15–17 are claimed by #909/#910/#911 and **#912 and #913 both
-claim §18** — a pre-existing collision between two open heads, recorded here rather than renumbered by
-this pulse, because renumbering another head's section from this branch would misrepresent it. §19
-conflicts with neither.
+**The composition actually happened, and it was resolved by union.** `main` advanced to `08898620`
+while this branch was pushed, and the two register appends conflicted at end-of-file. It was resolved
+by **merging `origin/main` into this branch** (not rebasing, and never force-pushing), keeping both
+sections: `main`'s §15 (pulse 93) and this pulse's §19. **No line of either side was dropped**, and the
+register's own gate was re-run afterwards.
 
-The branch is based on `main`, not on the stack, and deliberately: the architecture suite has no
-dependency on the Deliverable/Asset/Resource/Production routes, so basing on `main` keeps this repair
-independently mergeable and independently reversible.
+This branch appends register **§19**. On the composed tree `main` carries §14–§15; §§16–§18 remain
+claimed by open heads, so §19 collides with none of them. §18 was briefly claimed by two heads; #912
+has since merged without landing a register section, leaving one claimant.
+
+The branch is based on `main`'s pulse-92 commit and then composed with `main`'s current tip, and
+deliberately not on the stack: the architecture suite has no dependency on the
+Deliverable/Asset/Resource/Production routes, so this repair stays independently mergeable and
+independently reversible.
 
 ## 8. What this does not do
 
 - **No gate was closed.** `test_no_layer_inversions` goes green, which is a **G1/G5** advance on
   `main`'s architecture surface — not an acceptance. CONTRACT-01/02 remain unratified, so nothing is
   `ACCEPTED`.
-- **`main` stays red on the other four checks.** Three are on #909; the fourth is deployment drift.
-  Merging this branch does not make `main` green, and this pulse does not claim it does.
+- **The asset/resource/production envelope work is NOT re-landed.** #910, #911 and #913 are `MERGED`
+  into their parent branches and absent from `main` (§1.1). Re-landing three entities is a different
+  bounded move; it is recorded as the next one, with the recovery path in
+  `docs/programme/evidence/pulse-98/drift-and-orphaned-stack.txt`.
 - **No evidence artifact was edited or deleted.** `legacy-db-probe.py` is byte-identical; what changed
   is whether the scanner asks it a question it cannot answer.
 - **No product capability and no product was touched.** Media OS and Farm OS are unchanged.
 - **No deployed environment was contacted.** G6's deployed leg stays unmeasured.
-- **No merge, no deployment, no data mutation, no credential change, no acceptance.**
+- **No merge, no deployment, no data mutation, no credential change, no acceptance.** `main` being
+  green at `08898620` and the deployment check being `success` are observations of a human's work,
+  not of this pulse's.
 
 ## 9. Directive §J report
 
@@ -196,7 +246,9 @@ independently mergeable and independently reversible.
 **SANDBOX:** fresh session; live `main`, the five open heads and all three repositories re-read before any mutation
 **DELIVERABLE:** Arkadia One (Deliverable 1) — broken architecture gate
 **REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
-**BASE SHA:** `b2ad91ef9370c5725337c160f785c8bfacbc10c8`
+**BASE SHA:** `b2ad91ef9370c5725337c160f785c8bfacbc10c8` — composed mid-pulse with `main`
+`08898620a964f561410e5e600a8e48ca3dc6fc47` (#909 `8411f664`, #912 `08898620`) by merging, never by
+force-push; the register conflict was resolved as a union of both sections.
 **FINAL SHA:** this branch's head (recorded in the PR; a document cannot contain its own hash)
 **BOUNDED MOVE:** declare that a committed evidence probe is outside the architectural domain, because
 ADR-015 governs the import graph and a probe is not a node in it — narrowly (two `docs/…/evidence`
@@ -208,28 +260,34 @@ unfalsifiable exemption.
 evidence artifact touched.
 **TESTS:** architecture suites **15 passed** (was 1 failed / 10 passed); 396 passed / 10 skipped across
 the five domain-deriving guard suites; 3 live source controls, each reddening exactly its nodes, every
-file restored byte-identically; full suite **39F / 6810P / 43S / 25E**, node set **64** vs `main`'s
-**65**, `comm -13` **empty**; CP10 **PASS**.
-**CI:** not yet measured at this head — the check-runs are read after the push and recorded in the PR
-body. G5 is **UNKNOWN** until then, not claimed.
-**PR:** draft, base `main`.
+file restored byte-identically; full suite on the pre-merge head **39F / 6810P / 43S / 25E**, node set
+**64** vs `main`'s **65**, `comm -13` **empty**; the same suite re-run on the composed tree records its
+own result in `docs/programme/evidence/pulse-98/regression-composed.txt`; CP10 **PASS**.
+**CI:** the branch's own check-runs are read after the push and recorded in the PR body. G5 is
+**UNKNOWN** until then, not claimed.
+**PR:** draft, base `main` — #914.
 **EVIDENCE:** `docs/programme/evidence/pulse-98/` (`architecture.txt`, `controls.txt`,
 `control-c1.txt`, `control-c2.txt`, `control-c3.txt`, `gate-wiring.txt`, `regression.txt`,
-`regression-node-set-main.txt`, `regression-node-set-branch.txt`).
+`regression-node-set-main.txt`, `regression-node-set-branch.txt`, `drift-and-orphaned-stack.txt`).
 **GATES CLOSED:** none.
 **GATES OPEN:** G1/G5 advanced (architecture); G2/G3/G4 unaffected this pulse; G6 deployed leg
 unmeasured; G7, G8, G9, G10 open; CONTRACT-01/02 unratified.
-**BLOCKERS:** §F rank 1 (F-2, reserved to the owner); rank 2 (contract ratification); rank 3 Arkadia
-(three of four reds repaired on #909, one deployment drift) and Farm OS (repaired on green #28) — both
-awaiting human merges; rank 4 (`PERSON`, `EVENT` have no surface and no consumer).
-**NEXT PULSE:** Media OS `main` is **green with zero open PRs** for the first time in the recorded
-programme, and Farm OS's `main` is red only behind a green repair. That makes **Media OS** the only
-deliverable with a trustworthy base and no queue contention, so the highest-ranked eligible move there
-is the read-only adapter proof (§D.2 items 1–9) executed against the real platform API — G6's
-undemonstrated leg — rather than another Arkadia universal entity with no consumer. If Arkadia router
-contention with the #909→#913 stack makes that untestable, the fallback is the `PERSON` entity, which
-is the one remaining entity that both product identity mappings would consume.
-**AUTHORITY REQUIRED:** merges of #909–#913 and of this branch (human-only under GOV-03/GOV-04);
-ratification of CONTRACT-01/02; the F-2 dev-mode authorization decision; deployment authority for the
-`Deployed revision is the pushed revision` drift; any commissioning act.
+**BLOCKERS:** §F rank 1 (F-2, reserved to the owner); rank 2 (contract ratification); rank 3 **empty
+for Arkadia** — `main` is green at `08898620` — and Farm OS still awaits a human merge of green #28;
+rank 4 is now the real constraint, and it is a **loss rather than an absence**: ASSET and RESOURCE do
+not exist on `main` and PRODUCTION is unbound, because #910/#911/#913 merged into their parent branches
+(§1.1).
+**NEXT PULSE:** **re-land the orphaned stack.** Branch from `main`, merge `b4fb3f00` (the stack tip as
+merged into #911's branch), re-derive rather than re-apply the `BOUND_TYPES`, producer and
+`LEGACY_KEYS` lists, re-derive the OpenAPI boundary fixture from the composed schema, run the entity,
+envelope and foundation suites plus the full suite, and open one PR. This outranks the Media OS adapter
+proof because it recovers capability the programme already believes it has: a merged PR whose content
+is not on `main` is worse than an unmerged one, since the register counts it as done. The Media OS
+adapter proof (§D.2 items 1–9, G6's undemonstrated leg) remains the next move after it, and Media OS
+is the only deliverable with a green `main` and no queue contention.
+**AUTHORITY REQUIRED:** merge of this branch and of Farm OS #28 (human-only under GOV-03/GOV-04); a
+decision on re-landing the orphaned stack, since re-opening or re-targeting already-merged PRs is a
+human act; ratification of CONTRACT-01/02; the F-2 dev-mode authorization decision; branch protection
+/ required checks for `main`, since a green `main` today is a human's diligence and not an enforced
+gate; any commissioning act.
 **STATUS:** COMPLETE for the bounded move; no gate closed, nothing merged, nothing deployed.
