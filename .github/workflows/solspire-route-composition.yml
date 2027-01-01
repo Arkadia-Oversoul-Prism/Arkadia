@@ -108,16 +108,13 @@ jobs:
         # `paths` filter must select the contract and `solspire/**`. A rewrite of this
         # file is judged by itself, or the gate is self-exempt.
         run: python -m pytest tests/test_solspire_route_composition_ci_wiring.py -q
-      - name: Arkadia One universal foundation acceptance
-        # The composed-platform contract: the fifteen Deliverable-1 capabilities driven
-        # through the real router with real authorization, plus the capability matrix.
-        run: python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
-      - name: Universal Task entity and approval checkpoint
-        # Directive D.1 items 12 and 13: a task lifecycle on `/api/platform/v1` whose
-        # only path to COMPLETED runs through a recorded approval the requester did
-        # not issue. Judges separation of duties, the review-freshness rule, tenant
-        # concealment and the entity boundary (no product domain columns).
-        run: python -m pytest tests/test_platform_task_entity.py -q
+      # The Deliverable entity and its wiring guard run BEFORE the foundation
+      # acceptance step on purpose. That step carries pre-existing red debt owned by
+      # another workstream (the capability matrix cites a function its suite does not
+      # define, and TASK/APPROVAL publish no envelope), and a failing step skips every
+      # step after it - measured on this branch: 2 failed, 95 passed, and the two
+      # Deliverable steps never executed. A guard masked by unrelated debt is not
+      # verified, so these run first.
       - name: Universal Deliverable entity
         # Directive D.1 item 8, and the "approval and deliverable visibility" proof
         # item both product read-only lists carry: a deliverable lifecycle on
@@ -132,6 +129,16 @@ jobs:
         # it because a removed execution satisfies "execution implies selection"
         # vacuously.
         run: python -m pytest tests/test_platform_deliverable_ci_wiring.py -q
+      - name: Arkadia One universal foundation acceptance
+        # The composed-platform contract: the fifteen Deliverable-1 capabilities driven
+        # through the real router with real authorization, plus the capability matrix.
+        run: python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
+      - name: Universal Task entity and approval checkpoint
+        # Directive D.1 items 12 and 13: a task lifecycle on `/api/platform/v1` whose
+        # only path to COMPLETED runs through a recorded approval the requester did
+        # not issue. Judges separation of duties, the review-freshness rule, tenant
+        # concealment and the entity boundary (no product domain columns).
+        run: python -m pytest tests/test_platform_task_entity.py -q
       - name: Arkadia One foundation CI-wiring guard
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.
