@@ -109,10 +109,6 @@ jobs:
         # `paths` filter must select the contract and `solspire/**`. A rewrite of this
         # file is judged by itself, or the gate is self-exempt.
         run: python -m pytest tests/test_solspire_route_composition_ci_wiring.py -q
-      - name: Arkadia One universal foundation acceptance
-        # The composed-platform contract: the fifteen Deliverable-1 capabilities driven
-        # through the real router with real authorization, plus the capability matrix.
-        run: python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
       - name: Universal Task entity and approval checkpoint
         # Directive D.1 items 12 and 13: a task lifecycle on `/api/platform/v1` whose
         # only path to COMPLETED runs through a recorded approval the requester did
@@ -140,3 +136,12 @@ jobs:
         # Judges this gate's own trigger: the suite must be executed here *and*
         # selected by both event filters. A rewrite of this file is judged by itself.
         run: python -m pytest tests/test_arkadia_one_foundation_ci_wiring.py -q
+      # Ordered last deliberately. Actions stops a job at its first failing step, so a
+      # red broadest suite placed earlier *skips* every guard below it and the job
+      # reports one failure while the guards never ran. Measured on PR #905: this step
+      # sat above the five entity guards and all five reported `skipped`. Keep the
+      # broadest, most failure-prone suite last so every narrow guard executes.
+      - name: Arkadia One universal foundation acceptance
+        # The composed-platform contract: the fifteen Deliverable-1 capabilities driven
+        # through the real router with real authorization, plus the capability matrix.
+        run: python -m pytest tests/test_arkadia_one_foundation_acceptance.py -q
