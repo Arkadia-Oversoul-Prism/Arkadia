@@ -33,6 +33,7 @@ async def _platform_lifespan(app):
     get_product_registry().ensure_schema()
     get_project_manager().ensure_schema()
     get_task_manager().ensure_schema()
+    get_production_manager().ensure_schema()
     yield
 
 
@@ -957,6 +958,165 @@ def decide_task_approval(
             body.rationale, _request_id(request),
         )
         return {"approval": approval.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+# ---------------------------------------------------------------------------
+# The universal Production entity
+#
+# Directive section D.1 names Production among the universal entities, and both
+# read-only proof lists (D.2 item 5 and D.3 item 5) require "project and
+# production discovery" before an integration can be accepted. The platform owns
+# identity and lifecycle; the product keeps the output, so no footage, bird, fish
+# or harvest weight is stored on these routes.
+#
+# Declared in this module rather than a second router for the same reason as the
+# Project entity: a nested ``include_router`` is not flattened into the composed
+# application's route table by this FastAPI version, so a second module would
+# publish nothing and would hide these operations from the derived
+# anonymous-caller and idempotency gates.
+# ---------------------------------------------------------------------------
+
+
+class CreateProductionBody(BaseModel):
+    """No workspace, subject or lifecycle field is accepted.
+
+    ``extra="forbid"`` makes a smuggled ``workspace_id`` or ``created_by`` a 422
+    rather than a silently ignored value: the path workspace and the verified
+    caller are the only authority.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    project_id: str | None = Field(default=None, max_length=64)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdateProductionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+
+
+def _productions():
+    return get_production_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/productions")
+def list_productions(workspace_id: str, project_id: str | None = Query(default=None),
+                     user: dict = Depends(require_auth)) -> dict:
+    """Every production in the workspace, for any active member."""
+    try:
+        items = _productions().list_for_workspace(
+            workspace_id, user["uid"], project_id=project_id
+        )
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/productions", status_code=201)
+@idempotent
+def create_production(
+    workspace_id: str,
+    body: CreateProductionBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Create a production. Administrative, because it declares a unit of output."""
+    try:
+        production = _productions().create(
+            workspace_id, user["uid"], body.display_name,
+            project_id=body.project_id, source_product=body.source_product,
+            external_ref=body.external_ref, request_id=_request_id(request),
+        )
+        return {"production": production.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/productions/{production_id}")
+def get_production(workspace_id: str, production_id: str,
+                   user: dict = Depends(require_auth)) -> dict:
+    try:
+        production = _productions().get(workspace_id, production_id, user["uid"])
+        return {"production": production, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/productions/{production_id}")
+@idempotent
+def rename_production(
+    workspace_id: str,
+    production_id: str,
+    body: UpdateProductionBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    try:
+        production = _productions().rename(
+            workspace_id, production_id, user["uid"], body.display_name,
+            expected_version, _request_id(request),
+        )
+        return {"production": production.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/suspend")
+@idempotent
+def suspend_production(workspace_id: str, production_id: str, request: Request,
+                       user: dict = Depends(require_auth)) -> dict:
+    try:
+        production = _productions().suspend(
+            workspace_id, production_id, user["uid"], _request_id(request)
+        )
+        return {"production": production.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/resume")
+@idempotent
+def resume_production(workspace_id: str, production_id: str, request: Request,
+                      user: dict = Depends(require_auth)) -> dict:
+    try:
+        production = _productions().resume(
+            workspace_id, production_id, user["uid"], _request_id(request)
+        )
+        return {"production": production.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/complete")
+@idempotent
+def complete_production(workspace_id: str, production_id: str, request: Request,
+                        user: dict = Depends(require_auth)) -> dict:
+    """Record the output as finished. ``ACTIVE`` only, so a hold cannot be bypassed."""
+    try:
+        production = _productions().complete(
+            workspace_id, production_id, user["uid"], _request_id(request)
+        )
+        return {"production": production.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/productions/{production_id}/archive")
+@idempotent
+def archive_production(workspace_id: str, production_id: str, request: Request,
+                       user: dict = Depends(require_auth)) -> dict:
+    """Terminal for normal use. Archiving is not deletion: references stay valid."""
+    try:
+        production = _productions().archive(
+            workspace_id, production_id, user["uid"], _request_id(request)
+        )
+        return {"production": production.to_dict(), "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
