@@ -155,12 +155,20 @@ class Lab:
             self.client.post(
                 f"{WORKSPACES}/{workspace_id}/productions/{production_id}/{verb}")
         )["production"]
+
     def person(self, workspace_id: str, name: str = "Nadia Okafor", **extra) -> dict:
         return self.ok(
             self.client.post(f"{WORKSPACES}/{workspace_id}/people",
                              json={"display_name": name, **extra}),
             201,
         )["person"]
+    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+              **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+                             json={"event_type": event_type, **extra}),
+            201,
+        )["event"]
 
     def request_approval(self, workspace_id: str, task_id: str) -> dict:
         return self.ok(
@@ -253,6 +261,7 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         # A person is minted from the OWNER's own membership, so this producer
         # needs no second identity to exist.
         "person": ("PERSON", lab.person(workspace["id"])),
+        "event": ("EVENT", lab.event(workspace["id"])),
     }
 
 

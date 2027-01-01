@@ -102,7 +102,7 @@ ENTITY_TYPES: tuple[str, ...] = UNIVERSAL_TYPES + PLATFORM_RECORD_TYPES
 #: already bound as one, and relabelling it would give one row two types.
 BOUND_TYPES: tuple[str, ...] = (
     "ORGANISATION", "WORKSPACE", "PERSON", "PROJECT", "TASK", "ASSET",
-    "RESOURCE", "PRODUCTION", "APPROVAL", "DELIVERABLE",
+    "RESOURCE", "PRODUCTION", "APPROVAL", "EVENT", "DELIVERABLE",
 )
 
 #: Where an entity's record originated. ``UNKNOWN`` is a first-class value: a

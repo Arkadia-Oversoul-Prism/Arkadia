@@ -1736,3 +1736,80 @@ authorized** — merges are human-only (GOV-03), and a merge is neither a deploy
 acceptance; nothing was written to either product; no mapping was created against a live product;
 G6 (a real adapter reading these operations), G7 (operational acceptance), G8 (operator runbook),
 G9 and G10 remain open.
+## 22. Current authoritative state — measured by pulse 101, 2027-01-01
+
+This section is measured, not inherited. It was appended at end-of-file under a number no
+earlier pulse or open branch claimed (§§16–18 and 20 are owned by #915, §19 by #914 and §21
+by #916), so it composes by union with any of them that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620a964f561410e5e600a8e48ca3dc6fc47` | **#914, #915, #916** (all draft) | green — `root-doc-deployment-host`, `register-integrity`, `Full-history secret scan`, `Deployed revision is the pushed revision`; `validate-workflow` skipped |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10fec9466e01aef5335882129c1b4e31717` | — | green — `Typecheck, lint, tests, build`, `validate` |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef` | **#28** (mergeable, green) | **RED** — `validate` and `validate-and-test` failure; `backup` success |
+
+**Two corrections to this register's own record, stated rather than silently applied.**
+
+1. The register records pulse records through **96**. Pulses **97–100 exist only on open
+   branches** (#914, #915, #916 and their predecessors). They are not merged, so they are not
+   authoritative state and this section does not restate them as such.
+2. **#913 was merged into the feature branch `feat/platform-resource-entity-01`, not into
+   `main`.** The register's phrasing implies it landed on `main`. It did not.
+
+### 22.1 What pulse 101 established
+
+Detail in [`pulses/PULSE-101.md`](pulses/PULSE-101.md) and
+[`evidence/pulse-101/`](evidence/pulse-101/README.md).
+
+`EVENT` was **the last of the eleven universal types with no producer anywhere in the
+queue**. `ASSET`, `RESOURCE` and `PRODUCTION` are carried by the open entity-integration
+slice and `PERSON` by #916; nothing bound `EVENT`, so directive **D.1 item 8** ("universal
+entity contracts") could not be satisfied and **E item 9** had no record to make visible.
+Both read-only proof lists require it: **D.2 item 8** and **D.3 item 7**.
+
+The entity is bound with four workspace-scoped operations. The platform owns identity,
+sequence and provenance; the product keeps the detail — an event is a *reference* to
+something that happened, not a copy of it, and the declared column set is asserted against
+the live table so no product domain data can be added later. Three invariants are specific
+to it: it is **append-only** (no `PATCH`/`PUT`/`DELETE` is published), a **superseding event
+must be recorded after** the event it corrects, and **an occurrence cannot be in the future**.
+
+`BOUND_TYPES` **6 → 7**. Composed operations **431 → 435**, re-derived from the live schema
+with `added=4 changed=0 removed=0`; the fixture diff is 32 insertions and 0 deletions.
+
+**Regression, by node identity.** Same environment, same command, both trees:
+
+| | `main` `08898620` | branch |
+| --- | --- | --- |
+| outcome | 12 failed / 6864 passed / 44 skipped / 1 error | 12 failed / 6900 passed / 43 skipped / 1 error |
+| collected | 6921 | 6956 (**+35**) |
+| failing/error nodes | 13 | 13 |
+| node-set sha256 | `40f0231e…` | `40f0231e…` |
+
+**Nodes only on the branch: 0. Nodes only on `main`: 0.** The `+35` is attributable
+exactly: 30 new guard nodes, 1 new wiring node, 4 operations the security-contract
+parametrization gains from the boundary fixture. The `+36` passed carries one conditional
+skip→pass in `tests/test_engineering_lab_test_boundary.py` (its skip branch fires when a
+container runtime is reachable); that module passes **41/41 in isolation on both trees**, so
+the flip is session state and cannot be a regression.
+
+Three live negative controls were run against the real files and restored byte-identically
+(`sha256sum -c` verified): removing the executing step reddens exactly the wiring node,
+dropping the guard from both `paths` filters reddens both selection nodes, and keeping
+`EVENT` in `BOUND_TYPES` without a producer reddens the envelope oracle.
+
+`api/main.py` is **untouched** — 2600 lines, compiles.
+
+### 22.2 What has NOT changed
+
+**Four universal types remain unbound on `main`** (`PERSON`, `ASSET`, `RESOURCE`,
+`PRODUCTION`), so directive D.1 item 8 is **still incomplete**; binding the last *unowned*
+type does not close it. D.3 proof item 6 ("asset and resource discovery") still has no
+entity to discover. CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
+`ACCEPTED`. **Farm OS `main` is red** — owned by Farm OS #28, not repaired here. **G5 is not
+claimed**: no CI run exists on this commit. **G6/G7 are not claimed**: a passing entity guard
+is not an adapter round trip against a real Farm OS or Media OS instance. G8, G9 and G10
+remain open.
+
+A restored or newly bound entity is not an accepted capability, a green local suite is not
+CI, and a merge is not an acceptance.

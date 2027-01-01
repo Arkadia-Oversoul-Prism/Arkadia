@@ -1120,6 +1120,11 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
     person = lab.ok(lab.client.post(
         f"{WORKSPACES}/{workspace['id']}/people",
         json={"display_name": "Named Actor"}), 201)["person"]
+    event = lab.ok(
+        lab.client.post(f"{WORKSPACES}/{workspace['id']}/events",
+                        json={"event_type": "farm.harvest.recorded"}),
+        201,
+    )["event"]
 
     owner_membership = next(
         row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
@@ -1142,6 +1147,7 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
         "PRODUCTION": production,
         # The identity the D.2/D.3 "identity mapping" proof item names.
         "PERSON": person,
+        "EVENT": event,
     }
     for expected_type, payload in payloads.items():
         assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"
