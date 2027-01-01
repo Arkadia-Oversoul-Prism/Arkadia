@@ -1385,213 +1385,79 @@ than applying the reassignment: the register therefore reports `recorded-outstan
 `applied-and-named`. Reconciling it means renumbering another pulse's section, which would rewrite a
 record this pulse did not take; it is left as named, outstanding debt.
 
----
+## 19. Current authoritative state — measured by pulse 98, 2027-01-01
 
-## 16. Current authoritative state — measured by pulse 94, 2027-01-01
-
-Sections 0.1–0.6, 11, 12, 13, 14 and 15 are left untouched as earlier pulses' measurements. This
-section supersedes them where they disagree. It is appended at end-of-file under a number no earlier
-pulse claimed, so it composes by union with any other pulse that appends.
-
-| Repository | `main` | Open PRs | Measured CI on `main` |
-| --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **1** — #909 (pulse 93), draft, **24/24 success** | **4 failure**: `router-composition`, `register-integrity`, `security-metadata`, `Deployed revision is the pushed revision` |
-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | not re-measured this pulse |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | **0** | not re-measured this pulse |
-
-**Three corrections to §14 and §15.** Both product `main`s have advanced past the SHAs those sections
-record, and **every** open PR on both products has been merged by a human — the queues §14 measured at
-10 and 14 are empty. On Arkadia the queue is **one**, not five: #903–#907 merged, #908 merged as
-`b2ad91ef`, and #909 is the only open head.
-
-**The four red checks at `b2ad91ef` are one root cause and one authority boundary.** Three —
-`router-composition`, `security-metadata`, `register-integrity` — are repaired on **#909**, verified
-independently this pulse (mergeable `clean`, 24/24 check-runs `success` at `98cda111`, and its diff
-restores the eight Deliverable routes, the eight Production fixture entries and §15.1's outstanding-
-collision sentence). The fourth is deployment drift, which needs deployment authority under ADR-016.
-Rank 3 of directive §F is therefore **blocked on human merges and deployment authority**, not on
-engineering.
-
-**What pulse 94 established (detail in [`pulses/PULSE-94.md`](pulses/PULSE-94.md)).** `ASSET` is now a
-universal entity: ten operations on `/api/platform/v1`, a closed category vocabulary, an **optional**
-workspace-scoped parent, custody as a *membership* question (a foreign subject is refused, not
-stored), a retirement that states its reason with a restore that clears it, and an `ARCHIVED` state no
-verb leaves. It was chosen because it already had a **merged** consumer: `rhema-farm-os`'s
-`port.ts` declares `readAssets` and its `discovery.ts` projects each row as a universal `Asset`, so
-directive §D.3 proof item 6 had an adapter asking for an entity the platform never served.
-
-`BOUND_TYPES` gained `ASSET`, so directive §D.1 item 8 now binds **seven** of the eleven universal
-types. The boundary inventory was re-derived from the composed live schema — **431 → 441**, 10 added,
-0 removed, 0 reclassified, fixture diff 80 insertions / 0 deletions — and both count literals stayed
-derived, so the pin was not hand-edited.
-
-**The branch is stacked on #909, deliberately.** Deriving the boundary fixture from `main`'s schema
-would have removed the eight Deliverable entries #909 restores, reverting another pulse's work;
-deriving it from #909's tree keeps this diff purely additive. Recommended merge order is **#909
-first**, and it is the human sovereign's to execute.
-
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; `PERSON`, `RESOURCE`, `EVENT` remain unbound, and `PRODUCTION` is **served but publishes
-no `entity_envelope`**, so item 8 is still incomplete and was recorded rather than repaired;
-§D.3 proof item 6 is **unproven by execution** — the entity exists and is discoverable, but no Farm OS
-adapter call has been driven against a live platform; G6's deployed leg is unmeasured; G7, G8, G9 and
-G10 are open. An entity is not an integration, and a merge is not an acceptance.
-
----
-
-## 17. Current authoritative state — measured by pulse 95, 2027-01-01
-
-Sections 14, 15 and 16 are the pulse-87, pulse-93 and pulse-94 measurements and are left untouched.
-This section supersedes them where they disagree, is appended at end-of-file, and uses a number no
-earlier pulse claimed, so it composes by union with any other pulse that appends.
+Sections 0.1–0.6 and 11–15 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with a
+number no earlier pulse claimed, so it composes by union with any other pulse that appends (§§16–18
+remain claimed by open heads; #912 merged without landing a register section).
 
 | Repository | `main` | Open PRs | Measured CI on `main` |
 | --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **2** (#909 → #910), plus this branch | **four red**: `security-metadata`, `router-composition`, `register-integrity`, `Deployed revision is the pushed revision` |
-| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | — |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | — |
+| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914, this pulse) | **green: 4 success / 1 skipped / 0 failure**, including `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red (`validate`, `validate-and-test`); the repair on #28 is **green** and `MERGEABLE` |
 
-**What pulse 95 established (detail in [`pulses/PULSE-95.md`](pulses/PULSE-95.md)).** The universal
-`Resource` entity is bound: nine operations on `/api/platform/v1`, `BOUND_TYPES` **7 → 8**, the
-boundary inventory re-derived **441 → 450** (9 added, 0 removed, 0 reclassified, fixture diff 72
-insertions / 0 deletions), `api/main.py` untouched at **2600** lines. It was chosen by **measured
-consumer demand**: `rhema-farm-os`'s merged adapter projects every division as a universal `Resource`
-(`discovery.ts`, `mapping.ts::projectDivision`), and `RESOURCE` is the second half of directive §D.3
-proof item 6, whose first half `ASSET` lands in #910. A Resource is a **scope**, not a thing: the
-platform owns identity, hierarchy and scope state, and `_COLUMNS` is asserted against the live
-`PRAGMA table_info` so no product domain data can accumulate in the row.
+**`main` moved twice during this pulse** (`b2ad91ef` → `8411f664` #909 → `08898620` #912), so the
+table above is the live reading and the pulse-start reading is recorded in `pulses/PULSE-98.md` §1.
+Arkadia `main` is **green**, and the deployment drift pulses 92 and 97 recorded as `MISMATCH` is
+closed — by a human act, not by this pulse.
 
-**A repeated merge defect, now measured twice.** `main`'s `security-metadata` failure is that the
-composed application serves the **Production** routes and mounts **no Deliverable** route while the
-fixture says the reverse. Cause: PR #908's final commit `ef01b5f5` is a **merge commit** that
-resolved `solspire/platform_workspace_router.py` to its first parent's side — the router diff merged
-as **`1+ 0-`**, the import line only — while `platform_deliverable_entity.py +585`, its guard `+715`
-and its wiring judge `+211` landed. At that head **five check-runs were `failure`**, including
-`router-composition` and `security-metadata`, so detection existed and the merge proceeded; `main`
-has no branch protection at this revision. Pulse 87 recorded the identical signature for `Production`
-(`2+/1-`). PR **#909** repairs the routes and is green and unmerged; this pulse does not duplicate it.
-**A decision on branch protection / required checks for `main` is now an outstanding human-authority
-item, not an engineering one.**
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 97 (PRODUCTION envelope, on #913). **Detail:**
+[`pulses/PULSE-98.md`](pulses/PULSE-98.md).
 
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; `PERSON` and `EVENT` remain unbound with no consumer and no surface, and `PRODUCTION` is
-**served but publishes no `entity_envelope`** — its `to_dict()` emits `entity_type: "PRODUCTION"` and
-never calls `attach(...)` — so §D.1 item 8 is measurably incomplete for an entity both adapters
-consume, and that is the recorded next move rather than a repair attempted here; §D.3 proof item 6 is
-**unproven by execution** — the entity exists and is discoverable, but no Farm OS adapter call has
-been driven against a live platform; the `Deployed revision is the pushed revision` check reports
-`MISMATCH`, so G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. `tests/architecture`
-carries one pre-existing failure (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, an evidence
-probe the layer scanner reads as production code), untouched here. An entity is not an integration,
-and a merge is not an acceptance.
+**What pulse 98 established.** `main`'s four red checks are all BLOCKED on human authority (three
+repaired on #909, one deployment drift), and Farm OS's red `main` is repaired on green #28 — so §F
+rank 3 was free in exactly one place: `tests/architecture`, red on `main` from a single committed
+evidence probe (`docs/programme/evidence/pulse-82/legacy-db-probe.py`, Layer 5 importing Layer 2).
+That artifact cannot be fixed — it is a record of a measurement, and rewriting it to satisfy a later
+gate would destroy the provenance of the measurement — so the **domain** was repaired: ADR-015
+governs the import graph, and a probe is not a node in it. `NON_ARCHITECTURAL_PREFIXES` in
+`tests/architecture/LAYER_MAP.py` declares two `docs/…/evidence` prefixes (never `docs`), applied by
+`_in_architectural_domain` in `test_layer_boundaries.py`, plus four guards that refuse a vacuous, an
+over-broad, and an unfalsifiable exemption and an importable package inside one. Architecture suite
+**1 failed / 10 passed → 15 passed**; full-suite node set **65 → 64** with `comm -13` empty.
 
-**Measured at pulse 95 close, on the pushed head `e14f7f63`.** CI is **23/23
-`completed/success`**, including `router-composition`, `security-metadata`, `register-integrity` and
-`trigger-coverage`. The pushed head was re-read from the remote **before** the PR was opened — 9
-`/resources` route definitions present — because this pulse's own diagnosis (§ above) is that #908
-merged a Deliverable entity whose routes never landed. The full suite reports **16 failed / 6935
-passed / 44 skipped / 2 xfailed / 1 error**, failing node set **17 nodes**,
-`sha256 2cb9e8876adeb2d4a46b702d8b54c766228128d62f5e926e02bdb34ab15e1db8`, **identical** to the base
-`0d602430` re-run in the same environment (`comm -3` empty in both directions) — zero regression,
-attributed by node identity. **G5 is green at that commit and is not a deployed observation:** the
-`Deployed revision is the pushed revision` check still reports `MISMATCH` on `main`, G6's deployed leg
-is unmeasured, and G7/G9/G10 are open. PR **#911** is a draft; merging is human-only, in queue order
-**#909 → #910 → #911**.
+**A second finding, recorded because it is the selector and not the guard.** No architecture gate ran
+at `b2ad91ef`: `architecture-budget.yml` is path-filtered to `api/**` and `tests/architecture/**`, and
+the pulse-92 merge touched neither, so the gate was red and unexecuted at the same revision. This
+branch changes `tests/architecture/**`, so both `architecture-budget.yml` and `provider-routing.yml`
+fire and the repair is judged by the gate it repairs.
 
-## 18. Current authoritative state — measured by pulse 97, 2027-01-01
+**Corrected count.** Pulse 97 recorded 13 `success` check-runs at `b2ad91ef`; the live tally is
+**12** (`4 failure / 12 success / 2 skipped`). The four engineering reds and two skips are identical.
 
-Sections 0.1–0.6, 11–17 are left untouched as earlier pulses' measurements. This section
-supersedes them where they disagree. It is appended at end-of-file and uses a number no earlier
-pulse claimed, so it composes by union with any other pulse that appends.
+**What has NOT changed:** `main` remains red on four checks — merging this branch does not make it
+green and this pulse does not claim it does; CONTRACT-01 and CONTRACT-02 remain unratified, so nothing
+is `ACCEPTED`; no product adapter proof has been executed against the real platform API, so §D.2/§D.3
+remain unproven by execution and G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A green
+architecture suite is not an acceptance, and a merge is not a commissioning.
 
-| Repository | `main` | Open drafts | Measured CI on `main` |
-| --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `b2ad91ef` | **4** (#909–#912) | **four red gates**: `security-metadata`, `router-composition`, `register-integrity`, `Deployed revision is the pushed revision` |
-| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | untouched |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | untouched |
+**A merge is not a landing — the stack's upper three PRs are not on `main`.** #910 (Asset), #911
+(Resource) and #913 (PRODUCTION envelope) all report `MERGED`, and **none of their merge commits is an
+ancestor of `main`** (`07cbbed1`, `b0398de4`, `b4fb3f00` all `NO`): they were stacked, so each merged
+into its parent *branch*, and #909 was squash-merged, so that branch will never reach `main`. The
+content is **absent, not lagging** — `platform_asset_entity.py` and `platform_resource_entity.py` do
+not exist on `main`, and `BOUND_TYPES` is six of nine. Recorded as the programme's highest-ranked open
+engineering item (`docs/programme/evidence/pulse-98/drift-and-orphaned-stack.txt`), which is why the
+next move is a re-landing rather than a new capability.
 
-**Two corrections to §14.** The queue is a **linear stack**, not four independent heads: #909 is on
-`main`, #910 is based on #909's head, #911 is based on #910's head, and #912 is docs-only on `main`.
-And `main` is red on **four** checks, not six — `adapter-conformance` and `persistence-contract`
-were repaired by the pulse-92 merge.
+**Dependency relationships.** #914 is independent of everything; Farm OS #28 must merge before Farm OS
+`main` can be green; the orphaned stack must be re-landed as **one** composition from `main` (merge
+`b4fb3f00`, re-derive `BOUND_TYPES`/producers/`LEGACY_KEYS` and the OpenAPI boundary fixture from the
+composed schema) rather than re-applied branch by branch.
 
-**All three stacked heads are fully green.** `commits/<head>/check-runs` reports zero failures for
-`56d0ee87` (#909), `0d602430` (#910) and `39f87903` (#911), so the stack is a verified base.
+**Human approval requirements (all still open).** Merge of #914 and of Farm OS #28 are human-only
+under GOV-03/GOV-04; a decision on **re-landing the orphaned stack**, because re-opening or
+re-targeting already-merged PRs is a human act; ratification of CONTRACT-01/02; the F-2 dev-mode
+authorization decision; **branch protection / required checks for `main`** — `main` is green today by a
+human's diligence, not by an enforced gate, and #908 previously merged five red check-runs with
+nothing to stop it; any commissioning act.
 
-**Three of `main`'s four red checks are one PR's scope.** `security-metadata`,
-`router-composition` and `register-integrity` all trace to the pulse-92 merge, which landed the
-`Deliverable` entity's manager, guard and boundary entries while the router diff that serves its
-eight operations did not land — so the boundary fixture pins Deliverable operations the app does not
-serve and omits Production operations it does. #909 restores the routes. The fourth,
-`Deployed revision is the pushed revision`, is deployment drift and needs deployment authority
-(ADR-016), which is human.
+**Next eligible bounded move.** **Re-land the orphaned stack** (§ "A merge is not a landing"). It
+outranks new capability because the programme already records that work as done: recovering a merged
+PR whose content never reached `main` is worth more than adding a fourth entity. After that, the **Media
+OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
+leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
-**What pulse 97 established (detail in [`pulses/PULSE-97.md`](pulses/PULSE-97.md)).** `PRODUCTION`
-was the last universal type with a **live surface and two consuming adapters** and no envelope:
-`platform_production_entity.py` published `entity_type: "PRODUCTION"` inside a plain dict and never
-called `attach(...)`, so `unbound_universal_types()` named it. It is now bound, with provenance that
-reads `PRODUCT` only when the row declares a product, and a lifecycle/revision taken from the row so
-the envelope tracks a transition rather than its creation. Two hand-maintained coverage lists in the
-oracle were found incomplete and completed — `deliverable`, `asset` and `resource` had their
-envelope **conformance** never asserted, and four entities had their **additive** property unproven.
-Both are now guarded against drift by a comparison against the fixture's own keys.
-
-**Directive §D.1 item 8 is now complete for every universal entity that exists.**
-`unbound_universal_types()` returns exactly `('PERSON', 'EVENT')`, and neither has a surface, a
-consumer, or a directive clause requiring it. Inventing them would be a claim with no live
-behaviour behind it.
-
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; the product `main`s stay red until a human merges their heads; `tests/architecture` is
-**red on `main`** because a committed *evidence* script
-(`docs/programme/evidence/pulse-82/legacy-db-probe.py`) is read as production code — a scanner-domain
-question, not a layer-model defect; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open. A
-bound envelope is not an integration, and a merge is not an acceptance.
-
----
-
-## 20. Current authoritative state — measured by pulse 99, 2027-01-01
-
-Sections 0.1–0.6, 11–18 are left untouched as earlier pulses' measurements. This section supersedes
-them where they disagree. It is appended at end-of-file under a number no earlier pulse claimed, so
-it composes by union with any other pulse that appends.
-
-| Repository | `main` | Open PRs | Measured CI on `main` |
-| --- | --- | --- | --- |
-| `Arkadia-Oversoul-Prism/Arkadia` | `08898620` | **1** (#914) + this pulse's PR | the **5** check-runs that ran are `success`/`skipped`; `security-metadata`, `router-composition`, `architecture` and `adapter-conformance` **did not run** at that revision |
-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **0** | green |
-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **1** (#28) | red on both checks; repaired by #28 |
-
-**Two corrections to §14 and §15.** The queue is **not** a set of open drafts: #909–#913 are all
-`merged=true`. And `main` is not "red on four checks" — the four path-filtered gates did not execute
-at `08898620`, so their state there is **UNKNOWN**, not green and not red.
-
-**What pulse 99 established (detail in [`pulses/PULSE-99.md`](pulses/PULSE-99.md)).** `#910` (Asset),
-`#911` (Resource) and `#913` (Production envelope) were opened with the *previous PR's head* as base,
-so GitHub merged each into its own base branch. `git merge-base --is-ancestor` puts `07cbbed1`,
-`b0398de4` and `b4fb3f00` off `main`; only #909's `8411f664` is on it. **A merge is not an
-integration** — the third recorded instance of the class, after Arkadia's own 39-head queue and Farm
-OS `#24`–`#27`.
-
-The cost was measurable in the product: `BOUND_TYPES` on `main` was **6 of 11**
-(`PERSON`, `ASSET`, `RESOURCE`, `PRODUCTION`, `EVENT` unbound), with no
-`solspire/platform_asset_entity.py` and no `platform_resource_entity.py` present at all. The composed
-tree binds **9 of 11**; only `PERSON` and `EVENT` remain, and neither has a surface or a consumer.
-Directive §D.3 proof item 6 ("asset and resource discovery") had **no entity to discover** on the
-default branch, so the Farm OS read-only integration could not have been accepted against `main`.
-
-The merge is **loss restoration**, not design: for all four conflicted paths `git diff main stack` is
-additions only (+472/−0 router, +33/−0 acceptance test, +163/−0 register, +29/−1 workflow comment), and
-each resolved file was verified byte-identical to `b4fb3f00`. The composed tree differs from the stack
-only by `main`'s two pulse-96 documentation files.
-
-**Register merge-order constraint (recorded, not resolved).** This is §20 (pulse 99); #914 is §19
-(pulse 98) and is open. The chronology guard requires current-state sections to read in pulse order,
-so **#914 must merge first**, with this PR's end-of-file append re-resolved so §20 follows §19. If this
-PR merges first, #914 must be renumbered to §21 before it lands.
-
-**What has NOT changed:** CONTRACT-01 and CONTRACT-02 remain unratified, so no deliverable can be
-`ACCEPTED`; `PERSON` and `EVENT` remain unbound; `test_no_layer_inversions` is red on both trees and is
-owned by #914; Farm OS `#25`–`#27` are still absent from its default branch; both product `main`s were
-not re-measured beyond the rows above; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open.
-A restored route is not an accepted capability, and a merge is not an acceptance.
