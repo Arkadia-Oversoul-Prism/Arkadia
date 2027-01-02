@@ -1,0 +1,31 @@
+# Composition with PR #929 (head 0a5447305998f9f1e50869767d027c333745c89e)
+# branch revert/ao-integrity-01-r02a-withdraw-event-917
+# This branch and #929 are the only two open changes touching
+# .github/workflows/platform-adapter-conformance.yml, so their composition is the
+# one a human merge order has to satisfy.
+
+## 1. textual merge: one conflicted path
+$ git -c ... merge --no-edit origin/revert/ao-integrity-01-r02a-withdraw-event-917
+Auto-merging .github/workflows/platform-adapter-conformance.yml
+CONFLICT (content): Merge conflict in .github/workflows/platform-adapter-conformance.yml
+Automatic merge failed; fix conflicts and commit the result.
+
+## 2. the conflict is adjacency, not semantics
+Both sides edit the end of the adapter-conformance job:
+  #929 removes 'Execute the universal Event entity guard' (it withdraws #917);
+  this branch appends the integration-proof job immediately after that step.
+Resolution keeps both intents: EVENT step absent, integration-proof job present.
+Neither change is rewritten and no hunk is dropped.
+
+## 3. composed tree measured
+$ python -m pytest tests/test_platform_adapter_conformance_ci_wiring.py \
+                     tests/test_platform_integration_proof.py \
+                     tests/test_platform_adapter_conformance.py \
+                     tests/test_derive_adapter_manifest.py \
+                     tests/test_platform_workspace_router.py -q -rEf
+108 passed, 1 skipped
+
+For comparison, the same five files on main c49f6e6d cannot run: solspire/
+platform_workspace_router.py:1554 raises SyntaxError, so platform_facts() dies at
+import and every conformance node errors. The composed tree is green because #929
+restores importability; this branch alone leaves that defect to #928/#929 as claimed.
