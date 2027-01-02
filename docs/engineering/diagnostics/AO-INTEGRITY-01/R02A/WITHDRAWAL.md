@@ -108,5 +108,19 @@ governance (R-03), not a withdrawal. It is reported here, not fixed.
 | G4 testing | FAIL | **restored to baseline shape**: 35 nodes, 31 of them pre-existing, 0 introduced |
 | G5 CI | FAIL | open — this pulse submits no green-run claim; the four F-11 guards are red by design |
 
+## 8. CI on `9491cdf2` — three red, all attributed, none ours
+
+16 checks pass, 3 fail:
+
+| check | failure | attributed to |
+|---|---|---|
+| `router-composition` | `test_platform_person_entity` answers `Not Found` | F-07 — PERSON publishes no route; red at baseline too |
+| `security-metadata` | `test_openapi_boundary_determinism`: composed app serves **450** operations, fixture pins **456** | F-06 — pre-existing drift, and the baseline worktree produces the **identical message**, so the revert changed neither the count nor the verdict |
+| `adapter-conformance` | `integration-proof` job absent | F-11 — #921's gate, see §6 |
+
+The `security-metadata` message deserves a second look: at baseline `5727edfe` the composed
+application also serves exactly 450 operations. The reverted tree reproduces the baseline's
+operation surface precisely.
+
 Not merged, not deployed, no force-push, no production contact, no stranded-PR recovery, no CI
 configuration change. Human review is mandatory before merge.
