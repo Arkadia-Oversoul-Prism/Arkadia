@@ -325,3 +325,109 @@ OpenHands is requested to implement AWI-01 as a controlled engineering programme
 - `COMMISSIONED`: only after separate Founder authorization and verified production evidence.
 
 **Initial state:** G1 = NOT_STARTED; G2 = NOT_STARTED; G3 = NOT_STARTED; G4 = NOT_STARTED. Production = NOT AUTHORIZED.
+
+
+## 14. AWI-01 revision — reuse-first integration with existing Arkadia surfaces
+
+**This section is an authoritative amendment to Sections 9–12. Where earlier wording implies a new Workforce dashboard, new global navigation destination, separate identity system, or parallel registry, this amendment takes precedence.**
+
+### 14.1 Product and UI decision
+
+AWI-01 MUST be implemented as an integration and completion programme within the existing Arkadia One application shell. Do not create a second workforce application, standalone dashboard, duplicate command centre, parallel identity/tenant model, or new global navigation destination.
+
+The intended experience is one Arkadia application with role- and workspace-scoped capabilities. Different users receive different responsibilities and permissions within the same product; they do not receive disconnected products.
+
+The following existing routes/surfaces are the preferred integration locations, subject to fresh source verification:
+
+| Existing surface | AWI-01 responsibility | Required approach |
+|---|---|---|
+| SolSpire / Enterprise (/enterprise) | Business workspace, commercial overview, campaign and opportunity work | Extend existing canvas, project context, opportunity radar and proposal ledger. Do not assume the enterprise projection is wired merely because the route renders. |
+| Weaver (/weaver) | Orchestration visibility, approval queue, execution and evidence | Extend existing read models with governed actions only where the current policy and backend support them. Preserve read-only status where action authority is absent. |
+| Engineering Lab (/engineering-lab) | Engineering agent registry, missions, sessions, artifacts and repository execution | Reuse and generalise compatible registry/execution contracts for the workforce. Do not fork a competing registry. |
+| Operator (/operator) | Authority, policy boundaries, evidence and audit oversight | Extend existing governance controls and audit views; never weaken reserved Founder authority. |
+| Projects (/projects) | Workspace/project-scoped tasks, resources, files and activity | Reuse canonical project/task context and enforce project membership and resource scope. |
+| Arkana | Conversational task intake, instructions, summaries and human/agent handoffs | Use the existing conversational surface as an entry point, not a second agent runtime or source of authority. |
+| Settings | Identity, integrations, security and provider configuration | Reuse existing settings and connection management. Do not create duplicate credential stores. |
+
+The route list above is a hypothesis to verify against current source and deployed behaviour, not proof that every described capability is complete. OpenHands must inspect the exact current main tree and production route/component wiring before implementation. Record route, component, API/contract, persistence, authorization and test evidence for every mapping.
+
+### 14.2 Reuse-first discovery and architecture reconciliation (mandatory first phase)
+
+Before implementation code, OpenHands MUST produce a source-to-spec and production-surface reconciliation report containing:
+
+1. Current main SHA, owned branch/base, open PR and CI state, repository instructions, lane ownership and relevant ADRs.
+2. Route/component inventory for the surfaces in 14.1, with exact source paths and observed runtime behaviour where safely verifiable.
+3. For each AWI-01 requirement: IMPLEMENTED, PARTIAL, READ_ONLY, UI_ONLY, BACKEND_ONLY, ABSENT, or BLOCKED, with evidence and confidence.
+4. Existing identity, tenancy, workspace/project, role, agent registry, mission/session, task, approval, policy, execution, audit, CRM/opportunity/proposal, campaign/content and integration contracts.
+5. Reuse/extension decision for every domain object and capability. New entities, routes, components, services, tables or dependencies require a documented gap and justification.
+6. Authorization matrix for Founder, Revenue Operations Operator, Marketing Operator, Sales Operator, Engineering Operator, Governance/Compliance Operator and Customer/Client. Distinguish UI visibility from server-side authorization; prove both.
+7. A route-by-route and role-by-role test plan, including negative access tests, and a dependency decision record.
+8. A migration and compatibility plan that preserves existing users, projects, data, links and workflows.
+
+No code implementation begins until the reconciliation report identifies a safe, bounded first implementation slice. If a critical baseline blocker prevents reliable inspection or tests, report it with exact evidence and stop rather than layering new work over it.
+
+### 14.3 No-new-surface rule
+
+- Prefer extending existing pages, panels, tabs, contextual views, command palette actions and shared components.
+- Add a new route or global navigation item only if the discovery report proves the requirement cannot be safely and clearly met within existing surfaces. Such an exception requires a written rationale, affected-user analysis, accessibility review and explicit Founder approval before implementation.
+- Do not create a decorative dashboard or display ungrounded metrics. Unknown, unavailable, stale and not-yet-connected data must be visibly distinguished from zero and from verified values.
+- Do not expose action controls unless a corresponding backend operation exists and enforces the same authorization and policy. Disabled/read-only states must explain the missing authority or prerequisite.
+- Avoid duplicating registry, task, approval, run, evidence, CRM or identity state across surfaces. Use canonical APIs/read models and explicit projections.
+- Do not treat route existence, a rendered shell, mocked data, successful build or a green check as end-to-end capability evidence.
+
+### 14.4 Role-aware user experience
+
+The same application shell must support distinct, least-privilege workspaces:
+
+| Role | Primary existing surfaces | Expected work |
+|---|---|---|
+| Founder / Executive | SolSpire, Operator, Weaver | Priorities, business oversight, reserved approvals, governance and commissioning decisions |
+| Revenue Operations Operator | SolSpire, Arkana, Weaver | Supervise commercial queues, maintain pipeline hygiene, prepare approval packets and coordinate handoffs |
+| Marketing Operator | SolSpire, Arkana, Weaver | Draft and review content, inspect sources, prepare distribution plans and monitor verified outcomes |
+| Sales Operator | SolSpire, Arkana, Weaver | Qualify prospects, prepare outreach/discovery/proposals and track evidenced pipeline transitions |
+| Engineering Operator | Engineering Lab, Projects, Weaver | Supervise engineering missions, inspect sessions/artifacts/PR evidence and report blockers |
+| Governance / Compliance Operator | Operator, Weaver | Inspect policy, access, approval decisions, run history and audit evidence |
+| Customer / Client | Their explicitly authorised project/workspace surfaces | View only assigned project information, approved deliverables and authorised communications |
+
+This is a target access model, not a claim that all roles or customer-facing capabilities already exist. Customer access must remain out of scope until tenancy, invitation, data isolation and customer-visible disclosure are verified.
+
+Backend authorization is authoritative. Hiding a navigation item or control is not a security boundary. Test direct API access, object-level scope, role changes, stale sessions and cross-workspace/project access.
+
+### 14.5 Five separate acceptance gates
+
+The original four gates remain, with the following clarified scope and one additional gate:
+
+- **G1 — Workforce Registry & Governance:** reuse/extend the existing registry, identity, workspace and Operator/Weaver policy contracts. No duplicate registry or identity system. Include role assignments, capability manifests, versioning and deny-by-default enforcement.
+- **G2 — Agent Execution & Run Ledger:** integrate existing Engineering Lab mission/session and runtime mechanisms with Weaver policy, approvals and evidence. One governed execution path; do not create a second runtime.
+- **G3 — Marketing Workflows:** implement draft/review/approval/distribution planning through existing SolSpire and Arkana surfaces, with Weaver governance and source-backed claims. No live publishing or paid spend.
+- **G4 — Sales Pipeline & Customer Handoff:** extend existing SolSpire opportunity radar and proposal ledger, plus canonical project/task handoff. No live outreach, booking, proposal sending, contracts or payment actions.
+- **G5 — Role-Based Operator Experience & Existing-Surface Integration:** demonstrate that each in-scope human role can complete its permitted tasks in the existing application shell, that prohibited actions are unavailable and server-denied, and that data and audit state remain coherent across surfaces. Verify navigation, empty/error/unknown states, responsive behaviour, accessibility basics, direct-route access and role transitions. No new global navigation destination by default.
+
+G5 is not a substitute for G1–G4. A polished interface cannot compensate for missing backend enforcement or workflow evidence. Conversely, backend capability does not pass G5 until the actual role-specific user journeys are tested in the existing UI.
+
+### 14.6 Revised delivery order and programme exit
+
+1. **R0 — Architecture reconciliation:** source-to-spec, route/component/data/auth map, reuse matrix, baseline CI and production-surface verification. Deliver report only; no product code.
+2. **G1 — Registry and governance.**
+3. **G2 — Governed execution and ledger.**
+4. **G3 — Marketing workflows.**
+5. **G4 — Sales pipeline and customer handoff.**
+6. **G5 — Existing-surface integration and role-based acceptance**, with focused UI work allowed alongside the relevant backend gate only when dependencies and evidence are explicit.
+7. **Commissioning proposal:** residual risks, role assignments, capabilities, environment, budgets, operator coverage, monitoring, disable/rollback and exact production actions.
+
+Every gate has a separate evidence report and separate human acceptance decision. R0 completion does not accept any gate. G1–G5 completion does not commission production. Production remains NOT AUTHORIZED until a separate explicit Founder decision.
+
+### 14.7 Revised deliverables
+
+Add or amend deliverables as follows:
+
+1. Architecture reconciliation report and production-surface verification matrix.
+2. Requirement-to-existing-route/component/API/data/policy mapping.
+3. Reuse-versus-new-build decision register.
+4. Role/permission matrix with positive and negative server-side authorization evidence.
+5. G1–G4 implementation and separate evidence reports.
+6. G5 role-based user journey evidence across existing Arkadia surfaces.
+7. Updated AWI-01 execution register, exact SHAs, test results, blockers and next legal action.
+8. Draft PR only, no merge/deploy/commissioning authority.
+
+**Initial status after this amendment:** R0 = NOT_STARTED; G1–G5 = NOT_STARTED; production = NOT AUTHORIZED.
