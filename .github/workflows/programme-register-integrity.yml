@@ -22,6 +22,8 @@ on:
       - 'docs/programme/**'
       - 'tests/test_programme_register_structure.py'
       - 'tests/test_programme_register_ci_wiring.py'
+      - 'tests/test_programme_register_currency.py'
+      - 'scripts/programme_register_currency.py'
       - '.github/workflows/programme-register-integrity.yml'
   push:
     branches: [main]
@@ -29,6 +31,8 @@ on:
       - 'docs/programme/**'
       - 'tests/test_programme_register_structure.py'
       - 'tests/test_programme_register_ci_wiring.py'
+      - 'tests/test_programme_register_currency.py'
+      - 'scripts/programme_register_currency.py'
       - '.github/workflows/programme-register-integrity.yml'
   # A path-filtered gate never runs at a revision that touches none of its inputs.
   # Dispatch lets the invariant be executed against an exact revision.
@@ -53,4 +57,5 @@ jobs:
           python -m pytest
           tests/test_programme_register_structure.py
           tests/test_programme_register_ci_wiring.py
+          tests/test_programme_register_currency.py
           -q
