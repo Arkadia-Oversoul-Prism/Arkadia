@@ -153,6 +153,11 @@ The failing step's log ends `SyntaxError: expected 'except' or 'finally' block` 
 router cannot be imported, so the proof cannot start a platform. `adapter-conformance` in the same
 run is red for the same line. Both are pre-existing on `main` and attributable to `059d01af`.
 
+Final check-run tally on head `2efea452`: **10 success, 3 failure**, and all three failures are
+the same line — `adapter-conformance` (pre-existing on `main`) and both `integration-proof` matrix
+entries (blocked by it). `register-integrity` is among the ten that pass, so register §20 is accepted
+by the gate that judges it.
+
 ## 5.2 The decisive experiment — the same invocation on a tree that imports
 
 A red job is not evidence that the job is sound, so the claim was measured rather than inferred. In
