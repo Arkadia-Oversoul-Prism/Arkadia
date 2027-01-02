@@ -94,10 +94,34 @@ Selection: `provider-routing.yml` names `scripts/**` and the gate's test file in
 `printf <evidence path> | python scripts/cp10_mutation_boundary_policy.py --judge`
 → PASS.
 
-## 6. What this does not do
+## 6. Full-suite measurement on the repair tree
+
+`PYTHONPATH=<tree>/archive/legacy_python python -m pytest tests/ -q -rEf
+--continue-on-collection-errors` on #933's tree (`1b04b5a6`):
+
+```
+11 failed, 7062 passed, 43 skipped, 2 xfailed, 1 error in 526.06s
+```
+
+12 failing/error nodes, and **none of them is one of the three the CI gate
+flagged**:
+
+- `ERROR tests/test_autonomy.py` — the CE-01 module-vs-package collision, reserved
+  to the sovereign and pre-existing;
+- 10 × `tests/test_mission_lifecycle_adapter_contract.py` — the documented
+  environment-only class (needs `web/arkadia_console/node_modules/typescript`);
+- 1 × `tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate`.
+
+So the three nodes are not reproduced here: they pass in isolation (8 passed) and in
+the full local run. CI's 20 nodes vs this 12 is an environment delta at the same
+tree, not a divergence in the code — and it does not change the repair, which
+addresses the gate's *classification*, not the nodes' outcomes.
+
+## 7. What this does not do
 
 - It does not make #933 green. The baseline must be **re-derived from a revision
   that imports** (the last one is `5727edfe`, #917's parent). That replaces the
   recorded baseline record and is a separate, human-authorised move.
 - It does not merge, deploy, or accept anything. #941 is a draft.
-- No full-suite count is claimed: the run was started and not completed in-pulse.
+- The full-suite figure above is this sandbox's environment; it is not a CI count
+  and is not comparable to CI's node set without normalising by node identity.
