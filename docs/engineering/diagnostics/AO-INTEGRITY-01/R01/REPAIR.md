@@ -113,7 +113,47 @@ reported instead (F-12, F-13 in `registers/05-integrity-findings.json`).
 passed on `main` only because the file it should inspect could not be parsed. It is red now
 because the defect it exists to catch is real. Suppressing it would be the wrong repair.
 
-## 5. State of the gates after R-01
+## 5. The repair is necessary but not sufficient — the app still cannot publish its schema
+
+Fixing the syntax let the app be imported and its route table be built. It did not make the app
+whole, because the same function still references a type that does not exist:
+
+```
+>>> import api.main; api.main.app.openapi()
+PydanticUserError: TypeAdapter[typing.Annotated[ForwardRef('CreateEventBody'), ...]]
+is not fully defined
+```
+
+Every endpoint that reads the OpenAPI document — the console's endpoint registry, the security
+metadata gate, the MVP2 boundary gate — is therefore still broken. That is why `security-metadata`,
+`mvp2-validation` and `adapter-conformance` are red on this branch, and it is why the repair cannot
+be the whole answer.
+
+### Measured alternatives
+
+Three trees, same harness:
+
+| tree | `import api.main` | `app.openapi()` | platform routes | 13 comparable modules |
+|---|---|---|---|---|
+| `main` `c49f6e6d` | **fails** (SyntaxError) | fails | 0 served | n/a — cannot collect |
+| + except clause (this branch) | OK | **fails** (`CreateEventBody`) | 83 | 22 failed / 23 errors |
+| `main` with `059d01af1` reverted | OK | **OK** | 82 | **1 failed / 250 passed** |
+
+The single failure on the reverted tree is `test_the_unbound_types_and_the_capability_row_agree` —
+the repository's own guard reporting that the capability row still claims EVENT is bound. That is
+F-04, and it is the correct signal.
+
+The revert was probed in a scratch worktree at `c49f6e6d` with `git revert --no-commit 059d01af1`:
+no conflicts; two files auto-merged (`tests/test_platform_adapter_conformance_ci_wiring.py`,
+`tests/test_platform_entity_envelope.py`). Nothing was committed or pushed.
+
+### Consequence for the next move
+
+R-01 cannot close G5 on its own. The EVENT feature must be either completed — accessor, request
+model, envelope binding, corrected capability row — or withdrawn and re-implemented under its own
+directive. That choice is the owner's: it is a scope decision, not a repair decision.
+
+## 6. State of the gates after R-01
 
 | Gate | Before | After | Why not closed |
 |---|---|---|---|
