@@ -1461,3 +1461,163 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 26. Pulses 99–105 landed with no register section — reconstructed, measured by pulses 99–105
+
+Sections 0.1–0.6 and 11–15, 19 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93/98
+measurements. This section is **not** a new measurement of the tree; it records a gap in this
+document that was measured at `main` `c49f6e6d` (2027-01-02) and closes it from the pulse records
+those pulses wrote.
+
+### 26.1 What was measured
+
+At `main` `c49f6e6d`, `docs/programme/pulses/` carries records through **`PULSE-105.md`** while the
+newest state section in this register reads **`measured by pulse 98`** (§19). Seven successful
+pulses — 99, 100, 101, 102, 103, 104, 105 — landed with **no register section**, and no gate
+reported it:
+
+```
+python scripts/programme_register_currency.py --derive
+  register frontier: 98
+  records present:   105
+python scripts/programme_register_currency.py --check
+  the register is behind the tree: unreported pulse records 99, 100, 101, 102, 103, 104, 105
+  exit 1
+```
+
+Nothing was *structurally* wrong, which is why `tests/test_programme_register_structure.py` stayed
+green throughout. Every one of its assertions asks **register → record** ("every named pulse has a
+record file"). The direction that failed was **record → register**, and no guard asked it.
+
+### 26.2 The gap was invisible, not merely unmade
+
+Two commits are the evidence, because their messages assert a register update that their diffs do
+not contain:
+
+| commit | message | files actually changed |
+| --- | --- | --- |
+| `ba0998c7` | "**Programme register §25** and pulse 104: Farm OS's three stranded domains composed (#920)" | `docs/programme/pulses/PULSE-104.md` only — 141 insertions, **0** to this file |
+| `3a44a6ed` | "Pulse 105 — the Farm OS read-only integration, executed … (#921)" | evidence, `pulses/PULSE-105.md`, two scripts, three tests — **0** to this file |
+
+A commit message that claims a register update is not a register update, and a pulse report is not
+a register section. This is the same claim-versus-diff class the programme has recorded before
+(PR #214's copy-pasted body), applied to the file the directive makes canonical.
+
+### 26.3 The reconstructed records
+
+Titles below are read from each record's own first heading, not restated from memory:
+
+| pulse | record | title |
+| ---: | --- | --- |
+| 99 | `pulses/PULSE-99.md` | Pulse 99 — three PRs recorded as merged, and none of them on `main` |
+| 100 | `pulses/PULSE-100.md` | Pulse 100 — `PERSON` was the last universal entity with a surface and no binding |
+| 101 | `pulses/PULSE-101.md` | Pulse 101 — the last unbound universal entity, and the gate that must execute it |
+| 102 | `pulses/PULSE-102.md` | PULSE 102 — the open queue does not compose, and the composition closes the last two universal types |
+| 103 | `pulses/PULSE-103.md` | Pulse 103 — Nine Media OS pull requests were merged, and `main` received none of them |
+| 104 | `pulses/PULSE-104.md` | Pulse 104 — Three Farm OS domains were merged and `main` received none of them |
+| 105 | `pulses/PULSE-105.md` | Pulse 105 — the Farm OS read-only integration, executed for the first time |
+
+The recurring finding in **four of these seven titles** is one class, and it is the programme's
+dominant integration failure: *a pull request recorded as merged, whose content never reached
+`main`* (99, 103, 104) or *a merged-but-stranded queue* (102). Pulse 98 recorded the same class for
+the Arkadia stack (`07cbbed1`, `b0398de4`, `b4fb3f00` all `MERGED`, none an ancestor of `main`).
+
+### 26.4 What this section does not claim
+
+It does **not** re-measure the tree at 99–105, and it does not supersede any of those pulse reports.
+Pulses 106–119 exist only on unmerged heads and are therefore absent from this tree's record set —
+the gap recorded here is the gap *this tree* carries, not the programme's full live lag. It does not
+close any gate, accept any deliverable, or claim any merge. A register that is current is a
+precondition for a fresh-sandbox pulse being able to reconstruct state; it is not evidence that the
+state is good.
+
+### 26.5 The mechanism, and why this appendix is a range and not seven sections
+
+Every pulse since 47 recorded its state by appending a `## NN.` block at end-of-file, so two
+appends at one position are mutually exclusive — measured by pulse 69 as the single reason the
+queue would not compose ("the programme's durable-memory file is the single paragraph that prevents
+the programme's work from integrating") and re-measured by pulse 119 as the §41 collision between
+`#933` and `#942`.
+
+Writing seven sections here would reproduce that defect seven times. A single section that names a
+**closed range** (`measured by pulses 99–105`) states the same seven facts in one append, and
+`scripts/programme_register_currency.py` parses the range form so the claim is checkable rather
+than decorative. `tests/test_programme_register_currency.py` holds the frontier invariant that
+would have caught this gap, with a negative control that fails on the pre-repair shape and a
+positive control that is silent once the register reaches the newest record.
+
+## 27. Current authoritative state — measured by pulse 120, 2027-01-02
+
+Sections 0.1–0.6, 11–15 and 19 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93/98
+measurements, and §26 records the seven-pulse gap this section supersedes. This section is appended
+at end-of-file with a number no earlier pulse claimed.
+
+| Repository | `main` | Open PRs | State |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **19** (all drafts) | **`main` does not import** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **3** (all drafts) | green; six §D.2 domains only on #30 |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | **3** (all drafts) | all three `MERGEABLE`/`CLEAN` |
+
+**Milestone active:** Deliverable 1 (Arkadia One) — gate closure; **blocked** at the boot surface.
+**Last successful pulse:** 105 (Farm OS read-only integration, executed). **Detail:**
+[`pulses/PULSE-120.md`](pulses/PULSE-120.md).
+
+**What pulse 120 established.** `main` cannot import: `solspire/platform_workspace_router.py:1554`
+opens `try:` and never closes it — the EVENT handler lost its `except` clause, its `CreateEventBody`
+model and its `_events()` helper to a merge resolution. Proven three ways (direct `ast.parse`,
+the whole 956-file tracked corpus, and the repository's own `tests/test_boot_syntax_boundary.py`).
+
+The gate was **not** at fault. `boot-syntax.yml` fired on `push`/`main`/`**/*.py` and returned
+**failure** at `059d01af` (the breaking commit), `52bbb2e7` and `3a44a6ed`. `main` head `c49f6e6d`
+has no boot-syntax run because it is a docs-only commit and the filter is correctly silent. The
+defect is that `main` has **no branch protection and no rulesets**: a red required gate blocked
+nothing, and three further commits merged over a broken `main`.
+
+**Why this pulse did not repair it.** The repair exists twice and both are drafts — #928 (4 files:
+`except` + body model) and #933 (36 files, the composed landing). Pulse 119 measured #927 as
+import-only and therefore incomplete (`app.openapi()` raises `PydanticUserError`). Merging is
+human-only under GOV-03/GOV-04, and opening a third competing repair for the same broken `main` is
+the pattern pulses 118 and 119 both named as the failure. Rank 3 is therefore **BLOCKED on human
+merge authority**, and this pulse took the highest-ranked *eligible* move instead.
+
+**The bounded move (rank 2 — architectural dependency).** Directive §B requires one canonical
+register updated at every successful pulse, and it was not being updated: records exist through
+`PULSE-105` while the newest state section read `measured by pulse 98`, so **seven successful
+pulses landed with no register section** and every structure guard stayed green — every existing
+assertion asks *register → record*, and the failing direction was *record → register*. Two commits
+show the gap was invisible rather than unmade: `ba0998c7` is titled "Programme register §25 and
+pulse 104" and changed `pulses/PULSE-104.md` only; `3a44a6ed` ("Pulse 105") changed no line of this
+file.
+
+Now implemented: `scripts/programme_register_currency.py` derives the register's frontier and the
+records present, and reports every record newer than the frontier that no section reports;
+`tests/test_programme_register_currency.py` (**22 nodes**) holds the invariant with positive and
+negative controls and its own executes-to-selects wiring proof; §26 reconstructs 99–105; and
+`programme-register-integrity.yml` selects **and** executes the new guard (5 added lines). The guard
+immediately enforced itself against this pulse's own record before §27 existed — the exact
+behaviour that was missing.
+
+The range form (`measured by pulses 99–105`) is deliberate: every head appends a `## NN.` block at
+end-of-file, so two appends at one position are mutually exclusive — pulse 69's finding, re-measured
+by pulse 119 as the `§41` collision between #933 and #942. Seven reconstructed records stated as
+seven sections would reproduce that defect seven times.
+
+**Measured.** Register guards **56 passed**; architecture **15 passed**; workflow scanners **469
+passed**; CP10 mutation boundary **PASS**; live negative controls red→green on the real register and
+the real workflow, both restored byte-identically. Regression by node identity, not counts: the
+failing/error node set is **identical** on `main` and on this branch (1 node, sha256
+`f4fd8a45c12de6462e204d19402b197ffb069ef1134032522bee719771f43ae0` — `main`'s own boot defect), and
+`--collect-only` attributes the new work (currency guard 22; the two existing register suites 34 on
+both trees).
+
+**Dependency relationships.** Nothing in Arkadia One can be verified until the boot repair lands
+(#928 or #933). Media OS #30 must precede #31 and #32. Farm OS #28 must precede #29 and #30. Every
+queued regression claim was measured against an unimportable baseline and is **not transferable** —
+the failing/error node set must be re-derived on a repaired `main` before any head is re-judged.
+
+**Human approval requirements (all still open).** Land the Arkadia boot repair; add branch
+protection / required checks to `main`; land the Media OS and Farm OS queues; ratify CONTRACT-01 and
+CONTRACT-02; any deployment, commissioning or acceptance act.
+
+**Next eligible bounded move.** Re-measure each repository's queue as a **composition** after the
+boot repair lands. Do not open another repair head for the same broken `main`.
