@@ -1,0 +1,55 @@
+# Pull-request queue check-run matrix (draft PRs, base main)
+# captured: 2027-01-02T14:19:32Z
+# convention: one line per check-run; counts are per conclusion
+
+#924  1c8c236ac7f9
+      success=7
+      FAILING: none
+#926  7b0193e1d498
+      failure=2 skipped=1 success=4
+      FAILING: bundle-beta-evidence, beta-beta-02-hausa
+#927  bcd40b6b646d
+      failure=5 success=10
+      FAILING: mvp2-validation, boot-syntax, router-composition, security-metadata, adapter-conformance
+#928  fe0109a1f564
+      failure=3 success=17
+      FAILING: security-metadata, adapter-conformance, router-composition
+#929  0a5447305998
+      failure=3 success=20
+      FAILING: adapter-conformance, router-composition, security-metadata
+#930  86694c170d78
+      failure=3 success=13
+      FAILING: router-composition, adapter-conformance, security-metadata
+#931  bfaf2701bde6
+      failure=3 success=10
+      FAILING: integration-proof (rhema-farm-os, Arkadia-Oversoul-Prism/rhema-farm-os, 8c6c6ac8bdc12fde404cd7c34..., adapter-conformance, integration-proof (church-media-os, Arkadia-Oversoul-Prism/church-media-os, 93acb10fec9466e01aef5...
+#932  a20ff8e3a064
+      failure=2 success=18
+      FAILING: native-arkadia-golden-workflow, adapter-conformance
+#933  1b04b5a60e66
+      failure=1 success=24
+      FAILING: provider-routing
+#934  3caa0298d555
+      success=8
+      FAILING: none
+#935  591fff647246
+      success=8
+      FAILING: none
+#936  2bcc95600c08
+      failure=5 success=11
+      FAILING: test, boot-syntax, console-contract, stellar-contract, posture-currency
+#937  70fdcd6c65f7
+      success=8
+      FAILING: none
+#938  a06c4021f097
+      success=8
+      FAILING: none
+#939  2dfc4f2d92be
+      success=8
+      FAILING: none
+#940  82550874053e
+      failure=5 success=10
+      FAILING: posture-currency, boot-syntax, stellar-contract, test, console-contract
+#941  91d281763b7f
+      failure=1 success=12
+      FAILING: provider-routing

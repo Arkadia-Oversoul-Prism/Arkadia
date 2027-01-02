@@ -1,0 +1,23 @@
+# Programme-register section numbering across the open queue
+# captured: 2027-01-02T14:20:46Z
+# method: patch of docs/programme/ARK-ECOSYSTEM-001-REGISTER.md per open PR
+
+register on main ends at ...... §19 (pulse 98)
+#940  adds ..................... §31
+#931  adds ..................... §20
+#934  adds ..................... §20   <-- COLLIDES with #931
+#928  adds ..................... §33
+#933  adds ..................... §33   <-- COLLIDES with #928
+#930  adds ..................... §34
+#932  adds ..................... §35
+#936  adds ..................... §37
+#937  adds ..................... §38
+#938  adds ..................... §39
+#939  adds ..................... §40
+
+Two independent pairs of open PRs add the same section number.
+Every pulse appends a numbered section to one file, so the register is
+structurally conflicted; this is the same class pulse 112 recorded as
+'register-numbering-collision'. This pulse therefore appends §41, above
+every number in use, and records the collision rather than repairing it
+(a register format change is an owner decision).
