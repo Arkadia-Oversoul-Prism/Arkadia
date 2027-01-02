@@ -8,6 +8,9 @@ Reproduce every claim in `../../pulses/PULSE-108.md` from a clean checkout of th
 | `guard-before.txt` | the wiring guard reddens against `main`'s own blob — the live negative control, on the real file |
 | `guard-after.txt` | the same guard is green against this branch's blob |
 | `composition-929.txt` | this branch and #929 conflict by adjacency only, and the composed tree passes the five conformance suites |
+| `ci-run-53234235343.txt` | the restored job's first execution: 8/9 steps success, the ninth red on #917's `SyntaxError` |
+| `proof-media-os-composed-tree.json` | the proof against `church-media-os` `93acb10f` on a tree that imports — 12/12 PASS |
+| `proof-farm-os-composed-tree.json` | the proof against `rhema-farm-os` `8c6c6ac8` on a tree that imports — 14/14 PASS |
 
 ## Commands
 

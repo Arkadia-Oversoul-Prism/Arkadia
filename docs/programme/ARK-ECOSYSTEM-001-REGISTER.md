@@ -1519,10 +1519,9 @@ introduced, attributed by node identity. Composed with #929 in a detached worktr
 path, adjacency only, resolved to both intents, **108 passed / 1 skipped**. Evidence:
 `docs/programme/evidence/pulse-108/`, record `pulses/PULSE-108.md`.
 
-**Not claimed.** The job's execution inside a GitHub runner is unproven; what is proven is that the
-job is present, complete against its own guard, and pinned to revisions equal to both products' live
-default-branch heads (`93acb10f`, `8c6c6ac8`). G5 stays open: `main`'s `test` and `boot-syntax` are
-red on #917's defect, so no green-run claim is available for any branch until it is repaired.
+**Not claimed at the time of the repair.** The job's execution inside a GitHub runner was
+unproven, and G5 was open because `main`'s `test` and `boot-syntax` are red on #917's defect. That
+gap is now closed by measurement — §20.6.
 
 ### 20.2 Dependency relationships
 
@@ -1540,7 +1539,9 @@ withdraws the same commit #928 completes). This pulse is independent of all four
    three repositories, which is how #917 merged with 12–13 red checks. Repository settings, human.
 5. **The conformance gate's product pins are static.** Nothing re-derives them when a product `main`
    advances, so the gate can prove a revision nobody names any more. Recorded, not repaired.
-6. **Media OS's §E read-only leg is unproven by execution.** Farm's was proven in pulse 105.
+6. **Neither product's §E read-only leg has ever run under a gate.** Both have passed — see §20.6 —
+   but until this pulse no workflow executed either, so nothing would have reported if one stopped.
+   What was missing was an executor, not a measurement.
 
 ### 20.4 Next eligible bounded move
 
@@ -1555,3 +1556,32 @@ Merge of #927/#928/#929/#930 and of this pulse's PR; the complete-vs-withdraw de
 entity; branch protection and required checks in all three repositories; CONTRACT-01/02 ratification;
 the F-2 authorization decision; every commissioning act. **No deliverable may move to `ACCEPTED`,
 and no merge is a commissioning.**
+
+### 20.6 The gate has now executed the proof, and the proof passes on a tree that imports
+
+Run **`53234235343`** on head `94426a0c` is the first execution of the operational proof in this
+repository. Both matrix entries behave identically: **8 of 9 steps succeed**, including the manifest
+`--verify` that pulse 105 added, and the single failure is `SyntaxError: expected 'except' or
+'finally' block` — the platform router cannot be imported, so the proof cannot start a platform.
+`adapter-conformance` in the same run is red on the same line. Both are pre-existing on `main` and
+attributable to `059d01af`.
+
+A red job is not evidence that the job is sound, so the claim was measured rather than inferred. In
+a detached worktree at this branch's head with **#929's** import repair merged, each product checked
+out at the exact revision the job pins, `node` 24 / `npx` 12:
+
+| product | summary | verdict |
+| --- | --- | --- |
+| `church-media-os` `93acb10f` | 12 passed, 0 failed, 0 unproven | **PASS** |
+| `rhema-farm-os` `8c6c6ac8` | 14 passed, 0 failed, 0 unproven | **PASS** |
+
+The restored job is therefore not a permanently-red gate: it fails today for exactly one reason, and
+on a tree where that reason is repaired both products pass the proof the job exists to run. Both
+reports carry their own `not_claimed` list — Firebase token signature verification needs a project
+credential, each product's entry point declares a stand-in for its own data resolution, and neither
+is a deployed environment, production data or an acceptance.
+
+**This is an executor claim, not a new capability claim.** Both products had already *passed* — Farm
+14/14 in pulse 105, Media 12/12 as pulse 105's control. What did not exist was a gate that would
+report if either stopped. G5 stays open (the job's one red step belongs to #917), G6's deployed leg
+stays unmeasured, and no deliverable moves to `ACCEPTED`.

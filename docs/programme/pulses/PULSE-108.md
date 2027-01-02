@@ -134,6 +134,46 @@ main:.github/workflows/platform-adapter-conformance.yml` written over the workin
 4 nodes; restoring the branch file returns 28 passed. Evidence:
 `docs/programme/evidence/pulse-108/guard-before.txt`, `guard-after.txt`.
 
+## 5.1 The job's first execution, in CI
+
+Run **`53234235343`** on head `94426a0c` is the first time this repository has executed the
+operational proof. Both matrix entries behave identically: **8 of 9 steps succeed**, and the one
+that fails does so for #917's reason, not this branch's.
+
+| step | conclusion |
+| --- | --- |
+| checkout · setup-python · setup-node · pip upgrade · `pip install -r requirements.txt` | success |
+| check out the product at the pinned revision | success |
+| install the product's own dependencies | success |
+| **prove the committed manifest is this checkout's own declaration (`--verify`)** | **success** |
+| drive the product's own adapter against a running platform | **failure** |
+| keep the report as durable evidence | success |
+
+The failing step's log ends `SyntaxError: expected 'except' or 'finally' block` — the platform
+router cannot be imported, so the proof cannot start a platform. `adapter-conformance` in the same
+run is red for the same line. Both are pre-existing on `main` and attributable to `059d01af`.
+
+## 5.2 The decisive experiment — the same invocation on a tree that imports
+
+A red job is not evidence that the job is sound, so the claim was measured rather than inferred. In
+a detached worktree at this branch's head with **#929's** import repair merged, with each product
+checked out at the exact revision the job pins and `node` 24 / `npx` 12:
+
+| product | summary | verdict | exit |
+| --- | --- | --- | --- |
+| `church-media-os` `93acb10f` | 12 passed, 0 failed, 0 unproven | **PASS** | 0 |
+| `rhema-farm-os` `8c6c6ac8` | 14 passed, 0 failed, 0 unproven | **PASS** | 0 |
+
+So the restored job is not a permanently-red gate. It fails today for exactly one reason — `main`
+does not import — and on a tree where that is repaired, both products pass the proof the job exists
+to run. Reports: `proof-media-os-composed-tree.json`, `proof-farm-os-composed-tree.json`; log
+transcript `ci-run-53234235343.txt`.
+
+Each report carries its own `not_claimed` list and this pulse does not widen it: Firebase token
+signature verification needs a project credential, each product's entry point declares a stand-in
+for its own data resolution, and none of this is a deployed environment, production data or an
+acceptance.
+
 ## 6. Composition — #929 edits the same file
 
 This branch and #929 are the only two open changes touching
@@ -160,12 +200,12 @@ the tree works. Evidence: `docs/programme/evidence/pulse-108/composition-929.txt
 | **DELIVERABLE** | Arkadia One (Deliverable 1) |
 | **REPOSITORY** | `Arkadia-Oversoul-Prism/Arkadia` |
 | **BASE SHA** | `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e` (`main`, verified live) |
-| **FINAL SHA** | `bf278e60` on `fix/platform-conformance-proof-job-restore-01` |
+| **FINAL SHA** | `bf278e60` (implementation) plus this record's commit, on `fix/platform-conformance-proof-job-restore-01` |
 | **BOUNDED MOVE** | restore the merge-discarded `integration-proof` job and prove the guard reddens without it |
 | **IMPLEMENTATION** | `.github/workflows/platform-adapter-conformance.yml`, +69/−0 |
 | **TESTS** | wiring guard 4F/24P → 28P; six-file selection 35 → 31 nodes, 0 introduced; composed with #929 108P/1S |
-| **CI** | not claimed — see §8 |
-| **PR** | opened as a draft against `main`; no merge requested |
+| **CI** | run `53234235343` on `94426a0c`: `integration-proof` 8/9 steps success, the ninth red on #917's `SyntaxError`; `adapter-conformance` red for the same line; both pre-existing on `main` |
+| **PR** | #931, opened as a draft against `main`; no merge requested |
 | **EVIDENCE** | `docs/programme/evidence/pulse-108/` |
 | **STATUS** | **COMPLETE** for the bounded move; the programme blocker it sits under is **BLOCKED** on human merge |
 
@@ -174,15 +214,16 @@ the tree works. Evidence: `docs/programme/evidence/pulse-108/composition-929.txt
 | Gate | Before | After |
 | --- | --- | --- |
 | G1 architecture | PASS | PASS — one workflow file, no module or import change |
-| G2 implementation | the gate does not execute the proof it exists for | the job is present and pinned |
+| G2 implementation | the gate does not execute the proof it exists for | the job is present, pinned, and **executed in CI** |
 | G4 testing | 4 nodes red, 3 of them unproven controls | 28 passed; controls execute |
-| G5 CI | **not claimed.** `main`'s `test` and `boot-syntax` are red on #917's defect, so a green run on this branch is not available until that is repaired | open |
-| G6 integration | unmeasured — the proof needs a node toolchain and both product checkouts, which this sandbox does not drive end to end | open |
+| G5 CI | no proof job existed | the job runs; its single red step is #917's defect, which is a different PR's to repair. **Not green, and not this branch's red.** |
+| G6 integration | unmeasured | **PASS on a tree that imports** — media 12/12, farm 14/14, against the real products at the pinned revisions |
 | G7, G8, G9, G10 | open | open |
 
-**What is not claimed.** The job's *execution* in CI is unproven: this pulse proves the job is
-present, complete against its own guard, and correctly pinned — not that the proof passes inside a
-GitHub runner. The first CI run of the job is the evidence for that, and it does not exist yet.
+**What is still not claimed.** G5 is not green and this pulse does not call it green: the job's one
+red step will stay red until `main` imports. G6's **deployed** leg remains unmeasured, and neither
+product is `ACCEPTED` — an executed read-only proof against loopback is not acceptance, not a
+deployment, and not production data.
 
 ## 8. Blockers, ranked (directive §F)
 
@@ -199,7 +240,12 @@ GitHub runner. The first CI run of the job is the evidence for that, and it does
 5. **The product pins in this job are static.** Nothing re-derives them when a product `main`
    advances, so the gate can prove an old revision while the product has moved. Recorded, not
    repaired: correcting it changes what the gate judges and is a separate bounded move.
-6. **Media OS's §E read-only leg is still unproven by execution.** Farm's is (pulse 105).
+6. **Neither product's §E read-only leg has ever run under a gate.** Both have *passed* — Farm
+   14/14 in pulse 105 and again in §5.2 here, Media 12/12 as pulse 105's control and again in §5.2
+   — but until this pulse no workflow executed either, so nothing would have reported if they had
+   stopped. **This corrects an earlier draft of this section, which called Media's leg unproven:**
+   pulse 105's own text records Media at `93acb10f` "exits 0 as the control", so the leg was
+   executed; what was missing was an executor, not a measurement. §5.2 re-measures both.
 
 ## 9. Next eligible bounded move
 
@@ -221,10 +267,12 @@ and it is measurable without a human merge.
 ## 11. Deterministic next-action block
 
 - **Current state:** `main` `c49f6e6d` does not import; 6 Arkadia drafts open; this pulse adds a
-  7th. The conformance gate's proof job is restored on
-  `fix/platform-conformance-proof-job-restore-01` at `bf278e60`.
+  7th (#931). The conformance gate's proof job is restored on
+  `fix/platform-conformance-proof-job-restore-01` at `bf278e60`; the gate has executed it once in
+  CI (run `53234235343`) and it passes for both products on a tree that imports.
 - **Evidence:** `docs/programme/evidence/pulse-108/` — `merge-loss-proof.txt`, `guard-before.txt`,
-  `guard-after.txt`, `composition-929.txt`.
+  `guard-after.txt`, `composition-929.txt`, `ci-run-53234235343.txt`, and the two
+  `proof-*-composed-tree.json` reports.
 - **Blockers:** human merge for #927/#928/#929/#930 and this PR; repository settings for branch
   protection; owner decisions listed in §10.
 - **Authorised action for the next pulse:** re-derive or validate the product pins (§9). Do not
