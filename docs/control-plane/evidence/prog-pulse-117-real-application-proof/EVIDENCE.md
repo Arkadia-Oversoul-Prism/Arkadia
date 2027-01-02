@@ -111,3 +111,24 @@ On today's `main` (`c49f6e6d`) the same command reports the #917 defect instead:
 - **This change cannot be green on `main` as it stands.** The gate it wires fails closed by
   design, and `main` cannot boot. It is measured green on the composed landing (#933), which
   is the tree the programme's next merge produces.
+
+## 6. Executed in CI, and the artifact — not the conclusion — is the evidence
+
+Run `53289941856` on head `9844f9333bd91d1b10e03fdac46137f1696e272c`. Both matrix jobs
+conclude `success`; that is not the evidence. The uploaded artifacts are:
+
+```
+integration-proof-church-media-os  PASS 12/0/0  mode: application  api.main:app  460 ops
+integration-proof-rhema-farm-os    PASS 14/0/0  mode: application  api.main:app  460 ops
+```
+
+`platform.surface_mode == "application"` in a machine-produced artifact is what makes the
+claim auditable: before this change the same two jobs would have read `router_stub` and
+92 operations, and would have passed on a tree whose application cannot boot.
+
+(The artifact's `platform.revision` reads `e6de92ea` — GitHub's merge-preview commit for
+this head, which is what the checkout resolves to. It is the same tree; state it, do not
+round it.)
+
+Still **not** evidence of a deployed leg: both artifacts are loopback with a disposable
+store. G6 remains PARTIAL.
