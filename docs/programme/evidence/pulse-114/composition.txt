@@ -1,0 +1,56 @@
+# Pulse 114 evidence - composition of the live queue, driven by scripts/programme_queue_composition.py
+# Base: main @ c49f6e6dd1e72d6aa4fa59670efc06942353ed4e
+# The instrument merges in a throw-away detached worktree; it never pushes and holds no credential.
+
+## A. the single landable unit
+$ python scripts/programme_queue_composition.py --base main --sequence origin/fix/ao-integrity-01-composed-landing
+| # Queue composition — base `main` @ `c49f6e6dd1e7`
+| 
+| | Step | Head | Outcome | Conflicted |
+| | --- | --- | --- | --- |
+| | 1 | `origin/fix/ao-integrity-01-composed-landing` | CLEAN | — |
+| 
+| **All steps composed.** A clean merge is not a green tree; see `tests`.
+| 
+
+## B. the repair plus every independent follow-on (register routed through --resolve-append)
+$ python scripts/programme_queue_composition.py --base main --sequence <933,931,936,935,934,926,924> --resolve-append docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+| # Queue composition — base `main` @ `c49f6e6dd1e7`
+| 
+| | Step | Head | Outcome | Conflicted |
+| | --- | --- | --- | --- |
+| | 1 | `origin/fix/ao-integrity-01-composed-landing` | CLEAN | — |
+| | 2 | `origin/fix/platform-conformance-proof-job-restore-01` | RESOLVED_APPEND_ONLY | docs/programme/ARK-ECOSYSTEM-001-REGISTER.md |
+| | 3 | `origin/programme/pulse-113-post-merge-suite-judgement` | RESOLVED_APPEND_ONLY | docs/programme/ARK-ECOSYSTEM-001-REGISTER.md |
+| | 4 | `origin/programme/pulse-112-farmos-revision-identity` | CLEAN | — |
+| | 5 | `origin/programme/pulse-111-media-revision-identity` | RESOLVED_APPEND_ONLY | docs/programme/ARK-ECOSYSTEM-001-REGISTER.md |
+| | 6 | `origin/programme/arkadia-agent-workforce-01` | CLEAN | — |
+| | 7 | `origin/diag/ao-integrity-01` | CLEAN | — |
+| 
+| **All steps composed.** A clean merge is not a green tree; see `tests`.
+| 
+
+## C. the stacked capability pair on top of the repair
+$ python scripts/programme_queue_composition.py --base main --sequence <933,930,932> --resolve-append ...
+| # Queue composition — base `main` @ `c49f6e6dd1e7`
+| 
+| | Step | Head | Outcome | Conflicted |
+| | --- | --- | --- | --- |
+| | 1 | `origin/fix/ao-integrity-01-composed-landing` | CLEAN | — |
+| | 2 | `origin/feat/event-read-surface-01` | CLEAN | — |
+| | 3 | `origin/feat/person-read-surface-01` | CLEAN | — |
+| 
+| **All steps composed.** A clean merge is not a green tree; see `tests`.
+| 
+
+## D. control - the queue DOES conflict when the append resolver is withheld
+$ python scripts/programme_queue_composition.py --base main --sequence <933,936>   # no --resolve-append
+| # Queue composition — base `main` @ `c49f6e6dd1e7`
+| 
+| | Step | Head | Outcome | Conflicted |
+| | --- | --- | --- | --- |
+| | 1 | `origin/fix/ao-integrity-01-composed-landing` | CLEAN | — |
+| | 2 | `origin/programme/pulse-113-post-merge-suite-judgement` | UNRESOLVED | docs/programme/ARK-ECOSYSTEM-001-REGISTER.md |
+| 
+| **Unresolved:** `origin/programme/pulse-113-post-merge-suite-judgement`
+| 

@@ -1461,3 +1461,76 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 38. Current authoritative state — measured by pulse 114, 2027-01-02
+
+Sections 0.0–0.6 and 11–19 are left untouched as the pulse-17/31/32/33/34/35/36/37/46/47/87/93/98
+measurements. This section supersedes them where they disagree. It is appended at end-of-file under a
+number no open head claims (#933 carries 33–36, pulse 113 carries 37), so it composes by union with any
+other pulse that appends.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **12** (#924–#936, all drafts) | **red**: `boot-syntax` and `test` fail on every tree descended from `059d01af`; the tip itself reports 1 failure of 6 check-runs because it is a docs-only commit |
+| `Arkadia-Oversoul-Prism/Arkadia` | PR **#933** head `0d0610a3` | — | **24/24 check-runs success, 0 failure** — the only fully green head in the queue |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **2** (#30, #31) | not re-measured this pulse |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **3** (#28, #29, #30) | not re-measured this pulse |
+
+**Milestone active:** Deliverable 1 (Arkadia One) — restoring the foundation's import boundary, which
+blocks every other measurement. **Last successful pulse:** 113 (the whole-suite gate's `push` trigger
+on #936). **Detail:** [`pulses/PULSE-114.md`](pulses/PULSE-114.md). **Queue adjudication:**
+[`QUEUE-COMPOSITION-01.md`](QUEUE-COMPOSITION-01.md) §8.
+
+**What pulse 114 established.** `main` has not imported since `059d01af` (`record_event` in
+`solspire/platform_workspace_router.py:1554` lost its `except` clause), and the gate that catches it
+**ran and failed** on three consecutive pushes — `boot-syntax` at `059d01af`, `52bbb2e7` and
+`3a44a6ed` — while PR #917 merged with 13 of 19 checks red because `main` carries no required checks
+and no ruleset. The defect is therefore not a selector defect; it is that a red gate did not block,
+which is a repository-settings act reserved to the owner.
+
+The twelve-head queue was adjudicated **by execution**, not by reading its titles. Exactly one head is
+fully green: **#933** (`0d0610a3`, 24 success / 0 failure, `MERGEABLE`/`CLEAN`), which repairs the
+clause, binds `EVENT` and `PERSON` so `BOUND_TYPES` reaches **11/11** (directive §D.1 item 8), and
+carries a working restore of the `integration-proof` job that #931 attempts and fails. Executed on its
+own tree in this sandbox: the boot guard goes **1 failed / 12 passed → 13 passed**, the three
+platform suites go **3 collection errors and zero tests → 198 passed**, `import api.main` fails →
+succeeds, and the full suite goes **306 → 12 distinct failing/error nodes** with **zero** introduced
+(the 294 repaired reproduce #924's figure independently).
+
+Every other head's red checks are classified against the reference set — the 12 checks that fail on
+`main`'s own broken tree at `059d01af`. #936's five, #927's five, #928/#929/#930's three and #932's
+`adapter-conformance` all fall inside it, so they are **import-caused and must be re-measured after the
+repair, not repaired now**. #926's `bundle-beta-evidence` and `beta-beta-02-hausa` fall **outside** it
+and are recorded as **unexplained**. #932 is **stacked on a PR head**
+(`feat/event-read-surface-01`), the shape that orphaned the #910/#911/#913 stack, so it must be
+re-targeted to `main` after the repair lands.
+
+Composition was re-measured with the repository's own instrument: #933 alone is CLEAN; #933 plus the
+seven independent follow-ons composes with four `RESOLVED_APPEND_ONLY` register steps; #933 plus the
+stacked pair is CLEAN; and withholding `--resolve-append` still reports an **UNRESOLVED** conflict, so
+the green composition is not an artefact of a permissive resolver.
+
+**Dependency relationships.** #933 is the **root** of the queue: #927, #928, #929 and #931 are subsumed
+by it; #936, #930, #932, #934, #935, #924 and #926 are follow-ons whose gates cannot be read truthfully
+until it lands; #932 additionally depends on a **human re-target** away from its stacked base. Media OS
+#30/#31 and Farm OS #28/#29/#30 are independent of all of it.
+
+**Human approval requirements (all still open).** Merge of #933 is human-only under GOV-03/GOV-04 and
+is the single act that restores `main`; **required checks and branch protection** for `main` — without
+them a 13-red merge repeats #917, and no agent may set them; re-targeting #932; merges of Media
+#30/#31 and Farm #28/#29/#30; ratification of CONTRACT-01/02; the F-2 dev-mode authorization decision
+(the auth module still prints that token signatures are **not** verified); any deployment or
+commissioning act.
+
+**What has NOT changed:** no gate is closed. G5 for `main` remains **FAIL** until #933 merges; G2 and
+G4 for Arkadia One remain **BLOCKED** on the same act; CONTRACT-01 and CONTRACT-02 remain unratified,
+so no deliverable can be `ACCEPTED`; G6's deployed leg is unmeasured; G7, G8, G9 and G10 are open; the
+whole suite is **not** green even on the repaired tree (12 pre-existing nodes remain: the CE-01
+`weaver.autonomy` collision, ten nodes needing `web/arkadia_console/node_modules/typescript`, one
+Firebase pin); and the register on `main` is still **seventeen pulses behind**, which pulse 105 named
+as the next move and this pulse defers by directive §F rank, not by choice.
+
+**Next eligible bounded move.** **Merge #933** (human), then **re-measure every remaining head at its
+own head** and record which are subsumed, so the queue returns to one open PR per lane. If #933 has not
+merged at the next pulse, take the **register reconciliation** — no rank 3–7 work can be verified on a
+tree that does not import, so measurement is the only honest move available.

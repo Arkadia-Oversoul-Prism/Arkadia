@@ -1,0 +1,19 @@
+# Pulse 114 evidence — live negative control for the register section number
+
+The register's structure guard (`tests/test_programme_register_structure.py`) pins heading-identifier
+uniqueness. Appending at end-of-file is only safe under a number no other head claims, so the choice of
+`38` was proved rather than assumed.
+
+## Control — the append under a claimed number (§15, which pulse 93 uses)
+$ sed -i 's/^## 38\./## 15./' docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+$ python -m pytest tests/test_programme_register_structure.py -q
+FAILED tests/test_programme_register_structure.py::test_no_new_duplicate_heading_identifiers
+FAILED tests/test_programme_register_structure.py::test_known_duplicates_are_exactly_the_measured_set
+2 failed, 16 passed
+
+## Restored byte-identically, then the real tree
+$ python -m pytest tests/test_programme_register_structure.py tests/test_programme_register_ci_wiring.py tests/test_programme_queue_composition.py -q
+48 passed
+
+Collision scan across every open head (highest claimed section): #933 -> 36, #932 -> 35, pulse 113 -> 37.
+Section 38 is claimed by no open head, so this append composes by union with all of them.
