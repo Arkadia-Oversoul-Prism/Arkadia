@@ -1,0 +1,7 @@
+## The workflow step, extracted from .github/workflows/ci.yml and executed verbatim
+## tree head: f24f9259cd268de8dd3d9b93611829521963b15d   build: exit 0
+
+[revision-probe] OK — absence reported as unknown, metadata_present=false
+[revision-probe] OK — f24f9259cd268de8dd3d9b93611829521963b15d via RENDER_GIT_COMMIT (schema arkadia.product.version/v1)
+
+STEP_EXIT=0
