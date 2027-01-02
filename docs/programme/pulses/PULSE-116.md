@@ -101,6 +101,8 @@ both open Media heads and is not stacked on either.
 | `npx eslint <3 changed files>` | **exit 0** |
 | `tests/integration`, head | 84 failed / 8 passed / 4 skipped |
 | `tests/integration`, unmodified base (`git checkout main -- .`) | **identical** 84 failed / 8 passed / 4 skipped |
+| Media OS CI at `f587aac` (`Typecheck, lint, tests, build`) | **197 passed** — the same integration suite, in an environment that has a database |
+| Media OS CI at `f587aac`, all checks | **3/3 `completed/success`** |
 
 The integration suite needs a PostgreSQL database this sandbox does not have. It was measured on
 both trees so the number is attributed to the environment rather than to the change — and stated as
@@ -139,7 +141,12 @@ never relabelled `PERSONAL`); `tests/unit/arkadia-platform-client.test.ts` (+1 n
 a declared-`PERSONAL` control; 29 → 30 collected).
 **TESTS:** §4. Unit 101 passed, typecheck 0, lint 0, live negative control 1F/29P → 30P;
 integration suite environmental on both trees.
-**CI:** read after the push at `f587aac`; **not claimed** in this record.
+**CI (read after the push, not assumed):** Media OS `f587aac` — **3/3 check-runs
+`completed/success`** (`Typecheck, lint, tests, build`; `validate`; `Vercel Preview Comments`), and
+the job log reads **`20 passed` test files / `197 passed` tests**, so the full suite executed rather
+than merely concluding green — including the integration suite this sandbox could not run. Arkadia
+`97cb341f` — **8/8 check-runs `completed/success`**, including `register-integrity` and
+`Full-history secret scan`. A green check is still not an acceptance.
 **PR:** `church-media-os` **#32** — draft, base `main`, not stacked.
 **EVIDENCE:** `docs/control-plane/evidence/prog-pulse-116-mediaos-workspace-type-01/`
 (`negative-control-source-reverted.txt`, `after-repair.txt`, `unit-suite.txt`, `typecheck.txt`,

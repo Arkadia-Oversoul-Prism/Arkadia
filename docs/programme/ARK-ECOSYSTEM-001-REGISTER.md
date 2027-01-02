@@ -1498,7 +1498,10 @@ then relabelled the remainder `PERSONAL`. Reproduced by execution before the rep
 (`1 failed / 29 passed`) with a real HTTP server and no mock `fetch`; repaired to a strict
 `PERSONAL | ORGANISATION | UNKNOWN` read carried through discovery, `30 passed`, unit suite
 **101 passed**, typecheck and lint clean. The display layer (`panel.ts`) already refused this input,
-so the two layers now agree. Media PR **#32**, draft, not stacked on #30 or #31.
+so the two layers now agree. Media PR **#32**, draft, not stacked on #30 or #31. **CI on that exact
+head is green and executed**: `f587aac` reports 3/3 `completed/success` with the job log reading
+`20 passed` test files / `197 passed` tests, which is the integration suite running in an environment
+that has a database — the one leg this sandbox could not supply.
 
 **What has NOT changed.** No gate is closed: G5 for the new Media head is unread at this commit, G6's
 deployed leg is unmeasured, G7/G8/G9/G10 are open, CONTRACT-01/02 remain unratified, and `main` still
