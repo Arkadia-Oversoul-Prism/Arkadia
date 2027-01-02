@@ -1,0 +1,66 @@
+Check-runs on cf23f33180d0645e677d7223173e8dbe9568586d (16):
+  None       provider-routing
+  failure    boot-syntax
+  failure    console-contract
+  failure    posture-currency
+  failure    stellar-contract
+  failure    test
+  success    Full-history secret scan
+  success    beta-beta-01-english
+  success    beta-beta-02-hausa
+  success    bundle-beta-evidence
+  success    native-arkadia-golden-workflow
+  success    provider-forensics
+  success    register-integrity
+  success    root-doc-deployment-host
+  success    trigger-coverage
+  success    verdict-step-integrity
+
+Measured `main` (c49f6e6d) full-suite baseline of this session:
+  121 failed, 6136 passed, 43 skipped, 2 xfailed, 190 errors
+  -> 306 failing/error nodes in 88 distinct files
+  node-set sha256 04cdfbba81b4faf571dd4d1dc5521b965f2b0ba46726aa1b1561408c80ff2ac5
+
+Attribution of every failing check, by file identity against that baseline:
+  test               failing files= 1  files NOT on the main baseline=none
+  stellar-contract   failing files= 1  files NOT on the main baseline=none
+  posture-currency   failing files= 1  files NOT on the main baseline=none
+  boot-syntax        one tracked file does not parse: solspire/platform_workspace_router.py:1554
+  console-contract   boots `uvicorn api.main:app`; the app cannot import on this base
+                     (same SyntaxError), so the gate never reaches its assertions.
+
+Reproduced locally on the branch head rather than read from a job conclusion:
+  1 failed, 4 passed in 1.35s
+  this PR's own new file compiles: True
+
+RUNTIME EVIDENCE — the repaired gate itself, on this head:
+  run 53265044813 (Provider Routing Verification): status=completed conclusion=success
+   1  success  Set up job
+   2  success  Run actions/checkout@v4
+   3  success  Run actions/setup-python@v5
+   4  success  Run python -m pip install --upgrade pip
+   5  success  Install dependencies
+   6  success  Targeted K2 and key-pool regressions
+   7  success  Relevant architecture regression
+   8  success  Gate self-controls
+   9  success  Resolve comparison revisions
+  10  success  Baseline suite at the merge base
+  11  success  Record baseline identity
+  12  success  Judge the candidate suite against the merge-base baseline
+  13  success  Emit evidence manifest
+  14  success  Upload gate evidence
+  15  success  Enforce the gate verdict
+  29  success  Post Run actions/setup-python@v5
+  30  success  Post Run actions/checkout@v4
+  31  success  Complete job
+
+Read the step log, not the job conclusion: every step succeeded, including
+'Resolve comparison revisions' (step 9, which now runs
+scripts/provider_routing_baseline.py instead of the inline `git merge-base`),
+'Baseline suite at the merge base' (10), 'Judge the candidate suite' (12) and
+'Enforce the gate verdict' (15).
+
+Scope of this evidence: a pull_request event exercises the merge-base rule. The
+push rule (--before, the commit the push replaced) has no pull_request
+analogue and is proven by the simulated invocation in workflow-invocation.txt and
+by its tests, NOT by this run. It first executes for real after a human merge.

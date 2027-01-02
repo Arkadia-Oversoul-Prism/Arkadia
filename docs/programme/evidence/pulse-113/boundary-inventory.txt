@@ -1,0 +1,23 @@
+Boundary inventory — c49f6e6dd1e72d6aa4fa59670efc06942353ed4e (pre-repair) and the pulse-113 working tree
+Shape: a workflow that judges a pull request and declares NO push trigger at all.
+
+PRE-REPAIR  (c49f6e6dd1e72d6aa4fa59670efc06942353ed4e): 6 of 65 workflows
+  * arkadia-android-webview-poc.yml
+  * arkadia-engineering-scheduler.yml
+  * authenticated-canonical-render-acceptance.yml
+  * n-atlas-developer-lab.yml
+  * provider-routing.yml
+  * solspire-project-execution.yml
+
+POST-REPAIR (working tree): 5 of 65 workflows
+  * arkadia-android-webview-poc.yml
+  * arkadia-engineering-scheduler.yml
+  * authenticated-canonical-render-acceptance.yml
+  * n-atlas-developer-lab.yml
+  * solspire-project-execution.yml
+
+The previous guard domain was 'declares pull_request AND push', so every entry
+above was outside the guard whose stated purpose is post-merge blindness. One of
+them is the repository's only judging whole-suite surface:
+  .github/workflows/provider-routing.yml:8  'This workflow is the only *judging*
+  whole-suite surface in the repository'

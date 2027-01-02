@@ -86,6 +86,16 @@ on:
       - "docs/control-plane/WORKER_CONTRACT.md"
       - "docs/control-plane/overnight/PRISM-UI-RECONCILIATION.md"
       - "docs/control-plane/parallel-ui/SHARED-CONTRACTS.md"
+  # A judging gate that runs only on pull requests verifies proposed changes and
+  # never the merged result, so a break that appears only in composition is
+  # unobserved from the moment it lands. Nothing in the repository judged `main`
+  # with the whole suite at all: `provider-routing.yml` was the only judging
+  # whole-suite surface and it declared no `push` trigger, which is why the
+  # 294-node regression introduced by `059d01af` (PR #917) was found by a later
+  # audit pulse rather than by CI. Deliberately unfiltered: this gate's domain is
+  # every tracked test, so any `paths` filter would be a subset of its own domain.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -143,22 +153,45 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.base_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
           PUSH_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
             BASE_REF="origin/${PR_BASE_REF}"
             HEAD_REF="${PR_HEAD_SHA}"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            BASE_REF="origin/main"
+            HEAD_REF="${PUSH_SHA}"
           else
             BASE_REF="origin/main"
             HEAD_REF="${PUSH_SHA}"
           fi
-          BASE_SHA="$(git merge-base "$BASE_REF" "$HEAD_REF")"
+          # The comparison base is resolved by a script that applies one invariant
+          # (the base must strictly precede the candidate), so the self-comparison
+          # shape can be executed and tested instead of asserted here.
+          # `git merge-base origin/main <sha>` on a push to `main` returns the sha,
+          # and a gate that compares a tree with itself passes for any candidate.
+          set +e
+          python scripts/provider_routing_baseline.py \
+            --event "$EVENT_NAME" \
+            --base-ref "$BASE_REF" \
+            --head "$HEAD_REF" \
+            --before "${PUSH_BEFORE}" \
+            --default-branch main > baseline-resolution.json
+          RESOLUTION_EXIT=$?
+          set -e
+          cat baseline-resolution.json
+          if [ "$RESOLUTION_EXIT" -ne 0 ]; then
+            echo "::error::no comparable comparison base for event ${EVENT_NAME}; the whole-suite gate refuses to compare a tree with itself"
+            exit "$RESOLUTION_EXIT"
+          fi
+          BASE_SHA="$(python -c 'import json;print(json.load(open("baseline-resolution.json"))["baseline_sha"])')"
           echo "base_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
           echo "head_ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
           echo "merge_base=$BASE_SHA" >> "$GITHUB_OUTPUT"
           echo "head_sha=$(git rev-parse "$HEAD_REF")" >> "$GITHUB_OUTPUT"
-          echo "merge base for ${BASE_REF}..${HEAD_REF}: ${BASE_SHA}"
+          echo "comparison base for ${EVENT_NAME} ${BASE_REF}..${HEAD_REF}: ${BASE_SHA}"
 
       - name: Baseline suite at the merge base
         id: baseline_run

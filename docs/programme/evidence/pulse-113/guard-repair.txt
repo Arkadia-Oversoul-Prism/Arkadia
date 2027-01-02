@@ -1,0 +1,10 @@
+$ python -m pytest tests/test_provider_routing_baseline.py tests/test_workflow_default_branch_monitoring.py -q
+........................................................................ [ 91%]
+.......                                                                  [100%]
+79 passed in 2.26s
+
+--collect-only attribution (new nodes are this pulse s own file)
+
+15 tests collected in 0.07s
+
+64 tests collected in 0.53s

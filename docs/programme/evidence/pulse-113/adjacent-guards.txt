@@ -1,0 +1,6 @@
+$ python -m pytest <every workflow-scanning guard> tests/architecture -q
+........................................................................ [ 90%]
+.............................................................            [100%]
+637 passed in 17.85s
+
+note: the architecture suite is executed by provider-routing.yml, the gate this pulse repairs
