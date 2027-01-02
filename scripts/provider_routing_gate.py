@@ -23,6 +23,13 @@ Design commitments:
     and with the environment; the failing/error node *set* does not.
   * Resolved and unchanged baseline failures are reported in their own buckets and
     can never be counted as regressions.
+  * A node from a module the baseline could not COLLECT is uncomparable, not
+    introduced. pytest reports a collection error against the file, so that module
+    contributes no per-node ids to the baseline; treating their absence as a pass
+    would report the module's recovery as the regression that broke it. Such nodes
+    are reported in `uncomparable` and the verdict is INCONCLUSIVE -- the gate holds
+    no evidence either way, and the baseline must be re-derived from a revision that
+    imports.
   * The baseline is bound to an exact source SHA and an exact environment
     (interpreter, command, dependency source). A baseline recorded against a
     different SHA is stale; a different environment is incomparable. Neither is
@@ -178,7 +185,18 @@ def compare(*, baseline: dict | None, candidate_log: str, candidate_env: dict,
                 "reasons": ["baseline log no longer matches its recorded fingerprint"]}
 
     b_set, c_set = set(b_ids), set(c_ids)
-    newly_failing = sorted(c_set - b_set)
+
+    # A collection error is reported against the FILE, not the node, so a module the
+    # baseline could not import contributes no per-node ids to compare against. Reading
+    # that absence as "the node passed" would report the module's own recovery as a
+    # regression: the file-level ERROR lands in `resolved` while every node it had been
+    # hiding lands in `newly_failing`. For such a module the gate holds no evidence, so
+    # the nodes are uncomparable rather than introduced.
+    uncollected = {n for n in b_set if "::" not in n}
+    candidates_new = c_set - b_set
+    uncomparable = sorted(
+        n for n in candidates_new if n.split("::", 1)[0] in uncollected)
+    newly_failing = sorted(candidates_new - set(uncomparable))
     resolved = sorted(b_set - c_set)
     unchanged = sorted(b_set & c_set)
 
@@ -186,12 +204,26 @@ def compare(*, baseline: dict | None, candidate_log: str, candidate_env: dict,
     c_map = {o.split(" ", 1)[1]: o.split(" ", 1)[0] for o in c_outcomes}
     class_shift = sorted(n for n in unchanged if b_map.get(n) != c_map.get(n))
 
-    verdict = FAIL if newly_failing else PASS
+    reasons: list[str] = []
+    if newly_failing:
+        reasons.append(f"{len(newly_failing)} newly failing node(s)")
+    if uncomparable:
+        reasons.append(
+            f"{len(uncomparable)} node(s) in modules the baseline could not collect; "
+            "re-derive the baseline from a revision that imports")
+
+    if newly_failing:
+        verdict = FAIL
+    elif uncomparable:
+        verdict = INCONCLUSIVE
+    else:
+        verdict = PASS
     return {
         "schema": SCHEMA,
         "verdict": verdict,
-        "reasons": ([f"{len(newly_failing)} newly failing node(s)"] if newly_failing else []),
+        "reasons": reasons,
         "newly_failing": newly_failing,
+        "uncomparable": uncomparable,
         "unchanged": unchanged,
         "resolved": resolved,
         "class_shift": class_shift,
