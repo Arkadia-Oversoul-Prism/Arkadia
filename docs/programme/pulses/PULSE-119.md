@@ -172,3 +172,26 @@ transferable.
 
 **Forbidden to agents.** Merge, deployment, production data mutation, credential rotation,
 acceptance, commissioning.
+
+## 9. CI observation on this pulse's own head
+
+Recorded after the branch was pushed, at head `f8524cbd`, so that the two red checks are not
+mistaken for regressions by a later pulse.
+
+| Check | Result |
+| --- | --- |
+| `register-integrity` | **success** — the gate that judges this change executed and passed |
+| `Full-history secret scan` | success |
+| `provider-forensics` | success |
+| `root-doc-deployment-host` | success |
+| `beta-beta-02-hausa` | **success** |
+| `beta-beta-01-english` | **failure** |
+| `bundle-beta-evidence` | **failure** |
+| `native-arkadia-golden-workflow` | skipped |
+
+Both failures are the **live external N-ATLAS beta** jobs, not repository gates. The discriminator is
+inside one run: `beta-02-hausa` returned `PASS` and `beta-01-english` returned `FAILED` **on the same
+tree**. A diff that touches only `docs/programme/**` cannot make one language pass and another fail,
+and `bundle-beta-evidence` fails only because it asserts both artefacts are `PASS`. Classified
+**environmental / external-provider, not attributable to this change** — the class already recorded
+for this workflow. This pulse does not claim those checks are green and does not weaken them.
