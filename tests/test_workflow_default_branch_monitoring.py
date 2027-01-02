@@ -57,11 +57,16 @@ DEFAULT_BRANCH = "main"
 #: without reddening the guard that documents why.
 REPAIRED_WORKFLOW = "solspire-postgres-persistence.yml"
 
-#: `pull_request` + `push` workflows whose `push` trigger names only a feature branch,
-#: keyed by file name, with the reason the restriction is deliberate. These are
-#: change-scoped hardening gates introduced with a named feature branch; each judges
-#: every pull request unfiltered, so none is a standing post-merge contract. Widening
-#: them would execute them on every default-branch push.
+#: The repository's only *judging* whole-suite surface, and the second shape this
+#: guard was widened to reach (see `_unmonitored`). Pinned by
+#: `test_the_whole_suite_gate_judges_the_default_branch`.
+WHOLE_SUITE_WORKFLOW = "provider-routing.yml"
+
+#: `pull_request` workflows that never judge the default branch, keyed by file name,
+#: with the reason the blindness is deliberate. Two shapes belong here: a `push`
+#: trigger that names only a feature branch, and no `push` trigger at all. Each
+#: judges every pull request unfiltered, so none is a standing post-merge contract.
+#: Widening them would execute them on every default-branch push.
 DECLARED_MAIN_UNMONITORED: dict[str, str] = {
     "alxai-conformance.yml": (
         "Introduced with `feat/alxai-04-state-sync` as a change-scoped conformance gate; "
@@ -74,6 +79,34 @@ DECLARED_MAIN_UNMONITORED: dict[str, str] = {
     "prism-execution-workevent-governance.yml": (
         "Introduced with `feat/prism-execution-workevent-governance`; the governance "
         "surface it judged is covered on `main` by `executive-office-identity-governance.yml`."
+    ),
+    "arkadia-engineering-scheduler.yml": (
+        "Its pytest domain is `tests/test_scheduler_trajectory_conformance.py` and "
+        "`tests/test_trajectory_schema_conformance.py`, both executed on `main` by the "
+        "whole-suite gate; and it is a scheduled job that already runs hourly, so a "
+        "push trigger would re-run it on every merge."
+    ),
+    "solspire-project-execution.yml": (
+        "Every file it runs lives under `tests/` (`tests/solspire/**` and four "
+        "`tests/test_solspire_*` modules), so the merged result is judged on `main` by "
+        "the whole-suite gate. Its Docker-dependent step needs a runtime image a "
+        "default-branch push does not build."
+    ),
+    "n-atlas-developer-lab.yml": (
+        "Its pytest domain is under `tests/` and runs on `main` through the whole-suite "
+        "gate; its `selfhost-image` job builds and probes `deploy/n-atlas-server` against "
+        "a live external provider, whose verdict is a property of that provider and the "
+        "credential it needs, not of the merged commit."
+    ),
+    "arkadia-android-webview-poc.yml": (
+        "Builds an Android APK from `arkadia-webview-poc/`; it has no pytest surface "
+        "under `tests/`, so no whole-suite run covers it, and a default-branch push "
+        "does not produce an installable artefact without the staging origin."
+    ),
+    "authenticated-canonical-render-acceptance.yml": (
+        "Every one of its inputs is a Firebase identity secret supplied as a "
+        "`workflow_dispatch` input; a push event carries no such secret, so the job "
+        "cannot be a post-merge contract."
     ),
     "n-atlas-external-beta.yml": (
         "Drives a live external provider. Its verdict is a property of that provider and "
@@ -137,12 +170,22 @@ def _selects_branch(push_block, branch: str) -> bool:
 def _unmonitored(workflow: dict) -> str | None:
     """Why this workflow never judges the default branch, or None if it does.
 
-    Returns None for anything that is not a commit gate: a workflow must declare both
-    `pull_request` and `push` before its post-merge blindness is a defect.
+    Returns None for anything that is not a commit gate: a workflow must declare
+    `pull_request` before its post-merge blindness is a defect.
+
+    Measured on `main` `c49f6e6d`, the domain used to be "declares both
+    triggers", which excluded the shape that actually hid the repository's only
+    judging whole-suite surface: `provider-routing.yml` declared
+    `pull_request` and **no `push` key at all**, so it judged every proposed
+    change and never a merged result. A gate that declares no `push` trigger is
+    strictly blinder than one whose `push.branches` names a feature branch — the
+    previous domain judged the narrower defect and skipped the wider one.
     """
     on = _trigger_block(workflow)
-    if "pull_request" not in on or "push" not in on:
+    if "pull_request" not in on:
         return None
+    if "push" not in on:
+        return "no push trigger at all"
     push_block = on.get("push")
     if _selects_branch(push_block, DEFAULT_BRANCH):
         return None
@@ -163,10 +206,17 @@ def _offenders() -> dict[str, str]:
 
 
 def _commit_gates() -> list[str]:
+    """The invariant's domain: every workflow that judges a pull request.
+
+    A gate declares `pull_request` to judge proposed changes; whether it also
+    declares `push` is the property under test, so it must not be part of the
+    selector. Including it was how `provider-routing.yml` — the only judging
+    whole-suite surface — stayed outside its own guard.
+    """
     names: list[str] = []
     for path in _workflow_paths():
         on = _trigger_block(_load(path))
-        if "pull_request" in on and "push" in on:
+        if "pull_request" in on:
             names.append(path.name)
     return names
 
@@ -200,6 +250,24 @@ def test_detector_ignores_a_push_only_workflow():
     """A provider capture job aimed at one branch is not a commit gate."""
     workflow = {"on": {"push": {"branches": ["feat/n-atlas-developer-lab"]}}}
     assert _unmonitored(workflow) is None
+
+
+def test_detector_flags_a_pull_request_gate_with_no_push_trigger():
+    """The measured shape of `provider-routing.yml` on `main` `c49f6e6d`.
+
+    It declared `pull_request` and `workflow_dispatch` and no `push` key at all,
+    which the previous domain ("declares both triggers") could not see.
+    """
+    assert _unmonitored({"on": {"pull_request": {"paths": ["kernel/**"]}}}) == (
+        "no push trigger at all"
+    )
+    assert _unmonitored({"on": {"pull_request": {}}}) == "no push trigger at all"
+
+
+def test_detector_stays_silent_when_a_pull_request_gate_also_judges_main():
+    assert _unmonitored(
+        {"on": {"pull_request": {}, "push": {"branches": ["main"]}}}
+    ) is None
 
 
 def test_detector_reads_a_narrowed_branch_list():
@@ -246,6 +314,16 @@ def test_the_repaired_workflow_monitors_the_default_branch():
         "persistence contract would again be unverified on the branch its merges land on."
     )
     assert _unmonitored(workflow) is None
+
+
+def test_the_whole_suite_gate_judges_the_default_branch():
+    """Pins the second repair, so removing the push trigger reddens this node by name."""
+    workflow = _load(WORKFLOWS / WHOLE_SUITE_WORKFLOW)
+    assert _unmonitored(workflow) is None, (
+        f"{WHOLE_SUITE_WORKFLOW} no longer judges pushes to `{DEFAULT_BRANCH}`. It is "
+        "the repository's only judging whole-suite surface, so the merged result would "
+        "again be unobserved by the suite."
+    )
 
 
 def test_declared_exemptions_stay_honest():

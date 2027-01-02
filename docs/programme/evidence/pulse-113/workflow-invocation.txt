@@ -1,0 +1,27 @@
+The step's own env contract (names only): ['EVENT_NAME', 'PR_BASE_REF', 'PR_HEAD_SHA', 'PUSH_BEFORE', 'PUSH_SHA']
+
+Simulating a push event with the SAME argument form the step uses:
+  --event push --base-ref origin/main --head c49f6e6dd1e72d6aa4fa59670efc06942353ed4e --before 3a44a6ed210e96c0cc3f1517048f37110e7b75c6 --default-branch main
+
+{
+  "baseline_sha": "3a44a6ed210e96c0cc3f1517048f37110e7b75c6",
+  "comparable": true,
+  "event": "push",
+  "head_sha": "c49f6e6dd1e72d6aa4fa59670efc06942353ed4e",
+  "reason": null,
+  "rule": "previous-default-branch-commit"
+}
+exit = 0
+
+And the pull_request form, on the same tree (head == base tip):
+{
+  "baseline_sha": "3a44a6ed210e96c0cc3f1517048f37110e7b75c6",
+  "comparable": true,
+  "event": "workflow_dispatch",
+  "head_sha": "c49f6e6dd1e72d6aa4fa59670efc06942353ed4e",
+  "reason": null,
+  "rule": "first-parent-of-default-branch-tip"
+}
+exit = 0
+
+Workflow YAML parses; the step references the script by path: True

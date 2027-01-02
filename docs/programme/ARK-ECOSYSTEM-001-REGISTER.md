@@ -1461,3 +1461,65 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 37. Current authoritative state — measured by pulse 113, 2027-01-02
+
+Sections 0.1–0.6 and 11–15 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93
+measurements; §19 is the pulse-98 reading. This section supersedes them where they disagree, is
+appended at end-of-file with an identifier no open head claims (measured: #933 carries 33–36, #931
+and #934 carry 20, #935 carries none), and composes by union with any other pulse that appends.
+
+| Repository | `main` | Open PRs | CI measured on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **12** (#924, #926–#935) | **`1 failure / 2 success / 2 skipped`**; the failure is `Deployed revision is the pushed revision` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **2** (#30, #31) | green |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | **3** (#28, #29, #30) | red (`validate`, `validate-and-test`); the repairs on the three open heads are green |
+
+**Milestone active:** Deliverable 1 (Arkadia One) — gate closure, not new capability.
+**Last successful pulse:** 112 (Farm revision identity, on #935). **Detail:**
+[`pulses/PULSE-113.md`](pulses/PULSE-113.md).
+
+**What pulse 113 established.** `main` has not imported since `059d01af` (PR #917) dropped an `except`
+clause, and the reason a 294-node regression landed unnoticed is not only the missing branch
+protection: **no gate on `main` executed the suite at all**. `provider-routing.yml` — which describes
+itself as the repository's "only *judging* whole-suite surface" — declared `pull_request` and
+`workflow_dispatch` and **no `push` trigger**, and the guard written for that exact class
+(`tests/test_workflow_default_branch_monitoring.py`) selected its domain as "declares `pull_request`
+**and** `push`", which excludes the blinder shape. Measured: **6 of 65** workflows judge a pull
+request and never a push.
+
+Adding the trigger alone would have made the gate *self-satisfying*: its base was resolved inline as
+`git merge-base origin/main "$GITHUB_SHA"`, which on a push to `main` returns the tip, so both suite
+runs describe one tree and the gate passes for every candidate. The move therefore joined three
+parts: a tested rule for the comparison base (`scripts/provider_routing_baseline.py`; a push uses the
+commit it replaced, and any base that is not a strict ancestor of the candidate is `INCONCLUSIVE`),
+the trigger plus that script in `provider-routing.yml`, and the widened guard domain with five
+per-file exemptions each carrying the reason it cannot be a post-merge contract.
+
+**Corrected claim.** Pulse 110 and 112 recorded the rank-3 repair as the whole of the broken-build
+blocker. It is not: the repair makes `main` importable once merged, and this pulse's subject is why
+`main` was not *observed* as unimportable by CI in the nine days the defect was live. Both are rank 3,
+and only the first was claimed.
+
+**What has NOT changed.** `main` still does not import; the repair waits on a human merge (#933 is
+`CLEAN` with all checks green). The push-triggered gate has **never executed on `main`** — its
+wiring is proven by the tests the same gate runs on this pull request, and G5 for the post-merge run
+is **UNPROVEN**. No branch protection or ruleset requires any check on `main`, so a red check still
+cannot stop a merge; that half of R-03 is a repository-settings act reserved to the human. G2/G4 for
+Arkadia One stay open behind the merge, G6's deployed leg is unmeasured, and G7–G10 are open.
+CONTRACT-01/02 remain unratified, so nothing is `ACCEPTED`.
+
+**Dependency relationships.** Nothing in this pulse depends on a product repository, and no file it
+touched is touched by any open PR — it is independent of #924–#935 and composes with all of them by
+union on the register path only. Once a merge lands, the first runtime observation of the chain is
+the push-triggered run's recorded baseline: it must name the **previous** `main` commit, not the tip.
+
+**Human approval requirements (all still open).** Merge of Arkadia #924–#935 and of Media #30/#31 and
+Farm #28/#29/#30 are human-only under GOV-03/GOV-04; branch protection and required checks for `main`
+(repository settings); ratification of CONTRACT-01/02; the F-2 dev-mode authorization decision; any
+commissioning act.
+
+**Next eligible bounded move.** If a merge has landed: execute the push-triggered gate against the
+resulting `main` and confirm its baseline is the previous commit. If not, R-04 (re-measure the
+capability matrix on the repaired tree) is still blocked on that merge, and the next free move is
+directive §F rank 7 — a missing acceptance test.

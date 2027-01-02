@@ -1,0 +1,25 @@
+The pre-repair rule, measured on the real repository (not a fixture):
+
+$ git rev-parse origin/main
+c49f6e6dd1e72d6aa4fa59670efc06942353ed4e 
+
+$ git merge-base origin/main origin/main      # the old push-side resolution
+c49f6e6dd1e72d6aa4fa59670efc06942353ed4e 
+
+identical: True
+
+On a push to main the baseline run and the candidate run would therefore
+describe ONE tree, and the gate could not fail for any candidate. That is why
+adding the push trigger was not sufficient on its own: the base had to be
+resolved from the commit the push replaced.
+
+$ python scripts/provider_routing_baseline.py --event push --head <tip> --before <tip>
+{
+  "baseline_sha": null,
+  "comparable": false,
+  "event": "push",
+  "head_sha": "c49f6e6dd1e72d6aa4fa59670efc06942353ed4e",
+  "reason": "resolved baseline is the candidate itself; a self-comparison passes for every candidate and is not a judgement",
+  "rule": null
+}
+exit = 2 (2 = uncomparable, refused rather than compared)
