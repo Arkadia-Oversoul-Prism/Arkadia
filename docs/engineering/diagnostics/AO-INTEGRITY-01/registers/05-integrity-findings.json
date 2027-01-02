@@ -147,6 +147,28 @@
     "tests/test_python_global_reference_integrity.py",
     "R01/evidence/full-suite-summaries.json"
    ]
+  },
+  {
+   "id": "F-14",
+   "severity": "CRITICAL",
+   "status": "OPEN \u2014 consequence of F-12",
+   "title": "The app cannot generate its OpenAPI document",
+   "detail": "Because CreateEventBody does not exist, `api.main.app.openapi()` raises PydanticUserError ('TypeAdapter[...ForwardRef(CreateEventBody)...] is not fully defined'). Restoring the syntax error (R-01) exposes this: every consumer of the schema fails, which is why security-metadata, mvp2-validation and adapter-conformance are red on the R-01 branch. The document has been unbuildable since 059d01af1, hidden behind the syntax error.",
+   "evidence": [
+    "R01/evidence/openapi-probe.txt",
+    "CI checks on PR #927"
+   ]
+  },
+  {
+   "id": "F-15",
+   "severity": "HIGH",
+   "status": "OPEN \u2014 decision required",
+   "title": "Reverting 059d01af1 restores the baseline tree shape",
+   "detail": "Probed in a scratch worktree at c49f6e6d: `git revert --no-commit 059d01af1` applies with no conflicts (two files auto-merged). The reverted tree imports, generates its OpenAPI document, and runs the full suite at 22F / 6973P / 24E with 46 failing/error nodes \u2014 the baseline's 41 plus exactly five post-baseline claims the tree does not support (4 x test_platform_adapter_conformance_ci_wiring = F-11, 1 x test_the_unbound_types_and_the_capability_row_agree = F-04). Nothing was committed from the probe. Choosing between completing the EVENT feature and withdrawing it is a scope decision for the owner.",
+   "evidence": [
+    "R01/evidence/revert-probe.txt",
+    "R01/REPAIR.md \u00a75"
+   ]
   }
  ],
  "verified_sound": [
