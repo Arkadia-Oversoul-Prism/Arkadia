@@ -220,5 +220,180 @@
   ],
   "claim_in_pr_918": "11 of 11 bound",
   "verdict": "CLAIM_NOT_REPRODUCIBLE"
- }
+ },
+ "measured_after_r01_repair": {
+  "measured_at": "2027-01-02T00:21:57+00:00",
+  "branch": "fix/ao-integrity-01-r01-import-integrity",
+  "live_surface": {
+   "routes_served": 83,
+   "decorators": 83,
+   "router_lines": 1850,
+   "note": "live route table and static decorator count agree; the 92-decorator figure in PR #918 is not reproducible"
+  },
+  "per_type": {
+   "ORGANISATION": {
+    "routes_served": 78,
+    "suite_passed": 14,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "WORKSPACE": {
+    "routes_served": 75,
+    "suite_passed": 14,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "PERSON": {
+    "routes_served": 0,
+    "suite_passed": 0,
+    "suite_failed": 27,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "NO \u2014 suite red",
+     "EXECUTED": "NO",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": "no route declared; every test 404s"
+   },
+   "PROJECT": {
+    "routes_served": 7,
+    "suite_passed": 15,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "TASK": {
+    "routes_served": 10,
+    "suite_passed": 37,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "APPROVAL": {
+    "routes_served": 4,
+    "suite_passed": 0,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "NO \u2014 no dedicated suite",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": "covered inside the task suite"
+   },
+   "DELIVERABLE": {
+    "routes_served": 8,
+    "suite_passed": 25,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "ASSET": {
+    "routes_served": 10,
+    "suite_passed": 22,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "RESOURCE": {
+    "routes_served": 9,
+    "suite_passed": 28,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "PRODUCTION": {
+    "routes_served": 8,
+    "suite_passed": 18,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "EVENT": {
+    "routes_served": 1,
+    "suite_passed": 12,
+    "suite_failed": 18,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "NO \u2014 suite red",
+     "EXECUTED": "NO",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": "route declared but every POST returns 422: CreateEventBody is undefined and _events() is never defined; EVENT is not in BOUND_TYPES"
+   }
+  },
+  "envelope": {
+   "bound_types": 9,
+   "unbound": [
+    "PERSON",
+    "EVENT"
+   ],
+   "verdict": "still 9 of 11 after the repair; binding is a separate authorised change"
+  }
+ },
+ "blocking_defect_status": "REPAIRED on branch (missing except clause restored); import api.main succeeds; 83 routes served"
 }
