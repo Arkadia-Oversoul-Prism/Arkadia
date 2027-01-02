@@ -172,10 +172,16 @@ jobs:
             --product-repo .product \
             --verify "tests/fixtures/adapter_conformance/${{ matrix.product }}.json"
       - name: Drive the product's own adapter against a running platform
+        # `--platform-app` makes the platform leg the *application* that serves
+        # `/api/platform/v1` in production, not a purpose-built app around that one
+        # router. A stub-scoped run passes on a revision whose application cannot
+        # boot -- the defect that kept `main` unbootable from #917 onward -- so an
+        # unservable application is UNPROVEN (exit 2), never a stub-scored pass.
         run: |
           python scripts/platform_integration_proof.py \
             --product-repo .product \
             --product "${{ matrix.product }}" \
+            --platform-app api.main:app \
             --json --out "integration-proof/${{ matrix.product }}.json"
       - name: Keep the report as durable evidence
         if: always()

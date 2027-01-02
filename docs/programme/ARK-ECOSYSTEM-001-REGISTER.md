@@ -2062,3 +2062,46 @@ After the composition lands, re-derive this register and the capability table fr
 tree rather than from a branch, then take the **Media OS read-only adapter proof** (§D.2 items 1–9)
 with the restored `integration-proof` job actually executing in CI — the §E integration for
 Deliverable 2 whose only evidence to date is a single local run recorded by pulse 105.
+
+## 41. Current authoritative state — measured by pulse 117, 2027-01-02
+
+Sections 0–40 are left untouched as their pulses' measurements. This section supersedes them
+where they disagree and is appended at end-of-file under a number no open head claims (§37–§40
+belong to pulses 113–116).
+
+| Repository | `main` | Open PRs | Measured `main` CI |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **14** (#924, #926–#939) | **red** — the application cannot boot |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **3** (#30–#32) | green |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **3** (#28–#30) | red; every repair head green |
+
+**Milestone active:** Deliverable 1 (Arkadia One) — landing, not new capability.
+**Last successful pulse:** 116. **Detail:** [`pulses/PULSE-117.md`](pulses/PULSE-117.md).
+
+**The programme is merge-blocked, and that is a measured condition, not an impression.**
+This pulse checked every ranked item of §F against execution rather than prose: all **11**
+universal types are bound on the composed landing; the platform serves **460** operations over
+**392** OpenAPI paths (73 under `/api/platform/v1`); the six platform suites pass **261/261**;
+and no directive domain in either product is unclaimed — Media's remaining domains sit in #30,
+Farm's in #29. What remains is human merge execution, so §F rank 5 was taken where it was
+genuinely free.
+
+**What pulse 117 established.** The operational integration proof — the executable leg of §E /
+G6 — never spoke to the application. It built `FastAPI(); include_router(platform_router)`, so
+it could not see the composition root, the lifespan or any of the ~20 other mounted routers.
+Measured with a boot defect injected **outside** that router (`api/key_routes.py`): stub mode
+**14/14 PASS, exit 0**; application mode **exit 2 UNPROVEN**. A full pass on a revision whose
+application cannot start. The harness now takes `--platform-app MODULE:ATTRIBUTE`, fails closed
+when it cannot serve it, names the surface and operation count in its report, and the
+`integration-proof` gate passes `api.main:app`. Farm then proves **14/14** and Media **12/12**
+against the real boot surface (460 operations).
+
+**A correction to the §19/§33-era framing.** "The platform router" and "the application" are
+different surfaces, and only the second is what a deployment serves. A proof that names neither
+cannot be audited; every future run states which one answered it.
+
+**A second finding, recorded not repaired.** `059d01af` (#917) was merged with **12** failing
+check-runs, `boot-syntax` among them, and the canonical runtime has been pinned to `08898620`
+— the last revision that boots — ever since. The gate fired and the merge ignored it: the
+defect is the absence of branch protection (§F rank 2, owner authority), not a missing guard.
+Until small groups land, the same class can recur.
