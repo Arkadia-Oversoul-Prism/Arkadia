@@ -1589,3 +1589,176 @@ six PERSON operations — and bind `EVENT` and `PERSON` in `BOUND_TYPES`. Both m
 exist; only the router routes never landed. That single move turns the 460-operation fixture green,
 clears the two OpenAPI nodes, and addresses the 38 envelope and 27 PERSON nodes this pulse made
 visible. It is a rank-4 move and is measurable only because of this pulse.
+
+## 34. Current authoritative state — measured by pulse 107, 2027-01-02
+
+Sections 0.1–0.6 and 11–33 are left untouched as earlier measurements. This section supersedes them
+where they disagree. It is appended at end-of-file with an identifier no other branch claims.
+
+| Field | Measurement |
+| --- | --- |
+| Programme | `ARK-ECOSYSTEM-001` |
+| Repository | `Arkadia-Oversoul-Prism/Arkadia` |
+| Branch | `feat/event-read-surface-01` (base: #928 head `fe0109a1`, itself based on `main` `c49f6e6d`) |
+| Active milestone | Deliverable 1 (Arkadia One) — universal foundation, capability closure |
+| Last successful pulse | 106 (import integrity, on #928) |
+| Database migration status | **none added**; no schema change, no data mutation |
+
+### 34.1 What this pulse measured first: #927 is not a repair, and #928 is
+
+Two open drafts repair `main`'s syntax error. Measured on each tree, not read from either body:
+
+| Property | `main` `c49f6e6d` | #927 `bcd40b6b` | #928 `fe0109a1` |
+| --- | --- | --- | --- |
+| `py_compile` | **SyntaxError `:1554`** | clean | clean |
+| `import api.main` | fails | OK (64 routes) | OK (64 routes) |
+| EVENT `body_params` | n/a | **`[]`** | `['body']` |
+| EVENT `query_params` | n/a | **`['body']`** | `[]` |
+| `_events` defined | no | **no** | yes |
+| `CreateEventBody` defined | no | **no** | yes |
+
+#927 restores importability and leaves the route **dead**: its body is bound as a *query* parameter
+named `body`, so every correct caller receives `422 {"field": "query.body"}`, and `_events` is a
+`NameError` at execution. A route that publishes, compiles, imports and refuses every valid request
+is worse than an absent one, because nothing reddens. **#928 is the sound repair; #927 is a strict
+subset of it and should be closed as superseded, not merged.**
+
+This matters because #927 has the smaller, more attractive diff (+4/−0 against #928's +28/−0) and
+nothing in #927's own evidence could have caught the defect it leaves behind.
+
+### 34.2 What this pulse repaired
+
+`#928`'s repair makes `record_event` execute but leaves the EVENT entity with **one** of the four
+operations its own test module requires. `PlatformEventManager` already implemented
+`list_for_workspace`, `get` and `supersede`; only the HTTP surface was never mounted, and `EVENT`
+was absent from `BOUND_TYPES`.
+
+- `solspire/platform_workspace_router.py`, +71: `SupersedeEventBody` (`extra="forbid"`, so a
+  caller cannot supply its own scope, lifecycle or version) and the three missing routes —
+  `GET …/events` (filters `project_id`, `production_id`, `deliverable_id`), `GET …/events/{id}`,
+  `POST …/events/{id}/supersede`. Every one follows the sibling entity's shape exactly:
+  `{"items", "contract_version"}` for the collection, `{"event", "contract_version"}` for the
+  record, `except WorkspaceError as exc: _raise(exc)` for the mapping.
+- `solspire/platform_entity_envelope.py`, +1/−1: `EVENT` appended to `BOUND_TYPES`.
+
+**No route was removed or renamed and no manager, schema or migration changed.** The entity stays
+append-only: the new operation is `POST`, and the existing append-only detector scans every
+`/events` path for `PATCH`/`PUT`/`DELETE` and stays silent, so the property is enforced against the
+routes this pulse added rather than merely asserted before them.
+
+### 34.3 Evidence
+
+| Check | Before (#928 `fe0109a1`) | After |
+| --- | --- | --- |
+| `tests/test_platform_event_entity.py` + `test_platform_workspace_router.py` | **11 failed / 24 passed** | **35 passed** |
+| `import api.main` | OK, 64 app routes / 83 platform routes | OK, 64 / **86** |
+| `BOUND_TYPES` | 9, unbound `('PERSON', 'EVENT')` | **10**, unbound `('PERSON',)` |
+| boot-syntax + global-reference + architecture | — | **28 passed** |
+| CP10 mutation boundary judge | — | **PASS** |
+| platform-wide failing/error node set (`-k platform`) | **81 nodes** | **70 nodes** |
+
+**Attribution is by node identity, not by count.** `comm` between the two sorted node sets returns
+**zero** nodes only-on-branch and exactly **eleven** only-on-base — the eleven EVENT nodes. Nothing
+this pulse touched reddened anything else.
+
+The pre-existing platform debt is **unchanged and unrepaired**, and the 70 remaining nodes
+decompose by file as follows — every one of them red on the base tree before this change:
+
+| File | Nodes | Cause |
+| --- | --- | --- |
+| `tests/test_platform_entity_envelope.py` | 38 | `PERSON` unbound; two PRODUCTION envelope nodes |
+| `tests/test_platform_person_entity.py` | 27 (4 failed / 23 errors) | no `/people` routes are mounted |
+| `tests/test_platform_adapter_conformance_ci_wiring.py` | 4 | pre-existing wiring debt |
+| `tests/test_autonomy.py` | 1 (collection) | the sovereign-reserved CE-01 module/package collision |
+
+### 34.4 The one node that is still red, and why its message got *smaller*
+
+`tests/test_platform_entity_envelope.py::test_the_unbound_types_and_the_capability_row_agree` is a
+one-directional tripwire: it asserts a gap exists while the capability row claims `PRESENT`. It is
+red on both trees, but its message moved from
+
+```
+('PERSON', 'EVENT') publish no envelope, so the row may not claim PRESENT
+```
+
+to
+
+```
+('PERSON',) publish no envelope, so the row may not claim PRESENT
+```
+
+so `EVENT` is provably bound and `PERSON` is provably the last universal type without a producer.
+Recorded as a reduced-scope pre-existing failure — **not** as fixed, and the capability row was
+**not** edited to make it pass.
+
+### 34.5 Outstanding blockers, ranked (§F)
+
+1. **Security — F-2 dev-mode JWT verification.** Owner-reserved; untouched.
+2. **Architectural — CONTRACT-01/02 unratified.** Owner authority.
+3. **Merge discipline — a 12-red commit reached `main`; no protection or ruleset on any of the
+   three repositories.** Not repairable by an agent.
+4. **Missing universal capability — `PERSON` is the last unbound type**, and the six `/people`
+   operations named in §33.8 remain unmounted. This pulse completed the EVENT half of that move.
+5. **Deployment drift** — production serves `08898620`, which predates the syntax error, so
+   production has stayed healthy while `main` was not deployable.
+6. **Product workflows** — Media #30, Farm #28/#29.
+
+### 34.6 Dependency, and why this branch is stacked
+
+The EVENT surface **cannot** be mounted on `main`: the routes belong after `record_event`, which is
+where the unclosed `try` is, so the file cannot parse. The dependency on #928 is therefore real
+rather than stylistic. This branch is based on #928's head and its PR targets that branch.
+
+**Merge order is load-bearing: #928 first, then retarget this PR to `main` and rebase.** This is a
+*declared* stack — the programme's recorded orphaned-stack defect (#910/#911/#913 merged into parent
+branches and never reached `main`) came from stacking that was not declared and not retargeted.
+
+### 34.7 Human approval required
+
+Merge of #928 and then this branch; closure of #927 as superseded; #924/#926; Media #30; Farm
+#28/#29 — all human-only under GOV-03/GOV-04. **Branch protection or required checks for `main`**,
+which is the structural reason this class of commit can land at all. Deployment authority for G6's
+deployed leg and G10. Ratification of CONTRACT-01/02. The F-2 decision.
+
+No merge, deployment, data mutation, credential change or acceptance was performed or requested.
+
+### 34.8 Next eligible bounded move
+
+**Mount the six `PERSON` operations and bind `PERSON`** — the other half of §33.8, and now the only
+remaining unbound universal type. `platform_person_entity.py` and `tests/test_platform_person_entity.py`
+already exist with **27** red nodes (4 failed / 23 errors) waiting on that surface, so the move is
+measurable and its acceptance criteria are already written. It clears the last
+`unbound_universal_types()` entry and should turn the envelope tripwire in §34.4 green.
+
+### 34.9 The boundary fixture adjudicated these routes before they existed
+
+`tests/fixtures/openapi_auth_boundaries.json` pins **460** operations. The composed application
+served **451** on the base tree and serves **454** here, so the gap moved 9 → 6 and the remaining
+six are exactly the `people` operations the fixture already adjudicates and no route serves:
+
+```
+$ python -m pytest tests/test_openapi_boundary_determinism.py -q
+E  AssertionError: the composed application serves 454 operations while the boundary fixture
+   pins 460: regenerate the fixture from the live schema and review the diff
+1 failed, 3 passed
+```
+
+`grep -c people tests/fixtures/openapi_auth_boundaries.json` → **6**. All three operations this
+pulse mounted are present in the fixture **verbatim**, including the supersede path:
+
+```
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}
+POST /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}/supersede
+```
+
+So the routes were written to a contract that pre-existed them and the fixture was **not**
+regenerated to accommodate the implementation. The three passing nodes in that module are the
+per-operation boundary assertions, which now cover the new operations and find their adjudicated
+auth boundary intact.
+
+**The fixture must not be regenerated to clear this node.** Regenerating would delete the six
+`people` entries and so delete the only record that those operations are owed — the failure is the
+contract reporting an incomplete application, which is the correct direction. It is a
+reduced-scope pre-existing failure: red at 9 operations on the base tree, red at 6 here.
+

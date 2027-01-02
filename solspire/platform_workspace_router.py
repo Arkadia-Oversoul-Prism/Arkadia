@@ -1549,6 +1549,18 @@ class CreateEventBody(BaseModel):
     external_ref: str | None = Field(default=None, max_length=200)
 
 
+class SupersedeEventBody(BaseModel):
+    """The correction that replaces an event, named by id.
+
+    The event being superseded is the path, so it is not accepted here; and no
+    lifecycle or version field is accepted, because superseding is the only
+    transition the entity publishes and it increments the version itself.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    superseded_by: str = Field(min_length=1, max_length=64)
+
+
 def _events():
     return get_event_manager()
 
@@ -1575,6 +1587,66 @@ def record_event(
             external_ref=body.external_ref, request_id=_request_id(request),
         )
         return {"event": event.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/events")
+def list_events(
+    workspace_id: str,
+    project_id: str | None = Query(default=None, max_length=64),
+    production_id: str | None = Query(default=None, max_length=64),
+    deliverable_id: str | None = Query(default=None, max_length=64),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Every event in the workspace, for any active member.
+
+    This is the read the adapters' "event and deliverable visibility" proof item
+    (directive section D.3 item 7) consumes, so it is scoped by workspace and
+    then optionally narrowed to one parent record. An event asserts nothing
+    about entitlement, so reading one is not administrative either.
+    """
+    try:
+        items = _events().list_for_workspace(
+            workspace_id, user["uid"], project_id=project_id,
+            production_id=production_id, deliverable_id=deliverable_id,
+        )
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/events/{event_id}")
+def get_event(workspace_id: str, event_id: str,
+              user: dict = Depends(require_auth)) -> dict:
+    try:
+        event = _events().get(workspace_id, event_id, user["uid"])
+        return {"event": event, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/events/{event_id}/supersede")
+@idempotent
+def supersede_event(
+    workspace_id: str,
+    event_id: str,
+    body: SupersedeEventBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Link a correction to the event it corrects. Administrative.
+
+    Superseding is the one transition the entity publishes, so it is the one
+    that carries authority: correcting the record of what happened is an
+    administrative act even though recording it is not.
+    """
+    try:
+        event = _events().supersede(
+            workspace_id, event_id, body.superseded_by, user["uid"],
+            _request_id(request),
+        )
+        return {"event": event, "contract_version": CONTRACT_VERSION}
     except WorkspaceError as exc:
         _raise(exc)
 
