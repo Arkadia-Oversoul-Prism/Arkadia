@@ -1501,7 +1501,9 @@ then relabelled the remainder `PERSONAL`. Reproduced by execution before the rep
 so the two layers now agree. Media PR **#32**, draft, not stacked on #30 or #31. **CI on that exact
 head is green and executed**: `f587aac` reports 3/3 `completed/success` with the job log reading
 `20 passed` test files / `197 passed` tests, which is the integration suite running in an environment
-that has a database — the one leg this sandbox could not supply.
+that has a database — the one leg this sandbox could not supply. The Vercel **commit status** is
+`fail` on that head and on #30/#31 alike while `main` `93acb10f` is Vercel-`success`, so it is
+pre-existing and not attributable; `mergeStateStatus` reads `UNSTABLE` for that reason alone.
 
 **What has NOT changed.** No gate is closed: G5 for the new Media head is unread at this commit, G6's
 deployed leg is unmeasured, G7/G8/G9/G10 are open, CONTRACT-01/02 remain unratified, and `main` still

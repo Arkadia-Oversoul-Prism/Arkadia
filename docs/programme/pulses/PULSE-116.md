@@ -146,7 +146,10 @@ integration suite environmental on both trees.
 the job log reads **`20 passed` test files / `197 passed` tests**, so the full suite executed rather
 than merely concluding green — including the integration suite this sandbox could not run. Arkadia
 `97cb341f` — **8/8 check-runs `completed/success`**, including `register-integrity` and
-`Full-history secret scan`. A green check is still not an acceptance.
+`Full-history secret scan`. The Vercel **commit status** on the Media head is `fail`, and it fails on
+#30 and #31 too while `main` `93acb10f` — the commit #20 produced — is Vercel-`success`: pre-existing,
+measuring the preview environment rather than the branch, which is why `mergeStateStatus` reads
+`UNSTABLE` while every check-run is green. A green check is still not an acceptance.
 **PR:** `church-media-os` **#32** — draft, base `main`, not stacked.
 **EVIDENCE:** `docs/control-plane/evidence/prog-pulse-116-mediaos-workspace-type-01/`
 (`negative-control-source-reverted.txt`, `after-repair.txt`, `unit-suite.txt`, `typecheck.txt`,
