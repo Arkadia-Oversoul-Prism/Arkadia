@@ -1836,3 +1836,14 @@ against the real platform API (G6's undemonstrated leg). `PERSON` was the surfac
 mapping proof item needed; Media OS is the only deliverable with a green `main` and no queue
 contention. A restored or newly mounted route is not an accepted capability, and a merge is not
 an acceptance.
+
+**Follow-on found by CI on the same diff (commit `2277c497`).** CI selected the composed-route
+gate for this diff and it failed — not on the routes. The failing node was
+`tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`,
+which is the node the `Universal entity contracts` capability row **cites as its evidence**, and
+it asserts `observed & UNIVERSAL_TYPES == BOUND_TYPES` against a hand-written dict of eleven
+payloads that listed neither `EVENT` (bound by #930) nor `PERSON`. The row therefore claimed
+`PRESENT` while the node certifying it was red — since #930, not since this pulse. The dict now
+builds all thirteen payloads through the real router (that module: **134 passed**, was 133 / 1
+failed). The `-k platform` selection in §4 of PULSE-109 does **not** select that module, so a
+local selection comparison is a subset and cannot be substituted for the full suite.

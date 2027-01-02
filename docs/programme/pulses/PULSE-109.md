@@ -92,6 +92,22 @@ ERROR on `tests/test_autonomy.py`, the sovereign-reserved CE-01 `weaver.autonomy
 module-vs-package collision. Evidence:
 [`../evidence/pulse-109/`](../evidence/pulse-109/).
 
+### 4a. The capability row's own evidence node was red
+
+CI selected the composed-route gate on this diff and it failed — not on the routes, but on
+`tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`,
+the node the `Universal entity contracts` capability row **cites as its evidence**. It asserts
+`observed & UNIVERSAL_TYPES == BOUND_TYPES` against a hand-written dict of eleven payloads and
+listed neither `EVENT` (#930) nor `PERSON`. So the node that certifies the capability was red
+while the row claimed `PRESENT` — the row contradicted its own evidence, and had done since #930.
+The dict now builds all thirteen payloads through the real router, so the assertion is about what
+the platform emits rather than about the list written beside it. `134 passed` (was 133 passed /
+1 failed).
+
+This was found by CI, not by the local gate list: `-k platform` does not select that module,
+which is why §4's selection comparison could not see it. A local selection is a subset, and the
+node that fails can live outside it.
+
 ## 5. Controls — proved on the live tree, not on a synthetic copy
 
 1. **Unbind `PERSON`** (edit `BOUND_TYPES` only) → **3 failed**: the equivalence node, the
