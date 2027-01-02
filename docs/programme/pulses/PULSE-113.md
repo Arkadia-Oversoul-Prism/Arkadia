@@ -122,14 +122,20 @@ against the measured `main` baseline above:
 | `boot-syntax` | one tracked file does not parse — `solspire/platform_workspace_router.py:1554`, base debt; this PR's own file compiles |
 | `console-contract` | boots `uvicorn api.main:app`, which cannot import on this base (same `SyntaxError`), so the gate never reaches its assertions |
 
-`provider-routing` — the gate this pulse repairs — was still **in progress** when this record was
-written: it runs the whole suite twice, and it is the gate that judges this change. Its verdict is
-read after the fact and is **not** claimed here.
+`provider-routing` — the gate this pulse repairs — **executed on this head and passed**: run
+`53265044813`, `conclusion=success`, with all 15 substantive steps `success`, including
+`Resolve comparison revisions` (step 9, which now runs `scripts/provider_routing_baseline.py`
+instead of the inline `git merge-base`), `Baseline suite at the merge base` (10), `Judge the
+candidate suite` (12) and `Enforce the gate verdict` (15). That is runtime evidence that the
+rewritten resolution step works inside CI, scoped honestly: a `pull_request` event exercises the
+**merge-base** rule only. The **push** rule (`--before`, the commit the push replaced) has no
+`pull_request` analogue; it is proven by its tests and by the simulated invocation in
+`workflow-invocation.txt`, and first executes for real after a human merge.
 
 
 ## 5. What this does not do
 
-- **The gate has never executed on `main`.** Its `push` trigger begins working when a human merges
+- **The gate has never executed on `main`.** It executed on this pull request and passed (§4.1), but its `push` trigger begins working when a human merges
   this branch; until then the wiring is proven by the tests the same gate runs on this pull request
   (`provider-routing.yml` selects `.github/workflows/provider-routing.yml`, so it judges its own
   rewrite). G5 for the post-merge execution is **UNPROVEN**.
