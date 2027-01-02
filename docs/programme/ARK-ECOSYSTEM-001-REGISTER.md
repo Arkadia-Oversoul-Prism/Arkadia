@@ -1461,3 +1461,97 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 31. Current authoritative state — measured by pulse 117, 2027-01-02
+
+Sections 0.3–0.6 and 11–19 are the earlier pulses' measurements and are left byte-identical. This
+section supersedes them where they disagree. It is appended at end-of-file under a number no open
+head claims, so it composes by union with any sibling that appends (§§16–25 are claimed by open
+heads; the file on `main` ended at §19 before this commit).
+
+Measurements taken this pulse from GitHub and from the tree, not from prose:
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e` | **16** (#924, #926–#939) | 5 check-runs only: 1 success (`Full-history secret scan`), 1 failure (`Deployed revision is the pushed revision`), 2 skipped, 1 success (`weaver_evolution`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10fec9466e01aef5335882129c1b4e31717` | **3** (#30–#32) | green (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef` | **3** (#28–#30) | red (`validate`, `validate-and-test`); the repairs on #28–#30 are green |
+
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 116 (Media OS adapter workspace-type correctness, #939).
+**Detail:** [`pulses/PULSE-117.md`](pulses/PULSE-117.md).
+
+**`main` cannot import — re-measured with the compiler this pulse, not read from prose.**
+`solspire/platform_workspace_router.py` raises `SyntaxError: expected 'except' or 'finally' block`
+at line 1554 (the `record_event` handler's `try` has no `except`), and it additionally references
+`CreateEventBody` and `_events()` without defining either. `api/main.py` imports that router, so the
+application cannot boot. Introduced by `059d01af` (PR #917).
+
+**The guard was not at fault; the merge was.** At `059d01af` the `boot-syntax` check-run is
+`failure` — alongside eleven other reds — and the merge landed anyway. Twelve red check-runs did
+not stop a merge because `main` carries no branch protection and no required checks. A guard that
+reports correctly and is ignored is a governance defect, not a guard defect. Recorded here so the
+next pulse does not re-diagnose it as a guard hole.
+
+**Every red gate on `main` is masked by that SyntaxError, and behind it the debt is larger than the
+"repair exists and is green" claim of pulses 115–116.** With the syntax repaired in a control
+worktree at the same SHA, three gate steps stay red, and they are the *same* three on PR #928's head
+(`fe0109a1`), which is a complete import repair (verified: `import solspire.platform_workspace_router`
+succeeds and defines both missing symbols):
+
+- `solspire-route-composition` → *Universal entity envelope*: 3 failed / 35 errors. Root cause is
+  the oracle's own helper — `'Lab' object has no attribute 'asset'` (35 nodes) and
+  `'production'` (4 nodes). A guard that errors is not a guard. Claimed by #929 and #932, both of
+  which add the two accessors.
+- `platform-adapter-conformance` → *the gate's own wiring guard*: 4 failed / 24 passed,
+  `KeyError: 'integration-proof'` — a merge discarded the job the guard requires. Claimed by #931.
+- `openapi-security-metadata` → *adjudicated boundary pin*: the composed application serves **451**
+  operations while the boundary fixture pins **460**. The nine absent operations are exactly
+  **3 EVENT** (`GET /events`, `GET /events/{id}`, `POST /events/{id}/supersede`) and **6 PERSON**
+  (`GET|POST /people`, `GET|PATCH /people/{id}`, `POST /people/{id}/{deactivate,reactivate}`).
+  Zero operations are unadjudicated and zero are reclassified, so this is a **missing mount**, not a
+  boundary change. Claimed by #930 and #932.
+
+**What this pulse established (the bounded move).** Section B requires the register to be updated at
+every successful pulse and section C requires each pulse to verify the checkpoint it inherits. The
+register's **structure** was already guarded; its **currency** was guarded by nothing, so the
+canonical durable memory could trail the corpus indefinitely with every gate green — measured here
+at `c49f6e6d`: register newest section = pulse **98**, `docs/programme/pulses/` newest record =
+`PULSE-105.md`, lag **7**, all gates green. `tests/test_programme_register_currency.py` makes the lag
+a failing condition with six controls (a register trailing the corpus, a register naming no pulse, an
+empty corpus, a register at the corpus, a body-level measurement, and a vacuous-silence control), and
+`programme-register-integrity.yml` executes it and selects it. It fails on the pre-repair register
+(`pulses 99..105 carry record files the register does not report`) and passes on this commit.
+
+**The programme is merge-deadlocked, and that is the governing state, not an incidental one.** All
+six ranks of §F were measured this pulse: ranks 1 and 2 are reserved to the owner (F-2 dev-mode token
+verification; CONTRACT-01/02 ratification; branch protection); ranks 3, 4, 5 and 6 are each claimed
+by an open, green repair. The minimal unblocking set is already composed and executed (`#933 + #936`,
+full suite 11F/7075P/1E as recorded by pulse 115). Nothing in the ranked set is both unclaimed and
+human-independent, which is why pulses 106–115 produced evidence rather than capability — and why
+this pulse took the one structural gap that was neither: durable memory that cannot verify itself.
+
+**Canonical runtime observation: BLOCKED, not FAILED.** `https://arkadia-qzu4.onrender.com` resolves
+(`216.24.57.16/18`) and TCP 443 opens, but `GET /api/version` returned no bytes within 100 s on two
+attempts. That is consistent with a stopped or crash-looping service *and* with a suspended
+provider instance; this sandbox holds no Render credential and no deploy authority, so the cause is
+**UNKNOWN**. Given `main` cannot import, a deploy of `main` would fail at boot. Production parity is
+**NOT CLAIMED**.
+
+**What has NOT changed.** CONTRACT-01 and CONTRACT-02 remain unratified, so nothing is `ACCEPTED`.
+G6's deployed leg is unmeasured; G7, G8, G9 and G10 remain open. Capability 10 (integration
+authentication for non-human callers) remains `NOT IMPLEMENTED` — and implementing it would diverge
+from CONTRACT-02 §4.2, which deliberately selects no machine credential, so it is an architecture
+decision for the owner rather than an eligible engineering move. M7 (governed cross-product
+visibility) remains `NOT STARTED`; its dependencies M5/M6 have executed read-only proofs, but both
+adapters still live on unmerged product PRs, so M7 is premature rather than merely unclaimed.
+
+**Human approval requirements (all open).** Merge of the minimal unblocking set (`#928`, then
+`#930`/`#932`, `#931`) is human-only under GOV-03/GOV-04, as is Farm OS #28 and Media OS #30;
+branch protection and required checks for `main`, without which twelve red checks merge; ratification
+of CONTRACT-01/02; the F-2 dev-mode authorization decision; any commissioning act.
+
+**Next eligible bounded move.** Not a new capability. The queue is deadlocked on merges, so the next
+pulse must re-measure the same boundary and, if the queue has not moved, hold the blocker rather than
+manufacture a document. If a merge lands, verify integration (post-merge `main` SHA, the nine absent
+operations restored, envelope and adapter-wiring steps green) before claiming any rank-3 closure.
