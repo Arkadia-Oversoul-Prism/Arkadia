@@ -1,0 +1,2 @@
+$ npx eslint src/lib/integration/arkadia/client.ts src/lib/integration/arkadia/discovery.ts tests/unit/arkadia-platform-client.test.ts
+exit=0

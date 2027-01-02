@@ -1461,3 +1461,62 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 40. Current authoritative state — measured by pulse 116, 2027-01-02
+
+Sections 0.1–0.6 and 11–15 and 19 are left untouched as the
+pulse-05/31/32/34/35/37/39/46/47/87/93/98 measurements. This section supersedes them where they
+disagree. It is appended at end-of-file under a number no open head claims (§33–36 belong to #933,
+§37 to #936, §38 to #937, §39 to #938), so it composes by union on that path only.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **14** (#924, #926–#938) | **does not import** — `SyntaxError` at `solspire/platform_workspace_router.py:1554` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **2** (#30, #31) | green on `main` |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **3** (#28, #29, #30) | red; the repairs are green and unmerged |
+
+**The register on `main` is seventeen pulses behind.** Its previous last section was §19 (pulse 98),
+while pulses 99–115 appended on their own branches. Those appends are not lost — they are on open
+heads — but anyone reading `main` alone reads a register that predates them. This section records the
+gap rather than back-filling another pulse's measurement.
+
+**`main` does not import, and that is measured, not inherited.** `python -m py_compile
+solspire/platform_workspace_router.py` fails at line 1554 (`try` with no `except`), and
+`api/main.py:329` imports that router, so the application cannot boot. The defect arrived with
+`059d01af` (PR #917), which merged with 13 of 19 checks red because `main` carries **no required
+checks and no ruleset** — a repository-settings act, and the owner's. The gate itself was selected
+and bit: `boot-syntax.yml` recorded three consecutive `push`-to-`main` failures.
+
+**What pulse 116 established (detail in [`pulses/PULSE-116.md`](pulses/PULSE-116.md)).** Every
+directive §F rank was claimed or human-blocked (ranks 1–2 owner authority, rank 3 three green repair
+queues, rank 4 carried by #933, rank 6 carried by #30/#29, rank 5's deployed leg deployment
+authority), so the pulse took the one rank-5 item nothing claimed: **the correctness of the
+product-side adapter**. The Media OS adapter promoted an absent or unrecognised `workspace_type` to
+`ORGANISATION` — the only branch carrying an installation — so it issued a product-installation read
+for a workspace the platform never typed and could report `integrated: true`; the fall-through branch
+then relabelled the remainder `PERSONAL`. Reproduced by execution before the repair
+(`1 failed / 29 passed`) with a real HTTP server and no mock `fetch`; repaired to a strict
+`PERSONAL | ORGANISATION | UNKNOWN` read carried through discovery, `30 passed`, unit suite
+**101 passed**, typecheck and lint clean. The display layer (`panel.ts`) already refused this input,
+so the two layers now agree. Media PR **#32**, draft, not stacked on #30 or #31.
+
+**What has NOT changed.** No gate is closed: G5 for the new Media head is unread at this commit, G6's
+deployed leg is unmeasured, G7/G8/G9/G10 are open, CONTRACT-01/02 remain unratified, and `main` still
+does not import. The integration suite's 84 failures are environmental (no PostgreSQL) and reproduce
+identically on the unmodified base — a limit, not a pass. **A repaired adapter is not an acceptance,
+and a green unit suite is not a commissioning.**
+
+**Dependency relationships.** Arkadia `main` → #933 (landable, 24/24 success) is the only edge that
+unblocks ranks 3–6 there; Media #32 is independent of #30/#31 (no shared file); Farm's `main` needs
+#28 before #29 can land; #932 must be re-targeted onto `main` before merge (it is stacked on a PR
+head — the shape that orphaned #910/#911/#913).
+
+**Human approval requirements (all still open).** Merge of Arkadia #933 (then re-measure, do not
+repair, the twelve surrounding heads); merge of Media #30/#31/#32 and Farm #28/#29/#30; required
+checks and branch protection for `main`; CONTRACT-01/02 ratification; the F-2 dev-mode authorization
+decision; any deployment or commissioning act.
+
+**Next eligible bounded move.** Once #933 merges, execute the post-merge baseline pulses 113–115
+wired and could not run — re-measure each remaining head **at its own head**, repair nothing. If
+#933 is still unmerged, take the same class of unclaimed product-side correctness work in Farm OS's
+adapter, which is the only other adapter with a green head to build on.

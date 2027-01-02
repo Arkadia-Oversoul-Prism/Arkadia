@@ -1,0 +1,65 @@
+npm notice run church-media-os@0.1.0 npx
+npm notice run 'vitest' run tests/unit/arkadia-platform-client.test.ts
+
+ RUN  v3.2.7 /tmp/mediaos
+
+ ❯ tests/unit/arkadia-platform-client.test.ts (30 tests | 1 failed) 176ms
+   ✓ Arkadia platform client > forwards the caller's token with the agreed contract header and its own request id 23ms
+   ✓ Arkadia platform client > maps platform status 401 to PLATFORM_UNAUTHORIZED without inventing data 7ms
+   ✓ Arkadia platform client > maps platform status 403 to PLATFORM_FORBIDDEN without inventing data 3ms
+   ✓ Arkadia platform client > maps platform status 409 to PLATFORM_CONFLICT without inventing data 3ms
+   ✓ Arkadia platform client > maps platform status 422 to PLATFORM_INVALID without inventing data 3ms
+   ✓ Arkadia platform client > maps platform status 429 to PLATFORM_RATE_LIMITED without inventing data 2ms
+   ✓ Arkadia platform client > maps platform status 500 to PLATFORM_UNAVAILABLE without inventing data 2ms
+   ✓ Arkadia platform client > maps platform status 503 to PLATFORM_UNAVAILABLE without inventing data 2ms
+   ✓ Arkadia platform client > maps platform status 418 to PLATFORM_REJECTED without inventing data 2ms
+   ✓ Arkadia platform client > refuses a contract version it was not written against 4ms
+   ✓ Arkadia platform client > rejects a response that carries no contract version at all 2ms
+   ✓ Arkadia platform client > rejects a non-JSON body rather than treating it as an empty success 2ms
+   ✓ Arkadia platform client > bounds the wait and reports a timeout 42ms
+   ✓ Arkadia platform client > reports an unreachable platform instead of an empty result 2ms
+   ✓ Arkadia platform client > does not follow a redirect, which would move the bearer token to another origin 2ms
+   ✓ Arkadia platform client > reports 'not installed' for a 404 on the installation read 2ms
+   ✓ Arkadia platform client > never places the bearer token in a result object, on either path 3ms
+   ✓ Arkadia platform client > reads the platform's §6 failure code and correlator, not a legacy detail path 2ms
+   ✓ Arkadia platform client > still reads a legacy detail envelope, so a platform rollback degrades instead of losing the code 2ms
+   ✓ Arkadia platform client > does not fabricate a platform code when the failure body carries neither shape 2ms
+   ✓ Arkadia platform client > declares the CONTRACT-02 §6 failure envelope it reads 0ms
+   ✓ Arkadia platform client > normalises a configured origin without breaking the platform path 0ms
+   ✓ Arkadia discovery > surfaces eligibility only when workspace, membership and installation all agree 6ms
+   ✓ Arkadia discovery > refuses a caller with no Church Media OS membership before touching the platform 1ms
+   ✓ Arkadia discovery > refuses an unverifiable token before touching the platform 0ms
+   ✓ Arkadia discovery > refuses an absent token with a distinct code 0ms
+   ✓ Arkadia discovery > fails the whole discovery when an installation read is an outage, never reporting 'not installed' 4ms
+   × Arkadia discovery > never promotes a workspace whose type the platform did not declare 8ms
+     → expected true to be false // Object.is equality
+   ✓ Arkadia discovery > announces truncation instead of silently dropping workspaces 16ms
+   ✓ Token verification used by discovery > accepts only a token whose signature, audience and expiry verify 27ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/arkadia-platform-client.test.ts > Arkadia discovery > never promotes a workspace whose type the platform did not declare
+AssertionError: expected true to be false // Object.is equality
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+ ❯ tests/unit/arkadia-platform-client.test.ts:452:46
+    450|     const byId = Object.fromEntries(outcome.data.workspaces.map((item)…
+    451| 
+    452|     expect(byId["ws-undeclared"].integrated).toBe(false);
+       |                                              ^
+    453|     expect(byId["ws-undeclared"].installation).toBeNull();
+    454|     expect(byId["ws-renamed"].integrated).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 29 passed (30)
+   Start at  10:16:09
+   Duration  506ms (transform 74ms, setup 19ms, collect 78ms, tests 176ms, environment 0ms, prepare 104ms)
+

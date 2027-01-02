@@ -1,0 +1,12 @@
+npm notice run church-media-os@0.1.0 npx
+npm notice run 'vitest' run tests/unit/arkadia-platform-client.test.ts
+
+ RUN  v3.2.7 /tmp/mediaos
+
+ ✓ tests/unit/arkadia-platform-client.test.ts (30 tests) 249ms
+
+ Test Files  1 passed (1)
+      Tests  30 passed (30)
+   Start at  10:16:03
+   Duration  588ms (transform 77ms, setup 20ms, collect 77ms, tests 249ms, environment 0ms, prepare 109ms)
+
