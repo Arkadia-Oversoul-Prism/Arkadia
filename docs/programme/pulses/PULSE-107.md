@@ -149,12 +149,60 @@ was deliberately **not** edited to make it pass.
 | G2 Implementation | **PASS** | four EVENT operations served; `import api.main` OK; 86 platform routes |
 | G3 Security | **NOT CLAIMED** | routes use the existing `require_auth` + workspace-role checks, and cross-tenant and anonymous refusals are asserted by the tests that now pass — but F-2 dev-mode signature verification is owner-reserved and unmeasured |
 | G4 Testing | **PASS for this module** | 35 passed; zero new failing nodes |
-| G5 CI | **PENDING** | to be read on the pushed head |
+| G5 CI | **13 success / 3 failure**, all three pre-existing | see §7.1 |
 | G6 Integration | **NOT CLAIMED** | no deployed leg; loopback only |
 | G7 Operational acceptance | **OPEN** | requires authorised identities and representative data |
 | G8 Documentation | **PARTIAL** | register §34 + this record |
 | G9 Human acceptance | **OPEN** | human-only |
 | G10 Commissioning | **OPEN** | human-only |
+
+### 7.1 CI, attributed against the base head rather than against zero
+
+On this head `98b1eebd`: **13 success, 3 failure**. The base head `fe0109a1` carries the
+**identical three** failures, so none is attributable to this branch:
+
+```
+failure  security-metadata
+failure  adapter-conformance
+failure  router-composition
+```
+
+`boot-syntax` — the guard that would have caught the defect this stack repairs — is **success** on
+both. `register-integrity` is success.
+
+`security-metadata` fails on
+`test_openapi_boundary_determinism.py::test_every_composed_operation_keeps_its_adjudicated_boundary`
+because the composed application serves fewer operations than the boundary fixture pins. That is a
+**pre-existing reduced-scope failure**, and this pulse moved it 9 → 6 (see §7.2).
+
+### 7.2 The boundary fixture adjudicated these routes before they existed
+
+`tests/fixtures/openapi_auth_boundaries.json` pins **460** operations.
+
+| Tree | Operations served | Gap |
+| --- | --- | --- |
+| base `fe0109a1` | **451** (measured) | 9 |
+| this branch `98b1eebd` | **454** (measured) | **6** |
+
+`grep -c people tests/fixtures/openapi_auth_boundaries.json` → **6**, so the remaining gap is
+exactly the six `people` operations the fixture adjudicates and no route serves.
+
+All three operations this pulse mounted are present in the fixture **verbatim**, including the
+supersede path:
+
+```
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}
+POST /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}/supersede
+```
+
+So the implementation was written to a contract that pre-existed it and the fixture was **not**
+regenerated to accommodate it. The three passing nodes in that module are the per-operation boundary
+assertions, which now cover the new operations and find their adjudicated auth boundary intact.
+
+**The fixture must not be regenerated to clear this node.** Regenerating would delete the six
+`people` entries and so delete the only record that those operations are owed. The failure is the
+contract reporting an incomplete application, which is the correct direction.
 
 ## 8. Why this branch is stacked, and the merge order
 

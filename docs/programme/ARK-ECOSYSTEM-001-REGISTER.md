@@ -1730,3 +1730,35 @@ already exist with **27** red nodes (4 failed / 23 errors) waiting on that surfa
 measurable and its acceptance criteria are already written. It clears the last
 `unbound_universal_types()` entry and should turn the envelope tripwire in §34.4 green.
 
+### 34.9 The boundary fixture adjudicated these routes before they existed
+
+`tests/fixtures/openapi_auth_boundaries.json` pins **460** operations. The composed application
+served **451** on the base tree and serves **454** here, so the gap moved 9 → 6 and the remaining
+six are exactly the `people` operations the fixture already adjudicates and no route serves:
+
+```
+$ python -m pytest tests/test_openapi_boundary_determinism.py -q
+E  AssertionError: the composed application serves 454 operations while the boundary fixture
+   pins 460: regenerate the fixture from the live schema and review the diff
+1 failed, 3 passed
+```
+
+`grep -c people tests/fixtures/openapi_auth_boundaries.json` → **6**. All three operations this
+pulse mounted are present in the fixture **verbatim**, including the supersede path:
+
+```
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}
+POST /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}/supersede
+```
+
+So the routes were written to a contract that pre-existed them and the fixture was **not**
+regenerated to accommodate the implementation. The three passing nodes in that module are the
+per-operation boundary assertions, which now cover the new operations and find their adjudicated
+auth boundary intact.
+
+**The fixture must not be regenerated to clear this node.** Regenerating would delete the six
+`people` entries and so delete the only record that those operations are owed — the failure is the
+contract reporting an incomplete application, which is the correct direction. It is a
+reduced-scope pre-existing failure: red at 9 operations on the base tree, red at 6 here.
+
