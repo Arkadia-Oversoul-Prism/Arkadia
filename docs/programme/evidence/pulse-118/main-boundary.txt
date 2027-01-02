@@ -1,0 +1,29 @@
+# Pulse 118 — measured boundary state
+# captured: 2027-01-02T14:19:24Z
+
+## Arkadia main
+sha: c49f6e6dd1e72d6aa4fa59670efc06942353ed4e
+
+## main import probe (python -c 'import api.main')
+    import api.main
+  File "/workspace/project/Arkadia/api/main.py", line 329, in <module>
+    from solspire.platform_workspace_router import router as _platform_workspace_router
+  File "/workspace/project/Arkadia/solspire/platform_workspace_router.py", line 1554
+    @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+SyntaxError: expected 'except' or 'finally' block
+
+## platform entity modules that DO import on main
+  asset: OK
+  deliverable: OK
+  event: OK
+  person: OK
+  project: OK
+  production: OK
+  resource: OK
+  task: OK
+
+## platform suite collection on main
+ERROR tests/test_platform_task_entity.py
+ERROR tests/test_platform_asset_entity.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.52s

@@ -1,0 +1,13 @@
+# Canonical runtime probe: https://arkadia-qzu4.onrender.com
+# captured: 2027-01-02T14:20:38Z
+
+GET / (browser Accept) -> HTTP 503 in 0.537s
+  body: '<title>Render - Application loading</title>'
+
+GET /api/version -> no bytes received within 125s (curl exit 28)
+
+classification:
+  site reachable ........... NO APPLICATION BYTES (proxy 503 'Application loading')
+  cause .................... UNKNOWN from this sandbox (no Render credential, no deploy authority)
+  consistent with .......... main cannot import -> a deploy of main fails at boot
+  production parity ........ NOT CLAIMED

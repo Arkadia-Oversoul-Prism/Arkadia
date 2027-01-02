@@ -1461,3 +1461,75 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+---
+
+## 41. Current authoritative state — measured by pulse 118, 2027-01-02
+
+**This section is numbered §41 because the open queue has already collided on §20 and §33**
+(see `evidence/pulse-118/register-numbering-collision.txt`); §41 is above every number in use.
+The collision itself is recorded, not repaired — a register format change is an owner decision.
+
+**`main`** = `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e`, unchanged by this pulse.
+**Open PRs** = 19 (#924, #926–#941), all drafts. The queue grew by three (#939, #940, #941) while
+`main` did not move. **Canonical runtime** `https://arkadia-qzu4.onrender.com`: `GET /` → **503**
+("Render — Application loading"), `GET /api/version` → no bytes in 125 s. Production parity
+**NOT CLAIMED**; cause **UNKNOWN** from this sandbox.
+
+**`main` cannot import.** `solspire/platform_workspace_router.py:1554`,
+`SyntaxError: expected 'except' or 'finally' block`: `record_event` opens `try:` and is followed by
+the next route's decorator. The repair in #928 shows a merge also dropped `CreateEventBody` and
+`_events()`, so this is **merge loss**, not a typo. All eight platform entity modules import on
+`main`; the two collection errors come from tests that import the router, so **Arkadia One is
+0 % testable on `main`** and no verified new work is possible on a branch based on it.
+
+**The landing path is now measured.** **#933** (`fix/ao-integrity-01-composed-landing`, head
+`1b04b5a60e66`, stacked directly on `main`, 0 commits behind) is the **only self-sufficient PR**:
+
+| Head | Checks | Failing |
+| --- | --- | --- |
+| **#933** | **24 success / 1 failure** | `provider-routing` |
+| #941 | 12 success / 1 failure | `provider-routing` |
+| #928 alone | 17 success / 3 failure | adapter-conformance, router-composition, security-metadata |
+| #927 (alt import repair) | 10 success / 5 failure | + boot-syntax, mvp2-validation |
+| #940 (docs + guard) | 10 success / 5 failure | boot-syntax, console-contract, posture-currency, stellar-contract, test |
+
+On #933's tree: `import api.main` **OK**; **92** published platform routes with `/events` and
+`/people` mounted; Deliverable 1 acceptance suite **134 passed**; platform-wide surface
+**878 passed / 8 skipped / 1 error** (the sovereign-reserved CE-01 `weaver.autonomy` collision).
+The capability matrix therefore stands at **13 / 15 `PRESENT`** on a tree that runs.
+
+**The last red on the landing path is a correct refusal, not a defect.** `provider-routing`
+derives its baseline from `BASE_SHA` — broken `main` — which reports *121 failed / 190 errors*
+against the candidate's *19 failed / 1 error*. Collection errors are reported against the **file**,
+so those nodes never entered the baseline's per-node set and reappear as "newly failing" once the
+module is repaired: the module's own recovery is scored as its regression. **#941 already
+implements exactly this rule** (nodes from uncollectable modules become `uncomparable` →
+`INCONCLUSIVE`, reason *"re-derive the baseline from a revision that imports"*), and because
+`INCONCLUSIVE` exits **2**, **#941's `provider-routing` is still `failure`, identically to #933's**.
+Making it green would require treating `INCONCLUSIVE` as a pass — weakening a gate to manufacture
+green, forbidden by the directive and by the gate's own contract. This is a **bootstrap deadlock**
+and its resolution is an authority decision, not a patch.
+
+**Disproved this pulse (recorded so they are not re-derived).** §D.1 item 15 "backward-compatible
+migrations" is **already implemented and tested** (`persistence/durable.py::_reconcile` /
+`reconcile_additive_columns`; `tests/test_schema_migrations.py`). `GUEST` **is** enforced: the
+guest write-refusal and deliverable suites give **27 passed** on the runnable tree. A stdlib
+undefined-name guard for the merge-loss class was prototyped and **abandoned**: 136 findings
+across 17 files, almost all flat-scope artefacts — a hand-rolled linter is its own workstream.
+
+**Deliverable 1's remaining gap is owner-deferred, not agent-actionable.** The only two `PARTIAL`
+rows in the foundation acceptance matrix — item 10 (integration authentication and revocation) and
+item 14 (error handling, observability and recovery) — reduce to **one** missing capability,
+machine identity, which CONTRACT-02 section 4.2 explicitly **defers to the owner**.
+
+**Milestone active:** Deliverable 1 — gate closure, not new capability. **Detail:**
+[`pulses/PULSE-118.md`](pulses/PULSE-118.md).
+
+**Human approval requirements.** Merge of **#933 first** (then Farm #28, Media #30) — human-only
+under GOV-03/GOV-04; resolution of the `provider-routing` bootstrap deadlock; branch protection and
+required checks for `main`, absent at this revision, which is how an unimportable tree reached it;
+CONTRACT-01/02 ratification; the F-2 decision; any deployment or commissioning act. **Next
+eligible bounded move.** Re-measure only. If #933 has merged, re-derive the baseline from the
+merged tree and confirm the nine operations and both new surfaces on `main` before claiming rank-3
+closure. If the queue has not moved, do not open another PR.

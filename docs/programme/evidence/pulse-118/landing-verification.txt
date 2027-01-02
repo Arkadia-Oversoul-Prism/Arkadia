@@ -1,0 +1,21 @@
+# Landing-candidate verification: PR #933 head 1b04b5a60e66128e2a64a28d07fee918c1e4bab8
+# captured: 2027-01-02T14:20:38Z
+# worktree: /tmp/wt933 (detached at pr933)
+
+main is ancestor of pr933: YES
+commits pr933 is behind main: 0
+
+## import + route mount probe
+IMPORT OK; router publishes 92 routes; /events and /people mounted
+  (see docs/programme/evidence/pulse-118/landing-acceptance.txt)
+
+## Deliverable 1 acceptance suite on the landing tree
+134 passed in 19.40s   (tests/test_arkadia_one_foundation_acceptance.py)
+
+## platform-wide surface on the landing tree
+878 passed, 8 skipped, 1 error in 139.71s
+  selection: -k 'platform or organisation_workspace or workspace'
+  the 1 error is the sovereign-reserved CE-01 weaver.autonomy module/package collision
+
+## CI on 1b04b5a6 (24 success / 1 failure)
+FAILING: provider-routing

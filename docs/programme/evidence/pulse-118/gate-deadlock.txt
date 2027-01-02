@@ -1,0 +1,28 @@
+# Why the last red on the landing path cannot be repaired by an agent
+# captured: 2027-01-02T14:20:46Z
+
+gate: scripts/provider_routing_gate.py  (read-only, compares two pytest logs)
+verdict contract: PASS=0  FAIL=1  INCONCLUSIVE=2 (BLOCKING, never a pass)
+
+run 53291204689 on #933 head 1b04b5a6:
+  GATE_COMMAND: python -m pytest tests/ -q -rEf --continue-on-collection-errors
+  baseline worktree at BASE_SHA (main c49f6e6d, cannot import):
+      121 failed, 6136 passed, 43 skipped, 2 xfailed, 190 errors
+  candidate (#933, imports):
+      19 failed, 7055 passed, 42 skipped, 2 xfailed, 1 error
+
+PR #941 already implements the principled attribution rule: a node from a
+module the baseline could not COLLECT is 'uncomparable', not 'introduced',
+and the verdict becomes INCONCLUSIVE with the reason
+'re-derive the baseline from a revision that imports'.
+
+INCONCLUSIVE exits 2, so the job is red. #941's provider-routing check is
+therefore STILL failure, exactly like #933's.
+
+CONCLUSION: the red is a correct refusal, not a defect.
+  - Making it PASS would be weakening a gate to manufacture green.
+  - It cannot go green until a revision that imports is the base, i.e. until
+    the landing is merged -- a bootstrap deadlock.
+  - Resolving it is an authority decision: merge the landing with the
+    INCONCLUSIVE explained, then re-derive the baseline from the merged tree;
+    or pin a baseline from the last importable revision (a contract change).
