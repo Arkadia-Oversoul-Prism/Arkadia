@@ -1,0 +1,23 @@
+# Pulse 114 evidence - import and platform-suite execution, both trees
+
+## main @ c49f6e6d - CONTROL
+$ python -m pytest tests/test_platform_workspace_router.py tests/test_platform_entity_envelope.py tests/test_arkadia_one_foundation_acceptance.py -q -rEf
+ERROR tests/test_platform_workspace_router.py
+ERROR tests/test_platform_entity_envelope.py
+ERROR tests/test_arkadia_one_foundation_acceptance.py
+!!! Interrupted: 3 errors during collection !!!
+3 errors in 0.85s          # ZERO tests executed
+
+## #933 @ 0d0610a3 - CANDIDATE
+$ python -c "import api.main"
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set - running in dev-mode (token signatures are NOT verified; local development only)
+api.main IMPORT OK
+
+$ python -c "import solspire.platform_workspace_router"
+router IMPORT OK; routes: 92
+
+$ python -m pytest tests/test_platform_workspace_router.py tests/test_platform_entity_envelope.py tests/test_arkadia_one_foundation_acceptance.py -q -rEf
+198 passed in 30.26s
+
+NOTE: the dev-mode line above is printed by the existing auth module and is the F-2 item the register
+already ranks as a reserved owner decision. Nothing in this pulse changes it.

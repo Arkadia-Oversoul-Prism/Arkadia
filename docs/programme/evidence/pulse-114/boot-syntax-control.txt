@@ -1,0 +1,11 @@
+# Pulse 114 evidence - the boot-syntax guard, executed on both trees
+
+## CONTROL: main @ c49f6e6d (the repository that cannot import)
+$ PYTHONPATH=archive/legacy_python python -m pytest tests/test_boot_syntax_boundary.py tests/test_python_global_reference_integrity.py -q
+FAILED tests/test_boot_syntax_boundary.py::test_every_tracked_python_file_parses
+  E  solspire/platform_workspace_router.py: SyntaxError: expected 'except' or 'finally' block (line 1554)
+1 failed, 12 passed in 5.27s
+
+## CANDIDATE: #933 @ 0d0610a3
+$ PYTHONPATH=archive/legacy_python python -m pytest tests/test_boot_syntax_boundary.py tests/test_python_global_reference_integrity.py -q
+13 passed in 5.18s

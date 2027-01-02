@@ -1,0 +1,21 @@
+# Pulse 114 evidence - per-head failing checks, classified against the import-break reference set
+# Reference set = the 12 checks that fail on main's own broken tree at 059d01af (the #917 merge commit):
+#   Deployed revision is the pushed revision, boot-syntax, router-composition, persistence-contract,
+#   console-contract, audit-chain, mvp2-validation, stellar-contract, test, posture-currency,
+#   security-metadata, adapter-conformance
+
+#927 bcd40b6b: mvp2-validation, boot-syntax, router-composition, security-metadata, adapter-conformance  -> all 5 IN reference set
+#928 fe0109a1: adapter-conformance, router-composition, security-metadata                        -> all 3 IN reference set
+#929 0a544730: adapter-conformance, router-composition, security-metadata                        -> all 3 IN reference set
+#930 86694c17: router-composition, adapter-conformance, security-metadata                        -> all 3 IN reference set
+#931 bfaf2701: adapter-conformance, integration-proof(church-media-os), integration-proof(rhema-farm-os)
+                                                                                                -> adapter-conformance IN; BOTH proof legs OUT (see note)
+#932 a20ff8e3: native-arkadia-golden-workflow, adapter-conformance                               -> 1 IN, 1 OUT (live external provider)
+#936 2bcc9560: test, boot-syntax, console-contract, stellar-contract, posture-currency            -> all 5 IN reference set
+#926 7b0193e1: bundle-beta-evidence, beta-beta-02-hausa                                          -> both OUT, unexplained by the import break
+#933 0d0610a3: (none)
+#934/#935/#924: (none)
+
+NOTE on #931: its purpose is to restore the integration-proof job. On #931's own head BOTH proof legs
+  FAIL while adapter-conformance fails too; on #933 BOTH proof legs SUCCEED. #933 therefore carries a
+  working restore of the same job, and #931 is subsumed by it rather than a competing repair.

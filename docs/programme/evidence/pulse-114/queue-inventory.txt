@@ -1,0 +1,19 @@
+# Pulse 114 evidence — queue inventory and per-head gate tallies
+# Captured 2027-01-02T08:20:56Z from the live GitHub API
+# main = c49f6e6dd1e72d6aa4fa59670efc06942353ed4e
+
+PR     HEAD       SUCCESS FAILURE SKIPPED TITLE
+924    1c8c236a 7      0      0      AO-INTEGRITY-01: main does not import, and 29 PRs never reached a default branch
+926    7b0193e1 4      2      1      docs(awi): define governed agent workforce architecture and gates
+927    bcd40b6b 10     5      0      R-01: restore the missing except clause so main can import again
+928    fe0109a1 17     3      0      Restore main's importability: the EVENT handler lost its except
+929    0a544730 20     3      0      R-02A: withdraw the unsupported EVENT implementation
+930    86694c17 13     3      0      Mount the EVENT read and supersede surface, and bind EVENT
+931    bfaf2701 10     3      0      Restore the integration-proof job a merge discarded
+932    a20ff8e3 18     2      0      Mount the six PERSON operations and bind PERSON
+933    0d0610a3 24     0      0      Pulse 110 - compose the deadlocked repair queue so main can import
+934    3caa0298 8      0      0      Pulse 111 - the products could be observed but never identified
+935    591fff64 8      0      0      Pulse 112 - Farm OS could be observed but never identified
+936    2bcc9560 11     5      0      Pulse 113 - the whole-suite gate judged nothing that landed
+
+# #932 base is feat/event-read-surface-01 (a PR head), not main.

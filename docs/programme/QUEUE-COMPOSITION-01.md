@@ -149,3 +149,98 @@ five nodes in §4.3. Then `#884` is either closed as subsumed or re-cut as the d
 
 Both are human-gated in their execution (merge), but the engineering is available and is not blocked
 on any credential or provider.
+
+---
+
+## 8. Re-measured by pulse 114, 2027-01-02 — a different queue, and a different defect
+
+Sections 1–7 above were measured by pulse 69 at `main` `3716ef77` against the queue #863–#884. That
+queue no longer exists: those heads were merged or closed by a human. This section supersedes them
+where they disagree and is appended at end-of-file so it composes by union.
+
+**Base:** `main` `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e`. **Queue:** 12 open drafts (#924–#936).
+
+### 8.1 The defect has changed shape
+
+Pulse 69's defect was *composability*: two pulses appending at one anchor cannot both merge. That
+class is still present and still resolved by `--resolve-append` — it is step D of the evidence file and
+it still fails closed when the allowlist is withheld.
+
+The current defect is upstream of it. `main` **has not imported since `059d01af`**: `record_event` in
+`solspire/platform_workspace_router.py` (line 1554) lost its `except WorkspaceError` clause, so the
+next decorator sits inside the `try` body. Twelve heads were then opened against that base, six of them
+surrounding the same clause, and **none was proven landable**. A queue of unproven heads on a tree that
+cannot parse is not a merge-order problem; it is an unadjudicated set.
+
+The gate was not absent, and this is the part worth keeping: `boot-syntax.yml` ran on the push to
+`main` and failed at `059d01af`, `52bbb2e7` and `3a44a6ed`. PR #917 merged anyway, with 13 of 19 checks
+red, because `main` carries no required checks and no ruleset. **A red gate that does not block is a
+report, not a gate** — the same distinction §2 makes about "a clean merge is not a green tree".
+
+### 8.2 The adjudication (measured, not argued)
+
+Only one head is fully green, and it is the composition of the repairs rather than any single one:
+
+| PR | Head | `success` | `failure` | Disposition |
+| --- | --- | --- | --- | --- |
+| **#933** | `0d0610a3` | **24** | **0** | **LANDABLE — merge this** |
+| #929 | `0a544730` | 20 | 3 | subsumed by #933 (revert of the EVENT break) |
+| #932 | `a20ff8e3` | 18 | 2 | **follow-on, and mis-based** — see 8.3 |
+| #928 | `fe0109a1` | 17 | 3 | subsumed by #933 |
+| #930 | `86694c17` | 13 | 3 | follow-on capability (EVENT read) |
+| #936 | `2bcc9560` | 11 | 5 | independent; **import-caused reds only** |
+| #927 | `bcd40b6b` | 10 | 5 | subsumed by #933 |
+| #931 | `bfaf2701` | 10 | 3 | **subsumed** — #933 succeeds both proof legs, #931 fails both |
+| #934 / #935 | `3caa0298` / `591fff64` | 8 / 8 | 0 / 0 | independent, green |
+| #924 | `1c8c236a` | 7 | 0 | diagnostic record; independent |
+| #926 | `7b0193e1` | 4 | 2 | independent, **2 failures unexplained by the break** |
+
+Classification of the reds is by the **reference set**: the 12 checks that fail on `main`'s own broken
+tree at `059d01af`. #936's five (`test`, `boot-syntax`, `console-contract`, `stellar-contract`,
+`posture-currency`) are all inside it; #927's five, #928/#929/#930's three and #932's
+`adapter-conformance` likewise. #926's two are outside it — `bundle-beta-evidence` and
+`beta-beta-02-hausa` — and are recorded as **unexplained**, not as #926 defects.
+
+### 8.3 A merge is not a landing, and a stack is how that happens
+
+`#932`'s base is `feat/event-read-surface-01` — a **pull-request head**, not `main`. With squash
+merges and no protection, that is the shape that orphaned the #910/#911/#913 stack: each merged into
+its parent *branch*, and none of the three merge commits was an ancestor of `main`. `#932` composes
+cleanly onto the repair (§8.4, run C) — so it is recoverable — but it must be **re-targeted to `main`**
+after the repair lands. Merging it as-is repeats a defect the programme has already paid for once.
+
+### 8.4 Composition, re-measured with the §2 instrument
+
+| Run | Sequence | Result |
+| --- | --- | --- |
+| A | `#933` | CLEAN |
+| B | `#933, #931, #936, #935, #934, #926, #924` | all compose; 4 × `RESOLVED_APPEND_ONLY` on the register |
+| C | `#933, #930, #932` | CLEAN — the stacked pair re-targets cleanly |
+| D | `#933, #936` **without** `--resolve-append` | **UNRESOLVED** on the register |
+
+D is the reason B is evidence rather than a permissive answer. As §2 requires: **a clean merge is not
+a green tree.** Only run A's tree was test-executed (twice, §8.5); B and C were not, and this section
+does not claim they were.
+
+### 8.5 The landable unit, proven on its own tree
+
+| Tree | Full suite | Distinct `FAILED`/`ERROR` nodes |
+| --- | --- | --- |
+| `main` `c49f6e6d` | 121 failed, 6136 passed, 190 errors | **306** |
+| `#933` `0d0610a3` | 11 failed, 7056 passed, 1 error | **12** |
+
+By node identity: **294 repaired, 0 introduced**. All 12 survivors are also in `main`'s set; their
+causes are the CE-01 `weaver.autonomy` collision, the absent `web/arkadia_console/node_modules/typescript`,
+and one pre-existing Firebase pin. A repaired import boundary is not a green suite and is not claimed
+as one.
+
+### 8.6 What §8 does not claim
+
+- **No merge, no deployment, no data mutation, no credential change, no acceptance.**
+- **No gate closed.** G5 for `main` remains FAIL until #933 merges.
+- **No thirteenth repair.** The queue already carried the correct one; a competitor would have deepened
+  the deadlock this section resolves.
+- **No merge order imposed beyond step 1.** Runs B and C prove the remainder *composes*; they do not
+  prove it is correct, and the ordering of the follow-ons stays the owner's decision.
+- **The register on `main` remains seventeen pulses behind.** That is pulse 105's named next move and is
+  deferred here by rank (directive §F), not dropped.
