@@ -1,0 +1,62 @@
+# CI run 53234235343 on head 94426a0c — the restored job's first execution
+
+The gate now runs the proof. That is the thing that had never happened.
+
+## integration-proof job: 8 of 9 steps succeed, one fails
+$ gh api repos/.../actions/runs/53234235343/jobs
+step                                          conclusion
+Set up job                                    success
+Run actions/checkout@v4                       success
+Run actions/setup-python@v5                   success
+Run actions/setup-node@v4                     success
+Run python -m pip install --upgrade pip       success
+Run python -m pip install -r requirements.txt success
+Check out the product at the pinned revision  success
+Install the product's own dependencies        success
+Prove the committed manifest is this          success
+  checkout's own declaration (--verify)
+Drive the product's own adapter against       FAILURE
+  a running platform
+Keep the report as durable evidence           success
+
+Identical step outcome for both matrix entries (church-media-os and rhema-farm-os).
+
+## the failing step's reason
+$ gh run view --job 164854280989 --log
+Traceback (most recent call last):
+    raise SystemExit(main())
+SyntaxError: expected 'except' or 'finally' block
+##[error]Process completed with exit code 1.
+
+That is solspire/platform_workspace_router.py:1554 — #917's defect, which is why the
+platform router cannot be imported, which is why the proof cannot start a platform.
+The job is not broken by anything this branch changed: every step before it succeeds,
+including the manifest --verify that pulse 105 added.
+
+## adapter-conformance job in the same run: also red, same cause
+$ gh run view 53234235343 --log-failed
+E       SyntaxError: expected 'except' or 'finally' block
+solspire/platform_adapter_conformance.py:111: SyntaxError
+
+This is pre-existing on main c49f6e6d and is not attributable to this branch.
+
+## the decisive experiment: the same invocation on the composed tree
+
+Worktree at this branch's head with #929 (0a544730) merged, product checkouts at the
+exact pinned revisions, node 24 / npx 12:
+
+$ python scripts/platform_integration_proof.py --product-repo <media> --product church-media-os
+  summary: {passed: 12, failed: 0, unproven: 0, total: 12}  verdict: PASS  exit 0
+
+$ python scripts/platform_integration_proof.py --product-repo <farm> --product rhema-farm-os
+  summary: {passed: 14, failed: 0, unproven: 0, total: 14}  verdict: PASS  exit 0
+
+Full reports: proof-media-os-composed-tree.json, proof-farm-os-composed-tree.json.
+
+Conclusion: the restored job fails in CI only because main does not import. On a tree
+where the import is repaired, both products pass the proof the job exists to run. The
+gate is sound; the defect it is blocked by is #917's, claimed by #927/#928/#929.
+
+Both reports carry their own not_claimed list: Firebase token signature verification
+(needs a project credential), product-side data resolution (each product's entry point
+declares its own stand-in), and any deployed environment, production data or acceptance.

@@ -1,0 +1,16 @@
+# merge-loss proof: the integration-proof job exists in no tree on main
+
+## the job as authored (branch commit 3a32e9a2, +69 lines to the workflow)
+ .github/workflows/platform-adapter-conformance.yml | 69 ++++++++++++++++++++++
+ 1 file changed, 69 insertions(+)
+
+## occurrence count of 'integration-proof' in the workflow per revision
+3a32e9a2     4
+9fdd8e8c     4
+ba0998c7     0
+6053113a     0
+3a44a6ed     0
+c49f6e6d     0
+
+6053113a is the merge of main into the PR branch: parent 1 = 9fdd8e8c (branch), parent 2 = ba0998c7 (main).
+The merge resolved the file to parent 2's side, discarding the branch's own addition.

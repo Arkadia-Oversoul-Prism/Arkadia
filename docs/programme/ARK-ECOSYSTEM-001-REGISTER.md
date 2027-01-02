@@ -1461,3 +1461,127 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+---
+
+## 20. Current authoritative state — measured by pulse 108, 2027-01-02
+
+Appended at end-of-file under a number no earlier pulse claimed, so it composes by union with any
+other pulse that appends. Sections 0–19 are left untouched: a register that rewrites another
+pulse's record destroys the provenance it exists to hold.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **6** (#924, #926, #927, #928, #929, #930) | 2 `success`, 2 `skipped`, **1 `failure`** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **1** (#30) | 2 `success` |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | **2** (#28, #29) | 2 `failure`, 1 `success` |
+
+**`main` does not import.** `solspire/platform_workspace_router.py:1554` raises `SyntaxError`
+(`record_event`, added by `059d01af` / PR #917, lost its `except` clause). Three drafts repair or
+withdraw it — #927 (minimal clause), #928 (clause plus the missing `CreateEventBody` and `_events`),
+#929 (revert #917) — and #930 stacks a completed EVENT read surface on #928. The choice between
+**completing** and **withdrawing** universal type 11 is a human decision, so no pulse may take it.
+No fourth repair branch was opened.
+
+### 20.1 A merge discarded the conformance gate's proof job, and the guard that proves it is unproven
+
+PR #921 (pulse 105) reported that `platform-adapter-conformance.yml` "gains an integration-proof
+job". It does not. The branch authored it in `3a32e9a2` (+69 lines) and still had it at
+`9fdd8e8c`; the merge of `main` into that branch (`6053113a`) resolved the conflicted file to
+`main`'s side and discarded it, so the job exists in **no** tree on `main`, and the squash
+`3a44a6ed` was faithful to the 11-file branch it was given.
+
+| Revision | `grep -c integration-proof` |
+| --- | --- |
+| `3a32e9a2` (authored) | 4 |
+| `9fdd8e8c` (branch head pre-merge) | 4 |
+| `ba0998c7` (`main`, second parent) | 0 |
+| `6053113a` (the merge) | 0 |
+| `c49f6e6d` (`main` now) | 0 |
+
+The guard #921 added to prove a proof runs somewhere is red on `main` — 4 failed, 24 passed — and
+**three of its four failures are its own negative controls**, raising `KeyError: 'integration-proof'`
+because the job they mutate does not exist. The detector is not merely reporting a defect; it is
+unproven, because the controls that demonstrate it reacts cannot run. That is the reason this defect
+survived: every surface that would normally report it was itself disabled by it.
+
+The same merge also discarded pulse 105's register section (`## 16. Current authoritative state —
+measured by pulse 105`). It is readable at
+`git show 9fdd8e8c:docs/programme/ARK-ECOSYSTEM-001-REGISTER.md` and is **recorded here as lost, not
+re-created**: its currency is pulse 105's to state, and re-stamping it would assert measurements this
+pulse did not take.
+
+**Repaired** on `fix/platform-conformance-proof-job-restore-01` (`bf278e60`): +69 / −0, one file,
+the discarded hunk restored byte-for-byte from `9fdd8e8c`. Not a whole-blob restore — `main` advanced
+past that revision by #917's EVENT path filters and guard step, which the repair keeps. The guard
+goes 4 failed / 24 passed → **28 passed**; the six-file selection goes 35 → 31 nodes with **zero**
+introduced, attributed by node identity. Composed with #929 in a detached worktree: one conflicted
+path, adjacency only, resolved to both intents, **108 passed / 1 skipped**. Evidence:
+`docs/programme/evidence/pulse-108/`, record `pulses/PULSE-108.md`.
+
+**Not claimed at the time of the repair.** The job's execution inside a GitHub runner was
+unproven, and G5 was open because `main`'s `test` and `boot-syntax` are red on #917's defect. That
+gap is now closed by measurement — §20.6.
+
+### 20.2 Dependency relationships
+
+#927, #928, #929 and #930 are mutually exclusive in pairs (#928 and #930 are a stack; #929
+withdraws the same commit #928 completes). This pulse is independent of all four and composes with
+#929. Media OS #30 and Farm OS #28 → #29 are independent of Arkadia and wait only on a human merge.
+
+### 20.3 Blockers, ranked by directive §F
+
+1. **Security** — credential-write authorization and F-2 dev-mode JWT verification. Repaired in
+   code by a previous pulse and **unverifiable** while `main` cannot import. Owner-reserved. BLOCKED.
+2. **Architectural** — CONTRACT-01 / CONTRACT-02 ratification. Owner authority. BLOCKED.
+3. **Broken pipeline** — `main` does not import. Claimed by #927/#928/#929; human merge. BLOCKED.
+4. **Nothing on `main` is required to be green.** No branch protection and no ruleset in any of the
+   three repositories, which is how #917 merged with 12–13 red checks. Repository settings, human.
+5. **The conformance gate's product pins are static.** Nothing re-derives them when a product `main`
+   advances, so the gate can prove a revision nobody names any more. Recorded, not repaired.
+6. **Neither product's §E read-only leg has ever run under a gate.** Both have passed — see §20.6 —
+   but until this pulse no workflow executed either, so nothing would have reported if one stopped.
+   What was missing was an executor, not a measurement.
+
+### 20.4 Next eligible bounded move
+
+**Make the conformance gate's product pins answer to the products' default branches — re-derive
+them, or fail the gate when a pin no longer names one.** It is the same defect the `--verify` step
+closes one layer down, it is measurable without a human merge, and until it exists a stale pin
+silently converts "the integration is proven" into "it was proven at some revision".
+
+### 20.5 Human approval requirements
+
+Merge of #927/#928/#929/#930 and of this pulse's PR; the complete-vs-withdraw decision for the EVENT
+entity; branch protection and required checks in all three repositories; CONTRACT-01/02 ratification;
+the F-2 authorization decision; every commissioning act. **No deliverable may move to `ACCEPTED`,
+and no merge is a commissioning.**
+
+### 20.6 The gate has now executed the proof, and the proof passes on a tree that imports
+
+Run **`53234235343`** on head `94426a0c` is the first execution of the operational proof in this
+repository. Both matrix entries behave identically: **8 of 9 steps succeed**, including the manifest
+`--verify` that pulse 105 added, and the single failure is `SyntaxError: expected 'except' or
+'finally' block` — the platform router cannot be imported, so the proof cannot start a platform.
+`adapter-conformance` in the same run is red on the same line. Both are pre-existing on `main` and
+attributable to `059d01af`.
+
+A red job is not evidence that the job is sound, so the claim was measured rather than inferred. In
+a detached worktree at this branch's head with **#929's** import repair merged, each product checked
+out at the exact revision the job pins, `node` 24 / `npx` 12:
+
+| product | summary | verdict |
+| --- | --- | --- |
+| `church-media-os` `93acb10f` | 12 passed, 0 failed, 0 unproven | **PASS** |
+| `rhema-farm-os` `8c6c6ac8` | 14 passed, 0 failed, 0 unproven | **PASS** |
+
+The restored job is therefore not a permanently-red gate: it fails today for exactly one reason, and
+on a tree where that reason is repaired both products pass the proof the job exists to run. Both
+reports carry their own `not_claimed` list — Firebase token signature verification needs a project
+credential, each product's entry point declares a stand-in for its own data resolution, and neither
+is a deployed environment, production data or an acceptance.
+
+**This is an executor claim, not a new capability claim.** Both products had already *passed* — Farm
+14/14 in pulse 105, Media 12/12 as pulse 105's control. What did not exist was a gate that would
+report if either stopped. G5 stays open (the job's one red step belongs to #917), G6's deployed leg
+stays unmeasured, and no deliverable moves to `ACCEPTED`.
