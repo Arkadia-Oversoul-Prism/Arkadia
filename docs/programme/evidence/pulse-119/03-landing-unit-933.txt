@@ -1,0 +1,28 @@
+PULSE 119 — artifact 03
+Independent verification of the sole landing candidate (PR #933)
+measured: 2027-01-02T15:12:24Z
+worktree: detached at 1b04b5a60e66128e2a64a28d07fee918c1e4bab8
+
+== ancestry: is main an ancestor of the landing unit? ==
+YES (linear descendant of main, 0 commits behind)
+
+== boot + schema ==
+import            : OK
+openapi() paths   : 392
+EVENT route       : True ['get', 'post']
+
+== tests (targeted, not the whole suite) ==
+...................................................................      [100%]
+139 passed in 22.08s
+..............................................                           [100%]
+46 passed in 6.59s
+..................                                                       [100%]
+18 passed in 0.09s
+
+== CI on the exact head 1b04b5a6 (from the check-runs API) ==
+24 success / 1 failure; the single failure is: provider-routing
+  (pulse 118 established it is a bootstrap refusal: the baseline is derived
+   from BASE_SHA = an unimportable main, so a repaired module's nodes reappear
+   as newly-failing. PR #941 implements the INCONCLUSIVE rule and is itself
+   red on the same check. Greening it by treating INCONCLUSIVE as a pass
+   would weaken a gate to manufacture green.)

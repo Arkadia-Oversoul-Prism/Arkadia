@@ -1,0 +1,38 @@
+PULSE 119 — artifact 05
+Negative control: does the EXISTING register guard actually bite on a §41 collision?
+measured: 2027-01-02T15:15:37Z
+
+The two appends name DIFFERENT pulses under the SAME section number:
+  #933 register:  '## 41. Current authoritative state - measured by pulse 117'
+  #942 register:  '## 41. Current authoritative state - measured by pulse 118'
+
+A textual merge cannot be used to compose them (artifact 04: CONFLICT on the
+register), so the collision was composed the way both heads author it - as a
+pure end-of-file union: #933's register + the lines #942 adds - on a detached
+worktree at 1b04b5a6. This is the faithful composition of two appends.
+
+$ grep -c '## 41\.' docs/programme/ARK-ECOSYSTEM-001-REGISTER.md   # after union
+2
+
+$ python -m pytest tests/test_programme_register_structure.py -q   # on the union
+FAILED tests/test_programme_register_structure.py::test_no_new_duplicate_heading_identifiers
+FAILED tests/test_programme_register_structure.py::test_known_duplicates_are_exactly_the_measured_set
+FAILED tests/test_programme_register_structure.py::test_every_named_pulse_has_a_record_file
+3 failed, 15 passed in 0.11s
+
+  (test_every_named_pulse_has_a_record_file also fails on that tree only because
+   PULSE-118.md is not present there - a tree-content artifact of the probe, not
+   part of the collision claim. The two duplicate-heading nodes are the claim.)
+
+== control: the same guard on the landing unit WITHOUT the #942 append ==
+18 passed in 0.09s
+
+== control: a duplicate of an EXISTING number is also caught on the pulse-119 branch ==
+   (planted by rewriting §42 -> §19 in the working tree, then restored byte-identically)
+   planted : 2 failed, 16 passed
+   restored: 18 passed
+
+INTERPRETATION
+  The guard is not decoration and no new guard was required. The collision is
+  decidable today; what was missing was the measurement that the queue actually
+  reaches it. It does, on the path every pulse appends to.
