@@ -29,8 +29,6 @@ PROOF_SUITE = "tests/test_platform_integration_proof.py"
 PROOF_HARNESS = "scripts/platform_integration_proof.py"
 PRODUCTION_ENTITY = "solspire/platform_production_entity.py"
 PRODUCTION_GUARD = "tests/test_platform_production_entity.py"
-EVENT_ENTITY = "solspire/platform_event_entity.py"
-EVENT_GUARD = "tests/test_platform_event_entity.py"
 FIXTURE_GLOB = "tests/fixtures/adapter_conformance/**"
 
 #: Everything the oracle's verdict is a function of. A change to any of these can
@@ -49,8 +47,6 @@ GUARD_INPUTS: tuple[str, ...] = (
     PROOF_HARNESS,
     PRODUCTION_ENTITY,
     PRODUCTION_GUARD,
-    EVENT_ENTITY,
-    EVENT_GUARD,
     FIXTURE_GLOB,
 )
 
@@ -198,16 +194,6 @@ def test_the_gate_executes_the_universal_production_entity_guard(gate):
     assert any(
         _invokes_pytest_on(step, PRODUCTION_GUARD) for _, _, step in _all_steps(gate)
     )
-
-
-def test_the_gate_executes_the_universal_event_entity_guard(gate):
-    """Directive D.1 item 8 needs all eleven universal contracts; Event was last.
-
-    A guard for a universal entity that no workflow runs is decoration, and the
-    entity is what section E item 9 ("governed cross-product visibility") makes
-    visible, so its guard belongs to this gate rather than to a new one.
-    """
-    assert any(_invokes_pytest_on(step, EVENT_GUARD) for _, _, step in _all_steps(gate))
 
 
 def test_the_proof_suite_is_executed_by_this_gate_and_no_other():

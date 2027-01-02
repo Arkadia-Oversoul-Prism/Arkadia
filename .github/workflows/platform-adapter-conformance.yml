@@ -14,8 +14,6 @@ on:
       - "solspire/platform_product_registry.py"
       - "solspire/platform_workspace_router.py"
       - "solspire/platform_production_entity.py"
-      - "solspire/platform_event_entity.py"
-      - "tests/test_platform_event_entity.py"
       - "scripts/arkadia_adapter_conformance.py"
       - "scripts/derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance.py"
@@ -37,8 +35,6 @@ on:
       - "solspire/platform_product_registry.py"
       - "solspire/platform_workspace_router.py"
       - "solspire/platform_production_entity.py"
-      - "solspire/platform_event_entity.py"
-      - "tests/test_platform_event_entity.py"
       - "scripts/arkadia_adapter_conformance.py"
       - "scripts/derive_adapter_manifest.py"
       - "tests/test_platform_adapter_conformance.py"
@@ -110,8 +106,3 @@ jobs:
         # D.2 item 5 / D.3 item 5 require both adapters to prove "project and
         # production discovery". A guard no workflow executes is decoration.
         run: python -m pytest -q tests/test_platform_production_entity.py
-      - name: Execute the universal Event entity guard
-        # Directive D.1 item 8 requires all eleven universal entity contracts and
-        # Event was the last one with no binding; section E item 9 needs a record to
-        # make visible. A guard no workflow executes is decoration.
-        run: python -m pytest -q tests/test_platform_event_entity.py

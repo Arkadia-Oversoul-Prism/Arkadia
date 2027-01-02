@@ -19,7 +19,6 @@ from solspire.platform_contract import PlatformContractRoute
 from solspire.platform_asset_entity import get_asset_manager
 from solspire.platform_deliverable_entity import get_deliverable_manager
 from solspire.platform_entity_envelope import attach
-from solspire.platform_event_entity import get_event_manager
 from solspire.platform_organisation_entity import (
     NotAnOrganisation, organisation_from_workspace,
 )
@@ -1529,28 +1528,6 @@ def assign_asset_custodian(
         _raise(exc)
 
 
-@router.post("/organisation-workspaces/{workspace_id}/events", status_code=201)
-@idempotent
-def record_event(
-    workspace_id: str,
-    body: CreateEventBody,
-    request: Request,
-    user: dict = Depends(require_auth),
-) -> dict:
-    """Record one occurrence.
-
-    Recording is open to any active member rather than administrators only: an
-    event asserts nothing about entitlement, it reports that something happened.
-    """
-    try:
-        event = _events().create(
-            workspace_id, user["uid"], body.event_type,
-            project_id=body.project_id, production_id=body.production_id,
-            deliverable_id=body.deliverable_id, subject_ref=body.subject_ref,
-            occurred_at=body.occurred_at, source_product=body.source_product,
-            external_ref=body.external_ref, request_id=_request_id(request),
-        )
-        return {"event": event.to_dict(), "contract_version": CONTRACT_VERSION}
 @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
 @idempotent
 def enter_asset_maintenance(
