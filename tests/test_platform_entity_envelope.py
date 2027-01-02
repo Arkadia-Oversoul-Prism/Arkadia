@@ -142,6 +142,44 @@ class Lab:
             201,
         )["approval"]
 
+    def person(self, workspace_id: str, name: str = "Nadia Okafor",
+               **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/people",
+                             json={"display_name": name, **extra}),
+            201,
+        )["person"]
+
+    def asset(self, workspace_id: str, name: str = "Feed mill line 1") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/assets",
+                             json={"display_name": name, "asset_kind": "EQUIPMENT"}),
+            201,
+        )["asset"]
+
+    def resource(self, workspace_id: str, name: str = "Aquaculture") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/resources",
+                             json={"display_name": name, "resource_kind": "DIVISION"}),
+            201,
+        )["resource"]
+
+    def production(self, workspace_id: str, project_id: str,
+                   name: str = "Harvest 2027") -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/productions",
+                             json={"display_name": name, "project_id": project_id}),
+            201,
+        )["production"]
+
+    def production_verb(self, workspace_id: str, production_id: str,
+                        verb: str) -> dict:
+        return self.ok(
+            self.client.post(
+                f"{WORKSPACES}/{workspace_id}/productions/{production_id}/{verb}"
+            )
+        )["production"]
+
     def members(self, workspace_id: str) -> list[dict]:
         return self.ok(self.client.get(f"{WORKSPACES}/{workspace_id}/members"))["items"]
 
@@ -223,6 +261,8 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
         "resource": ("RESOURCE", lab.resource(workspace["id"], "Aquaculture")),
         "production": ("PRODUCTION",
                        lab.production(workspace["id"], platform_project["id"])),
+        "event": ("EVENT", lab.event(workspace["id"])),
+        "person": ("PERSON", lab.person(workspace["id"], "Feed mill lead")),
     }
 
 
@@ -342,7 +382,7 @@ def test_attach_leaves_every_published_key_intact():
 CONFORMANCE_PRODUCERS = (
     "organisation", "workspace.organisation", "workspace.personal", "membership",
     "installation", "project.product", "project.platform", "task", "approval",
-    "deliverable", "asset", "resource", "production",
+    "deliverable", "asset", "resource", "production", "event", "person",
 )
 
 
@@ -434,6 +474,24 @@ LEGACY_KEYS = {
         "id", "workspace_id", "project_id", "display_name", "lifecycle",
         "created_by", "created_at", "updated_at", "version", "source_product",
         "external_ref", "entity_type",
+    },
+    # EVENT and PERSON enter this table on the same convention: both were
+    # introduced with their envelope, so the pinned set is their first published
+    # shape. Until PERSON was mounted, ``BOUND_TYPES`` named eleven types while
+    # this fixture could not build (``asset``/``resource``/``production``
+    # producers were referenced and never defined) and EVENT had no producer at
+    # all, so no bound-type claim on this tree was provable - including the
+    # nine-type claim that came before it.
+    "event": {
+        "id", "workspace_id", "project_id", "production_id", "deliverable_id",
+        "event_type", "subject_ref", "occurred_at", "recorded_at", "created_by",
+        "lifecycle", "superseded_by", "version", "source_product",
+        "external_ref", "entity_type",
+    },
+    "person": {
+        "id", "workspace_id", "subject_ref", "display_name", "lifecycle",
+        "source_product", "external_ref", "created_by", "created_at",
+        "updated_at", "version", "entity_type",
     },
 }
 
@@ -574,6 +632,20 @@ def test_an_untracked_revision_is_declared_rather_than_invented(producers):
     assert project[ENVELOPE_KEY]["revision"] >= 1
 
 
+def _bound_type_gap(observed: set[str], bound: tuple[str, ...] | list[str]) -> list[str]:
+    """The ways a bound-type declaration disagrees with what producers emit.
+
+    Returned rather than asserted so a control can feed it a shape that *should*
+    be reported: the equivalence claim is only worth what its detector is worth.
+    """
+    universal_bound = observed & set(UNIVERSAL_TYPES)
+    named = set(bound)
+    return [
+        f"declared but never emitted: {sorted(named - universal_bound)}",
+        f"emitted but never declared: {sorted(universal_bound - named)}",
+    ] if universal_bound != named else []
+
+
 def test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits(producers):
     """A declaration is not evidence, so both directions are measured.
 
@@ -582,14 +654,38 @@ def test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits(producer
     The type is read from the **payload**, not from this fixture's label, so a
     producer that stops publishing its envelope fails here instead of agreeing
     with a label written next to it.
+
+    Until ``PERSON`` was mounted this fixture could not build at all - three
+    producer methods it referenced were never defined, and ``EVENT`` was bound
+    with no producer in the fixture - so the equivalence was unprovable for every
+    type, not merely the missing one.
     """
     observed = set()
     for name, (_, payload) in producers.items():
         assert ENVELOPE_KEY in payload, f"{name} publishes no envelope"
         observed.add(payload[ENVELOPE_KEY]["type"])
-    assert observed & set(UNIVERSAL_TYPES) == set(BOUND_TYPES)
+    assert _bound_type_gap(observed, BOUND_TYPES) == []
     assert observed - set(UNIVERSAL_TYPES) <= set(PLATFORM_RECORD_TYPES)
     assert observed <= set(ENTITY_TYPES)
+
+
+def test_the_bound_type_equivalence_detects_a_named_type_with_no_producer():
+    """Negative control: the pre-``PERSON`` shape must be reported, not tolerated."""
+    observed = {"ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL",
+                "DELIVERABLE", "ASSET", "RESOURCE", "PRODUCTION", "EVENT"}
+    gap = _bound_type_gap(observed, BOUND_TYPES)
+    assert gap, "a declared-but-unemitted type was accepted"
+    assert "PERSON" in gap[0]
+
+
+def test_the_bound_type_equivalence_detects_an_undeclared_producer():
+    """The other direction: a universal producer nobody declared is unrecorded."""
+    observed = {"ORGANISATION", "WORKSPACE", "PROJECT", "TASK", "APPROVAL",
+                "DELIVERABLE", "ASSET", "RESOURCE", "PRODUCTION", "EVENT",
+                "PERSON"}
+    gap = _bound_type_gap(observed, tuple(t for t in BOUND_TYPES if t != "EVENT"))
+    assert gap, "an emitted-but-undeclared type was accepted"
+    assert "EVENT" in gap[1]
 
 
 def _foundation_matrix_row_state(required: str) -> str:
