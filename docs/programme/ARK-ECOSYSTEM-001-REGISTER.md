@@ -1129,6 +1129,7 @@ gate at programme level was closed; no merge, deployment, data mutation or accep
 | 37 | `docs/programme/pulses/PULSE-37.md` | **unmerged** — `prog/pulse-37-mediaos-merge-loss-restoration-01`, PR #853 |
 | 38 | `docs/programme/pulses/PULSE-38.md` | **unmerged** — `prog/pulse-38-farmos-build-recovery-01`, PR #854 |
 | 39 | [`pulses/PULSE-39.md`](pulses/PULSE-39.md) | **unmerged** — `feat/platform-audit-trail-read-01`, PR #855 |
+| 112 | [`pulses/PULSE-112.md`](pulses/PULSE-112.md) | **unmerged** — implementation in `rhema-farm-os` PR #30; record on `programme/pulse-112-farmos-revision-identity` |
 
 Pulse 39 result in one line: the platform audit trail was write-only, so it gained a
 tenant-scoped OWNER/ADMIN read surface and a hash chain written on the single audit write path
@@ -1145,6 +1146,22 @@ Pulse 35 result in one line: `solspire-route-composition.yml` executed
 the repair is two filter entries, proven by a live negative control on the real workflow and by the
 gate's own five suites (**416 passed** and **100 passed, 1 skipped**). No gate at programme level was
 closed; no merge, deployment, data mutation or acceptance occurred.
+
+Pulse 112 result in one line: Farm OS could be observed but never identified, so it gained
+`GET /api/version` (`arkadia.product.version/v1`, the platform's and Media OS's revision semantics:
+no database read, always `200`, allowlisted variables, and absent/placeholder/invalid never smoothed
+into a revision), and its CI — which had never built the application — now builds it and drives two
+real servers over HTTP, asserting absence when nothing is configured and the exact built commit when
+`RENDER_GIT_COMMIT` is; the first version of that step shared one port, so the second run was answered
+by the first process, which was measured and is now refused by a guard. Farm **311 passed** unit
+(+32) and **29 passed** acceptance; CI `validate-and-test` pass with both probe lines in the step log.
+No gate at programme level was closed; no merge, deployment, data mutation or acceptance occurred.
+
+**Recorded, not repaired (pulse 112):** two open PRs independently claim register **§20** —
+`#933` adds `33, 34, 20, 35, 36` and `#934` adds `20` — both appending at the same anchor, so their
+register hunks conflict and a resolved merge would still carry two `## 20.` sections. The evidence is
+`evidence/pulse-112/register-numbering-collision.txt`. That is why pulse 112 records itself in
+`pulses/` and in the pointer table above instead of allocating a fourth competing number.
 
 ---
 

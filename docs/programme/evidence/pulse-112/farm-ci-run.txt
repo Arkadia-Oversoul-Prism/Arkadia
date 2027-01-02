@@ -1,0 +1,17 @@
+## Farm OS PR #30 — CI on the submitted head
+## run 53258716541 (validate-and-test), read from the step log, not the job conclusion
+
+revision probe over HTTP (absent, then exact commit)	2027-01-02T06:15:15.4628243Z [revision-probe] OK — absence reported as unknown, metadata_present=false
+revision probe over HTTP (absent, then exact commit)	2027-01-02T06:15:17.6601021Z [revision-probe] OK — f9c5721dd0eb88b44414036a779be755aaa89659 via RENDER_GIT_COMMIT (schema arkadia.product.version/v1)
+
+## unit and acceptance totals from the same log
+# tests 311
+# pass 311
+# fail 0
+# tests 29
+# pass 29
+# fail 0
+
+## node identity (github.sha for a pull_request is the merge commit the artefact was built from)
+  probe reported f9c5721dd0eb88b44414036a779be755aaa89659 as RENDER_GIT_COMMIT — the commit CI built
+  branch head is f24f9259cd268de8dd3d9b93611829521963b15d

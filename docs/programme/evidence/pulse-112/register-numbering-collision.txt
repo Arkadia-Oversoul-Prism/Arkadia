@@ -1,0 +1,117 @@
+## Two open PRs independently claim register section 20, appended at the same anchor
+
+--- PR #933 ---
+@@ -115,3 +115,72 @@ jobs:
+@@ -1461,3 +1461,604 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
++## 33. Current authoritative state — measured by pulse 106, 2027-01-02
++## 34. Current authoritative state — measured by pulse 107, 2027-01-02
++## 20. Current authoritative state — measured by pulse 108, 2027-01-02
++## 35. Current authoritative state — measured by pulse 109, 2027-01-02
++## 36. Current authoritative state — measured by pulse 110, 2027-01-02
+@@ -0,0 +1,49 @@
+@@ -0,0 +1,62 @@
+@@ -0,0 +1,31 @@
++## 1. textual merge: one conflicted path
++## 2. the conflict is adjacency, not semantics
++## 3. composed tree measured
+@@ -0,0 +1,3 @@
+@@ -0,0 +1,10 @@
+@@ -0,0 +1,16 @@
+@@ -0,0 +1,438 @@
+@@ -0,0 +1,374 @@
+@@ -0,0 +1,29 @@
+@@ -0,0 +1,70 @@
+@@ -0,0 +1,5 @@
+@@ -0,0 +1 @@
+@@ -0,0 +1 @@
+@@ -0,0 +1,11 @@
+@@ -0,0 +1,14 @@
+@@ -0,0 +1,4 @@
+@@ -0,0 +1,13 @@
+@@ -0,0 +1,39 @@
+@@ -0,0 +1,225 @@
++## 1. Pulse-start re-verification (nothing inherited)
++## 2. Move selection (directive §F)
++## 3. The measurement, first
++## 4. The bounded move
++## 5. Verification
++## 6. Deployment boundary (read-only observation)
++## 7. Directive §J report
+@@ -0,0 +1,231 @@
++## 1. State reconstructed before any change
++## 2. The measurement that decided the pulse: two repairs, only one sound
++## 3. The bounded move
++## 4. Tests
++## 5. Regression, attributed by node identity
++## 6. The node that stayed red, and why its message got smaller
++## 7. Gates
++## 8. Why this branch is stacked, and the merge order
++## 9. What this does not claim
++## 10. Next eligible bounded move
+@@ -0,0 +1,289 @@
++## 1. Why this pulse is numbered 108
++## 2. Pulse-start re-verification (nothing inherited)
++## 3. Move selection (directive §F)
++## 4. The bounded move
++## 5. Tests
++## 5.1 The job's first execution, in CI
++## 5.2 The decisive experiment — the same invocation on a tree that imports
++## 6. Composition — #929 edits the same file
++## 7. Directive §J report
++## 8. Blockers, ranked (directive §F)
++## 9. Next eligible bounded move
++## 10. Authority required
++## 11. Deterministic next-action block
+@@ -0,0 +1,154 @@
++## 1. State reconstructed before any change
++## 2. Move selection (directive §F)
++## 3. The bounded move
++## 4. Tests
++## 5. Controls — proved on the live tree, not on a synthetic copy
++## 6. What this closes, and what it does not
++## 7. Blockers and the next eligible move
++## 8. Status
+@@ -0,0 +1,172 @@
++## 1. Pulse-start re-verification (nothing inherited)
++## 2. The defect, measured first
++## 3. The bounded move
++## 4. Verification
++## 5. What this does not do
++## 6. Directive §J report
+@@ -102,7 +102,7 @@
+@@ -1529,6 +1529,42 @@ def assign_asset_custodian(
+@@ -1551,6 +1587,70 @@ def record_event(
+@@ -1843,4 +1943,146 @@ def archive_resource(
+@@ -209,6 +209,22 @@ def production(self, workspace_id: str, project_id: str,
+@@ -1110,6 +1126,8 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
+@@ -1130,6 +1148,8 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
+@@ -142,6 +142,44 @@ def request_approval(self, workspace_id: str, task_id: str) -> dict:
+@@ -223,6 +261,8 @@ def producers(lab) -> dict[str, tuple[str, dict]]:
+@@ -342,7 +382,7 @@ def test_attach_leaves_every_published_key_intact():
+@@ -435,6 +475,24 @@ def test_the_conformance_guard_covers_every_producer(producers):
+@@ -574,6 +632,20 @@ def test_an_untracked_revision_is_declared_rather_than_invented(producers):
+@@ -582,16 +654,40 @@ def test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits(producer
+@@ -1,6 +1,7 @@
+@@ -9,6 +10,61 @@
+
+--- PR #934 ---
+@@ -1461,3 +1461,72 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
++## 20. Current authoritative state — measured by pulse 111, 2027-01-02
+@@ -0,0 +1,14 @@
++## 1. Arkadia `main` does not import
++## 2. Compile sweep over every tracked Python file
+@@ -0,0 +1,45 @@
+@@ -0,0 +1,46 @@
+@@ -0,0 +1,50 @@
+@@ -0,0 +1,166 @@
++## 1. Pulse-start re-verification (nothing inherited)
++## 2. Two measurements that decided the move
++## 3. The bounded move
++## 4. Verification
++## 5. What this does not do
++## 6. Directive §J report
+
+## Register sections present on main today
+  occurrences of "## 20." on main: 0
+  last section on main:
+1388:## 19. Current authoritative state — measured by pulse 98, 2027-01-01
