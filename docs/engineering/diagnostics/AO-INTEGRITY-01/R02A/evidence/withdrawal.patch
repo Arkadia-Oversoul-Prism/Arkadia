@@ -1,0 +1,1679 @@
+diff --git a/.github/workflows/platform-adapter-conformance.yml b/.github/workflows/platform-adapter-conformance.yml
+index f0f46b64..2a25ee80 100644
+--- a/.github/workflows/platform-adapter-conformance.yml
++++ b/.github/workflows/platform-adapter-conformance.yml
+@@ -14,8 +14,6 @@ on:
+       - "solspire/platform_product_registry.py"
+       - "solspire/platform_workspace_router.py"
+       - "solspire/platform_production_entity.py"
+-      - "solspire/platform_event_entity.py"
+-      - "tests/test_platform_event_entity.py"
+       - "scripts/arkadia_adapter_conformance.py"
+       - "scripts/derive_adapter_manifest.py"
+       - "tests/test_platform_adapter_conformance.py"
+@@ -37,8 +35,6 @@ on:
+       - "solspire/platform_product_registry.py"
+       - "solspire/platform_workspace_router.py"
+       - "solspire/platform_production_entity.py"
+-      - "solspire/platform_event_entity.py"
+-      - "tests/test_platform_event_entity.py"
+       - "scripts/arkadia_adapter_conformance.py"
+       - "scripts/derive_adapter_manifest.py"
+       - "tests/test_platform_adapter_conformance.py"
+@@ -110,8 +106,3 @@ jobs:
+         # D.2 item 5 / D.3 item 5 require both adapters to prove "project and
+         # production discovery". A guard no workflow executes is decoration.
+         run: python -m pytest -q tests/test_platform_production_entity.py
+-      - name: Execute the universal Event entity guard
+-        # Directive D.1 item 8 requires all eleven universal entity contracts and
+-        # Event was the last one with no binding; section E item 9 needs a record to
+-        # make visible. A guard no workflow executes is decoration.
+-        run: python -m pytest -q tests/test_platform_event_entity.py
+diff --git a/docs/programme/evidence/pulse-101/README.md b/docs/programme/evidence/pulse-101/README.md
+deleted file mode 100644
+index f65f6dcd..00000000
+--- a/docs/programme/evidence/pulse-101/README.md
++++ /dev/null
+@@ -1,104 +0,0 @@
+-# Pulse 101 evidence — the universal EVENT entity
+-
+-Bounded move: bind `EVENT`, the last of the eleven universal entity types named by
+-directive section D.1 that had no producer.
+-
+-## Why this entity, and why now
+-
+-`UNIVERSAL_TYPES` names eleven types. On `main` at `08898620` six were bound
+-(`ORGANISATION`, `WORKSPACE`, `PROJECT`, `TASK`, `APPROVAL`, `DELIVERABLE`).
+-`ASSET`, `RESOURCE` and `PRODUCTION` are carried by the open entity-integration
+-slice and `PERSON` by its own. **`EVENT` had no producer anywhere in the queue**, so
+-section D.1 item 8 ("universal entity contracts") could not be satisfied and section
+-E item 9 ("governed cross-product visibility") had no record to make visible.
+-
+-Both read-only proof lists require it before an integration can be accepted:
+-D.2 item 8 ("approval and deliverable visibility") and D.3 item 7 ("event and
+-deliverable visibility").
+-
+-## What was built
+-
+-| File | Change |
+-| --- | --- |
+-| `solspire/platform_event_entity.py` | new — `PlatformEvent`, `PlatformEventManager`, `ensure_schema`, `create`, `list_for_workspace`, `get`, `supersede` |
+-| `solspire/platform_workspace_router.py` | 4 operations + lifespan `ensure_schema` |
+-| `solspire/platform_entity_envelope.py` | `BOUND_TYPES` 6 → 7 |
+-| `tests/test_platform_event_entity.py` | new — 30 nodes |
+-| `tests/test_platform_entity_envelope.py` | EVENT producer added to the live oracle |
+-| `tests/test_arkadia_one_foundation_acceptance.py` | EVENT added to the payload set |
+-| `tests/fixtures/openapi_auth_boundaries.json` | 431 → 435 (derived, additions only) |
+-| `tests/test_platform_adapter_conformance_ci_wiring.py` | EVENT input + wiring node |
+-| `.github/workflows/platform-adapter-conformance.yml` | guard in both `paths` filters and an executing step |
+-
+-## The boundary this entity keeps
+-
+-The platform owns **identity, sequence and provenance**; the product owns **the
+-detail**. An event is a *reference to something that happened*, not a copy of it, so
+-the platform does not become a second copy of every product's operational data.
+-
+-`_COLUMNS` is asserted against `PRAGMA table_info(platform_events)` by
+-`test_the_universal_row_carries_no_product_domain_data`, so a later change cannot
+-quietly start storing a payload, weight, count or amount on the universal row.
+-
+-Three invariants are specific to this entity:
+-
+-1. **Append-only.** No `PATCH`, `PUT` or `DELETE` operation is published for
+-   `/events` (`test_no_edit_or_delete_operation_is_published_for_an_event` reads the
+-   live route table). A correction is a *new* event and the original stays readable.
+-2. **A superseding event must be recorded after the event it corrects.** Otherwise a
+-   caller could file a correction that predates what it corrects, which would make
+-   the ordering of the record meaningless.
+-3. **An occurrence cannot be in the future** (`FUTURE_TOLERANCE_SECONDS = 300` for
+-   clock skew). An occurrence that has not happened is not an observation.
+-
+-Every reference (project, production, deliverable) and every read is
+-workspace-scoped, so a foreign id is the same `404` as an absent one.
+-
+-## Files in this directory
+-
+-| File | Contents |
+-| --- | --- |
+-| `event-guard.txt` | `tests/test_platform_event_entity.py` — **30 passed** |
+-| `gate-steps.txt` | every step the adapter-conformance gate executes — **209 passed, 1 skipped** |
+-| `boundary-inventory.txt` | live composed schema re-derived against the pinned fixture — **435 = 435, 0 added / 0 changed / 0 removed** |
+-| `regression.txt` | full-suite measurement on both trees, node-set delta, and the `+35` collected attribution |
+-| `failing-error-nodes-main.txt` | the 13 failing/error nodes on `main` |
+-| `failing-error-nodes-branch.txt` | the 13 failing/error nodes on this branch — **identical set, identical sha256** |
+-| `control-1-step-removed.txt` | live control: removing the executing step reddens exactly the wiring node |
+-| `control-2-filter-omission.txt` | live control: dropping the guard from both `paths` filters reddens both selection nodes |
+-| `control-3-declared-without-producer.txt` | control: keeping `EVENT` in `BOUND_TYPES` without a producer reddens the envelope oracle |
+-
+-## Regression
+-
+-Measured in this environment, both trees, same command
+-(`-q -rEf --continue-on-collection-errors`):
+-
+-| | `main` `08898620` | branch `1d31a623` |
+-| --- | --- | --- |
+-| outcome | 12 failed / 6864 passed / 44 skipped / 1 error | 12 failed / 6900 passed / 43 skipped / 1 error |
+-| collected | 6921 | 6956 (**+35**) |
+-| failing/error nodes | 13 | 13 |
+-| node-set sha256 | `40f0231e…` | `40f0231e…` |
+-
+-`only-on-main = 0`, `only-on-branch = 0`. The `+35` collected is exactly the 30 new
+-guard nodes, the 1 new wiring node, and the 4 operations the security-contract
+-parametrization gains from the boundary fixture.
+-
+-The `+36` passed includes one conditional skip→pass in
+-`tests/test_engineering_lab_test_boundary.py`, whose skip branch fires when a
+-container runtime is reachable in that session. That module passes **41/41 in
+-isolation on both trees**, so the flip is session state and not attributable to this
+-change. A skip→pass cannot be a regression.
+-
+-## Gates
+-
+-**Closed by this pulse:** G1 (architecture — the new module introduces no layer
+-inversion; the one architecture failure is the pre-existing pulse-82 evidence probe
+-owned by #914), G2 (implementation — four real operations on the composed app), G3
+-(security — workspace scoping, installation gating, tenant isolation and append-only
+-all asserted), G4 (testing — 30 new nodes plus three live negative controls).
+-
+-**Not claimed:** G5 (CI — no run exists on this commit yet), G6/G7 (integration and
+-operational acceptance need a real Farm OS / Media OS adapter round trip), G8–G10.
+-
+-Nothing here is deployed, merged or accepted.
+diff --git a/docs/programme/evidence/pulse-101/boundary-inventory.txt b/docs/programme/evidence/pulse-101/boundary-inventory.txt
+deleted file mode 100644
+index e5a86895..00000000
+--- a/docs/programme/evidence/pulse-101/boundary-inventory.txt
++++ /dev/null
+@@ -1,22 +0,0 @@
+-# Boundary inventory re-derivation (live composed schema vs pinned fixture)
+-[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+-WARNING:arkadia:[SECURITY] SOVEREIGN_KEY env var is not set — sovereign-key-gated endpoints (forge, webhook signature, sovereign admin routes) will reject all requests. Set SOVEREIGN_KEY before deploying to production.
+-INFO:arkadia:[CORS] allowed origins: ['http://localhost:5000', 'http://localhost:5173', 'http://localhost:3000', 'https://arkadia-qzu4.onrender.com', 'https://arkadia-one.vercel.app']
+-INFO:arkadia:[NODES] Node registry router mounted (+ais_profile, +lab)
+-INFO:arkadia:[REPO-ACCESS] Project repository credential source wired
+-INFO:arkadia:[DIST] Distribution module router mounted
+-INFO:arkadia:[IMS-PRODUCTS] Diagnostic + product engine router mounted
+-INFO:arkadia:[PULSE] Arkadian Pulse engine router mounted
+-INFO:arkadia:[SOLSPIRE] Console kernel router mounted at /solspire
+-INFO:arkadia:[ARKANA-THREADS] First-class thread router mounted
+-INFO:arkadia:[KNOWLEDGE-OS] Knowledge OS routes mounted at /api/knowledge
+-INFO:arkadia:[MESSAGES] ReasoMate messaging router mounted at /api/messages
+-INFO:arkadia:[ECHOFEILD] Personal field aggregator mounted at /api/me/field
+-INFO:arkadia:[TRANSMISSIONS] Social feed router mounted at /api/transmissions
+-INFO:arkadia:[GOOGLE-WORKSPACE] OAuth + Tasks + Keep + Studio + FCM bridge mounted
+-INFO:arkadia:[ARKANA-SIGNAL] Gate 01 signal router mounted
+-INFO:arkadia:[ARKANA-STREAM] A2 SSE resonance stream mounted
+-live=435 pinned=435
+-added=0 changed=0 removed=0
+-removed: none
+-changed: none
+diff --git a/docs/programme/evidence/pulse-101/control-1-step-removed.txt b/docs/programme/evidence/pulse-101/control-1-step-removed.txt
+deleted file mode 100644
+index 4c88d3a7..00000000
+--- a/docs/programme/evidence/pulse-101/control-1-step-removed.txt
++++ /dev/null
+@@ -1,5 +0,0 @@
+-# Negative control 1 — remove the executing step from the REAL workflow
+-tests/test_platform_adapter_conformance_ci_wiring.py:210: AssertionError
+-=========================== short test summary info ============================
+-FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_universal_event_entity_guard
+-1 failed, 22 passed in 0.71s
+diff --git a/docs/programme/evidence/pulse-101/control-2-filter-omission.txt b/docs/programme/evidence/pulse-101/control-2-filter-omission.txt
+deleted file mode 100644
+index 995d3b65..00000000
+--- a/docs/programme/evidence/pulse-101/control-2-filter-omission.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-# Negative control 2 — drop the guard from BOTH paths filters (step still executes it)
+-
+-tests/test_platform_adapter_conformance_ci_wiring.py:237: AssertionError
+-=========================== short test summary info ============================
+-FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[pull_request]
+-FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[push]
+-2 failed, 21 passed in 0.66s
+diff --git a/docs/programme/evidence/pulse-101/control-3-declared-without-producer.txt b/docs/programme/evidence/pulse-101/control-3-declared-without-producer.txt
+deleted file mode 100644
+index 5f174c00..00000000
+--- a/docs/programme/evidence/pulse-101/control-3-declared-without-producer.txt
++++ /dev/null
+@@ -1,6 +0,0 @@
+-# Negative control 3 — keep EVENT in BOUND_TYPES but remove its producer
+-
+-tests/test_platform_entity_envelope.py:443: AssertionError
+-=========================== short test summary info ============================
+-FAILED tests/test_platform_entity_envelope.py::test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits
+-1 failed, 37 passed in 5.56s
+diff --git a/docs/programme/evidence/pulse-101/event-guard.txt b/docs/programme/evidence/pulse-101/event-guard.txt
+deleted file mode 100644
+index de822b13..00000000
+--- a/docs/programme/evidence/pulse-101/event-guard.txt
++++ /dev/null
+@@ -1,6 +0,0 @@
+-/tmp/arkvenv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+-The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+-
+-  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+-..............................                                           [100%]
+-30 passed in 4.06s
+diff --git a/docs/programme/evidence/pulse-101/failing-error-nodes-branch.txt b/docs/programme/evidence/pulse-101/failing-error-nodes-branch.txt
+deleted file mode 100644
+index 7cd93e31..00000000
+--- a/docs/programme/evidence/pulse-101/failing-error-nodes-branch.txt
++++ /dev/null
+@@ -1,13 +0,0 @@
+-ERROR tests/test_autonomy.py
+-FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+-FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
+diff --git a/docs/programme/evidence/pulse-101/failing-error-nodes-main.txt b/docs/programme/evidence/pulse-101/failing-error-nodes-main.txt
+deleted file mode 100644
+index 7cd93e31..00000000
+--- a/docs/programme/evidence/pulse-101/failing-error-nodes-main.txt
++++ /dev/null
+@@ -1,13 +0,0 @@
+-ERROR tests/test_autonomy.py
+-FAILED tests/architecture/test_layer_boundaries.py::test_no_layer_inversions
+-FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+-FAILED tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
+diff --git a/docs/programme/evidence/pulse-101/gate-steps.txt b/docs/programme/evidence/pulse-101/gate-steps.txt
+deleted file mode 100644
+index ce13e557..00000000
+--- a/docs/programme/evidence/pulse-101/gate-steps.txt
++++ /dev/null
+@@ -1,8 +0,0 @@
+-/tmp/arkvenv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+-The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+-
+-  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+-........................................................................ [ 34%]
+-.....................................s.................................. [ 68%]
+-..................................................................       [100%]
+-209 passed, 1 skipped in 13.89s
+diff --git a/docs/programme/evidence/pulse-101/regression.txt b/docs/programme/evidence/pulse-101/regression.txt
+deleted file mode 100644
+index 4763d303..00000000
+--- a/docs/programme/evidence/pulse-101/regression.txt
++++ /dev/null
+@@ -1,27 +0,0 @@
+-# Full-suite regression measurement — same environment, both trees
+-
+-## main (08898620a964f561410e5e600a8e48ca3dc6fc47)
+-12 failed, 6864 passed, 44 skipped, 2 xfailed, 8 warnings, 1 error in 482.23s (0:08:02)
+-EXIT=1
+-6921 tests collected, 1 error in 39.87s
+-failing/error nodes: 13  sha256 40f0231e9def1ccf77bd6ab27d058cb9669bb7d3bda112b98755fd9df82e457a
+-
+-## branch (feat/platform-event-entity-01)
+-12 failed, 6900 passed, 43 skipped, 2 xfailed, 8 warnings, 1 error in 479.64s (0:07:59)
+-EXIT=1
+-6956 tests collected, 1 error in 39.09s
+-failing/error nodes: 13  sha256 40f0231e9def1ccf77bd6ab27d058cb9669bb7d3bda112b98755fd9df82e457a
+-
+-## node-set delta
+-only-on-main: 0
+-only-on-branch: 0
+-
+-## collected-node attribution (+35)
+-  +30  tests/test_platform_event_entity.py (new guard)
+-  +1   tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_universal_event_entity_guard
+-  +4   tests/test_openapi_security_production_contract.py parametrization over the 4 new pinned operations
+-
+-## passed delta (+36)
+-  35 newly collected passed + 1 conditional skip->pass.
+-  The skip is in the container-runtime branch of tests/test_engineering_lab_test_boundary.py:
+-  that module passes 41/41 in isolation on BOTH trees, so the flip is session state, not this change.
+diff --git a/docs/programme/pulses/PULSE-101.md b/docs/programme/pulses/PULSE-101.md
+deleted file mode 100644
+index 82125430..00000000
+--- a/docs/programme/pulses/PULSE-101.md
++++ /dev/null
+@@ -1,171 +0,0 @@
+-# Pulse 101 — the last unbound universal entity, and the gate that must execute it
+-
+-**Programme:** Arkadia Ecosystem Integration Programme (`ARK-ECOSYSTEM-001`)
+-**Pulse:** 101
+-**Sandbox:** fresh session; all three canonical repositories, the open queue and the
+-CI state re-read from GitHub before any mutation
+-**Deliverable:** Arkadia One (Deliverable 1) — universal entity coverage
+-**Directive §J report:** section 9
+-
+----
+-
+-## 1. Pulse-start re-verification
+-
+-Measured from GitHub at the start of this pulse, not inherited:
+-
+-| Repository | `main` | CI |
+-| --- | --- | --- |
+-| `Arkadia-Oversoul-Prism/Arkadia` | `08898620a964f561410e5e600a8e48ca3dc6fc47` | green |
+-| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10fec9466e01aef5335882129c1b4e31717` | green |
+-| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef` | **red** (`validate`, `validate-and-test`) |
+-
+-Open draft pull requests against Arkadia: **#914** (pulse 98), **#915** (pulse 99),
+-**#916** (pulse 100). Farm OS carries **#28**, mergeable and green.
+-
+-**Correction to the register, stated rather than silently applied.** The register on
+-`main` records pulse records through **96**. Pulses **97–100 exist only on open
+-branches**, and #913 was merged into the feature branch
+-`feat/platform-resource-entity-01`, **not** into `main`. The register's phrasing
+-implies otherwise. This pulse does not rewrite those entries; it records the
+-discrepancy here and in the register section it appends.
+-
+-## 2. Move selection (directive §F)
+-
+-Ranked by §F, the highest-priority blocker whose dependencies are satisfied:
+-
+-| Rank | Blocker | Disposition |
+-| --- | --- | --- |
+-| 1 | Security / data-integrity | none open in the universal layer |
+-| 2 | Architectural dependency | **`EVENT` is the last unbound universal type** — chosen |
+-| 3 | Broken build / migration | Farm OS `main` is red; owned by Farm OS PR #28, not by this pulse |
+-| 4 | Missing universal capability | `ASSET`/`RESOURCE`/`PRODUCTION` owned by the entity-integration slice; `PERSON` by #916 |
+-
+-`UNIVERSAL_TYPES` names eleven. On `main` six are bound. `ASSET`, `RESOURCE` and
+-`PRODUCTION` are carried by the open entity-integration slice and `PERSON` by its own.
+-**Nothing in the queue produced an `EVENT`**, so section D.1 item 8 could not be
+-satisfied, and section E item 9 had no record to make visible. Both read-only proof
+-lists require it: D.2 item 8 and D.3 item 7.
+-
+-## 3. The bounded move
+-
+-Bind `EVENT`: a manager, a durable table, four workspace-scoped operations, an
+-envelope binding, and a guard that a gate actually executes.
+-
+-`BOUND_TYPES` 6 → 7. Composed operations **431 → 435**.
+-
+-## 4. Three decisions that were judgement, not mechanics
+-
+-**Recording is open to any member; superseding is administrative.** An event asserts
+-nothing about entitlement — it reports that something happened — whereas retiring a
+-record changes what the platform presents as current. `create` therefore requires an
+-active role and `supersede` requires an administrator. Asserted in
+-`test_superseding_is_administrative_while_recording_is_not`.
+-
+-**An event is append-only, so there is no edit and no delete.** A record of what
+-happened that can be rewritten is not provenance. A correction is a *new* event and
+-`supersede` records the link without touching the superseded row's content. The
+-route table is read directly to prove no `PATCH`/`PUT`/`DELETE` is published.
+-
+-**`event_type` is normalised to lower case rather than refused.** The token is a
+-vocabulary identifier, not free text, so `Farm.Harvest.Recorded` and
+-`farm.harvest.recorded` must not become two events in a filter or a cross-product
+-match. The first draft of the guard asserted rejection; the measurement showed
+-normalisation, and the assertion was corrected to match the behaviour rather than
+-the behaviour changed to match a guess.
+-
+-## 5. What the measurement found
+-
+-**Boundary inventory re-derived from the live schema**, not hand-written:
+-`added=4 changed=0 removed=0`, 431 → 435, and after the fixture update
+-`live=435 pinned=435, added=0 changed=0 removed=0`. The fixture diff is
+-**32 insertions, 0 deletions** — an addition, not a rewrite.
+-
+-**Gate steps:** 209 passed, 1 skipped.
+-
+-**Event guard:** 30 passed.
+-
+-**Three live negative controls**, each run against the real file and restored
+-byte-identically (verified with `sha256sum -c`):
+-
+-| Control | Result |
+-| --- | --- |
+-| Remove the executing step from the real workflow | 1 failed — exactly the wiring node |
+-| Drop the guard from both `paths` filters | 2 failed — both selection nodes |
+-| Keep `EVENT` in `BOUND_TYPES`, remove its producer | 1 failed — the envelope oracle |
+-
+-## 6. Regression, by node identity
+-
+-Same environment, same command, both trees:
+-
+-| | `main` `08898620` | branch `1d31a623` |
+-| --- | --- | --- |
+-| outcome | 12 failed / 6864 passed / 44 skipped / 1 error | 12 failed / 6900 passed / 43 skipped / 1 error |
+-| collected | 6921 | 6956 (**+35**) |
+-| failing/error nodes | 13 | 13 |
+-| node-set sha256 | `40f0231e…` | `40f0231e…` |
+-
+-**Nodes only on the branch: 0. Nodes only on `main`: 0.** The `+35` collected is
+-attributable exactly: 30 new guard nodes, 1 new wiring node, 4 operations the
+-security-contract parametrization gains from the boundary fixture.
+-
+-The `+36` passed carries one conditional skip→pass in
+-`tests/test_engineering_lab_test_boundary.py` — its skip branch fires when a container
+-runtime is reachable. That module passes **41/41 in isolation on both trees**, so the
+-flip is session state, not this change. A skip→pass is the safe direction and cannot
+-be a regression.
+-
+-`main`'s 13 failing/error nodes are all pre-existing and none is touched here: the
+-CE-01 `weaver.autonomy` collision (sovereign-reserved), the pulse-82 evidence probe
+-layer inversion (owned by #914), `test_no_firebase_persistence_in_gate`, and ten
+-`test_mission_lifecycle_adapter_contract.py` nodes that need
+-`web/arkadia_console/node_modules/typescript`.
+-
+-`api/main.py` is **untouched** — 2600 lines, compiles.
+-
+-## 7. What this does not do
+-
+-- It does not claim section D.1 item 8 as closed. `EVENT` now has a producer; the
+-  remaining four unbound types are owned by other branches. Four of eleven are still
+-  unbound on `main`.
+-- It does not claim G5. No CI run exists on this commit yet.
+-- It does not claim G6 or G7. A passing entity guard is not an adapter round trip
+-  against a real Farm OS or Media OS instance.
+-- It does not merge, deploy or accept anything.
+-
+-## 8. Queue state at the end of this pulse (measured)
+-
+-Open draft pull requests: **#914**, **#915**, **#916**, and this pulse's branch.
+-`main` is unchanged at `08898620`. No merge was performed, and none is authorised to
+-this pulse.
+-
+-## 9. Directive §J report
+-
+-**PROGRAMME:** Arkadia Ecosystem Integration Programme (`ARK-ECOSYSTEM-001`)
+-**PULSE:** 101
+-**SANDBOX:** fresh session — three repositories, queue and CI re-read from GitHub
+-**DELIVERABLE:** Arkadia One (Deliverable 1) — universal entity contracts
+-**REPOSITORY:** `Arkadia-Oversoul-Prism/Arkadia`
+-**BASE SHA:** `08898620a964f561410e5e600a8e48ca3dc6fc47`
+-**FINAL SHA:** `1d31a623` on `feat/platform-event-entity-01` (plus this record)
+-**BOUNDED MOVE:** bind `EVENT`, the last universal type with no producer
+-**IMPLEMENTATION:** `solspire/platform_event_entity.py` (new); 4 operations on
+-`solspire/platform_workspace_router.py`; `BOUND_TYPES` 6 → 7; guard suite; envelope
+-and foundation oracles extended; boundary fixture 431 → 435; gate wired in both
+-`paths` filters and an executing step
+-**TESTS:** event guard 30 passed; gate steps 209 passed / 1 skipped; boundary
+-inventory 435 = 435 with 0 drift; full suite measured on both trees with an identical
+-13-node failing/error set
+-**CI:** not yet run on this commit — **NOT CLAIMED**
+-**PR:** draft, this branch
+-**EVIDENCE:** `docs/programme/evidence/pulse-101/`
+-**GATES CLOSED:** G1, G2, G3, G4
+-**GATES OPEN:** G5 (no run on this commit), G6, G7, G8, G9, G10
+-**BLOCKERS:** Farm OS `main` is red (owned by Farm OS #28); four universal types
+-still unbound on `main` (owned by #915/#916 and the entity-integration slice); the
+-pulse register on `main` lags pulses 97–100, which exist only on open branches
+-**NEXT PULSE:** `ASSET`/`RESOURCE` are the next unbound universal types whose
+-dependencies are satisfied once the entity-integration slice lands; if it has not,
+-bind the remaining proof-list gap in the Farm OS adapter read path
+-**AUTHORITY REQUIRED:** merge of this and any preceding entity PR — human-only
+-**STATUS:** PARTIAL — bounded move complete and verified; merge, CI on the pushed
+-commit, integration proof and acceptance all remain open
+diff --git a/solspire/platform_event_entity.py b/solspire/platform_event_entity.py
+deleted file mode 100644
+index 01a00b55..00000000
+--- a/solspire/platform_event_entity.py
++++ /dev/null
+@@ -1,458 +0,0 @@
+-"""The universal Event entity for ``/api/platform/v1``.
+-
+-Directive section D.1 names ``Event`` among the eleven universal entities. It was
+-the last one with no binding: ``ASSET``, ``RESOURCE`` and ``PRODUCTION`` are carried
+-by the entity-integration slice and ``PERSON`` by its own, but nothing published an
+-``EVENT`` envelope, so section D.1 item 8 ("universal entity contracts") could not
+-be satisfied and section E item 9 ("governed cross-product visibility") had no
+-record to make visible.
+-
+-The boundary mirrors the Project and Production entities and is the reason this is
+-one table:
+-
+-* the platform owns **identity, sequence and provenance** - which workspace an
+-  event belongs to, what kind of thing happened, when it happened, when it was
+-  recorded, who recorded it, and which product declared it;
+-* the product owns **the detail** - the weights, the counts, the footage, the
+-  payload. None of that is stored here, and ``_COLUMNS`` is asserted against the
+-  live table so a later change cannot quietly start storing it.
+-
+-An event is a *reference to something that happened*, not a copy of it. That is
+-what makes it useful across products: a reader learns that a harvest was recorded
+-and can follow the reference, without the platform becoming a second copy of every
+-product's operational data.
+-
+-Three invariants are specific to this entity:
+-
+-**An event is append-only.** There is no rename, no edit and no delete. A record of
+-what happened that can be rewritten is not provenance, so a correction is a *new*
+-event and the original stays readable. ``supersede`` therefore records a
+-relationship; it never rewrites the superseded row's content.
+-
+-**A superseding event must be recorded after the event it supersedes.** Otherwise a
+-caller could file a "correction" that predates the thing it corrects, which would
+-make the ordering of the record meaningless.
+-
+-**An event cannot have happened in the future.** ``occurred_at`` is rejected beyond
+-a small clock-skew tolerance. A future occurrence is not an observation.
+-
+-Every reference (project, production, deliverable) is resolved through a
+-workspace-scoped read, so a caller cannot name another tenant's row: a foreign id
+-is the same ``404`` as an absent one, which is the concealment every other platform
+-read path already applies.
+-
+-Nothing here grants authority. An event row is a recorded occurrence, not a
+-deliverable, not an approval, not an acceptance and not an entitlement.
+-"""
+-from __future__ import annotations
+-
+-import re
+-import time
+-import uuid
+-from dataclasses import dataclass
+-from typing import Any
+-
+-from persistence import durable
+-from solspire.organisation_workspace_manager import (
+-    WorkspaceConflict,
+-    WorkspaceInvalid,
+-    WorkspaceNotFound,
+-    active_workspace_role,
+-    canonical_subject_ref,
+-    lock_workspace,
+-    record_audit_event,
+-    require_workspace_admin,
+-)
+-from solspire.platform_entity_envelope import attach
+-
+-#: ``RECORDED`` is the only state a fresh event enters. ``SUPERSEDED`` is reached
+-#: when a later event corrects it; the superseded row keeps its content, because a
+-#: correction is a new fact rather than an edit of an old one.
+-LIFECYCLES = ("RECORDED", "SUPERSEDED")
+-
+-#: An event type is a namespaced token such as ``farm.harvest.recorded``. A bare
+-#: word would let two products collide on the same name while meaning different
+-#: things, so at least one dot is required.
+-_EVENT_TYPE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")
+-
+-#: Occurrences are stamped by the caller's clock, so a small forward tolerance is
+-#: permitted. Anything beyond it is a claim about the future, not a record.
+-FUTURE_TOLERANCE_SECONDS = 300
+-
+-#: The universal columns, in one place so the guard in the test suite can assert
+-#: that no product domain data has been added to the entity.
+-_COLUMNS = (
+-    "id", "workspace_id", "project_id", "production_id", "deliverable_id",
+-    "event_type", "subject_ref", "occurred_at", "recorded_at", "created_by",
+-    "lifecycle", "superseded_by", "version", "source_product", "external_ref",
+-)
+-
+-_SCHEMA: tuple[str, ...] = (
+-    """CREATE TABLE IF NOT EXISTS platform_events (
+-        id TEXT PRIMARY KEY,
+-        workspace_id TEXT NOT NULL,
+-        project_id TEXT,
+-        production_id TEXT,
+-        deliverable_id TEXT,
+-        event_type TEXT NOT NULL,
+-        subject_ref TEXT,
+-        occurred_at REAL NOT NULL,
+-        recorded_at REAL NOT NULL,
+-        created_by TEXT NOT NULL,
+-        lifecycle TEXT NOT NULL DEFAULT 'RECORDED'
+-            CHECK(lifecycle IN ('RECORDED','SUPERSEDED')),
+-        superseded_by TEXT,
+-        version INTEGER NOT NULL DEFAULT 1,
+-        source_product TEXT,
+-        external_ref TEXT
+-    )""",
+-    """CREATE INDEX IF NOT EXISTS idx_platform_events_workspace
+-        ON platform_events(workspace_id, occurred_at, recorded_at)""",
+-    """CREATE INDEX IF NOT EXISTS idx_platform_events_project
+-        ON platform_events(workspace_id, project_id)""",
+-    """CREATE UNIQUE INDEX IF NOT EXISTS uq_platform_events_external_ref
+-        ON platform_events(workspace_id, source_product, external_ref)
+-        WHERE source_product IS NOT NULL AND external_ref IS NOT NULL""",
+-)
+-
+-
+-@dataclass(frozen=True)
+-class PlatformEvent:
+-    id: str
+-    workspace_id: str
+-    project_id: str | None
+-    production_id: str | None
+-    deliverable_id: str | None
+-    event_type: str
+-    subject_ref: str | None
+-    occurred_at: float
+-    recorded_at: float
+-    created_by: str
+-    lifecycle: str
+-    superseded_by: str | None
+-    version: int
+-    source_product: str | None
+-    external_ref: str | None
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return attach(
+-            {
+-                "id": self.id,
+-                "workspace_id": self.workspace_id,
+-                "project_id": self.project_id,
+-                "production_id": self.production_id,
+-                "deliverable_id": self.deliverable_id,
+-                "event_type": self.event_type,
+-                "subject_ref": self.subject_ref,
+-                "occurred_at": self.occurred_at,
+-                "recorded_at": self.recorded_at,
+-                "created_by": self.created_by,
+-                "lifecycle": self.lifecycle,
+-                "superseded_by": self.superseded_by,
+-                "version": self.version,
+-                "source_product": self.source_product,
+-                "external_ref": self.external_ref,
+-                "entity_type": "EVENT",
+-            },
+-            "EVENT",
+-            entity_id=self.id, workspace_id=self.workspace_id,
+-            lifecycle=self.lifecycle, revision=self.version,
+-            created_by=self.created_by,
+-            # A declared product reference is the only evidence the platform has
+-            # that a product owns this record; without one the platform does.
+-            source="PRODUCT" if self.source_product else "PLATFORM",
+-            external_ref=self.external_ref,
+-        )
+-
+-
+-def _event(row: Any) -> PlatformEvent:
+-    return PlatformEvent(
+-        id=row["id"], workspace_id=row["workspace_id"],
+-        project_id=row["project_id"], production_id=row["production_id"],
+-        deliverable_id=row["deliverable_id"], event_type=row["event_type"],
+-        subject_ref=row["subject_ref"], occurred_at=row["occurred_at"],
+-        recorded_at=row["recorded_at"], created_by=row["created_by"],
+-        lifecycle=row["lifecycle"], superseded_by=row["superseded_by"],
+-        version=row["version"], source_product=row["source_product"],
+-        external_ref=row["external_ref"],
+-    )
+-
+-
+-def _event_type(value: str) -> str:
+-    token = (value or "").strip().lower()
+-    if not _EVENT_TYPE.match(token):
+-        raise WorkspaceInvalid(
+-            "event_type must be a namespaced token such as 'farm.harvest.recorded'"
+-        )
+-    return token
+-
+-
+-class PlatformEventManager:
+-    """Events are append-only rows in the canonical platform store."""
+-
+-    def _db(self):
+-        # Resolved from the workspace store at call time so the membership
+-        # authority and the event authority can never drift onto two databases.
+-        from solspire import organisation_workspace_manager as workspaces
+-
+-        return durable.connect(
+-            workspaces._DB_PATH, _SCHEMA, key="platform_events_v1"
+-        )
+-
+-    def ensure_schema(self) -> None:
+-        with self._db() as conn:
+-            conn.execute("SELECT 1")
+-
+-    @staticmethod
+-    def _require_reference(conn: Any, table: str, workspace_id: str,
+-                           entity_id: str, label: str) -> None:
+-        """Resolve a referenced row inside this workspace, or conceal it.
+-
+-        The workspace predicate is the whole point: without it an event could
+-        name another tenant's project, production or deliverable id and the
+-        reference itself would leak that the id exists.
+-        """
+-        row = conn.execute(
+-            f"SELECT id FROM {table} WHERE id=? AND workspace_id=?",
+-            (entity_id, workspace_id),
+-        ).fetchone()
+-        if not row:
+-            raise WorkspaceNotFound(f"{label} not found")
+-
+-    @staticmethod
+-    def _require_registered_product(product_id: str) -> None:
+-        """Reuse the registry's catalogue as the only product identity source."""
+-        from solspire.platform_product_registry import get_product_registry
+-
+-        registered = {
+-            item["product_id"].strip().casefold()
+-            for item in get_product_registry().catalogue()
+-        }
+-        if product_id.strip().casefold() not in registered:
+-            raise WorkspaceInvalid(f"Unknown product: {product_id}")
+-
+-    def _require_enabled_installation(self, workspace_id: str, product_id: str,
+-                                      actor: str) -> None:
+-        """A product may only declare events where it is installed and enabled.
+-
+-        Registering a product is not integrating it and it is not an
+-        entitlement; this check is what keeps a declaration from implying that a
+-        product operates in a workspace it was never installed into.
+-        """
+-        from solspire.platform_product_registry import get_product_registry
+-
+-        try:
+-            installation = get_product_registry().get_installation(
+-                workspace_id, product_id, actor
+-            )
+-        except WorkspaceNotFound as exc:
+-            raise WorkspaceConflict(
+-                f"Product {product_id} is not installed in this workspace"
+-            ) from exc
+-        if installation.get("state") != "ENABLED":
+-            raise WorkspaceConflict(
+-                f"Product {product_id} is not enabled in this workspace"
+-            )
+-
+-    @staticmethod
+-    def _projection_exists(conn: Any, workspace_id: str, product: str,
+-                           reference: str) -> bool:
+-        row = conn.execute(
+-            """SELECT id FROM platform_events
+-               WHERE workspace_id=? AND source_product=? AND external_ref=?""",
+-            (workspace_id, product, reference),
+-        ).fetchone()
+-        return row is not None
+-
+-    def create(self, workspace_id: str, actor: str, event_type: str, *,
+-               project_id: str | None = None,
+-               production_id: str | None = None,
+-               deliverable_id: str | None = None,
+-               subject_ref: str | None = None,
+-               occurred_at: float | None = None,
+-               source_product: str | None = None,
+-               external_ref: str | None = None,
+-               request_id: str | None = None) -> PlatformEvent:
+-        """Record one occurrence.
+-
+-        Recording is open to any active member rather than administrators only.
+-        An event asserts nothing about entitlement - it reports that something
+-        happened - whereas creating a production or accepting a deliverable
+-        declares output and is administrative for that reason.
+-        """
+-        creator = canonical_subject_ref(actor)
+-        if not creator:
+-            raise WorkspaceInvalid("Authenticated subject is required")
+-        token = _event_type(event_type)
+-        parent = (project_id or "").strip() or None
+-        production = (production_id or "").strip() or None
+-        deliverable = (deliverable_id or "").strip() or None
+-        subject = (subject_ref or "").strip() or None
+-        product = (source_product or "").strip() or None
+-        reference = (external_ref or "").strip() or None
+-        if reference is not None and product is None:
+-            raise WorkspaceInvalid(
+-                "external_ref requires source_product: the platform does not "
+-                "invent the owner of a product record"
+-            )
+-        now = time.time()
+-        happened = float(occurred_at) if occurred_at is not None else now
+-        if happened > now + FUTURE_TOLERANCE_SECONDS:
+-            raise WorkspaceInvalid(
+-                "occurred_at is in the future: an occurrence that has not "
+-                "happened is not an observation"
+-            )
+-        event_id = str(uuid.uuid4())
+-        with self._db() as conn:
+-            lock_workspace(conn, workspace_id)
+-            active_workspace_role(conn, workspace_id, creator)
+-            if parent is not None:
+-                self._require_reference(conn, "platform_projects", workspace_id,
+-                                        parent, "Project")
+-            if production is not None:
+-                self._require_reference(conn, "platform_productions", workspace_id,
+-                                        production, "Production")
+-            if deliverable is not None:
+-                self._require_reference(conn, "platform_deliverables", workspace_id,
+-                                        deliverable, "Deliverable")
+-            if product is not None:
+-                self._require_registered_product(product)
+-                self._require_enabled_installation(workspace_id, product, creator)
+-                if reference is not None and self._projection_exists(
+-                    conn, workspace_id, product, reference
+-                ):
+-                    raise WorkspaceConflict(
+-                        "That product record is already projected into this workspace"
+-                    )
+-            try:
+-                conn.execute(
+-                    """INSERT INTO platform_events
+-                       (id,workspace_id,project_id,production_id,deliverable_id,
+-                        event_type,subject_ref,occurred_at,recorded_at,created_by,
+-                        lifecycle,superseded_by,version,source_product,external_ref)
+-                       VALUES (?,?,?,?,?,?,?,?,?,?,'RECORDED',NULL,1,?,?)""",
+-                    (event_id, workspace_id, parent, production, deliverable,
+-                     token, subject, happened, now, creator, product, reference),
+-                )
+-            except Exception as exc:  # noqa: BLE001 - unique projection collision
+-                # SQLite names the columns, PostgreSQL names the index; either way
+-                # a concurrent create can lose the race the pre-check won.
+-                if "UNIQUE" in str(exc).upper() or "duplicate key" in str(exc).lower():
+-                    raise WorkspaceConflict(
+-                        "That product record is already projected into this workspace"
+-                    ) from exc
+-                raise
+-            record_audit_event(
+-                conn, workspace_id, creator, "EVENT_RECORDED", event_id,
+-                {"event_type": token, "project_id": parent,
+-                 "production_id": production, "deliverable_id": deliverable,
+-                 "source_product": product, "external_ref": reference},
+-                request_id,
+-            )
+-            row = conn.execute(
+-                "SELECT * FROM platform_events WHERE id=?", (event_id,)
+-            ).fetchone()
+-        return _event(row)
+-
+-    def list_for_workspace(self, workspace_id: str, actor: str, *,
+-                           project_id: str | None = None,
+-                           production_id: str | None = None,
+-                           deliverable_id: str | None = None
+-                           ) -> list[dict[str, Any]]:
+-        parent = (project_id or "").strip() or None
+-        production = (production_id or "").strip() or None
+-        deliverable = (deliverable_id or "").strip() or None
+-        clauses = ["workspace_id=?"]
+-        params: list[Any] = [workspace_id]
+-        if parent is not None:
+-            clauses.append("project_id=?")
+-            params.append(parent)
+-        if production is not None:
+-            clauses.append("production_id=?")
+-            params.append(production)
+-        if deliverable is not None:
+-            clauses.append("deliverable_id=?")
+-            params.append(deliverable)
+-        where = " AND ".join(clauses)
+-        with self._db() as conn:
+-            active_workspace_role(conn, workspace_id, canonical_subject_ref(actor))
+-            rows = conn.execute(
+-                f"""SELECT * FROM platform_events WHERE {where}
+-                    ORDER BY occurred_at ASC, recorded_at ASC""",
+-                tuple(params),
+-            ).fetchall()
+-        return [_event(row).to_dict() for row in rows]
+-
+-    def get(self, workspace_id: str, event_id: str, actor: str) -> dict[str, Any]:
+-        with self._db() as conn:
+-            active_workspace_role(conn, workspace_id, canonical_subject_ref(actor))
+-            row = self._row(conn, workspace_id, event_id)
+-        return _event(row).to_dict()
+-
+-    @staticmethod
+-    def _row(conn: Any, workspace_id: str, event_id: str) -> Any:
+-        row = conn.execute(
+-            "SELECT * FROM platform_events WHERE id=? AND workspace_id=?",
+-            (event_id, workspace_id),
+-        ).fetchone()
+-        if not row:
+-            # An event in another workspace is indistinguishable from an absent
+-            # one, which is the concealment the read paths already apply.
+-            raise WorkspaceNotFound("Event not found")
+-        return row
+-
+-    def supersede(self, workspace_id: str, event_id: str, superseded_by: str,
+-                  actor: str, request_id: str | None = None) -> dict[str, Any]:
+-        """Mark ``event_id`` as corrected by ``superseded_by``.
+-
+-        Only the link and the lifecycle change. The superseded row keeps every
+-        field it was recorded with, because a correction is a new fact rather
+-        than an edit of an old one.
+-        """
+-        editor = canonical_subject_ref(actor)
+-        if not editor:
+-            raise WorkspaceInvalid("Authenticated subject is required")
+-        replacement = (superseded_by or "").strip()
+-        if not replacement:
+-            raise WorkspaceInvalid("superseded_by is required")
+-        if replacement == event_id:
+-            raise WorkspaceInvalid("An event cannot supersede itself")
+-        now = time.time()
+-        with self._db() as conn:
+-            lock_workspace(conn, workspace_id)
+-            role = active_workspace_role(conn, workspace_id, editor)
+-            require_workspace_admin(role)
+-            row = self._row(conn, workspace_id, event_id)
+-            if row["lifecycle"] != "RECORDED":
+-                raise WorkspaceConflict(
+-                    f"Event is already {row['lifecycle']} and cannot be superseded again"
+-                )
+-            successor = self._row(conn, workspace_id, replacement)
+-            if successor["recorded_at"] < row["recorded_at"]:
+-                raise WorkspaceConflict(
+-                    "A superseding event must be recorded after the event it "
+-                    "supersedes: a correction cannot predate what it corrects"
+-                )
+-            conn.execute(
+-                """UPDATE platform_events
+-                   SET lifecycle='SUPERSEDED', superseded_by=?, version=version+1,
+-                       recorded_at=recorded_at
+-                   WHERE id=? AND workspace_id=?""",
+-                (replacement, event_id, workspace_id),
+-            )
+-            record_audit_event(
+-                conn, workspace_id, editor, "EVENT_SUPERSEDED", event_id,
+-                {"superseded_by": replacement}, request_id,
+-            )
+-            updated = self._row(conn, workspace_id, event_id)
+-        return _event(updated).to_dict()
+-
+-
+-_MANAGER: PlatformEventManager | None = None
+-
+-
+-def get_event_manager() -> PlatformEventManager:
+-    global _MANAGER
+-    if _MANAGER is None:
+-        _MANAGER = PlatformEventManager()
+-    return _MANAGER
+diff --git a/solspire/platform_workspace_router.py b/solspire/platform_workspace_router.py
+index 46d5bea2..17ea0d38 100644
+--- a/solspire/platform_workspace_router.py
++++ b/solspire/platform_workspace_router.py
+@@ -19,7 +19,6 @@ from solspire.platform_contract import PlatformContractRoute
+ from solspire.platform_asset_entity import get_asset_manager
+ from solspire.platform_deliverable_entity import get_deliverable_manager
+ from solspire.platform_entity_envelope import attach
+-from solspire.platform_event_entity import get_event_manager
+ from solspire.platform_organisation_entity import (
+     NotAnOrganisation, organisation_from_workspace,
+ )
+@@ -1529,28 +1528,6 @@ def assign_asset_custodian(
+         _raise(exc)
+ 
+ 
+-@router.post("/organisation-workspaces/{workspace_id}/events", status_code=201)
+-@idempotent
+-def record_event(
+-    workspace_id: str,
+-    body: CreateEventBody,
+-    request: Request,
+-    user: dict = Depends(require_auth),
+-) -> dict:
+-    """Record one occurrence.
+-
+-    Recording is open to any active member rather than administrators only: an
+-    event asserts nothing about entitlement, it reports that something happened.
+-    """
+-    try:
+-        event = _events().create(
+-            workspace_id, user["uid"], body.event_type,
+-            project_id=body.project_id, production_id=body.production_id,
+-            deliverable_id=body.deliverable_id, subject_ref=body.subject_ref,
+-            occurred_at=body.occurred_at, source_product=body.source_product,
+-            external_ref=body.external_ref, request_id=_request_id(request),
+-        )
+-        return {"event": event.to_dict(), "contract_version": CONTRACT_VERSION}
+ @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+ @idempotent
+ def enter_asset_maintenance(
+diff --git a/tests/fixtures/openapi_auth_boundaries.json b/tests/fixtures/openapi_auth_boundaries.json
+index d8a686ae..9e900f7b 100644
+--- a/tests/fixtures/openapi_auth_boundaries.json
++++ b/tests/fixtures/openapi_auth_boundaries.json
+@@ -789,22 +789,6 @@
+       }
+     ]
+   },
+-  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/events": {
+-    "security": [
+-      {
+-        "FirebaseBearer": []
+-      }
+-    ],
+-    "classification": "firebase_bearer"
+-  },
+-  "GET /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}": {
+-    "security": [
+-      {
+-        "FirebaseBearer": []
+-      }
+-    ],
+-    "classification": "firebase_bearer"
+-  },
+   "GET /api/platform/v1/organisation-workspaces/{workspace_id}/members": {
+     "classification": "firebase_bearer",
+     "security": [
+@@ -2278,22 +2262,6 @@
+       }
+     ]
+   },
+-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/events": {
+-    "security": [
+-      {
+-        "FirebaseBearer": []
+-      }
+-    ],
+-    "classification": "firebase_bearer"
+-  },
+-  "POST /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}/supersede": {
+-    "security": [
+-      {
+-        "FirebaseBearer": []
+-      }
+-    ],
+-    "classification": "firebase_bearer"
+-  },
+   "POST /api/platform/v1/organisation-workspaces/{workspace_id}/invitations": {
+     "classification": "firebase_bearer",
+     "security": [
+diff --git a/tests/test_platform_adapter_conformance_ci_wiring.py b/tests/test_platform_adapter_conformance_ci_wiring.py
+index 7f0b9b00..0c55ffe3 100644
+--- a/tests/test_platform_adapter_conformance_ci_wiring.py
++++ b/tests/test_platform_adapter_conformance_ci_wiring.py
+@@ -29,8 +29,6 @@ PROOF_SUITE = "tests/test_platform_integration_proof.py"
+ PROOF_HARNESS = "scripts/platform_integration_proof.py"
+ PRODUCTION_ENTITY = "solspire/platform_production_entity.py"
+ PRODUCTION_GUARD = "tests/test_platform_production_entity.py"
+-EVENT_ENTITY = "solspire/platform_event_entity.py"
+-EVENT_GUARD = "tests/test_platform_event_entity.py"
+ FIXTURE_GLOB = "tests/fixtures/adapter_conformance/**"
+ 
+ #: Everything the oracle's verdict is a function of. A change to any of these can
+@@ -49,8 +47,6 @@ GUARD_INPUTS: tuple[str, ...] = (
+     PROOF_HARNESS,
+     PRODUCTION_ENTITY,
+     PRODUCTION_GUARD,
+-    EVENT_ENTITY,
+-    EVENT_GUARD,
+     FIXTURE_GLOB,
+ )
+ 
+@@ -200,16 +196,6 @@ def test_the_gate_executes_the_universal_production_entity_guard(gate):
+     )
+ 
+ 
+-def test_the_gate_executes_the_universal_event_entity_guard(gate):
+-    """Directive D.1 item 8 needs all eleven universal contracts; Event was last.
+-
+-    A guard for a universal entity that no workflow runs is decoration, and the
+-    entity is what section E item 9 ("governed cross-product visibility") makes
+-    visible, so its guard belongs to this gate rather than to a new one.
+-    """
+-    assert any(_invokes_pytest_on(step, EVENT_GUARD) for _, _, step in _all_steps(gate))
+-
+-
+ def test_the_proof_suite_is_executed_by_this_gate_and_no_other():
+     assert _workflows_executing(PROOF_SUITE) == [GATE_WORKFLOW]
+ 
+diff --git a/tests/test_platform_entity_envelope.py b/tests/test_platform_entity_envelope.py
+index e54e44d4..789d496c 100644
+--- a/tests/test_platform_entity_envelope.py
++++ b/tests/test_platform_entity_envelope.py
+@@ -127,13 +127,36 @@ class Lab:
+             201,
+         )["deliverable"]
+ 
+-    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+-              **extra) -> dict:
++    def asset(self, workspace_id: str, name: str = "Feed mill line 1",
++              kind: str = "EQUIPMENT") -> dict:
+         return self.ok(
+-            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+-                             json={"event_type": event_type, **extra}),
++            self.client.post(f"{WORKSPACES}/{workspace_id}/assets",
++                             json={"display_name": name, "asset_kind": kind}),
+             201,
+-        )["event"]
++        )["asset"]
++
++    def resource(self, workspace_id: str, name: str = "Aquaculture",
++                 kind: str = "DIVISION") -> dict:
++        return self.ok(
++            self.client.post(f"{WORKSPACES}/{workspace_id}/resources",
++                             json={"display_name": name, "resource_kind": kind}),
++            201,
++        )["resource"]
++
++    def production(self, workspace_id: str, project_id: str,
++                   name: str = "Series 1 run") -> dict:
++        return self.ok(
++            self.client.post(f"{WORKSPACES}/{workspace_id}/productions",
++                             json={"display_name": name, "project_id": project_id}),
++            201,
++        )["production"]
++
++    def production_verb(self, workspace_id: str, production_id: str,
++                        verb: str) -> dict:
++        return self.ok(
++            self.client.post(
++                f"{WORKSPACES}/{workspace_id}/productions/{production_id}/{verb}")
++        )["production"]
+ 
+     def request_approval(self, workspace_id: str, task_id: str) -> dict:
+         return self.ok(
+diff --git a/tests/test_platform_event_entity.py b/tests/test_platform_event_entity.py
+deleted file mode 100644
+index 36afcfed..00000000
+--- a/tests/test_platform_event_entity.py
++++ /dev/null
+@@ -1,554 +0,0 @@
+-"""The universal Event entity on ``/api/platform/v1``.
+-
+-Directive section D.1 names ``Event`` among the eleven universal entities and it was
+-the last one with no binding, so section D.1 item 8 ("universal entity contracts")
+-could not be satisfied. Three properties are asserted here and nowhere else:
+-
+-* an event is a **reference to something that happened**, not a copy of it: the
+-  universal row carries no product domain data, and the live table's columns are
+-  compared with the declared set so a later change cannot quietly start storing it;
+-* an event is **append-only**: no edit and no delete is published, and superseding
+-  links a correction without rewriting the superseded row;
+-* every reference and every read is **workspace-scoped**, so a foreign project,
+-  production, deliverable or event is the same ``404`` as an absent one.
+-
+-Every detector reads the live application - the route table, the durable schema, the
+-audit store - so a row that silently stops being true reddens this module rather than
+-being restated in prose.
+-"""
+-from __future__ import annotations
+-
+-import json
+-import os
+-
+-import pytest
+-from fastapi import FastAPI, HTTPException
+-from fastapi.testclient import TestClient
+-
+-from api.auth import require_auth
+-from solspire import organisation_workspace_manager as workspaces_module
+-from solspire import platform_deliverable_entity as deliverables_module
+-from solspire import platform_event_entity as events_module
+-from solspire import platform_project_entity as projects_module
+-from solspire import platform_production_entity as productions_module
+-from solspire import workspace_manager as personal_module
+-from solspire.organisation_workspace_manager import OrganisationWorkspaceManager
+-from solspire.platform_entity_envelope import (
+-    BOUND_TYPES,
+-    ENVELOPE_KEY,
+-    UNIVERSAL_TYPES,
+-    violations,
+-)
+-from solspire.platform_product_registry import get_product_registry
+-from solspire.platform_workspace_router import router
+-
+-PLATFORM = "/api/platform/v1"
+-WORKSPACES = f"{PLATFORM}/organisation-workspaces"
+-CONTRACT_VERSION = "1"
+-
+-OWNER = "owner-event-1"
+-ADMIN = "admin-event-1"
+-MEMBER = "member-event-1"
+-FOREIGN = "foreign-event-1"
+-
+-
+-def _error_code(response) -> str | None:
+-    body = response.json()
+-    return (body.get("error") or {}).get("code")
+-
+-
+-class Lab:
+-    def __init__(self, client: TestClient, anonymous: TestClient,
+-                 workspaces: OrganisationWorkspaceManager, identities: dict):
+-        self.client = client
+-        self.anonymous = anonymous
+-        self.workspaces = workspaces
+-        self.identities = identities
+-
+-    def act_as(self, uid: str) -> str:
+-        self.identities["current"] = {
+-            "uid": uid, "email": f"{uid}@example.com", "email_verified": True,
+-        }
+-        return uid
+-
+-    def ok(self, response, status: int = 200) -> dict:
+-        assert response.status_code == status, response.text
+-        body = response.json()
+-        assert body["contract_version"] == CONTRACT_VERSION, body
+-        return body
+-
+-    def workspace(self, name: str = "Acme") -> dict:
+-        return self.ok(self.client.post(WORKSPACES, json={"display_name": name}), 201)["workspace"]
+-
+-    def admit(self, workspace_id: str, uid: str, role: str = "MEMBER") -> dict:
+-        invitation = self.ok(
+-            self.client.post(f"{WORKSPACES}/{workspace_id}/invitations",
+-                             json={"email": f"{uid}@example.com", "role": role}),
+-            201,
+-        )["invitation"]
+-        self.act_as(uid)
+-        return self.ok(self.client.post(
+-            f"{PLATFORM}/invitations/{invitation['id']}/accept",
+-            json={"token": invitation["acceptance_token"]},
+-        ))["membership"]
+-
+-    def project(self, workspace_id: str, name: str = "Series") -> dict:
+-        return self.ok(
+-            self.client.post(f"{WORKSPACES}/{workspace_id}/projects",
+-                             json={"display_name": name}),
+-            201,
+-        )["project"]
+-
+-    def install(self, workspace_id: str, product_id: str = "church-media-os") -> dict:
+-        return self.ok(
+-            self.client.post(f"{WORKSPACES}/{workspace_id}/product-installations",
+-                             json={"product_id": product_id}),
+-            201,
+-        )["installation"]
+-
+-    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+-              **extra) -> dict:
+-        return self.ok(
+-            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+-                             json={"event_type": event_type, **extra}),
+-            201,
+-        )["event"]
+-
+-    def url(self, workspace_id: str, event_id: str, action: str = "") -> str:
+-        base = f"{WORKSPACES}/{workspace_id}/events/{event_id}"
+-        return f"{base}/{action}" if action else base
+-
+-    def audit(self, workspace_id: str) -> list[dict]:
+-        with self.workspaces._db() as conn:
+-            rows = conn.execute(
+-                """SELECT event_type, actor_subject_ref, target_ref, request_id
+-                   FROM workspace_audit_events WHERE workspace_id=?
+-                   ORDER BY created_at, event_type""",
+-                (workspace_id,),
+-            ).fetchall()
+-        return [{"event_type": row["event_type"], "actor": row["actor_subject_ref"],
+-                 "target": row["target_ref"], "request_id": row["request_id"]}
+-                for row in rows]
+-
+-    def live_columns(self) -> list[str]:
+-        with self.workspaces._db() as conn:
+-            rows = conn.execute("PRAGMA table_info(platform_events)").fetchall()
+-        return [row["name"] for row in rows]
+-
+-
+-def _bare_app() -> FastAPI:
+-    app = FastAPI()
+-    app.include_router(router)
+-    return app
+-
+-
+-@pytest.fixture
+-def lab(tmp_path, monkeypatch) -> Lab:
+-    if os.environ.get("ARKADIA_TEST_DATABASE_URL"):
+-        monkeypatch.setenv("DATABASE_URL", os.environ["ARKADIA_TEST_DATABASE_URL"])
+-    else:
+-        monkeypatch.delenv("DATABASE_URL", raising=False)
+-        monkeypatch.setattr(workspaces_module, "_DB_PATH", str(tmp_path / "platform.db"))
+-        monkeypatch.setattr(personal_module, "_DB_PATH", str(tmp_path / "platform.db"))
+-        monkeypatch.setattr(projects_module, "get_project_manager",
+-                            lambda: projects_module.PlatformProjectManager())
+-        monkeypatch.setattr(productions_module, "get_production_manager",
+-                            lambda: productions_module.PlatformProductionManager())
+-        monkeypatch.setattr(deliverables_module, "get_deliverable_manager",
+-                            lambda: deliverables_module.PlatformDeliverableManager())
+-        monkeypatch.setattr(events_module, "get_event_manager",
+-                            lambda: events_module.PlatformEventManager())
+-
+-    workspaces = OrganisationWorkspaceManager()
+-    workspaces.ensure_schema()
+-    get_product_registry().ensure_schema()
+-    projects_module.PlatformProjectManager().ensure_schema()
+-    productions_module.PlatformProductionManager().ensure_schema()
+-    deliverables_module.PlatformDeliverableManager().ensure_schema()
+-    events_module.PlatformEventManager().ensure_schema()
+-
+-    app = FastAPI()
+-    app.include_router(router)
+-    identities: dict = {"current": None}
+-
+-    def _identity() -> dict:
+-        identity = identities["current"]
+-        if identity is None:
+-            raise HTTPException(status_code=401, detail="Authentication required")
+-        return identity
+-
+-    app.dependency_overrides[require_auth] = _identity
+-
+-    with TestClient(app) as client, TestClient(_bare_app()) as anonymous:
+-        yield Lab(client=client, anonymous=anonymous, workspaces=workspaces,
+-                  identities=identities)
+-        app.dependency_overrides.pop(require_auth, None)
+-
+-
+-# ---------------------------------------------------------------------------
+-# Identity, lifecycle and the published contract
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_an_event_is_created_listed_and_read_with_the_contract_version(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    project = lab.project(workspace["id"])
+-    event = lab.event(workspace["id"], "farm.harvest.recorded", project_id=project["id"])
+-
+-    assert event["entity_type"] == "EVENT"
+-    assert event["event_type"] == "farm.harvest.recorded"
+-    assert event["lifecycle"] == "RECORDED"
+-    assert event["project_id"] == project["id"]
+-    assert event["superseded_by"] is None
+-
+-    listed = lab.ok(lab.client.get(f"{WORKSPACES}/{workspace['id']}/events"))["items"]
+-    assert [row["id"] for row in listed] == [event["id"]]
+-    read = lab.ok(lab.client.get(lab.url(workspace["id"], event["id"])))["event"]
+-    assert read["id"] == event["id"]
+-
+-
+-def test_an_event_publishes_a_conformant_universal_envelope(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    event = lab.event(workspace["id"])
+-
+-    assert ENVELOPE_KEY in event
+-    assert violations(event[ENVELOPE_KEY]) == []
+-    body = event[ENVELOPE_KEY]
+-    assert body["type"] == "EVENT"
+-    assert body["id"] == event["id"]
+-    assert body["workspace_id"] == workspace["id"]
+-    assert body["revision_tracked"] is True and body["revision"] >= 1
+-    assert body["provenance"]["source"] == "PLATFORM"
+-
+-
+-def test_event_is_declared_a_bound_universal_type():
+-    assert "EVENT" in BOUND_TYPES
+-    assert "EVENT" in UNIVERSAL_TYPES
+-
+-
+-def test_the_universal_row_carries_no_product_domain_data(lab):
+-    """The platform owns identity, sequence and provenance; the product owns detail.
+-
+-    A domain payload column would make the platform a second copy of every
+-    product's operational data, which is the boundary the entity exists to keep.
+-    """
+-    declared = set(events_module._COLUMNS)
+-    live = set(lab.live_columns())
+-    assert declared == live, (
+-        f"declared columns and the live table disagree: "
+-        f"only-declared={sorted(declared - live)} only-live={sorted(live - declared)}"
+-    )
+-    for forbidden in ("payload", "payload_json", "details", "metadata", "quantity",
+-                      "weight", "count", "amount", "value"):
+-        assert forbidden not in live, f"{forbidden} is product domain data on the universal row"
+-
+-
+-# ---------------------------------------------------------------------------
+-# Append-only: no edit, no delete, and superseding links without rewriting
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_no_edit_or_delete_operation_is_published_for_an_event():
+-    """A record of what happened that can be rewritten is not provenance."""
+-    offending = []
+-    for route in router.routes:
+-        path = getattr(route, "path", "")
+-        methods = getattr(route, "methods", set()) or set()
+-        if "/events" not in path:
+-            continue
+-        if methods & {"PATCH", "PUT", "DELETE"}:
+-            offending.append((sorted(methods), path))
+-    assert not offending, f"an append-only entity publishes mutation: {offending}"
+-
+-
+-def test_superseding_links_a_correction_and_preserves_the_superseded_row(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    original = lab.event(workspace["id"], "farm.harvest.recorded", subject_ref="lot-7")
+-    correction = lab.event(workspace["id"], "farm.harvest.corrected", subject_ref="lot-7")
+-
+-    superseded = lab.ok(lab.client.post(
+-        lab.url(workspace["id"], original["id"], "supersede"),
+-        json={"superseded_by": correction["id"]},
+-    ))["event"]
+-
+-    assert superseded["lifecycle"] == "SUPERSEDED"
+-    assert superseded["superseded_by"] == correction["id"]
+-    assert superseded["version"] == original["version"] + 1
+-    # The content a correction must not rewrite.
+-    for field in ("event_type", "subject_ref", "occurred_at", "recorded_at",
+-                  "created_by", "project_id"):
+-        assert superseded[field] == original[field], field
+-    # The correction itself stays readable and un-superseded.
+-    still = lab.ok(lab.client.get(lab.url(workspace["id"], correction["id"])))["event"]
+-    assert still["lifecycle"] == "RECORDED"
+-
+-
+-def test_a_superseding_event_must_be_recorded_after_the_event_it_corrects(lab):
+-    """A correction that predates what it corrects makes the ordering meaningless."""
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    original = lab.event(workspace["id"])
+-    correction = lab.event(workspace["id"])
+-
+-    # Backdate the successor so it is recorded before its predecessor. The
+-    # create path cannot produce this shape, so it is written directly.
+-    with lab.workspaces._db() as conn:
+-        conn.execute("UPDATE platform_events SET recorded_at=? WHERE id=?",
+-                     (original["recorded_at"] - 10, correction["id"]))
+-
+-    response = lab.client.post(
+-        lab.url(workspace["id"], original["id"], "supersede"),
+-        json={"superseded_by": correction["id"]},
+-    )
+-    assert response.status_code == 409, response.text
+-    assert "recorded after" in response.text
+-
+-
+-def test_an_event_cannot_supersede_itself(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    event = lab.event(workspace["id"])
+-    response = lab.client.post(
+-        lab.url(workspace["id"], event["id"], "supersede"),
+-        json={"superseded_by": event["id"]},
+-    )
+-    assert response.status_code == 422, response.text
+-
+-
+-def test_an_event_cannot_be_superseded_twice(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    original = lab.event(workspace["id"])
+-    first = lab.event(workspace["id"])
+-    second = lab.event(workspace["id"])
+-    lab.ok(lab.client.post(lab.url(workspace["id"], original["id"], "supersede"),
+-                           json={"superseded_by": first["id"]}))
+-    response = lab.client.post(lab.url(workspace["id"], original["id"], "supersede"),
+-                               json={"superseded_by": second["id"]})
+-    assert response.status_code == 409, response.text
+-
+-
+-def test_superseding_is_administrative_while_recording_is_not(lab):
+-    """Recording asserts nothing about entitlement; retiring a record does."""
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    original = lab.event(workspace["id"])
+-    correction = lab.event(workspace["id"])
+-
+-    lab.admit(workspace["id"], MEMBER)
+-    lab.act_as(MEMBER)
+-    # A member may record: an event reports that something happened.
+-    assert lab.event(workspace["id"])["lifecycle"] == "RECORDED"
+-    refused = lab.client.post(lab.url(workspace["id"], original["id"], "supersede"),
+-                              json={"superseded_by": correction["id"]})
+-    assert refused.status_code == 403, refused.text
+-
+-
+-# ---------------------------------------------------------------------------
+-# Occurrence integrity
+-# ---------------------------------------------------------------------------
+-
+-
+-@pytest.mark.parametrize("bad", ["harvest", "farm..harvest", "farm.harvest.",
+-                                 "1farm.harvest", "farm.harvest!", " farm harvest"])
+-def test_an_event_type_must_be_a_namespaced_token(lab, bad):
+-    """A bare word would let two products collide on one name meaning two things."""
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    response = lab.client.post(f"{WORKSPACES}/{workspace['id']}/events",
+-                               json={"event_type": bad})
+-    assert response.status_code == 422, f"{bad!r} was accepted: {response.text}"
+-
+-
+-def test_an_event_type_is_stored_in_canonical_lower_case(lab):
+-    """The token is a vocabulary identifier, not free text.
+-
+-    Casing is normalised rather than refused so that filtering and cross-product
+-    matching cannot treat ``Farm.Harvest`` and ``farm.harvest`` as two events. The
+-    normalised value is what every stored and audited field carries, so the record
+-    stays internally consistent.
+-    """
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    event = lab.event(workspace["id"], "Farm.Harvest.Recorded")
+-    assert event["event_type"] == "farm.harvest.recorded"
+-
+-
+-def test_an_occurrence_in_the_future_is_refused(lab):
+-    """An occurrence that has not happened is not an observation."""
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    response = lab.client.post(
+-        f"{WORKSPACES}/{workspace['id']}/events",
+-        json={"event_type": "farm.harvest.recorded",
+-              "occurred_at": events_module.time.time() + 86400},
+-    )
+-    assert response.status_code == 422, response.text
+-    assert "future" in response.text
+-
+-
+-def test_a_past_occurrence_is_accepted_and_recorded_separately(lab):
+-    """``occurred_at`` and ``recorded_at`` are different facts and both are kept."""
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    happened = events_module.time.time() - 3600
+-    event = lab.event(workspace["id"], occurred_at=happened)
+-    assert event["occurred_at"] == pytest.approx(happened, abs=0.001)
+-    assert event["recorded_at"] > event["occurred_at"]
+-
+-
+-# ---------------------------------------------------------------------------
+-# Product provenance and reference scope
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_an_external_reference_requires_a_declared_source_product(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    response = lab.client.post(f"{WORKSPACES}/{workspace['id']}/events",
+-                               json={"event_type": "farm.harvest.recorded",
+-                                     "external_ref": "farm-evt-1"})
+-    assert response.status_code == 422, response.text
+-
+-
+-def test_a_product_may_only_declare_events_where_it_is_installed_and_enabled(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    refused = lab.client.post(
+-        f"{WORKSPACES}/{workspace['id']}/events",
+-        json={"event_type": "farm.harvest.recorded",
+-              "source_product": "church-media-os", "external_ref": "farm-evt-1"},
+-    )
+-    assert refused.status_code == 409, refused.text
+-
+-    lab.install(workspace["id"], "church-media-os")
+-    event = lab.event(workspace["id"], source_product="church-media-os",
+-                      external_ref="farm-evt-1")
+-    assert event[ENVELOPE_KEY]["provenance"]["source"] == "PRODUCT"
+-    assert event[ENVELOPE_KEY]["provenance"]["external_ref"] == "farm-evt-1"
+-
+-
+-def test_a_product_record_cannot_be_projected_twice(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    lab.install(workspace["id"], "church-media-os")
+-    lab.event(workspace["id"], source_product="church-media-os", external_ref="dup-1")
+-    response = lab.client.post(
+-        f"{WORKSPACES}/{workspace['id']}/events",
+-        json={"event_type": "farm.harvest.recorded",
+-              "source_product": "church-media-os", "external_ref": "dup-1"},
+-    )
+-    assert response.status_code == 409, response.text
+-
+-
+-def test_an_unknown_product_is_refused(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    response = lab.client.post(
+-        f"{WORKSPACES}/{workspace['id']}/events",
+-        json={"event_type": "farm.harvest.recorded",
+-              "source_product": "no-such-product", "external_ref": "x-1"},
+-    )
+-    assert response.status_code == 422, response.text
+-
+-
+-# ---------------------------------------------------------------------------
+-# Tenant isolation: a foreign reference and a foreign read are both 404
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_a_reference_to_another_tenants_project_is_concealed(lab):
+-    lab.act_as(OWNER)
+-    mine = lab.workspace("Mine")
+-    theirs = lab.workspace("Theirs")
+-    their_project = lab.project(theirs["id"])
+-
+-    response = lab.client.post(f"{WORKSPACES}/{mine['id']}/events",
+-                               json={"event_type": "farm.harvest.recorded",
+-                                     "project_id": their_project["id"]})
+-    assert response.status_code == 404, response.text
+-
+-
+-def test_a_non_member_cannot_read_or_record_events(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    event = lab.event(workspace["id"])
+-
+-    lab.act_as(FOREIGN)
+-    assert lab.client.get(f"{WORKSPACES}/{workspace['id']}/events").status_code == 404
+-    assert lab.client.get(lab.url(workspace["id"], event["id"])).status_code == 404
+-    assert lab.client.post(f"{WORKSPACES}/{workspace['id']}/events",
+-                           json={"event_type": "farm.harvest.recorded"}).status_code == 404
+-
+-
+-def test_an_anonymous_caller_is_refused(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    assert lab.anonymous.get(f"{WORKSPACES}/{workspace['id']}/events").status_code == 401
+-
+-
+-def test_filters_are_workspace_scoped_and_composable(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    project = lab.project(workspace["id"])
+-    scoped = lab.event(workspace["id"], "farm.harvest.recorded", project_id=project["id"])
+-    lab.event(workspace["id"], "farm.harvest.recorded")
+-
+-    rows = lab.ok(lab.client.get(
+-        f"{WORKSPACES}/{workspace['id']}/events", params={"project_id": project["id"]}
+-    ))["items"]
+-    assert [row["id"] for row in rows] == [scoped["id"]]
+-
+-
+-# ---------------------------------------------------------------------------
+-# Audit provenance
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_recording_and_superseding_are_both_audited(lab):
+-    lab.act_as(OWNER)
+-    workspace = lab.workspace()
+-    original = lab.event(workspace["id"])
+-    correction = lab.event(workspace["id"])
+-    lab.ok(lab.client.post(lab.url(workspace["id"], original["id"], "supersede"),
+-                           json={"superseded_by": correction["id"]}))
+-
+-    recorded = [row for row in lab.audit(workspace["id"]) if row["event_type"] == "EVENT_RECORDED"]
+-    superseded = [row for row in lab.audit(workspace["id"])
+-                  if row["event_type"] == "EVENT_SUPERSEDED"]
+-    assert len(recorded) == 2
+-    assert len(superseded) == 1
+-    assert superseded[0]["target"] == original["id"]
+-    assert superseded[0]["actor"] == OWNER
+-
+-
+-# ---------------------------------------------------------------------------
+-# Negative controls: the detectors above must be able to fail
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_control_the_column_guard_detects_a_domain_payload(lab):
+-    """Feed the detector the shape it exists to refuse, so it is not vacuous."""
+-    declared = set(events_module._COLUMNS)
+-    planted = declared | {"payload_json"}
+-    assert planted != set(lab.live_columns())
+-    for forbidden in ("payload", "payload_json", "details", "metadata", "quantity"):
+-        assert forbidden not in set(lab.live_columns())
+-
+-
+-def test_control_the_append_only_detector_flags_a_planted_patch_route():
+-    """A detector that cannot fail is not a detector."""
+-    from fastapi import APIRouter
+-
+-    probe = APIRouter(prefix="/api/platform/v1")
+-    probe.add_api_route("/organisation-workspaces/{workspace_id}/events/{event_id}",
+-                        lambda: None, methods=["PATCH"])
+-
+-    offending = [(sorted(getattr(r, "methods", set()) or set()), r.path)
+-                 for r in probe.routes
+-                 if "/events" in getattr(r, "path", "")
+-                 and (getattr(r, "methods", set()) or set()) & {"PATCH", "PUT", "DELETE"}]
+-    assert offending, "the append-only detector is silent on a planted PATCH route"

@@ -1,0 +1,26 @@
+{
+ "baseline_5727edfe": {
+  "tests": 7055,
+  "failures": 17,
+  "errors": 24,
+  "skipped": 45
+ },
+ "main_c49f6e6d": {
+  "tests": 6465,
+  "failures": 111,
+  "errors": 190,
+  "skipped": 45
+ },
+ "r01_except_only": {
+  "tests": 7096,
+  "failures": 96,
+  "errors": 61,
+  "skipped": 45
+ },
+ "r02a_withdrawal": {
+  "tests": 7065,
+  "failures": 11,
+  "errors": 24,
+  "skipped": 45
+ }
+}

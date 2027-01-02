@@ -1,7 +1,0 @@
-# Negative control 2 — drop the guard from BOTH paths filters (step still executes it)
-
-tests/test_platform_adapter_conformance_ci_wiring.py:237: AssertionError
-=========================== short test summary info ============================
-FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[pull_request]
-FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_selects_every_input_its_guard_reads[push]
-2 failed, 21 passed in 0.66s

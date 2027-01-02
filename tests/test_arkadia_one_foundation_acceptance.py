@@ -506,9 +506,16 @@ CAPABILITIES: tuple[Capability, ...] = (
          "test_installation_rejects_unregistered_products_unsupported_versions_and_smuggled_scope"),
     ),
     Capability(
-        "Universal entity contracts", PRESENT,
+        "Universal entity contracts", PARTIAL,
         ("test_a_project_is_created_and_moves_through_its_own_lifecycle",
          "test_every_universal_entity_carries_the_shared_envelope"),
+        gap="Nine of the eleven universal types publish an envelope. PERSON has no route at "
+            "all, and EVENT's implementation (059d01af1, PR #917) was withdrawn in R-02A "
+            "because it never ran: its request model and accessor were undefined, so the "
+            "module could not be imported and the application could not describe itself in "
+            "its OpenAPI document. The row returns to PRESENT only when both types are bound "
+            "and proven.",
+        gap_detector=lambda: _no_platform_route("/events"),
     ),
     Capability(
         "Versioned platform API under /api/platform/v1", PRESENT,
