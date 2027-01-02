@@ -1971,3 +1971,94 @@ local selection comparison is a subset and cannot be substituted for the full su
 
 ---
 
+
+## 36. Current authoritative state — measured by pulse 110, 2027-01-02
+
+Sections 0.1–0.6 and 11–20, 33–35 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93/98/106/107/108/109 measurements. This section supersedes them where they disagree. It is appended at end-of-file with an identifier no branch, no pulse record and no commit message claims.
+
+| Field | Measurement |
+| --- | --- |
+| Programme | `ARK-ECOSYSTEM-001` |
+| Repository | `Arkadia-Oversoul-Prism/Arkadia` |
+| `main` | `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e` — **does not import** |
+| Open PRs | **8** (#924, #926, #927, #928, #929, #930, #931, #932) |
+| Active milestone | Deliverable 1 (Arkadia One) — restoring an importable, gate-passing `main` |
+| Last successful pulse | 109 (PERSON bound; stack head) |
+| Database migration status | **none added**; no schema change, no data mutation |
+
+### 36.1 `main` does not import, and the guard that catches it is not required
+
+`solspire/platform_workspace_router.py:1554` raises `SyntaxError: expected 'except' or 'finally'
+block`. `record_event` (added by `059d01af`, PR #917) lost the `except WorkspaceError as exc:
+_raise(exc)` clause every sibling handler carries, so the next route decorator sits inside the `try`.
+
+A compile sweep over **all 956** tracked Python files reports **exactly one** broken file. The
+defect is singular.
+
+`tests/test_boot_syntax_boundary.py` detects it precisely (`1 failed, 4 passed`, naming the file and
+line). **The guard is sound and wired; what is absent is a requirement.** #917 merged with 12–13 red
+checks because none of the three repositories carries branch protection or a ruleset. This is R-03 and
+it is a repository-settings act, human-only. Until it is done, this class will reproduce.
+
+### 36.2 The repair queue is deadlocked under a green-CI rule
+
+Three PRs compete for the one defect: #927 (restores the `except` only — a strict subset), #928
+(restores the `except` **and** the `CreateEventBody`/`_events()` names `main` references but never
+defines, plus a body-binding guard), #929 (reverts #917, withdrawing `EVENT`). Measured on #928's
+head `fe0109a1`: module compiles, router serves **83** routes, and `record_event`'s `body` binds to
+`body_params` — where #927's shape leaves the annotation a string that FastAPI binds as a **query
+parameter**, answering `422` for every correct caller.
+
+The queue cannot drain one PR at a time:
+
+| PR alone | Required check | Why it fails alone |
+| --- | --- | --- |
+| #928 | `adapter-conformance` | needs the `integration-proof` job **#931** restores |
+| #931 | `integration-proof` | needs **#928**'s router fix to import |
+
+Neither can be green alone, so under G5 neither can merge. #928 is additionally red on
+`security-metadata` (serves 451 operations against a 460 pin — the nine PERSON/EVENT operations the
+stack adds) and on `router-composition` (the `Lab` fixture lacked `asset`/`resource`/`production`,
+repaired by #932).
+
+**The landable unit is the composition** `#928 → #930 → #932` plus `#931`. The two independent sides
+conflict on **one** path, this register, because both append at end-of-file. The sides are distinct,
+non-colliding pulse records (§33/§34/§35 and §20), so the resolution is a **union**, followed by a
+reorder into pulse order (106, 107, 108, 109) that the guard's chronological property requires.
+Content is preserved byte-for-byte; reordering is not rewriting.
+
+### 36.3 Measured verification
+
+| Tree | Measurement |
+| --- | --- |
+| `main` `c49f6e6d` | does not import; 1 of 956 tracked `.py` files fails to compile |
+| #928 `fe0109a1` | imports; 83 routes; envelope suite 3 failed / 15 passed / **35 errors** |
+| stack `a20ff8e3` | envelope **59 passed**; EVENT+PERSON+router **62 passed** |
+| stack full suite | 27 failed / 7027 passed / 56 skipped / 2 xfailed / **1 error** — 28 nodes |
+| composed (`+ #931`), ten gate files | **206 passed** |
+| composed, register guards | **34 passed**, 0 conflict markers, chronological |
+| composed, `test_openapi_boundary_determinism.py` | **4 passed** — the 451/460 pin resolved by #932 |
+
+The four `test_platform_adapter_conformance_ci_wiring.py` nodes that leave the failing set on
+composition are exactly #931's contribution; no node is added.
+
+### 36.4 Dependency relationships
+
+`#928 → #930 → #932` is a stack: the routes append to a file both repair PRs own and cannot be
+measured on `main`, which does not import. `#931` is independent in content but **mutually dependent
+in CI** with #928 (§36.2). #924 (diagnostic) and #926 (architecture doc) are independent. Media #30
+and Farm #28/#29 are independent of all of it.
+
+### 36.5 Human approval requirements (all still open)
+
+Merge of the composed branch (or the stack in order); disposition of #927 and #929; **branch
+protection or required checks on `main`** — R-03, the reason #917 landed; ratification of
+CONTRACT-01/02; the F-2 dev-mode authorization decision; Media #30 and Farm #28/#29 merges; deployment
+authority for G6's deployed leg and G10; any commissioning act.
+
+### 36.6 Next eligible bounded move
+
+After the composition lands, re-derive this register and the capability table from the **merged**
+tree rather than from a branch, then take the **Media OS read-only adapter proof** (§D.2 items 1–9)
+with the restored `integration-proof` job actually executing in CI — the §E integration for
+Deliverable 2 whose only evidence to date is a single local run recorded by pulse 105.

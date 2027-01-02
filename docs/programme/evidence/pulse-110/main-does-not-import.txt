@@ -1,0 +1,13 @@
+# pulse 110 — main does not import (measured at c49f6e6d)
+
+$ python -c 'import api.main'
+    from solspire.platform_workspace_router import router as _platform_workspace_router
+  File "/workspace/project/Arkadia/solspire/platform_workspace_router.py", line 1554
+    @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+SyntaxError: expected 'except' or 'finally' block
+
+$ python -m py_compile solspire/platform_workspace_router.py
+  File "solspire/platform_workspace_router.py", line 1554
+    @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+SyntaxError: expected 'except' or 'finally' block
+exit=1
