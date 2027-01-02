@@ -133,6 +133,86 @@ def test_failure_to_error_class_shift_is_reported_not_a_regression(baseline, tmp
     assert r["class_shift"] == ["tests/test_a.py::test_alpha"]
 
 
+
+# ---------------------------------------------------------------------------
+# a module the baseline could not collect is uncomparable, not a regression
+# ---------------------------------------------------------------------------
+#
+# pytest reports a collection error against the FILE, so a module that failed to
+# import contributes no per-node ids to the baseline. Those nodes are absent from
+# the baseline because they never ran, not because they passed. Reading that
+# absence as a pass makes a module's own recovery look like an introduced
+# regression: the file-level ERROR is `resolved` while every node it had been
+# hiding is `newly_failing`. Measured on #933, whose repair made two previously
+# un-collectable modules importable: the gate reported the same modules as both
+# fixed and newly broken, and failed the head that restores `main`.
+
+UNCOLLECTED_BASELINE = """\
+tests/test_a.py ..F
+ERROR tests/test_kernel_plan_perimeter.py
+FAILED tests/test_a.py::test_alpha
+1 failed, 40 passed, 1 error in 12.34s
+"""
+
+CANDIDATE_MODULE_RECOVERED = """\
+tests/test_a.py ..F
+tests/test_kernel_plan_perimeter.py ...F..F
+FAILED tests/test_a.py::test_alpha
+FAILED tests/test_kernel_plan_perimeter.py::test_agent_spawn_requires_auth
+FAILED tests/test_kernel_plan_perimeter.py::test_plan_execution_authenticated_reaches_executor
+2 failed, 45 passed in 12.34s
+"""
+
+
+def test_a_module_the_baseline_could_not_collect_is_uncomparable_not_a_regression(tmp_path):
+    """The measured artifact: recovery of an un-collectable module is not a regression."""
+    record = record_for(tmp_path, UNCOLLECTED_BASELINE, name="base-uncollected.log")
+    r = run(CANDIDATE_MODULE_RECOVERED, tmp_path, record=record,
+            name="cand-module-recovered.log")
+
+    assert r["newly_failing"] == []
+    assert r["uncomparable"] == [
+        "tests/test_kernel_plan_perimeter.py::test_agent_spawn_requires_auth",
+        "tests/test_kernel_plan_perimeter.py::test_plan_execution_authenticated_reaches_executor",
+    ]
+    assert r["verdict"] == INCONCLUSIVE
+    assert EXIT[r["verdict"]] == 2
+    # The gate no longer reads one module's evidence two contradictory ways.
+    assert "tests/test_kernel_plan_perimeter.py" in r["resolved"]
+    assert not set(r["resolved"]) & set(r["newly_failing"])
+
+
+def test_a_regression_in_a_collected_module_still_fails(tmp_path):
+    """The repair must not buy the artifact's silence with a hole for real regressions."""
+    record = record_for(tmp_path, UNCOLLECTED_BASELINE, name="base-reg.log")
+    r = run(CANDIDATE_MODULE_RECOVERED + "FAILED tests/test_a.py::test_brand_new\n",
+            tmp_path, record=record, name="cand-real-regression.log")
+
+    assert r["verdict"] == FAIL
+    assert EXIT[r["verdict"]] == 1
+    assert r["newly_failing"] == ["tests/test_a.py::test_brand_new"]
+
+
+def test_a_module_that_stops_collecting_is_still_a_regression(tmp_path):
+    """Baseline could collect it; the candidate cannot. That is worse, not uncomparable."""
+    record = record_for(tmp_path, UNCOLLECTED_BASELINE, name="base-collected.log")
+    r = run("ERROR tests/test_a.py\n1 error in 12.34s\n",
+            tmp_path, record=record, name="cand-collection-lost.log")
+
+    assert r["verdict"] == FAIL
+    assert "tests/test_a.py" in r["newly_failing"]
+
+
+def test_an_uncomparable_node_cannot_hide_a_regression(tmp_path):
+    """Both buckets populated: the regression decides the verdict."""
+    record = record_for(tmp_path, UNCOLLECTED_BASELINE, name="base-mixed.log")
+    r = run(CANDIDATE_MODULE_RECOVERED + "FAILED tests/test_a.py::test_brand_new\n",
+            tmp_path, record=record, name="cand-mixed.log")
+
+    assert r["verdict"] == FAIL
+    assert r["newly_failing"] == ["tests/test_a.py::test_brand_new"]
+    assert len(r["uncomparable"]) == 2
+
 # ---------------------------------------------------------------------------
 # fail-closed: absent, stale, incomparable
 # ---------------------------------------------------------------------------
