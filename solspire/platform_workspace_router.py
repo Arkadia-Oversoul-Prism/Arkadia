@@ -1551,6 +1551,10 @@ def record_event(
             external_ref=body.external_ref, request_id=_request_id(request),
         )
         return {"event": event.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
 @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
 @idempotent
 def enter_asset_maintenance(

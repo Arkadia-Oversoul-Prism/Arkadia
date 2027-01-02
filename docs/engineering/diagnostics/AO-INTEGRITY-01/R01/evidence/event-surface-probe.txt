@@ -1,0 +1,16 @@
+# EVENT surface probe — repair branch (syntax fixed; the EVENT feature is still incomplete)
+
+## 1. the repair restores importability
+import api.main -> OK, 64 top-level routes
+
+## 2. undefined names still referenced by the router module
+undefined global references: ['CreateEventBody', '_events']
+
+## 3. POST /events with a well-formed JSON body
+[AUTH] FIREBASE_SERVICE_ACCOUNT_JSON not set — running in dev-mode (token signatures are NOT verified; local development only)
+expected 201 (or 404 for an unknown workspace); observed: 422
+body: {"error":{"code":"VALIDATION_FAILED","message":"Request validation failed.","request_id":"REQ-433f51cfaf224b3f","details":[{"field":"query.body","message":"Field required"}]}}
+
+## 4. envelope binding
+bound: 9 of 11 -> ['ORGANISATION', 'WORKSPACE', 'PROJECT', 'TASK', 'APPROVAL', 'DELIVERABLE', 'ASSET', 'RESOURCE', 'PRODUCTION']
+unbound: ('PERSON', 'EVENT')

@@ -1,0 +1,20 @@
+# Revert probe — is withdrawing 059d01af1 a clean alternative?
+
+worktree: /tmp/revert-probe at c49f6e6d (detached), command: git revert --no-commit 059d01af1
+
+## conflict check
+no unmerged paths; two auto-merged files:
+  tests/test_platform_adapter_conformance_ci_wiring.py
+  tests/test_platform_entity_envelope.py
+
+## behaviour on the reverted tree
+import api.main -> OK
+api.main.app.openapi() -> OK
+platform routes -> 82 (the /events route disappears with the feature)
+
+## 13 comparable modules on the reverted tree
+1 failed, 250 passed in 40.58s
+FAILED tests/test_platform_entity_envelope.py::test_the_unbound_types_and_the_capability_row_agree
+
+## the same 13 modules on this branch (+ except clause only)
+22 failed, 188 passed, 23 errors
