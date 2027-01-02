@@ -158,8 +158,9 @@ was deliberately **not** edited to make it pass.
 
 ### 7.1 CI, attributed against the base head rather than against zero
 
-On this head `98b1eebd`: **13 success, 3 failure**. The base head `fe0109a1` carries the
-**identical three** failures, so none is attributable to this branch:
+On the final head `c82070a1` (and identically on the code head `98b1eebd`): **13 success,
+3 failure**. The base head `fe0109a1` carries the **identical three** failures, so none is
+attributable to this branch:
 
 ```
 failure  security-metadata
