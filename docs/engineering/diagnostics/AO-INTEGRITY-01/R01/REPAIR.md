@@ -133,11 +133,20 @@ be the whole answer.
 
 Three trees, same harness:
 
-| tree | `import api.main` | `app.openapi()` | platform routes | 13 comparable modules |
-|---|---|---|---|---|
-| `main` `c49f6e6d` | **fails** (SyntaxError) | fails | 0 served | n/a — cannot collect |
-| + except clause (this branch) | OK | **fails** (`CreateEventBody`) | 83 | 22 failed / 23 errors |
-| `main` with `059d01af1` reverted | OK | **OK** | 82 | **1 failed / 250 passed** |
+| tree | `import api.main` | `app.openapi()` | platform routes | full suite | failing/error nodes |
+|---|---|---|---|---|---|
+| baseline `5727edfe` | OK | OK | 82 | 17F / 6969P / 24E | 41 |
+| `main` `c49f6e6d` | **fails** (SyntaxError) | fails | 0 served | 111F / 6146P / 190E | 296 |
+| + except clause (this branch) | OK | **fails** (`CreateEventBody`) | 83 | 96F / 6894P / 61E | 157 |
+| `main` with `059d01af1` reverted | OK | **OK** | 82 | **22F / 6973P / 24E** | **46** |
+
+The reverted tree's 46 nodes are the baseline's 41 plus exactly five, and every one of the five is
+a post-baseline claim that the tree does not support: four in
+`test_platform_adapter_conformance_ci_wiring` (F-11, a gate that declares an `integration-proof` job
+the workflow does not contain) and one in `test_platform_entity_envelope`
+(`test_the_unbound_types_and_the_capability_row_agree`, F-04, a capability row that still claims
+EVENT is bound). Nothing else is red. That is what "the foundation was sound before #917" looks
+like when measured.
 
 The single failure on the reverted tree is `test_the_unbound_types_and_the_capability_row_agree` —
 the repository's own guard reporting that the capability row still claims EVENT is bound. That is
