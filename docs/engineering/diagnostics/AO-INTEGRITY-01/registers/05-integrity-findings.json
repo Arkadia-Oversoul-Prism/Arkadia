@@ -13,7 +13,7 @@
     "junit: 190 collection errors"
    ],
    "impact": "no platform route is served; API cannot start; all entity suites error",
-   "status": "REPAIRED_ON_BRANCH (fix/ao-integrity-01-r01-import-integrity) \u2014 not merged",
+   "status": "SUPERSEDED \u2014 the withdrawal removes the defect with its feature (PR #929); #927 stays as diagnostic evidence",
    "repair": "restored `except WorkspaceError as exc: _raise(exc)` in record_event; +4 lines, no other change"
   },
   {
@@ -128,14 +128,15 @@
   {
    "id": "F-12",
    "severity": "HIGH",
-   "status": "OPEN \u2014 out of R-01 scope",
+   "status": "WITHDRAWN_PENDING_MERGE \u2014 owner authorised withdrawal; PR #929 reverts 059d01af1",
    "title": "The EVENT surface was never functional",
    "detail": "PR #917 added record_event without the body model and without an accessor. `CreateEventBody` is referenced in an annotation and defined nowhere, so FastAPI treats `body` as a query parameter and every POST /events returns 422 `query.body: Field required`. `_events()` is referenced and never defined, so a request that got past validation would raise NameError. EVENT is also absent from BOUND_TYPES, so the envelope still reports 9 of 11. The defect is present on the PR head 5f6f9f43, not introduced by the merge.",
    "evidence": [
     "R01/evidence/event-surface-probe.txt",
     "tests/test_platform_event_entity.py 12 passed / 18 failed",
     "test_python_global_reference_integrity now reddens on `_events`"
-   ]
+   ],
+   "withdrawal": "R-02A / PR #929: branch revert/ao-integrity-01-r02a-withdraw-event-917 @ 9491cdf2"
   },
   {
    "id": "F-13",
@@ -151,13 +152,14 @@
   {
    "id": "F-14",
    "severity": "CRITICAL",
-   "status": "OPEN \u2014 consequence of F-12",
+   "status": "WITHDRAWN_PENDING_MERGE \u2014 owner authorised withdrawal; PR #929 reverts 059d01af1",
    "title": "The app cannot generate its OpenAPI document",
    "detail": "Because CreateEventBody does not exist, `api.main.app.openapi()` raises PydanticUserError ('TypeAdapter[...ForwardRef(CreateEventBody)...] is not fully defined'). Restoring the syntax error (R-01) exposes this: every consumer of the schema fails, which is why security-metadata, mvp2-validation and adapter-conformance are red on the R-01 branch. The document has been unbuildable since 059d01af1, hidden behind the syntax error.",
    "evidence": [
     "R01/evidence/openapi-probe.txt",
     "CI checks on PR #927"
-   ]
+   ],
+   "withdrawal": "R-02A / PR #929: branch revert/ao-integrity-01-r02a-withdraw-event-917 @ 9491cdf2"
   },
   {
    "id": "F-15",
@@ -168,6 +170,17 @@
    "evidence": [
     "R01/evidence/revert-probe.txt",
     "R01/REPAIR.md \u00a75"
+   ]
+  },
+  {
+   "id": "F-16",
+   "severity": "INFO",
+   "status": "RESOLVED_BY_WITHDRAWAL",
+   "title": "The universal-entity capability row claimed PRESENT while two types were unbound",
+   "detail": "The foundation matrix said PRESENT with 9 of 11 bound. R-02A demoted it to PARTIAL with a stated gap and a tree-reading detector; the repository's own two-directional guard now passes. The row returns to PRESENT only when PERSON and EVENT are bound and proven.",
+   "evidence": [
+    "tests/test_arkadia_one_foundation_acceptance.py (row 8)",
+    "R02A/WITHDRAWAL.md \u00a74"
    ]
   }
  ],
@@ -192,5 +205,6 @@
    "item": "F-1 from the previous pulse",
    "result": "repaired in code (require_sovereign); unverified because the proving suite cannot import"
   }
- ]
+ ],
+ "register_updated_at": "2027-01-02T01:09:49+00:00"
 }
