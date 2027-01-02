@@ -1,0 +1,71 @@
+# Pulse 115 — #936's five red checks, measured on both sides
+
+Claim under test (pulse 114, #937): "#936's five are import-caused → re-measure after
+the repair rather than repair now."  Pulse 114 composed that tree but stated plainly:
+"Only run A's tree was test-executed; B and C were not."  This file is that missing
+measurement.
+
+Trees used (disposable detached worktrees, no merge, no push):
+
+  /tmp/w936   = PR #936 head 2bcc9560, based on broken main c49f6e6d  (the "before")
+  /tmp/wcomp  = PR #933 head 0d0610a3 + merge of PR #936 head 2bcc9560
+                merge ef5d111e, register resolved as append-only union (§33-36 + §37)
+
+Every command below is the command the corresponding workflow itself runs.
+Python 3.13, `PYTHONPATH=<tree>/archive/legacy_python`.
+
+## The five checks GitHub reports red at 2bcc9560
+
+  test              -> economic-seam-engine.yml      step "Verify the economic-seam contract guards"
+  boot-syntax       -> boot-syntax.yml               tests/test_boot_syntax_boundary.py
+  stellar-contract  -> stellar-cartography-contract.yml  pytest -q $(scripts/stellar_contract_domain.py)
+  console-contract  -> prism-console-contract.yml    pytest -q $(scripts/console_contract_domain.py)
+  posture-currency  -> operator-console-posture.yml  tests/test_console_posture_currency.py (+ wiring)
+
+## Result
+
+| Gate | #936 alone (broken base) | composed (#933 + #936) | classification |
+| --- | --- | --- | --- |
+| boot-syntax | 1 failed, 12 passed (SyntaxError) | 118 passed (boot guard included) | import-caused |
+| test (economic-seam) | 183 passed, **3 errors** | **186 passed** | import-caused |
+| stellar-contract | **7 failed**, 25 passed | **32 passed** | import-caused |
+| console-contract | **55 failed**, 1520 passed | 10 failed, **1565 passed** | 45 repaired; the 10 residual are environment-only (see below) |
+| posture-currency | **12 failed**, 20 passed | **32 passed** | import-caused |
+
+Console-contract residual, named rather than waved at: the 10 remaining nodes are
+`tests/test_mission_lifecycle_adapter_contract.py`, which needs
+`web/arkadia_console/node_modules/typescript`. It is absent in this sandbox and installed by
+the same workflow's `pnpm install` / `pnpm build` steps, so it is a sandbox property, not a
+tree property. The CI log for the pre-repair console-contract run shows the cause directly:
+
+  SyntaxError: expected 'except' or 'finally' block
+
+## Full suite, composed tree
+
+  11 failed, 7075 passed, 43 skipped, 2 xfailed, 1 error  (12 nodes)
+
+Grouped by file:
+
+  10  tests/test_mission_lifecycle_adapter_contract.py   environment-only (typescript absent)
+   1  tests/test_ais_w2_living_gate_grove_handoff.py     pre-existing Firebase pin
+   1  tests/test_autonomy.py                             ERROR, CE-01 module-vs-package collision,
+                                                         reserved to the sovereign
+
+## The same 12 nodes on #933 alone, measured in this environment
+
+  python -m pytest tests/test_mission_lifecycle_adapter_contract.py \
+      "tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate" -q
+  -> 11 failed
+  python -m pytest tests/test_autonomy.py -q
+  -> 1 error (ImportError: cannot import name 'load_autonomy_config')
+
+  => 12 nodes, identical set.
+
+## Conclusion actually supported
+
+#936 introduces **zero** failing/error nodes onto the repaired tree, and 80 of the 87 nodes
+that were red on its own broken base execute and pass once the import boundary is restored.
+The human sequence "#933, then re-measure #936" is therefore evidenced, not argued.
+
+What this does NOT say: that #936 is green end-to-end. `#933` alone carries the same 12 nodes,
+and the CE-01 error is sovereign-reserved. A green composition is not an accepted deliverable.

@@ -1461,3 +1461,62 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 39. Current authoritative state — measured by pulse 115, 2027-01-02
+
+Sections 0.1–19 are left untouched as the pulse-05…98 measurements. This section supersedes
+them where they disagree, and is appended at end-of-file with an identifier no other head
+claims (§33–36 belong to #933, §37 to #936, §38 to #937), so it composes by union.
+
+| Repository | `main` | Open PRs | Measured state on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **12** (all draft) | **does not import** — `SyntaxError` at `solspire/platform_workspace_router.py:1554` |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | 2 (#30, #31) | **green** (`validate`, `Typecheck, lint, tests, build`) |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | 3 (#28, #29, #30) | **red** (`validate`, `validate-and-test`); the repairs are green |
+
+**Milestone active:** Deliverable 1 (Arkadia One) — build-pipeline restoration. **Last
+successful pulse:** 114 (queue adjudication, on #937). **Detail:**
+[`pulses/PULSE-115.md`](pulses/PULSE-115.md).
+
+**What pulse 115 established.** Pulse 114 adjudicated the twelve queue heads and produced the
+order a human can act on, but measured only one tree of it: *"Only run A's tree was
+test-executed; B and C were not."* This pulse executed the composition — `#933` + `#936` in a
+detached worktree — and measured #936's five red checks on both sides with the commands their
+own workflows run: `stellar-contract` 7F → **0F**, `posture-currency` 12F → **0F**,
+`boot-syntax` 1F → **0F**, economic-seam `test` 3E → **0E**, `console-contract` 55F → **10F**
+(the residual 10 need `web/arkadia_console/node_modules/typescript`, which CI installs and this
+sandbox does not). Full suite on the composition: **11 failed / 7075 passed / 1 error = 12
+nodes**, and the identical 12 nodes reproduce on `#933` alone here. **#936 adds zero failing
+nodes to the repaired tree**, so "merge #933, then re-measure #936" is evidenced rather than
+argued. #936's classification as import-caused is confirmed, not repeated.
+
+**A second measurement, and it is the opposite of the first.** Media OS #30 carries the four
+Prisma migrations and six directive D.2 domains `main` lacks, and its only red check is
+`Vercel`. `main` `93acb10f` is `Vercel: success` while **all twelve** PR heads (#20–#31) are
+`Vercel: FAILURE`, including #20 whose merge *is* `main`. A gate red on every head and green on
+the commit one produced measures the preview environment, not the branch; a clone of #30 builds
+with `BUILD_EXIT=0`. Media #30 is **landable on its engineering gates**. In `Arkadia` the
+polarity is reversed — Vercel is red on `main` itself — so both readings were measured, and
+neither is attributable to the branch under review.
+
+**Dependency relationships.** #927, #928, #929, #931 are subsumed by #933 and must not be
+merged as well; #932 is stacked on a PR head and needs re-targeting; #934, #935, #937 are
+independent and green; #936 composes onto #933 cleanly (append-only union on the register) and
+adds no failing node. Farm #29 must merge before Farm `main` is green; Media #30 before Media
+`main` has the migrations its own code expects.
+
+**Human approval requirements (all still open).** The three merges (#933, Farm #29, Media #30)
+are human-only under GOV-03/GOV-04; **branch protection and required checks for `main`** — the
+gate that would have stopped #917 merging with 12–13 red checks is a repository-settings act;
+the re-landing/re-targeting decision for superseded and stacked heads; ratification of
+CONTRACT-01/02; and any commissioning act.
+
+**Next eligible bounded move.** Once #933 merges, re-measure the remaining queue heads at their
+own heads and execute #936's push-triggered baseline against the resulting `main` — the first
+runtime observation of the chain pulse 113 wired. Until then rank 3 is not free in any of the
+three repositories, and no new capability should be opened ahead of it.
+
+**Nothing is claimed as closed.** G5 for `main` is **FAIL**; G2/G4 for Arkadia One are
+**BLOCKED** on the same human act; G6's deployed leg is unmeasured; G7–G10 are open;
+CONTRACT-01/02 remain unratified, so no deliverable is `ACCEPTED`. A measured composition is not
+a green `main`, and a green `main` would not be an acceptance.

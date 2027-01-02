@@ -1,0 +1,64 @@
+# Pulse 115 — Media OS Vercel red is environmental, not attributable
+
+Rank 3 (broken build pipeline) in `church-media-os`. Measured 2027-01-02 with `gh api`.
+
+## The observation
+
+PR #30 (`compose/mediaos-stranded-domains-01`, head e0478c05) and PR #31
+(`feat/mediaos-revision-identity-01`) each report one red check:
+
+  Vercel  FAILURE  "Deployment has failed — npx vercel inspect dpl_... --logs"
+
+`#30` is the landable unit that carries Media OS's four missing Prisma migrations and six of
+the thirteen directive D.2 domains, so a red gate on it looked like a blocker on the critical
+path. It is not.
+
+## The control that decides it
+
+  church-media-os main 93acb10f   Vercel: success        (commit status)
+  PR #20  Vercel: FAILURE
+  PR #21  Vercel: FAILURE
+  PR #22  Vercel: FAILURE
+  PR #23  Vercel: FAILURE
+  PR #24  Vercel: FAILURE
+  PR #25  Vercel: FAILURE
+  PR #26  Vercel: FAILURE
+  PR #27  Vercel: FAILURE
+  PR #28  Vercel: FAILURE
+  PR #29  Vercel: FAILURE
+  PR #30  Vercel: FAILURE
+  PR #31  Vercel: FAILURE
+
+Every pull request in the repository's history fails Vercel, including #20 — and #20's merge
+**is** main 93acb10f, whose Vercel deployment succeeds. A gate that fails on all eleven heads
+and succeeds on the commit one of them produced is measuring the preview-deployment
+environment, not the branch content.
+
+## The independent check: the branch builds
+
+Clone of #30's head e0478c05, `npm ci`, then `npm run build`:
+
+  without DATABASE_URL   -> fails at "Collecting page data" /api/archive/[id]/file
+                            Error [UnsafeDatabaseError]: DATABASE_URL is not set
+  with DATABASE_URL set  -> BUILD_EXIT=0, "Compiled successfully", 40+ routes emitted
+
+The first failure is the repository's own unsafe-database guard doing its job in a sandbox
+with no database, not a defect in #30. With a URL present the production build completes.
+
+## Real gates on #30
+
+  validate                       success
+  Typecheck, lint, tests, build  success
+  Vercel Preview Comments        success
+  Vercel                         failure  <- environmental, per the control above
+
+## Consequence
+
+Media OS #30 is **landable on its engineering gates**. The Vercel red must not be used as
+evidence against it, and repairing it is not a repository act available to an agent: it needs
+a Vercel credential and the project's preview environment.
+
+This is the opposite conclusion to the one Arkadia's Vercel statuses support, and both were
+measured rather than assumed: in `Arkadia`, Vercel is red on `main` itself, so a PR red is
+pre-existing; in `church-media-os`, Vercel is green on `main` and red on every PR, so a PR red
+is preview-environmental. Neither is attributable to the branch under review.

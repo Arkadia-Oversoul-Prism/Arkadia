@@ -1,0 +1,19 @@
+# Full suite on the composed tree (#933 head 0d0610a3 + #936 head 2bcc9560, merge ef5d111e)
+# command: PYTHONPATH=<tree>/archive/legacy_python python -m pytest tests/ -q -rEf --continue-on-collection-errors
+# captured 2027-01-02, Arkadia main c49f6e6d as the composition base
+
+ERROR tests/test_autonomy.py
+FAILED tests/test_ais_w2_living_gate_grove_handoff.py::test_no_firebase_persistence_in_gate
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_authorization_marks_authorize_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_recorded_chain_marks_reached_stages_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_a_verification_verdict_marks_verify_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accept_and_release_are_unavailable_even_after_verification
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_accepted_proposal_without_grant_is_not_authorized
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_an_unreachable_contract_renders_unavailable_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_execution_done_does_not_mark_verification_done
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_no_recorded_chain_renders_every_stage_unknown_not_complete
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_the_seven_stages_are_always_present_in_order
+
+FAILED tests/test_mission_lifecycle_adapter_contract.py::test_negative_control_the_adapter_is_not_a_constant_strip
+11 failed, 7075 passed, 43 skipped, 2 xfailed, 8 warnings, 1 error in 525.37s (0:08:45)
