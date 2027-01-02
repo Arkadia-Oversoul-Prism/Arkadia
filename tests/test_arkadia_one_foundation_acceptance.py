@@ -209,6 +209,22 @@ class Lab:
             201,
         )["production"]
 
+    def event(self, workspace_id: str, event_type: str = "farm.harvest.recorded",
+              **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/events",
+                             json={"event_type": event_type, **extra}),
+            201,
+        )["event"]
+
+    def person(self, workspace_id: str, display_name: str = "Envelope lead",
+               **extra) -> dict:
+        return self.ok(
+            self.client.post(f"{WORKSPACES}/{workspace_id}/people",
+                             json={"display_name": display_name, **extra}),
+            201,
+        )["person"]
+
     def request_approval(self, workspace_id: str, task_id: str, **body) -> dict:
         return self.ok(
             self.client.post(
@@ -1110,6 +1126,8 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
     resource = lab.resource(workspace["id"], "Aquaculture division")
     deliverable = lab.deliverable(workspace["id"], project["id"])
     production = lab.production(workspace["id"], project["id"])
+    event = lab.event(workspace["id"])
+    person = lab.person(workspace["id"])
 
     owner_membership = next(
         row for row in lab.members(workspace["id"]) if row["role"] == "OWNER"
@@ -1130,6 +1148,8 @@ def test_every_universal_entity_carries_the_shared_envelope(lab):
         "ASSET": asset,
         "RESOURCE": resource,
         "PRODUCTION": production,
+        "EVENT": event,
+        "PERSON": person,
     }
     for expected_type, payload in payloads.items():
         assert ENVELOPE_KEY in payload, f"{expected_type} publishes no envelope"

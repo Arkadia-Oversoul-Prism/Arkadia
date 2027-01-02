@@ -1762,3 +1762,88 @@ auth boundary intact.
 contract reporting an incomplete application, which is the correct direction. It is a
 reduced-scope pre-existing failure: red at 9 operations on the base tree, red at 6 here.
 
+
+## 35. Current authoritative state — measured by pulse 109, 2027-01-02
+
+Sections 0.1–0.6, 11–15, 19, 33 and 34 are left untouched as the
+pulse-05/31/32/34/35/37/39/46/47/87/93/98/106/107 measurements. This section supersedes them
+where they disagree. It is appended at end-of-file with a number no earlier pulse claimed.
+
+| Repository | `main` | Open PRs | This branch measures |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` — **does not import** | 7 | base `86694c17` (#930) → branch |
+| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | untouched |
+
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — capability completion,
+not gate closure. **Last successful pulse:** 108 (#931, CI job restore). **Detail:**
+[`pulses/PULSE-109.md`](pulses/PULSE-109.md).
+
+**What pulse 109 established.** The rank-3 blocker (`main` does not import) is real — verified
+independently, **1** syntax error across **956** tracked Python files — and is **already
+claimed**: #927 restores the missing `except` only, #928 restores the `except`, the undefined
+`CreateEventBody` and the undefined `_events()` accessor, so #928 is the complete repair and no
+fourth repair branch was authored. The rank-4 blocker was therefore the eligible move, and §34
+had already named its unclaimed half: **mount the six `PERSON` operations and bind `PERSON`**.
+
+The manager (`PlatformPersonManager`, six operations) and the adjudication
+(`tests/fixtures/openapi_auth_boundaries.json`, six `/people` operations) both existed. Nothing
+served them. Measured on the composed OpenAPI schema: **454** operations served against **460**
+pinned, and the six missing were exactly the six `PERSON` operations. After the mount: **460 /
+460**, missing **0**. `BOUND_TYPES` is **11 of 11**, and the universal-entity equivalence is
+measured in both directions for the first time — see below.
+
+The conformance fixture had to be repaired to make that claim provable at all.
+`tests/test_platform_entity_envelope.py` referenced `lab.asset`, `lab.resource` and
+`lab.production`, none of which were defined, and #930 bound `EVENT` with no producer in the
+fixture. So `test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits` could not
+build, and the "eleven types bound" claim was unprovable for **every** type on the tree — not
+only for `PERSON`. Four producers were added and both directions of the equivalence given a
+control. **The adjudicated fixture was not regenerated** (§34 forbade it, and mounting the
+routes is the compliant resolution: the contract is satisfied rather than rewritten).
+
+Full platform-wide failing/error node set: base `86694c17` **70** nodes (`43259a2c…`) → branch
+**5** nodes (`6cf86a7f…`), with **zero** nodes only on the branch. The 65 repaired nodes are 38
+in `test_platform_entity_envelope.py` (the fixture that could not build) and 27 in
+`test_platform_person_entity.py` (every one a 404). The 5 remaining are not this pulse's: four
+are `test_platform_adapter_conformance_ci_wiring.py` (the job #931 restores) and one is the
+sovereign-reserved CE-01 `weaver.autonomy` collection error.
+
+Both controls were run on the **live** tree, not on a copy: unbinding `PERSON` reddens 3 nodes;
+unmounting the six routes reddens 6 and errors 23, including the route-table guard
+`test_the_composed_route_table_serves_the_six_person_operations` that already existed and was
+red. Architecture **15 passed**, CP10 boundary judge **PASS**.
+
+**Dependency relationships.** This branch is **stacked** on #930, which is stacked on #928, and
+that is a deliberate, documented reason: the routes append to the file both repair PRs own and
+cannot be measured on `main`, which does not import. The cost is the hazard pulse 98 recorded —
+a stack does not reach `main` on its own. Merge order is **#928 → #930 → this branch**, human-only
+under GOV-03/GOV-04. Media #30 and Farm #28/#29 are independent of it.
+
+**Human approval requirements (all still open).** Merge of #928, #930 and this branch; merge of
+#924/#926, Media #30, Farm #28/#29; **branch protection or required checks on `main`** — #917
+merged with 12–13 red checks because no ruleset required them; ratification of CONTRACT-01/02;
+the F-2 dev-mode authorization decision; deployment authority for G6's deployed leg and G10.
+Production is 9 commits behind `main` and predates the syntax error, so it has never served a
+broken revision — deploying current `main` would.
+
+**Gates closed by this pulse:** none of G1–G10 in full. Directive D.1 item 8
+(`Universal entity contracts`) is now **implemented and tested** — 11 of 11 bound, produced and
+equivalence-measured — which is `TESTED`, not `ACCEPTED`.
+
+**Next eligible bounded move.** The **Media OS read-only adapter proof** for §D.2 items 1–9
+against the real platform API (G6's undemonstrated leg). `PERSON` was the surface the identity-
+mapping proof item needed; Media OS is the only deliverable with a green `main` and no queue
+contention. A restored or newly mounted route is not an accepted capability, and a merge is not
+an acceptance.
+
+**Follow-on found by CI on the same diff (commit `2277c497`).** CI selected the composed-route
+gate for this diff and it failed — not on the routes. The failing node was
+`tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`,
+which is the node the `Universal entity contracts` capability row **cites as its evidence**, and
+it asserts `observed & UNIVERSAL_TYPES == BOUND_TYPES` against a hand-written dict of eleven
+payloads that listed neither `EVENT` (bound by #930) nor `PERSON`. The row therefore claimed
+`PRESENT` while the node certifying it was red — since #930, not since this pulse. The dict now
+builds all thirteen payloads through the real router (that module: **134 passed**, was 133 / 1
+failed). The `-k platform` selection in §4 of PULSE-109 does **not** select that module, so a
+local selection comparison is a subset and cannot be substituted for the full suite.

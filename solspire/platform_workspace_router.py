@@ -1943,4 +1943,146 @@ def archive_resource(
         _raise(exc)
 
 
+class CreatePersonBody(BaseModel):
+    """No workspace, lifecycle, version or creator field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope or state field a 422 rather
+    than a silently ignored value: the path workspace is the only authority, a new
+    person is ``ACTIVE`` by definition, and the creator is the verified subject.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=160)
+    subject_ref: str | None = Field(default=None, max_length=200)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+class UpdatePersonBody(BaseModel):
+    """Every field is optional, and supplying none of them is a 422 from the store.
+
+    ``source_product``/``external_ref`` move together: the platform does not
+    invent the owner of a product record, so a reference without its product is
+    rejected by the manager rather than accepted as an orphan mapping.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=160)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+def _people():
+    return get_person_manager()
+
+
+@router.get("/organisation-workspaces/{workspace_id}/people")
+def list_people(
+    workspace_id: str,
+    lifecycle: str | None = Query(default=None, max_length=32),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """The roster. Administrative: a directory of everyone's mappings is a
+    disclosure the membership surface does not make either."""
+    try:
+        items = _people().list_for_workspace(
+            workspace_id, user["uid"], lifecycle=lifecycle
+        )
+        return {"items": items, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post("/organisation-workspaces/{workspace_id}/people", status_code=201)
+@idempotent
+def create_person(
+    workspace_id: str,
+    body: CreatePersonBody,
+    request: Request,
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Mint one identity. Administrative, because it names someone else."""
+    try:
+        person = _people().create(
+            workspace_id, user["uid"], body.display_name,
+            subject_ref=body.subject_ref, source_product=body.source_product,
+            external_ref=body.external_ref, request_id=_request_id(request),
+        )
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.get("/organisation-workspaces/{workspace_id}/people/{person_id}")
+def get_person(workspace_id: str, person_id: str,
+               user: dict = Depends(require_auth)) -> dict:
+    """Read one person: an administrator, or the subject the row names.
+
+    Self-read is what lets a product map its own signed-in user onto a platform
+    identity without making that user a workspace administrator.
+    """
+    try:
+        person = _people().get(workspace_id, person_id, user["uid"])
+        return {"person": person, "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.patch("/organisation-workspaces/{workspace_id}/people/{person_id}")
+@idempotent
+def update_person(
+    workspace_id: str,
+    person_id: str,
+    body: UpdatePersonBody,
+    request: Request,
+    expected_version: int = Header(..., alias="If-Match"),
+    user: dict = Depends(require_auth),
+) -> dict:
+    """Rename a person, or declare which product record they are."""
+    try:
+        person = _people().update(
+            workspace_id, person_id, user["uid"], expected_version,
+            display_name=body.display_name, source_product=body.source_product,
+            external_ref=body.external_ref, request_id=_request_id(request),
+        )
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/people/{person_id}/deactivate"
+)
+@idempotent
+def deactivate_person(workspace_id: str, person_id: str, request: Request,
+                      user: dict = Depends(require_auth)) -> dict:
+    """Withdraw an identity from operational use, keeping its history.
+
+    This does not revoke access -- the membership does.
+    """
+    try:
+        person = _people().deactivate(
+            workspace_id, person_id, user["uid"], _request_id(request)
+        )
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
+@router.post(
+    "/organisation-workspaces/{workspace_id}/people/{person_id}/reactivate"
+)
+@idempotent
+def reactivate_person(workspace_id: str, person_id: str, request: Request,
+                      user: dict = Depends(require_auth)) -> dict:
+    """Return a deactivated identity to use. The same row, not a new person."""
+    try:
+        person = _people().reactivate(
+            workspace_id, person_id, user["uid"], _request_id(request)
+        )
+        return {"person": person.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
 __all__ = ["router"]

@@ -1,0 +1,29 @@
+# The adjudicated OpenAPI boundary fixture vs the composed live schema.
+# Command: python - <<'PY'  (measurement recorded below)
+#   import json, sys, os; sys.path.insert(0,'.'); import api.main as m
+#   ops = {f"{meth.upper()} {path}" for path, item in m.app.openapi()["paths"].items()
+#          for meth in item if meth.lower() in ("get","post","put","patch","delete")}
+#   pinned = json.load(open('tests/fixtures/openapi_auth_boundaries.json'))
+#   print(len(ops), len(pinned), len([k for k in pinned if k not in ops]))
+
+BEFORE (base 86694c17, EVENT mounted, PERSON not mounted)
+  total ops served (openapi): 454
+  platform ops served:        86
+  pinned:                    460
+  missing-from-app:            6
+  all six missing are the PERSON operations:
+    GET   /api/platform/v1/organisation-workspaces/{workspace_id}/people
+    GET   /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}
+    PATCH /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}
+    POST  /api/platform/v1/organisation-workspaces/{workspace_id}/people
+    POST  /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}/deactivate
+    POST  /api/platform/v1/organisation-workspaces/{workspace_id}/people/{person_id}/reactivate
+
+AFTER (this branch)
+  total ops served (openapi): 460
+  platform ops served:        92
+  pinned:                    460
+  missing-from-app:            0
+
+The pinned set is the adjudication of what the platform contract publishes; the
+application now serves every operation it pins, and serves none it does not.
