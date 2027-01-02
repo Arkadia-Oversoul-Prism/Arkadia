@@ -1,0 +1,46 @@
+# Pulse 111 — open queue snapshot, 2027-01-02
+
+## Arkadia open PRs
+#933	draft=true	MERGEABLE	base=main	0d0610a3	Pulse 110 — compose the deadlocked repair queue so `main` can import aga
+#932	draft=true	MERGEABLE	base=feat/event-read-surface-01	a20ff8e3	Mount the six PERSON operations and bind PERSON — the last universal typ
+#931	draft=true	MERGEABLE	base=main	bfaf2701	Restore the integration-proof job a merge discarded from the conformance
+#930	draft=true	MERGEABLE	base=fix/ao-integrity-r01-event-except	86694c17	Mount the EVENT read and supersede surface, and bind EVENT as a universa
+#929	draft=true	MERGEABLE	base=main	0a544730	R-02A: withdraw the unsupported EVENT implementation and restore the bas
+#928	draft=true	MERGEABLE	base=main	fe0109a1	Restore `main`'s importability: the EVENT handler lost its `except` and 
+#927	draft=true	MERGEABLE	base=main	bcd40b6b	R-01: restore the missing except clause so main can import again
+#926	draft=true	MERGEABLE	base=main	7b0193e1	docs(awi): define governed agent workforce architecture and gates
+#924	draft=true	MERGEABLE	base=main	1c8c236a	AO-INTEGRITY-01: `main` does not import, and 29 PRs never reached a defa
+
+## Media OS open PRs (main 93acb10fec)
+#31	draft=true	MERGEABLE	feat(mediaos): publish the revision identity a deployment could never na
+#30	draft=true	MERGEABLE	Media OS: integrate the nine merged-but-stranded PRs into main
+
+## Farm OS open PRs (main 8c6c6ac8bd)
+#29	draft=true	MERGEABLE	Farm OS: compose the three stranded domains (#25–#27) onto the pipeline 
+#28	draft=true	MERGEABLE	Farm OS: restore the tenant-scoping helper a merge dropped, and the pins
+
+## #933 — the composition that restores main's importability
+        1 Full-history	secret
+        1 adapter-conformance	pass
+        1 audit-chain	pass
+        1 beta-beta-01-english	pass
+        1 beta-beta-02-hausa	pass
+        1 boot-syntax	pass
+        1 boundary	pass
+        1 bundle-beta-evidence	pass
+        1 console-contract	pass
+        1 integration-proof	(church-media-os,
+        1 integration-proof	(rhema-farm-os,
+        1 mvp2-validation	pass
+        1 native-arkadia-golden-workflow	pass
+        1 persistence-contract	pass
+        1 posture-currency	pass
+        1 provider-forensics	pass
+        1 register-integrity	pass
+        1 root-doc-deployment-host	pass
+        1 router-composition	pass
+        1 security-metadata	pass
+        1 stellar-contract	pass
+        1 test	pass
+        1 trigger-coverage	pass
+        1 verdict-step-integrity	pass

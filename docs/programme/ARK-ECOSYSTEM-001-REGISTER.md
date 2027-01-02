@@ -1461,3 +1461,72 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+## 20. Current authoritative state — measured by pulse 111, 2027-01-02
+
+**Arkadia `main`:** `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e`. **`main` does not import.**
+`solspire/platform_workspace_router.py:1554` raises
+`SyntaxError: expected 'except' or 'finally' block` (the `except` clause of `record_event`,
+introduced by `059d01af` / PR #917, is absent and the next route decorator sits inside the
+`try` body). A compile sweep over all **956** tracked Python files reports exactly **one**
+broken file. Measured evidence: `evidence/pulse-111/arkadia-main-state.txt`.
+
+**Rank 3 is claimed, green, and waiting on a human.** PR **#933** composes
+`#928 → #930 → #932 → #931` and every one of its **24** checks is `success`; it is
+`MERGEABLE` and a draft. Alternative repairs #927 and #928 exist and are draft. Rank 3 is
+therefore **not** an eligible engineering move — it is a human merge.
+
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, and
+the delivery backlog that blocks it. **Last successful pulse:** 110 (the composed landing,
+on #933). **Detail:** [`pulses/PULSE-111.md`](pulses/PULSE-111.md).
+
+**What pulse 111 established.** Two measurements decided the pulse.
+
+*First, every §F rank above 5 is claimed or reserved*, so the only free rank was **5 —
+missing integration contract**, and the specific missing element was that **neither product
+could name its own revision**. Media OS and Farm OS serve `/api/health` (liveness, database
+reachability) and `/api/integration/arkadia/health` (configuration state); neither binds the
+running process to a source commit. Arkadia has `/api/version` as `arkadia.version/v1`. So
+no observation of a deployed product could say which revision was serving, and **G6's
+deployed leg and G10 were unclosable for both products by any amount of work**. The bounded
+move was to give Media OS that probe, reusing the platform's `kernel/revision_identity.py`
+semantics so the two sides cannot disagree about "absent". PR
+`Arkadia-Oversoul-Prism/church-media-os` **#31**, head `6a3d4f81`, green
+(`Typecheck, lint, tests, build` + `validate`, **222 passed** in the step log, and the CI
+step log shows `[smoke] revision d28f74fb… via RENDER_GIT_COMMIT`). The Vercel `failure` on
+that head is **pre-existing**: every historical PR head (#16, #17, #19, #20, #30) also fails
+it while `main` passes.
+
+*Second, this register had not been written for eight merged commits.* Its blob is
+byte-identical (`b8a18813…`) at `HEAD` and `HEAD~8`, and **none** of #915–#922 touched it —
+each recorded state only in `pulses/`. #920 is titled "Programme register §25 and pulse 104",
+its diff is `pulses/PULSE-104.md` alone, and `## 25.` matches zero times on `main`. A
+register eight pulses stale cannot detect the drift it exists to prevent, so this pulse
+writes a section rather than only a pulse file. Evidence:
+`evidence/pulse-111/register-drift.txt`.
+
+**Gates.** Media G4 is now measured against a real database (218/218 locally, 222 in CI);
+Media G6 remains `PARTIAL` — the probe makes the deployed leg *closable*, and it is not
+closed until `scripts/platform_integration_proof.py` fetches `source_revision` from a
+deployed host and compares it to the revision the proof was driven from. Arkadia G2/G4 stay
+`BLOCKED` until #933 merges. G7, G8, G9, G10 remain open. CONTRACT-01/02 remain unratified,
+so nothing is `ACCEPTED`.
+
+**Dependency relationships.** #933 must merge before any Arkadia capability row can be
+re-measured (R-04) or any entity suite can run. Media #30 (nine stranded domains, 4
+migrations) and #31 (this pulse) touch no overlapping path and are independently mergeable
+in either order. Farm #28 must precede #29; the Farm revision probe must stack on those
+rather than compete with them. Full open-queue snapshot:
+`evidence/pulse-111/open-queue.txt`.
+
+**Human approval requirements (all still open).** Merges of Arkadia #924, #926, #927, #928,
+#929, #930, #931, #932, #933; Media #30, #31; Farm #28, #29 — all human under GOV-03/GOV-04.
+Ratification of CONTRACT-01/02. The F-2 dev-mode authorization decision. **Required checks
+and branch protection on all three `main` branches** (F-02: #917 merged with 12–13 red
+checks because nothing had to be green). Deployment authority for G6's deployed leg and for
+G10 commissioning.
+
+**Next eligible bounded move.** The **Farm OS revision probe**, the identical gap in the
+second product, stacked on Farm #28/#29 so it does not create a competing branch. Then wire
+both probes into `scripts/platform_integration_proof.py` so G6's deployed leg becomes a
+measurement rather than a possibility.
