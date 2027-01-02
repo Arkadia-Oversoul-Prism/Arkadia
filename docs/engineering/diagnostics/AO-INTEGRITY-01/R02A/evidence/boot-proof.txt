@@ -1,0 +1,12 @@
+# R-02A proof on the reverted tree
+
+commit under test: bfce2fce4806d9a612eea36c5d9367b0bab5d985 (revert of 059d01af1) + capability-row demotion
+
+py_compile solspire/platform_workspace_router.py -> OK
+import api.main -> OK
+api.main.app.openapi() -> OK
+platform routes -> 82
+bound types -> 9; unbound -> ('PERSON', 'EVENT')
+
+## envelope + foundation-acceptance suites
+178 passed in 24.97s
