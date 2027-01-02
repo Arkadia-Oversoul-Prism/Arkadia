@@ -1,0 +1,28 @@
+PULSE 119 — artifact 02
+Repair completeness adjudication: what does a partial repair actually leave broken?
+measured: 2027-01-02T15:12:16Z
+method: two source shapes applied to a detached worktree at main c49f6e6d, each
+        probed for importability AND for OpenAPI generation, then reverted.
+
+SHAPE A — minimal except-only repair (PR #927 scope)
+
+  import            : OK
+  openapi()         : FAILED -> PydanticUserError
+
+SHAPE B — except + CreateEventBody + _events() (PR #928 scope)
+
+  import            : OK
+  openapi()         : OK, paths = 386
+
+INTERPRETATION
+  Shape A restores boot but leaves the application unable to describe itself:
+  /openapi.json, /docs and every schema derivation raise PydanticUserError
+  because CreateEventBody is referenced and never defined.
+  Shape B is the complete repair. It is what PR #928 carries and what the
+  composed landing unit PR #933 serves (392 paths, EVENT route POST+GET).
+
+  PR #927 already records this in its own evidence
+  (docs/engineering/diagnostics/AO-INTEGRITY-01/R01/evidence/openapi-probe.txt
+   reads: 'openapi: FAILS -> PydanticUserError'), so #927 is a declared
+  import-only stage, not a competing complete repair. It must not be landed
+  as the landing unit.

@@ -1,0 +1,24 @@
+PULSE 119 — artifact 01
+measured: 2027-01-02T15:12:11Z  repository: Arkadia-Oversoul-Prism/Arkadia
+revision under test: main c49f6e6dd1e72d6aa4fa59670efc06942353ed4e
+
+$ python -c 'import api.main'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import api.main
+  File "/workspace/project/Arkadia/api/main.py", line 329, in <module>
+    from solspire.platform_workspace_router import router as _platform_workspace_router
+  File "/workspace/project/Arkadia/solspire/platform_workspace_router.py", line 1554
+    @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+SyntaxError: expected 'except' or 'finally' block
+
+exit: non-zero (SyntaxError at solspire/platform_workspace_router.py:1554)
+
+$ python -m py_compile solspire/platform_workspace_router.py
+  File "solspire/platform_workspace_router.py", line 1554
+    @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+SyntaxError: expected 'except' or 'finally' block
+
+Control: the defect is invisible to a compile() guard over OTHER modules.
+$ python -c "compile(open('api/main.py','rb').read(),'api/main.py','exec')"
+api/main.py compiles: OK

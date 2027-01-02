@@ -1461,3 +1461,74 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+
+---
+
+## 42. Current authoritative state — measured by pulse 119, 2027-01-02
+
+Sections 0.1–0.6 and 11–19 are left untouched as the earlier pulses' measurements. This section
+supersedes them where they disagree. It is appended at end-of-file under a number no earlier pulse
+claimed. Detail: [`pulses/PULSE-119.md`](pulses/PULSE-119.md); raw measurements:
+`evidence/pulse-119/01`–`04`.
+
+| Repository | `main` | Open PRs | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **17** | not re-derived this pulse — `main` cannot import |
+| `Arkadia-Oversoul-Prism/Arkadia` | landing unit **#933** head `1b04b5a6` | — | **24 success / 1 failure** (`provider-routing`) |
+| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured | — | untouched this pulse |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured | — | untouched this pulse |
+
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — gate closure, not new
+capability. **Last successful pulse:** 118 (landing-path measurement).
+
+**`main` does not import.** `solspire/platform_workspace_router.py:1554` raises
+`SyntaxError: expected 'except' or 'finally' block`: `record_event` opens `try:` and is followed by
+the next route decorator. `api/main.py` itself compiles, so the defect is only decidable over the
+boot guard's whole-corpus domain. Arkadia One is 0 % testable on `main`.
+
+**What pulse 119 established.** It did not open a twentieth repair. It verified the survivor and
+measured the queue, which no earlier pulse had done.
+
+1. **The repair's completeness is the open question, and it is now measured.** Applying each source
+   shape to a detached worktree at `main` and probing both boot and schema: an **`except`-only**
+   repair (PR #927's scope) yields `import OK` but **`app.openapi()` raises
+   `PydanticUserError`**; the **`except` + `CreateEventBody` + `_events()`** repair (PR #928's scope,
+   carried by #933) yields `import OK` and **386 paths**. The merge discarded three things, not one.
+   #927 already records the same failure in its own `openapi-probe.txt`, so it is a declared
+   import-only stage, **not** a competing complete repair — and it must not be landed as the unit.
+2. **The landing unit is sound on an independent pass** — `main` is an ancestor of `1b04b5a6`
+   (0 behind); `app.openapi()` **392 paths**; the EVENT route is served `post` **and** `get`;
+   foundation acceptance + boot boundary **139 passed**; boundary inventory, determinism, workspace
+   router and event entity **46 passed**; register structure **18 passed**. The single red,
+   `provider-routing`, is the **bootstrap refusal** pulse 118 identified — #941 implements the
+   `INCONCLUSIVE` rule and is red on the same check. It is not made green here.
+3. **The queue does not compose, and this is the constraint the landing decision must respect.**
+   §20 is claimed by **three** heads (#931, #933, #934); §41 by **two** (#933, #942). #942 and #934
+   each report `mergeable=true / clean` against `main`, yet composing the landing unit with **either**
+   conflicts textually on `docs/programme/ARK-ECOSYSTEM-001-REGISTER.md`. `mergeable=clean` is a
+   statement about one head against `main`, not about the queue. Therefore the landing unit must land
+   **first**, and every register-appending sibling must be rebased onto the new `main` before it is
+   judged. The §41 collision is **measured, not asserted** (artifact 05): #933's §41 names pulse
+   117 and #942's names pulse 118, and the faithful union of the two appends puts **two** `## 41.`
+   headings in one file, reddening the existing guard (`2 duplicate-heading nodes`; the same guard
+   reads **18 passed** on the landing unit alone). No new guard was needed and none was written.
+
+**What has NOT changed.** `main` remains unimportable; this pulse claims no merge. CONTRACT-01 and
+CONTRACT-02 remain unratified, so no deliverable can be `ACCEPTED`. No product adapter proof was
+re-executed against a real platform API on a runnable `main`, so §D.2/§D.3 remain unproven by
+execution and G6's deployed leg is unmeasured. The two product `main`s were not re-measured. `main`
+still has no branch protection. G7, G8, G9 and G10 are open. A verification is not an acceptance,
+and a merge is not a commissioning.
+
+**Dependency relationships.** Every queued PR's regression claim was measured against an
+**unimportable** baseline, so none of those claims transfers to a repaired `main`; the node set must
+be re-derived after the landing. #941's rule is a prerequisite for any gate that derives a baseline
+from `BASE_SHA`.
+
+**Human approval requirements.** Merge of the landing unit (GOV-03/GOV-04, human-only); a decision on
+the four competing AO-INTEGRITY heads (#927, #928, #929, #933 — close the three the landing unit
+supersedes rather than leaving false candidates open); ratification of CONTRACT-01/02; branch
+protection and required checks for `main`.
+
+**Next eligible bounded move.** Once `main` imports: **re-derive the failing/error node set on the
+new `main` before rebasing anything**, because no queued regression claim is currently transferable.

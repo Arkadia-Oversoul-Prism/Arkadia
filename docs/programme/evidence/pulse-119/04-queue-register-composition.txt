@@ -1,0 +1,57 @@
+PULSE 119 — artifact 04
+Queue composition: the register append is the collision surface
+measured: 2027-01-02T15:13:49Z
+
+== section numbers claimed by every open head (from pulls/N/files patches) ==
+  PR #928 -> §33 
+  PR #930 -> §34 
+  PR #931 -> §20 
+  PR #932 -> §35 
+  PR #933 -> §33 §34 §20 §35 §36 §41 
+  PR #934 -> §20 
+  PR #936 -> §37 
+  PR #937 -> §38 
+  PR #938 -> §39 
+  PR #939 -> §40 
+  PR #940 -> §31 
+  PR #942 -> §41 
+
+  CONTESTED: §20 is claimed by #931, #933 and #934 (three heads).
+             §41 is claimed by #933 and #942 (two heads).
+  #933 carries §33/§34/§20/§35 because it composes #928/#930/#931/#932.
+
+== each head is individually mergeable against main ==
+  PR #942: mergeable=true state=clean
+  PR #934: mergeable=true state=clean
+
+== but composing the landing unit with either collides TEXTUALLY ==
+$ git worktree <detached 1b04b5a6> && git merge <pr942 head 8368a964>
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+  unmerged paths:
+    docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+
+$ git worktree <detached 1b04b5a6> && git merge <pr934 head 3caa0298>
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+  unmerged paths:
+    docs/programme/ARK-ECOSYSTEM-001-REGISTER.md
+
+INTERPRETATION
+  'mergeable=clean' is a statement about one head against main, not about the
+  queue. Both #942 and #934 are clean today and both conflict with the landing
+  unit on the single path every pulse appends to. This is the pulse-64 class
+  recurring: appends at end-of-file conflict pairwise while each head looks clean.
+
+  Consequence for the landing decision, stated as a constraint and not a merge:
+  the landing unit must land FIRST; every register-appending sibling must then
+  be rebased onto the new main before it can be judged. Landing a sibling first
+  does not avoid the collision, it relocates it.
+
+  If #933 and #942 both landed, §41 would be duplicated and the existing guard
+  (tests/test_programme_register_structure.py::test_no_new_duplicate_heading_identifiers,
+  KNOWN_DUPLICATE_HEADINGS = {'0.4':2,'7':2,'8':2}) would redden on main.
+  That guard is executed by .github/workflows/programme-register-integrity.yml,
+  which selects docs/programme/** - so the defect is decidable, not silent.
