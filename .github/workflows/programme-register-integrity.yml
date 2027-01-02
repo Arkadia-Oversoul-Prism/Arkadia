@@ -21,6 +21,7 @@ on:
     paths:
       - 'docs/programme/**'
       - 'tests/test_programme_register_structure.py'
+      - 'tests/test_programme_register_currency.py'
       - 'tests/test_programme_register_ci_wiring.py'
       - '.github/workflows/programme-register-integrity.yml'
   push:
@@ -28,6 +29,7 @@ on:
     paths:
       - 'docs/programme/**'
       - 'tests/test_programme_register_structure.py'
+      - 'tests/test_programme_register_currency.py'
       - 'tests/test_programme_register_ci_wiring.py'
       - '.github/workflows/programme-register-integrity.yml'
   # A path-filtered gate never runs at a revision that touches none of its inputs.
@@ -48,9 +50,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --upgrade pip
       - run: python -m pip install pytest pyyaml
-      - name: Verify register structure and this gate's own selection
+      - name: Verify register structure, register currency and this gate's own selection
         run: >-
           python -m pytest
           tests/test_programme_register_structure.py
+          tests/test_programme_register_currency.py
           tests/test_programme_register_ci_wiring.py
           -q
