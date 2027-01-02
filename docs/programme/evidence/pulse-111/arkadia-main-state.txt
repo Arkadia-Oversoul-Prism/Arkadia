@@ -1,0 +1,14 @@
+# Pulse 111 — measured at main c49f6e6dd1e72d6aa4fa59670efc06942353ed4e, 2027-01-02
+
+## 1. Arkadia `main` does not import
+```
+  File "solspire/platform_workspace_router.py", line 1554
+    @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
+SyntaxError: expected 'except' or 'finally' block
+```
+
+## 2. Compile sweep over every tracked Python file
+```
+BROKEN: solspire/platform_workspace_router.py
+tracked_python_files=956 broken=1
+```

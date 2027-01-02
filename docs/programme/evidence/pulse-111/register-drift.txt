@@ -1,0 +1,50 @@
+# Pulse 111 — the canonical register has not been written for 8 merged commits
+
+Register blob sha at HEAD:      b8a188133cbcdd03d76ad03340a4560ec80f34de
+Register blob sha at HEAD~8:    b8a188133cbcdd03d76ad03340a4560ec80f34de
+
+## Commits that touched the register, most recent first
+55a76782 fix(architecture): an evidence probe is a record, not a node in the import graph (#914)
+8411f664 Pulse 93 — the Deliverable entity merged with a manager and no address (#908) (#909)
+8459e835 Pulse 90 — the register's own gate was red on every revision, including the one that added it (#906)
+579adebe Pulse 87 — the Production entity had a manager, a guard and no HTTP surface (#903)
+df43a5cb Pulse 69 — the queue composes, it is not green, and nobody had measured either (#885)
+18dd252a Pulse 47 — two required capabilities were absent, and the matrix that should have said so was itself red (#863)
+
+## Merged commits since that one that did NOT touch it
+c49f6e6d docs: add Arkadia 2027 linked strategic records (#922)
+3a44a6ed Pulse 105 — the Farm OS read-only integration, executed; and the gate that now runs it (#921)
+ba0998c7 Programme register §25 and pulse 104: Farm OS's three stranded domains composed (#920)
+152fe4bc docs(programme): pulse 103 — nine Media OS PRs were merged and main received none (#919)
+52bbb2e7 Compose the four entity drafts: all eleven universal types bound, verified on one tree (#918)
+059d01af Bind the universal EVENT entity — the last unbound universal type (#917)
+5727edfe Pulse 100 — `PERSON` was the last universal entity with a surface and no binding (#916)
+d56b66d8 Pulse 99 — three PRs recorded as merged, and none of them on `main` (#915)
+
+## Files each of those PRs actually changed
+--- #915 ---
+register_files=0
+--- #916 ---
+register_files=0
+--- #917 ---
+register_files=0
+--- #918 ---
+register_files=0
+--- #919 ---
+register_files=0
+--- #920 ---
+register_files=0
+--- #921 ---
+register_files=0
+--- #922 ---
+register_files=0
+
+## Sections the register on main ends with
+1294:## 14. Current authoritative state — measured by pulse 87, 2027-01-01
+1334:## 15. Current authoritative state — measured by pulse 93, 2027-01-01
+1388:## 19. Current authoritative state — measured by pulse 98, 2027-01-01
+
+## Claim contradicted by the diff
+PR #920 title claims 'Programme register §25 and pulse 104'.
+Its diff: docs/programme/pulses/PULSE-104.md
+grep for a section 25 heading on main: 0 matches

@@ -1,0 +1,45 @@
+# Pulse 111 — Media OS revision identity, measured
+Repository: Arkadia-Oversoul-Prism/church-media-os
+Base:       main 93acb10fec9466e01aef5335882129c1b4e31717
+Branch:     feat/mediaos-revision-identity-01
+Head:       6a3d4f81e6687bbc79228967fbf79875c6d44889
+## Why this was the eligible move
+Neither product published a revision identity:
+```
+church-media-os   /api/health -> status, app, database, time          (no revision)
+church-media-os   /api/integration/arkadia/health -> config state     (no revision)
+rhema-farm-os     /api/health, /api/integration/arkadia/health        (no revision)
+Arkadia           /api/version -> arkadia.version/v1                  (has one)
+```
+So no observation of a deployed product could say which commit was serving,
+and G6's deployed leg and G10 were unclosable for both products.
+## CI on the exact head (read from the step logs, not the job conclusion)
+```
+ Test Files  21 passed (21)
+      Tests  222 passed (222)
+[smoke] health 200
+[smoke] revision d28f74fb809ae5c8e79301042dfd850c3a046782 via RENDER_GIT_COMMIT
+[smoke] unauthenticated /overview -> 307 /sign-in
+```
+## Checks on the head
+Vercel | fail
+Typecheck, lint, tests, build | pass
+Vercel Preview Comments | pass
+validate | pass
+## Pre-existing Vercel failure — the control that rules out attribution
+Every historical PR head in this repository also fails the Vercel status:
+  PR #16  15d323d5  failure
+  PR #17  173dc44b  failure
+  PR #19  2bacf2b3  failure
+  PR #20  c7b34c56  failure
+  PR #30  e0478c05  failure
+  main   93acb10f  success
+## Negative control, live
+```
+$ curl -s http://127.0.0.1:3000/api/version   # no revision variable configured
+{"schema":"arkadia.product.version/v1",...,"source_revision":"unknown","revision_source":null,"metadata_present":false,...}
+$ node scripts/smoke.mjs
+[smoke] health 200
+[smoke] Deployed revision is not observable: source_revision=unknown revision_source=null
+exit 1
+```
