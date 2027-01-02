@@ -1,0 +1,100 @@
+{
+ "register": "04-interop-reconciliation",
+ "measured_at": "2027-01-01T23:34:29+00:00",
+ "contract": {
+  "platform_path": "/api/platform/v1",
+  "contract_version": "1",
+  "envelope_version": "1.0"
+ },
+ "products": {
+  "church-media-os": {
+   "pin": "93acb10fec9466e01aef5335882129c1b4e31717",
+   "pin_matches_live_default": true,
+   "adapter_files_present_at_pin": true,
+   "adapter_dir": "src/lib/integration/arkadia/",
+   "endpoints": [
+    [
+     "GET",
+     "/me"
+    ],
+    [
+     "GET",
+     "/me/workspaces"
+    ],
+    [
+     "GET",
+     "/organisation-workspaces/{workspaceId}/product-installations/{productId}"
+    ]
+   ],
+   "endpoint_shapes_declared_on_arkadia_main": "3/3",
+   "trust_model": "per-request user bearer token; no service account or shared secret",
+   "failure_handling": "status->code map, 5xx=>PLATFORM_UNAVAILABLE, 4xx=>PLATFORM_REJECTED, timeout via AbortController, response size cap, contract-version check",
+   "executed_against_a_served_platform": "NO (Arkadia main does not import)",
+   "proof_items": {
+    "organisation_mapping": "PROVEN_LOCALLY",
+    "workspace_mapping": "PROVEN_LOCALLY",
+    "identity_mapping": "PROVEN_LOCALLY",
+    "permission_enforcement": "PARTIAL",
+    "project_discovery": "NOT_EXERCISED_BY_ADAPTER",
+    "task_visibility": "NOT_EXERCISED_BY_ADAPTER",
+    "approval_visibility": "NOT_EXERCISED_BY_ADAPTER",
+    "deliverable_visibility": "NOT_EXERCISED_BY_ADAPTER",
+    "asset_discovery": "NOT_EXERCISED_BY_ADAPTER",
+    "provenance": "PARTIAL",
+    "revocation": "PROVEN_LOCALLY"
+   }
+  },
+  "rhema-farm-os": {
+   "pin": "8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef",
+   "pin_matches_live_default": true,
+   "adapter_files_present_at_pin": true,
+   "adapter_dir": "src/lib/integration/arkadia/",
+   "endpoints": [
+    [
+     "GET",
+     "/me"
+    ],
+    [
+     "GET",
+     "/me/workspaces"
+    ],
+    [
+     "GET",
+     "/organisation-workspaces/{workspaceId}/product-installations/{productId}"
+    ]
+   ],
+   "endpoint_shapes_declared_on_arkadia_main": "3/3",
+   "trust_model": "per-request user bearer token; no service account or shared secret",
+   "failure_handling": "declared error envelope path, request-id echo, max response bytes, timeout, contract-version check",
+   "executed_against_a_served_platform": "NO (Arkadia main does not import)",
+   "proof_items": {
+    "organisation_mapping": "PROVEN_LOCALLY",
+    "workspace_mapping": "PROVEN_LOCALLY",
+    "identity_mapping": "PROVEN_LOCALLY",
+    "permission_enforcement": "PARTIAL",
+    "project_discovery": "NOT_EXERCISED_BY_ADAPTER",
+    "task_visibility": "NOT_EXERCISED_BY_ADAPTER",
+    "approval_visibility": "NOT_EXERCISED_BY_ADAPTER",
+    "deliverable_visibility": "NOT_EXERCISED_BY_ADAPTER",
+    "asset_discovery": "NOT_EXERCISED_BY_ADAPTER",
+    "provenance": "PARTIAL",
+    "revocation": "PROVEN_LOCALLY"
+   }
+  }
+ },
+ "proof_artifact": {
+  "path": "docs/control-plane/evidence/prog-pulse-105-farm-integration-proof-01/farm-proof.json",
+  "scenarios": 14,
+  "passed": 14,
+  "platform_base_url": "http://127.0.0.1:57193",
+  "auth_mode": "dev-mode (token signature NOT verified)",
+  "platform_revision": "08898620a964f561410e5e600a8e48ca3dc6fc47",
+  "store": "disposable SQLite",
+  "declared_exclusions": [
+   "Firebase token signature verification",
+   "product-side data resolution (stand-in)",
+   "any deployed environment, production data or acceptance"
+  ],
+  "verdict": "real HTTP exchange, local dev-mode, superseded revision; does not close G6/G7"
+ }
+}

@@ -1,0 +1,399 @@
+{
+ "register": "03-platform-capability-matrix",
+ "measured_at": "2027-01-01T23:34:17+00:00",
+ "subject": "/api/platform/v1 universal entities on Arkadia main c49f6e6d",
+ "states": {
+  "DESIGNED": "contract/module exists",
+  "IMPLEMENTED": "code present in tree",
+  "TESTED": "suite executes and passes",
+  "EXECUTED": "served by a running application",
+  "ACCEPTED": "owner accepted",
+  "DELIVERED": "in a release"
+ },
+ "blocking_defect": "platform_workspace_router.py:1554 SyntaxError \u2014 no route in this router is served; every suite importing it errors at collection",
+ "types": {
+  "ORGANISATION": {
+   "module": "solspire/platform_organisation_entity.py",
+   "module_lines": 106,
+   "routes_declared_static": 78,
+   "test_files": [
+    "test_platform_organisation_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.40s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "WORKSPACE": {
+   "module": "solspire/organisation_workspace_manager.py",
+   "module_lines": 1023,
+   "routes_declared_static": 76,
+   "test_files": [
+    "test_platform_workspace_payload_contract.py",
+    "test_platform_workspace_router.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.43s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "PERSON": {
+   "module": "solspire/platform_person_entity.py",
+   "module_lines": 486,
+   "routes_declared_static": 0,
+   "test_files": [
+    "test_platform_person_ci_wiring.py",
+    "test_platform_person_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.68s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": "no route declared; manager imported at router line 26 and unused"
+  },
+  "PROJECT": {
+   "module": "solspire/platform_project_entity.py",
+   "module_lines": 382,
+   "routes_declared_static": 7,
+   "test_files": [
+    "test_platform_project_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.40s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "TASK": {
+   "module": "solspire/platform_task_entity.py",
+   "module_lines": 701,
+   "routes_declared_static": 10,
+   "test_files": [
+    "test_platform_task_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.40s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "APPROVAL": {
+   "module": "solspire/platform_task_entity.py",
+   "module_lines": 701,
+   "routes_declared_static": 4,
+   "test_files": [],
+   "test_outcome_on_main": "no test file",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": "covered inside the task suite, no dedicated file"
+  },
+  "DELIVERABLE": {
+   "module": "solspire/platform_deliverable_entity.py",
+   "module_lines": 585,
+   "routes_declared_static": 8,
+   "test_files": [
+    "test_platform_deliverable_ci_wiring.py",
+    "test_platform_deliverable_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.70s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "ASSET": {
+   "module": "solspire/platform_asset_entity.py",
+   "module_lines": 614,
+   "routes_declared_static": 10,
+   "test_files": [
+    "test_platform_asset_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.46s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "RESOURCE": {
+   "module": "solspire/platform_resource_entity.py",
+   "module_lines": 713,
+   "routes_declared_static": 9,
+   "test_files": [
+    "test_platform_resource_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.44s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "PRODUCTION": {
+   "module": "solspire/platform_production_entity.py",
+   "module_lines": 445,
+   "routes_declared_static": 8,
+   "test_files": [
+    "test_platform_production_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.41s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": ""
+  },
+  "EVENT": {
+   "module": "solspire/platform_event_entity.py",
+   "module_lines": 458,
+   "routes_declared_static": 1,
+   "test_files": [
+    "test_platform_event_entity.py"
+   ],
+   "test_outcome_on_main": "1 error in 0.41s",
+   "states": {
+    "DESIGNED": "YES",
+    "IMPLEMENTED": "YES",
+    "TESTED": "NO (collection error)",
+    "EXECUTED": "NO",
+    "ACCEPTED": "NO",
+    "DELIVERED": "NO"
+   },
+   "notes": "only route lies inside the non-compiling block"
+  }
+ },
+ "envelope": {
+  "declared_bound_types": 9,
+  "unbound": [
+   "PERSON",
+   "EVENT"
+  ],
+  "claim_in_pr_918": "11 of 11 bound",
+  "verdict": "CLAIM_NOT_REPRODUCIBLE"
+ },
+ "measured_after_r01_repair": {
+  "measured_at": "2027-01-02T00:21:57+00:00",
+  "branch": "fix/ao-integrity-01-r01-import-integrity",
+  "live_surface": {
+   "routes_served": 83,
+   "decorators": 83,
+   "router_lines": 1850,
+   "note": "live route table and static decorator count agree; the 92-decorator figure in PR #918 is not reproducible"
+  },
+  "per_type": {
+   "ORGANISATION": {
+    "routes_served": 78,
+    "suite_passed": 14,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "WORKSPACE": {
+    "routes_served": 75,
+    "suite_passed": 14,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "PERSON": {
+    "routes_served": 0,
+    "suite_passed": 0,
+    "suite_failed": 27,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "NO \u2014 suite red",
+     "EXECUTED": "NO",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": "no route declared; every test 404s"
+   },
+   "PROJECT": {
+    "routes_served": 7,
+    "suite_passed": 15,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "TASK": {
+    "routes_served": 10,
+    "suite_passed": 37,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "APPROVAL": {
+    "routes_served": 4,
+    "suite_passed": 0,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "NO \u2014 no dedicated suite",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": "covered inside the task suite"
+   },
+   "DELIVERABLE": {
+    "routes_served": 8,
+    "suite_passed": 25,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "ASSET": {
+    "routes_served": 10,
+    "suite_passed": 22,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "RESOURCE": {
+    "routes_served": 9,
+    "suite_passed": 28,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "PRODUCTION": {
+    "routes_served": 8,
+    "suite_passed": 18,
+    "suite_failed": 0,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "YES",
+     "EXECUTED": "YES",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": ""
+   },
+   "EVENT": {
+    "routes_served": 1,
+    "suite_passed": 12,
+    "suite_failed": 18,
+    "states": {
+     "DESIGNED": "YES",
+     "IMPLEMENTED": "YES",
+     "TESTED": "NO \u2014 suite red",
+     "EXECUTED": "NO",
+     "ACCEPTED": "NO",
+     "DELIVERED": "NO"
+    },
+    "residual": "route declared but every POST returns 422: CreateEventBody is undefined and _events() is never defined; EVENT is not in BOUND_TYPES"
+   }
+  },
+  "envelope": {
+   "bound_types": 9,
+   "unbound": [
+    "PERSON",
+    "EVENT"
+   ],
+   "verdict": "still 9 of 11 after the repair; binding is a separate authorised change"
+  }
+ },
+ "blocking_defect_status": "REPAIRED on branch (missing except clause restored); import api.main succeeds; 83 routes served"
+}
