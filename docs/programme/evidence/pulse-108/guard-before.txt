@@ -1,0 +1,10 @@
+# Guard measured against main's own blob (live negative control on the real workflow file)
+# $ git show main:.github/workflows/platform-adapter-conformance.yml > .github/workflows/platform-adapter-conformance.yml
+# $ python -m pytest tests/test_platform_adapter_conformance_ci_wiring.py -q -rEf
+
+occurrences of integration-proof in the file under test: 0
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_operational_proof_itself
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_control_a_floating_revision_is_reported
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_control_a_mis_pointed_matrix_entry_is_reported
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_control_a_job_that_never_verifies_the_manifest_is_reported
+4 failed, 24 passed in 0.70s

@@ -1,0 +1,441 @@
+{
+  "programme": "ARK-ECOSYSTEM-001",
+  "platform": {
+    "surface": "/api/platform/v1",
+    "surface_mode": "application",
+    "surface_target": "api.main:app",
+    "operations_served": 460,
+    "base_url": "http://127.0.0.1:37195",
+    "auth_mode": "dev-mode (token signature NOT verified)",
+    "store": "disposable SQLite at /tmp/arkadia-platform-proof-7bpza5f8",
+    "revision": "0d0610a37d6e6b10c903ec5a7e6601846a561e36"
+  },
+  "product": {
+    "product_id": "rhema-farm-os",
+    "repository": "farmos",
+    "adapter_entrypoint": "scripts/arkadia-integration-proof.ts",
+    "payload_shape": "farm discovery (organisation + workspace binding + projected records)",
+    "revision": "8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef"
+  },
+  "scenarios": [
+    {
+      "scenario": "platform.setup",
+      "verdict": "PASS",
+      "assertion": "a workspace owner can create an organisation workspace",
+      "observed": {
+        "status": 201,
+        "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+        "contract_version": "1"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.install",
+      "verdict": "PASS",
+      "assertion": "the workspace owner can install the product",
+      "observed": {
+        "status": 201,
+        "installation_id": "343c8265-0241-476d-9001-a9a094c45793"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.tenant_isolation",
+      "verdict": "PASS",
+      "assertion": "a non-member's workspace listing contains no organisation workspace of the tenant",
+      "observed": {
+        "status": 200,
+        "visible_organisation_workspaces": [],
+        "subject_b": "proof-other-4418cd6f"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.cross_product_isolation",
+      "verdict": "PASS",
+      "assertion": "a second product's suspend, resume and revoke move no field of this product's installation, and its revocation conceals only itself",
+      "observed": {
+        "product_under_test": "rhema-farm-os",
+        "paired_product": "church-media-os",
+        "installation_before": {
+          "id": "343c8265-0241-476d-9001-a9a094c45793",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+          "product_id": "rhema-farm-os",
+          "state": "ENABLED",
+          "contract_version": "1",
+          "created_at": 1798888623.5801206,
+          "updated_at": 1798888623.5801206,
+          "version": 1,
+          "entity_envelope": {
+            "version": "1.0",
+            "type": "INSTALLATION",
+            "id": "343c8265-0241-476d-9001-a9a094c45793",
+            "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+            "lifecycle": "ENABLED",
+            "revision": 1,
+            "revision_tracked": true,
+            "provenance": {
+              "created_by": null,
+              "source": "PLATFORM",
+              "external_ref": null,
+              "visibility": "WITHHELD"
+            }
+          }
+        },
+        "installation_after_suspend": {
+          "id": "343c8265-0241-476d-9001-a9a094c45793",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+          "product_id": "rhema-farm-os",
+          "state": "ENABLED",
+          "contract_version": "1",
+          "created_at": 1798888623.5801206,
+          "updated_at": 1798888623.5801206,
+          "version": 1,
+          "entity_envelope": {
+            "version": "1.0",
+            "type": "INSTALLATION",
+            "id": "343c8265-0241-476d-9001-a9a094c45793",
+            "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+            "lifecycle": "ENABLED",
+            "revision": 1,
+            "revision_tracked": true,
+            "provenance": {
+              "created_by": null,
+              "source": "PLATFORM",
+              "external_ref": null,
+              "visibility": "WITHHELD"
+            }
+          }
+        },
+        "installation_after_revoke": {
+          "id": "343c8265-0241-476d-9001-a9a094c45793",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+          "product_id": "rhema-farm-os",
+          "state": "ENABLED",
+          "contract_version": "1",
+          "created_at": 1798888623.5801206,
+          "updated_at": 1798888623.5801206,
+          "version": 1,
+          "entity_envelope": {
+            "version": "1.0",
+            "type": "INSTALLATION",
+            "id": "343c8265-0241-476d-9001-a9a094c45793",
+            "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+            "lifecycle": "ENABLED",
+            "revision": 1,
+            "revision_tracked": true,
+            "provenance": {
+              "created_by": null,
+              "source": "PLATFORM",
+              "external_ref": null,
+              "visibility": "WITHHELD"
+            }
+          }
+        },
+        "paired_state_while_suspended": "SUSPENDED",
+        "suspend_status": 200,
+        "resume_status": 200,
+        "revoke_status": 200,
+        "paired_read_after_revoke": 404
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.failure_isolation",
+      "verdict": "PASS",
+      "assertion": "every refusal carries a machine code and the caller's correlation id, and neither refusal moves this product's installation or the paired one",
+      "observed": {
+        "product_under_test": "rhema-farm-os",
+        "paired_product": "church-media-os",
+        "unknown_product_status": 422,
+        "unknown_product_code": "PRODUCT_NOT_REGISTERED",
+        "malformed_status": 422,
+        "malformed_code": "VALIDATION_FAILED",
+        "correlation_echoed": [
+          "PROOF-42b08c9e31a1-a",
+          "PROOF-42b08c9e31a1-b"
+        ],
+        "installation_before": {
+          "id": "343c8265-0241-476d-9001-a9a094c45793",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+          "product_id": "rhema-farm-os",
+          "state": "ENABLED",
+          "contract_version": "1",
+          "created_at": 1798888623.5801206,
+          "updated_at": 1798888623.5801206,
+          "version": 1,
+          "entity_envelope": {
+            "version": "1.0",
+            "type": "INSTALLATION",
+            "id": "343c8265-0241-476d-9001-a9a094c45793",
+            "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+            "lifecycle": "ENABLED",
+            "revision": 1,
+            "revision_tracked": true,
+            "provenance": {
+              "created_by": null,
+              "source": "PLATFORM",
+              "external_ref": null,
+              "visibility": "WITHHELD"
+            }
+          }
+        },
+        "installation_after": {
+          "id": "343c8265-0241-476d-9001-a9a094c45793",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+          "product_id": "rhema-farm-os",
+          "state": "ENABLED",
+          "contract_version": "1",
+          "created_at": 1798888623.5801206,
+          "updated_at": 1798888623.5801206,
+          "version": 1,
+          "entity_envelope": {
+            "version": "1.0",
+            "type": "INSTALLATION",
+            "id": "343c8265-0241-476d-9001-a9a094c45793",
+            "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+            "lifecycle": "ENABLED",
+            "revision": 1,
+            "revision_tracked": true,
+            "provenance": {
+              "created_by": null,
+              "source": "PLATFORM",
+              "external_ref": null,
+              "visibility": "WITHHELD"
+            }
+          }
+        },
+        "paired_unchanged": true
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.discovery",
+      "verdict": "PASS",
+      "assertion": "the farm adapter binds the verified identity and the ENABLED installation",
+      "observed": {
+        "exit_code": 0,
+        "identity": {
+          "universal_entity": "Person",
+          "farm_user_id": "user-proof",
+          "display_name": "Chief of Operations (proof)",
+          "email": "proof-owner-afb1c7d8@proof.invalid",
+          "role": "ADMIN",
+          "universal_role": "ADMIN",
+          "capabilities": [
+            "ops:read",
+            "sales:read",
+            "finance:read",
+            "audit:read",
+            "reports:read:all"
+          ],
+          "division_grants": [],
+          "binding": "VERIFIED_EMAIL"
+        },
+        "organisation": {
+          "universal_entity": "Organisation",
+          "farm_org_id": "org-proof",
+          "display_name": "Rhema Farms (proof)",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30"
+        },
+        "workspace": {
+          "universal_entity": "Workspace",
+          "status": "BOUND",
+          "workspace_id": "208cc0f3-3a7e-49f8-ad5f-080633aeba30",
+          "display_name": "Proof Congregation",
+          "caller_role": "OWNER",
+          "installation_id": "343c8265-0241-476d-9001-a9a094c45793",
+          "installation_state": "ENABLED",
+          "examined_workspaces": 1
+        },
+        "counts": {
+          "divisions": 2,
+          "productions": 4,
+          "tasks": 1,
+          "assets": 1,
+          "events": 1,
+          "deliverables": 1,
+          "approvals": 1,
+          "not_promotable": 4
+        },
+        "product_data_source": "stand-in port (not the Prisma repository)",
+        "stderr_tail": [
+          "npm notice run rhema-farm-os@0.1.0 npx",
+          "npm notice run 'tsx' scripts/arkadia-integration-proof.ts --json"
+        ]
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.provenance",
+      "verdict": "PASS",
+      "assertion": "unknown is not zero, and reconstructed or derived records are not promotable",
+      "observed": {
+        "productions": [
+          {
+            "id": "prod-unknown",
+            "quantity": null,
+            "provenance": {
+              "class": "UNKNOWN",
+              "confirmation": "PENDING_HUMAN_CONFIRMATION",
+              "promotable": false,
+              "basis": [
+                "no_evidence_on_record"
+              ]
+            }
+          },
+          {
+            "id": "prod-primary",
+            "quantity": 1200,
+            "provenance": {
+              "class": "PRIMARY_SOURCE",
+              "confirmation": "NOT_APPLICABLE",
+              "promotable": true,
+              "basis": [
+                "quantity_status:CONFIRMED"
+              ]
+            }
+          },
+          {
+            "id": "prod-reconstructed",
+            "quantity": null,
+            "provenance": {
+              "class": "RECONSTRUCTED",
+              "confirmation": "PENDING_HUMAN_CONFIRMATION",
+              "promotable": false,
+              "basis": [
+                "reconstructed:true"
+              ]
+            }
+          },
+          {
+            "id": "prod-derived",
+            "quantity": 95,
+            "provenance": {
+              "class": "DERIVED",
+              "confirmation": "PENDING_HUMAN_CONFIRMATION",
+              "promotable": false,
+              "basis": [
+                "quantity_status:ESTIMATED"
+              ]
+            }
+          }
+        ]
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.cross_tenant",
+      "verdict": "PASS",
+      "assertion": "a mapped farm user who is not a member of the tenant is refused, not shown data",
+      "observed": {
+        "exit_code": 1,
+        "failure_code": "WORKSPACE_BINDING_ABSENT",
+        "payload": {
+          "ok": false,
+          "error": {
+            "code": "WORKSPACE_BINDING_ABSENT",
+            "status": null,
+            "request_id": null
+          },
+          "product_data_source": "stand-in port (not the Prisma repository)"
+        }
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.unmapped_identity",
+      "verdict": "PASS",
+      "assertion": "a verified platform identity with no farm account is refused by the product",
+      "observed": {
+        "exit_code": 1,
+        "failure_code": "IDENTITY_UNMAPPED"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.foreign_workspace",
+      "verdict": "PASS",
+      "assertion": "a non-member's workspace read is an enveloped 404, not a 403 oracle",
+      "observed": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "WORKSPACE_NOT_FOUND",
+            "message": "Organisation workspace not found",
+            "request_id": "REQ-0f9b628982fa496f"
+          }
+        },
+        "request_id_header": "REQ-0f9b628982fa496f"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "platform.unauthenticated",
+      "verdict": "PASS",
+      "assertion": "an unauthenticated read is a 401 in the CONTRACT-02 section 6 envelope",
+      "observed": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "IDENTITY_REQUIRED",
+            "message": "Authentication required",
+            "request_id": "REQ-0103461385064414"
+          }
+        },
+        "request_id_header": "REQ-0103461385064414"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.revoked",
+      "verdict": "PASS",
+      "assertion": "revocation stops farm discovery immediately",
+      "observed": {
+        "revoke_status": 200,
+        "revoke_body": null,
+        "exit_code": 1,
+        "failure_code": "PRODUCT_NOT_INSTALLED"
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.suspended",
+      "verdict": "PASS",
+      "assertion": "a suspended installation is refused as SUSPENDED and resumes to a working binding",
+      "observed": {
+        "suspend_status": 200,
+        "failure_code_while_suspended": "PRODUCT_INSTALLATION_SUSPENDED",
+        "resume_status": 200,
+        "exit_code_after_resume": 0
+      },
+      "detail": ""
+    },
+    {
+      "scenario": "farm.unauthenticated",
+      "verdict": "PASS",
+      "assertion": "the adapter refuses to run with no caller token",
+      "observed": {
+        "exit_code": 2,
+        "stderr_tail": [
+          "npm notice run rhema-farm-os@0.1.0 npx",
+          "npm notice run 'tsx' scripts/arkadia-integration-proof.ts --json",
+          "[proof] ARKADIA_ID_TOKEN is required."
+        ]
+      },
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "passed": 14,
+    "failed": 0,
+    "unproven": 0,
+    "total": 14
+  },
+  "verdict": "PASS",
+  "not_claimed": [
+    "Firebase token signature verification (needs a Firebase project credential).",
+    "Product-side data resolution: each proof entry point declares a stand-in for its own database and states so; the platform leg is real.",
+    "Any deployed environment, any production data, any acceptance."
+  ]
+}

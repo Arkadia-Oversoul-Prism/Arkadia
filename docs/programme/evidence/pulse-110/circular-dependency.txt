@@ -1,0 +1,14 @@
+# pulse 110 — the circular dependency between #928 and #931
+
+## #928 adapter-conformance, alone
+FAILED tests/test_platform_adapter_conformance_ci_wiring.py::test_the_gate_executes_the_operational_proof_itself
+  AssertionError: ['the gate does not execute the operational proof at all'] == []
+  KeyError: 'integration-proof'
+
+## #931 integration-proof, alone
+  Traceback (most recent call last):
+  SyntaxError: expected 'except' or 'finally' block
+  solspire/platform_adapter_conformance.py:111  (deferred import of platform_workspace_router)
+  ##[error]Process completed with exit code 1.
+
+# neither can be green alone; the landable unit is the composition

@@ -6,8 +6,10 @@ adapter *declares* with what the platform *serves*. It cannot see an adapter mak
 request, and it cannot see the platform answer one. This script is the operational
 counterpart:
 
-  1. it boots the real ``/api/platform/v1`` router on a loopback port with a
-     disposable SQLite store, then
+  1. it boots a platform surface on a loopback port with a disposable SQLite
+     store -- by default the ``/api/platform/v1`` router alone, and with
+     ``--platform-app`` the *actual application* (``api.main:app``) that serves
+     it in production, then
   2. drives the product's own adapter entry point against it over HTTP, then
   3. asserts the integration properties CONTRACT-02 sections 4, 5 and 9 describe,
      with a refusal control for each one that can be refused.
@@ -38,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import importlib
 import json
 import os
 import re
@@ -161,18 +164,71 @@ def product_mismatch(product_repo: Path, product_id: str) -> str | None:
 # ── platform process ─────────────────────────────────────────────────────────
 
 
-class Platform:
-    """The real platform router, served on loopback with a disposable store."""
+class PlatformAppUnimportable(RuntimeError):
+    """The declared application surface could not be imported.
 
-    def __init__(self, data_dir: str) -> None:
-        from fastapi import FastAPI
+    Raised instead of falling back to the router-scoped stub: a harness that silently
+    degrades to the stub reports on a surface the product never talks to, and would
+    have scored a full pass against a revision whose real application cannot boot.
+    """
+
+
+def _load_asgi_app(target: str) -> Any:
+    """Resolve ``module:attribute`` to the ASGI application it names."""
+    module_name, separator, attribute = target.partition(":")
+    if not separator or not module_name or not attribute:
+        raise PlatformAppUnimportable(
+            f"{target!r} is not of the form 'module:attribute'")
+    try:
+        module = importlib.import_module(module_name)
+    except Exception as exc:  # noqa: BLE001 - the reason is the finding
+        raise PlatformAppUnimportable(
+            f"{module_name} could not be imported: {exc.__class__.__name__}: {exc}") from exc
+    application = getattr(module, attribute, None)
+    if application is None:
+        raise PlatformAppUnimportable(
+            f"{module_name} exposes no attribute {attribute!r}")
+    return application
+
+
+def _operation_count(application: Any) -> int:
+    """How many HTTP operations the served surface advertises."""
+    try:
+        paths = application.openapi().get("paths", {})
+    except Exception:  # noqa: BLE001 - a count is not worth failing a proof over
+        return -1
+    methods = ("get", "post", "put", "patch", "delete", "head", "options")
+    return sum(len([key for key in operation if key in methods])
+               for operation in paths.values())
+
+
+class Platform:
+    """A platform surface served on loopback with a disposable store.
+
+    ``platform_app`` selects *which* surface. ``None`` (the historical behaviour)
+    serves the ``/api/platform/v1`` router inside a minimal application; the
+    application mode serves the real boot surface, so the proof also exercises the
+    composition root, the lifespan, and whichever routers happen to be mounted there.
+    """
+
+    def __init__(self, data_dir: str, platform_app: str | None = None) -> None:
         # Imported inside the constructor so ``_isolate_environment`` has already run.
         from solspire.organisation_workspace_manager import get_organisation_workspace_manager
-        from solspire.platform_workspace_router import router
 
         get_organisation_workspace_manager().ensure_schema()
-        self.app = FastAPI(title="Arkadia One platform — integration proof", lifespan=None)
-        self.app.include_router(router)
+        if platform_app is None:
+            from fastapi import FastAPI
+            from solspire.platform_workspace_router import router
+
+            self.app = FastAPI(title="Arkadia One platform — integration proof", lifespan=None)
+            self.app.include_router(router)
+            self.surface_mode = "router_stub"
+            self.surface_target = "solspire.platform_workspace_router:router"
+        else:
+            self.app = _load_asgi_app(platform_app)
+            self.surface_mode = "application"
+            self.surface_target = platform_app
+        self.operations = _operation_count(self.app)
         self.port = _free_port()
         self.base_url = f"http://127.0.0.1:{self.port}"
         self._server = None
@@ -423,7 +479,8 @@ def _envelope_ok(response: dict[str, Any]) -> bool:
             and isinstance(error.get("request_id"), str) and bool(error["request_id"]))
 
 
-def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, Any]:
+def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT,
+          platform_app: str | None = None) -> dict[str, Any]:
     import httpx
 
     if product_id not in PRODUCTS:
@@ -443,8 +500,8 @@ def prove(product_repo: Path, product_id: str = DEFAULT_PRODUCT) -> dict[str, An
     token_b = _mint_token(subject_b, f"{subject_b}@proof.invalid")
 
     _isolate_environment(data_dir)
-    with Platform(data_dir) as platform, httpx.Client(base_url=platform.base_url,
-                                                      timeout=30.0) as client:
+    with Platform(data_dir, platform_app) as platform, httpx.Client(base_url=platform.base_url,
+                                                                    timeout=30.0) as client:
         workspace = post_json(client, "/api/platform/v1/organisation-workspaces", token_a,
                               {"display_name": "Proof Congregation"})
         if workspace["status"] != 201:
@@ -807,6 +864,9 @@ def _package(results: list[dict[str, Any]], platform: Platform, product_repo: Pa
         "programme": "ARK-ECOSYSTEM-001",
         "platform": {
             "surface": "/api/platform/v1",
+            "surface_mode": platform.surface_mode,
+            "surface_target": platform.surface_target,
+            "operations_served": platform.operations,
             "base_url": platform.base_url,
             "auth_mode": "dev-mode (token signature NOT verified)",
             "store": f"disposable SQLite at {data_dir}",
@@ -851,6 +911,13 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
                         help="which product adapter to drive (default: %(default)s)")
     parser.add_argument("--json", action="store_true", help="machine-readable report")
     parser.add_argument("--out", type=Path, help="also write the JSON report to this path")
+    parser.add_argument(
+        "--platform-app",
+        metavar="MODULE:ATTRIBUTE",
+        help=("serve this ASGI application as the platform surface instead of the "
+              "router-scoped stub (e.g. api.main:app). The run is UNPROVEN when it "
+              "cannot be imported -- it never degrades to the stub silently."),
+    )
     return parser.parse_args(argv)
 
 
@@ -867,7 +934,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[proof] UNPROVEN: {mismatch}", file=sys.stderr)
         return 2
 
-    report = prove(product_repo, args.product)
+    try:
+        report = prove(product_repo, args.product, args.platform_app)
+    except PlatformAppUnimportable as exc:
+        # Fail closed: an unimportable application is not a licence to score the stub.
+        print(f"[proof] UNPROVEN: platform application {args.platform_app!r} "
+              f"could not be served: {exc}", file=sys.stderr)
+        return 2
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -878,6 +951,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"[proof] platform {report['platform']['revision'][:12]} "
               f"({report['platform']['auth_mode']}) at {report['platform']['base_url']}")
+        print(f"[proof] surface  {report['platform']['surface_mode']} "
+              f"{report['platform']['surface_target']} "
+              f"{report['platform']['operations_served']} operations")
         print(f"[proof] product  {report['product']['product_id']} "
               f"{report['product']['repository']} {report['product']['revision'][:12]}")
         for row in report["scenarios"]:

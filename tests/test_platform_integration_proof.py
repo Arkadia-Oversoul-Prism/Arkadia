@@ -53,9 +53,12 @@ def harness():
 
 
 class _StandInPlatform:
-    """``_package`` only reads ``base_url``; nothing else is exercised."""
+    """``_package`` reads the served-surface descriptor and nothing else."""
 
     base_url = "http://127.0.0.1:1"
+    surface_mode = "router_stub"
+    surface_target = "solspire.platform_workspace_router:router"
+    operations = 92
 
 
 def _scenario(name: str, verdict: str) -> dict:
@@ -149,6 +152,130 @@ def test_every_required_scenario_is_still_implemented(harness):
     source = SCRIPT.read_text(encoding="utf-8")
     missing = [name for name in REQUIRED_SCENARIOS if f'"{name}"' not in source]
     assert missing == [], f"scenario(s) no longer recorded: {missing}"
+
+
+# ── 4b. which surface the proof speaks to ───────────────────────────────────
+
+
+def test_the_named_application_is_served_and_its_surface_is_reported(tmp_path, monkeypatch):
+    """Mechanism: a named ``module:attribute`` is served, not the router stub.
+
+    The stub the harness used to build for itself included the platform router and
+    nothing else, so the proof could pass against a revision whose *application* does
+    not boot. Naming the application makes the proof answer to the boot surface.
+    """
+    import textwrap
+
+    module_dir = tmp_path / "surface_control"
+    module_dir.mkdir()
+    (module_dir / "stand_in_app.py").write_text(textwrap.dedent('''
+        from fastapi import FastAPI
+
+        app = FastAPI()
+
+        @app.get("/health")
+        def health() -> dict:
+            return {"status": "control"}
+    '''), encoding="utf-8")
+    monkeypatch.syspath_prepend(str(module_dir))
+
+    harness = _load_harness()
+    with harness.Platform(str(tmp_path / "store"), "stand_in_app:app") as platform:
+        assert platform.surface_mode == "application"
+        assert platform.surface_target == "stand_in_app:app"
+        assert platform.operations == 1
+
+        import httpx
+
+        response = httpx.get(f"{platform.base_url}/health", timeout=10.0)
+        assert response.status_code == 200
+        assert response.json() == {"status": "control"}
+
+
+def test_config_the_stub_mode_names_itself_and_never_the_application(harness, tmp_path):
+    """No artifact may claim the application surface while the stub answered it."""
+    report = harness._package([_scenario("x", "PASS")], _StandInPlatform(), tmp_path, "/tmp/d")
+    assert report["platform"]["surface_mode"] == "router_stub"
+    assert "api.main" not in report["platform"]["surface_target"]
+
+
+def test_an_unimportable_application_is_unproven_rather_than_scored_as_the_stub(tmp_path):
+    """The gate's teeth: a surface that cannot be served is exit 2, never a pass."""
+    harness = _load_harness()
+    with pytest.raises(harness.PlatformAppUnimportable) as missing_module:
+        harness._load_asgi_app("no_such_arkadia_module:app")
+    assert "could not be imported" in str(missing_module.value)
+
+    with pytest.raises(harness.PlatformAppUnimportable) as missing_attribute:
+        harness._load_asgi_app("json:not_an_application")
+    assert "exposes no attribute" in str(missing_attribute.value)
+
+    with pytest.raises(harness.PlatformAppUnimportable) as malformed:
+        harness._load_asgi_app("api.main")
+    assert "module:attribute" in str(malformed.value)
+
+
+def test_the_cli_reports_an_unservable_application_as_unproven(tmp_path, capsys):
+    """End of the same road at the CLI: exit 2 with the reason on stderr."""
+    product = tmp_path / "product"
+    (product / "scripts").mkdir(parents=True)
+    (product / "scripts" / "arkadia-integration-proof.ts").write_text("// control\n",
+                                                                     encoding="utf-8")
+    (product / "src" / "lib" / "integration" / "arkadia").mkdir(parents=True)
+    (product / "src" / "lib" / "integration" / "arkadia" / "contract.ts").write_text(
+        'export const ARKADIA_PRODUCT_ID = "church-media-os";\n', encoding="utf-8")
+
+    exit_code = _load_harness().main([
+        "--product-repo", str(product),
+        "--product", "church-media-os",
+        "--platform-app", "no_such_arkadia_module:app",
+    ])
+    assert exit_code == 2
+    assert "UNPROVEN" in capsys.readouterr().err
+
+
+# ── 4c. the gate must name the application surface ──────────────────────────
+
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "platform-adapter-conformance.yml"
+APPLICATION_SURFACE = "--platform-app api.main:app"
+
+
+def _integration_proof_step(text: str) -> str:
+    """The step that drives the proof, or ``""`` when it is absent.
+
+    Split on step boundaries rather than on the first line naming the script: the
+    workflow's ``paths:`` filter also names it, and a detector that matched there
+    would be reading the trigger list instead of the command.
+    """
+    steps: list[list[str]] = []
+    for line in text.splitlines():
+        if line.startswith("      - ") or line == "      -":
+            steps.append([line])
+        elif steps and (line.startswith("        ") or not line.strip()):
+            steps[-1].append(line)
+    for step in steps:
+        block = "\n".join(step)
+        # A trigger-filter entry is not a step: it names the same path and has no
+        # command, so the block that is judged must carry the invocation.
+        if "scripts/platform_integration_proof.py" in block and "run:" in block:
+            return block
+    return ""
+
+
+def test_the_gate_serves_the_real_application_rather_than_the_router_stub():
+    step = _integration_proof_step(WORKFLOW.read_text(encoding="utf-8"))
+    assert step, "no step drives the integration proof"
+    assert APPLICATION_SURFACE in step, (
+        "the integration-proof gate must name the application surface; the "
+        "router-scoped stub cannot observe a boot failure")
+
+
+def test_the_detector_flags_a_gate_that_falls_back_to_the_stub():
+    """Negative control: the pre-repair shape must be reported, not tolerated."""
+    source = WORKFLOW.read_text(encoding="utf-8")
+    assert APPLICATION_SURFACE in _integration_proof_step(source)
+    degraded = source.replace(f"--platform-app api.main:app", "")
+    assert APPLICATION_SURFACE not in _integration_proof_step(degraded)
 
 
 # ── 5. the real proof, on demand ────────────────────────────────────────────

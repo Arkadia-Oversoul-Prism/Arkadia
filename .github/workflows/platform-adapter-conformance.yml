@@ -115,3 +115,78 @@ jobs:
         # Event was the last one with no binding; section E item 9 needs a record to
         # make visible. A guard no workflow executes is decoration.
         run: python -m pytest -q tests/test_platform_event_entity.py
+
+  # The proof itself, executed rather than described.
+  #
+  # The comment on the step above says the proof "needs a product checkout and a
+  # Node toolchain, so it runs on demand". On-demand meant *never*: before this job,
+  # no workflow had ever run it, so nothing could report that a real adapter had
+  # stopped integrating with the real platform. That is the same "a guard no
+  # workflow executes is decoration" class this repository has recorded three times.
+  #
+  # Each product is pinned to an exact revision, because a proof that drives
+  # "latest" is evidence about a tree nobody named. The harness refuses a checkout
+  # that declares a different product than --product, so a mis-pointed matrix entry
+  # fails as UNPROVEN instead of scoring one product against another's predicates.
+  integration-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: church-media-os
+            repository: Arkadia-Oversoul-Prism/church-media-os
+            revision: 93acb10fec9466e01aef5335882129c1b4e31717
+          - product: rhema-farm-os
+            repository: Arkadia-Oversoul-Prism/rhema-farm-os
+            revision: 8c6c6ac8bdc12fde404cd7c346ca11f01934f3ef
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - name: Check out the product at the pinned revision
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          path: .product
+      - name: Install the product's own dependencies
+        working-directory: .product
+        run: npm install --no-audit --no-fund --loglevel=error
+      - name: Prove the committed manifest is this checkout's own declaration
+        # ``--verify`` had no executor anywhere: the committed manifests pinned the
+        # product revision they were derived from, and nothing re-derived them, so
+        # both had drifted (media 9a01f19a, farm 01cefe36) while every local suite
+        # stayed green. This step makes the declaration answer to the pinned checkout.
+        run: |
+          python scripts/derive_adapter_manifest.py \
+            --product-repo .product \
+            --verify "tests/fixtures/adapter_conformance/${{ matrix.product }}.json"
+      - name: Drive the product's own adapter against a running platform
+        # `--platform-app` makes the platform leg the *application* that serves
+        # `/api/platform/v1` in production, not a purpose-built app around that one
+        # router. A stub-scoped run passes on a revision whose application cannot
+        # boot -- the defect that kept `main` unbootable from #917 onward -- so an
+        # unservable application is UNPROVEN (exit 2), never a stub-scored pass.
+        run: |
+          python scripts/platform_integration_proof.py \
+            --product-repo .product \
+            --product "${{ matrix.product }}" \
+            --platform-app api.main:app \
+            --json --out "integration-proof/${{ matrix.product }}.json"
+      - name: Keep the report as durable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-proof-${{ matrix.product }}
+          path: integration-proof/
+          if-no-files-found: warn

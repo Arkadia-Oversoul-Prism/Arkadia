@@ -1461,3 +1461,647 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+## 33. Current authoritative state — measured by pulse 106, 2027-01-02
+
+Sections 0.1–0.6 and 11–19 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93/98
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with
+an identifier no branch and no pulse record claims: §§16–18 are carried by open heads, §§20–27 and
+§§29–32 are claimed by commit messages or pulse-record composition plans that never landed, and
+§33 is unclaimed in the file, in `git log --all -S`, and in every pulse record.
+
+| Field | Measurement |
+| --- | --- |
+| Programme | `ARK-ECOSYSTEM-001` |
+| Repository | `Arkadia-Oversoul-Prism/Arkadia` |
+| Branch | `fix/ao-integrity-r01-event-except` (base `main` `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e`) |
+| Commit SHA | see the branch head and its PR; base verified equal to the live `git/ref/heads/main` |
+| Active milestone | Deliverable 1 (Arkadia One) — gate closure, not new capability |
+| Completed milestones | see §2 (unchanged by this pulse) |
+| Last successful pulse | 105 (Farm OS integration proof, executed) |
+| Database migration status | **none added**; no schema change, no data mutation |
+
+### 33.1 `main` did not import
+
+Measured at `c49f6e6d`, before any change: `python -m py_compile
+solspire/platform_workspace_router.py` raised `SyntaxError: expected 'except' or 'finally'
+block` at line 1554. **One** syntax error across **956** tracked Python files.
+
+`059d01af` (PR #917) added `record_event` with a `try:` and no `except`; the next route decorator
+landed inside the `try`. `git log -S"except WorkspaceError as exc:"` does not list that commit, so
+the clause was never written. The commit merged with **12 failing checks**, `boot-syntax` among
+them — the guard detected it and nothing required it to pass, because none of the three
+repositories has branch protection or a ruleset.
+
+The same handler referenced two names that exist nowhere in the repository: `_events` (caught by
+`test_python_global_reference_integrity.py`) and `CreateEventBody` (caught by nothing). Because the
+module uses `from __future__ import annotations`, the second was a string, never a runtime name
+load; FastAPI could not resolve it and **silently bound the request body as a query parameter
+named `body`**. The operation published, compiled, imported, and answered `422
+{"field":"query.body"}` for every correct caller. Reproduced on a synthetic router: `body_params
+= []`, `query_params = ['body']`.
+
+### 33.2 What this pulse repaired
+
+`solspire/platform_workspace_router.py`, +28 lines: the `except` clause; `CreateEventBody`,
+derived from `PlatformEventManager.create`'s own keyword signature with `extra="forbid"`; and the
+`_events()` accessor every sibling entity already has. **Zero** route decorators added or removed.
+
+`tests/test_platform_workspace_router.py`, +56 lines: `_degraded_bodies()` reports any route whose
+declared `body` parameter was bound as something else, asserted empty on the live router and
+asserted non-empty on a synthetic unresolvable annotation. The negative control was also run
+against the real file with the model removed: it reddened on exactly `['POST']
+/api/platform/v1/organisation-workspaces/{workspace_id}/events`, then the file was restored
+byte-identically.
+
+### 33.3 Evidence
+
+| Check | Result |
+| --- | --- |
+| `import api.main` | **OK**, 64 routes (was `SyntaxError`) |
+| boot-syntax + wiring + global-reference | **20 passed** (was 1 failed / 19 passed) |
+| `test_platform_workspace_router.py` | 5 passed (was 3) |
+| `test_platform_event_entity.py` | 19 passed / 11 failed (was 12 / 18) |
+| CP10 mutation boundary judge | PASS |
+| full suite, `main` `c49f6e6d` | 121 failed, 6136 passed, 43 skipped, 2 xfailed, 190 errors — **311 nodes**, **35 modules uncollectable** |
+| full suite, this branch | 35 failed, 6959 passed, 43 skipped, 2 xfailed, 59 errors — **94 nodes**, **1 module uncollectable** |
+
+**+823 tests execute.** The remaining uncollectable module is `tests/test_autonomy.py`, the CE-01
+`weaver.autonomy` module-vs-package collision reserved to the sovereign.
+
+The 78 nodes that appear only on this branch are **not regressions**: they are pre-existing defects
+in modules that could not collect on `main`, so their nodes did not exist to be counted —
+`test_platform_entity_envelope.py` 38, `test_platform_person_entity.py` 27,
+`test_platform_event_entity.py` 11, and one each in the two OpenAPI boundary modules. The honest
+statement is "34 modules became measurable again", not "217 nodes were repaired".
+
+### 33.4 Outstanding blockers, ranked (§F)
+
+1. **Security — F-2 dev-mode JWT verification.** Owner-reserved; untouched by this pulse.
+2. **Architectural — CONTRACT-01/02 unratified.** Owner authority.
+3. **Merge discipline — a 12-red commit reached `main`.** No branch protection and no ruleset on
+   any of the three repositories. Not repairable by an agent; recorded, and the reason this pulse
+   was needed at all.
+4. **Missing universal capabilities — nine adjudicated operations are unserved.** The boundary
+   fixture pins 460 operations; the application serves 451. This diff adds zero routes, so the gap
+   is pre-existing and was simply unmeasurable while the schema could not be built.
+5. **Deployment drift — production is 9 commits behind `main`.** See 33.5.
+6. **Product workflows** — claimed by Media #30 and Farm #28/#29.
+
+### 33.5 Deployment boundary (read-only)
+
+`GET https://arkadia-qzu4.onrender.com/api/version` → `source_revision
+08898620a964f561410e5e600a8e48ca3dc6fc47`; `/health` → `200`. `08898620` **is** an ancestor of
+`main`, which is **9 commits ahead** of it — the `Deployed revision is the pushed revision` check on
+`main` is `failure` for that reason.
+
+`08898620` **predates** `059d01af`, so the syntax error never reached production: production has
+served a working revision throughout. The consequence is the load-bearing one — **`main` was not
+deployable**, and deploying it as it stood would have reproduced the P1-A boot failure. This repair
+is a precondition for the next deployment. No deployment was performed, prepared or requested;
+G10 remains open and human-only.
+
+### 33.6 Dependency relationships and active PRs
+
+- Arkadia **#924** (draft, AO-INTEGRITY-01 diagnosis — read-only evidence, no fix) and **#926**
+  (draft, governed agent-workforce architecture). Neither repairs this defect; #924 named it as
+  R-01 and this pulse implements that remediation.
+- This pulse's PR is independent of both, and of Media #30 and Farm #28/#29.
+- **Farm OS #28 must merge before Farm OS `main` can be green**; #29 composes on top of it.
+- The nine unserved operations depend on this repair only in the sense that they could not be
+  measured without it; they are otherwise independent.
+
+### 33.7 Acceptance criteria and human approval requirements
+
+Acceptance criteria for this move: `main` imports, the boot-syntax and global-reference guards are
+green, the handler's body binds as a body, and the guard for that class reddens on the pre-repair
+shape. All four are measured above.
+
+Human approval required: merge of this PR and of #924/#926, Media #30, Farm #28/#29
+(GOV-03/GOV-04); **branch protection or required checks for `main`**, because a green guard that
+nothing enforces is what produced this pulse; deployment authority for G6's deployed leg and G10;
+ratification of CONTRACT-01/02; the F-2 decision.
+
+### 33.8 Next eligible bounded move
+
+**Mount the nine adjudicated-but-unserved operations** — the EVENT read/supersede triple and the
+six PERSON operations — and bind `EVENT` and `PERSON` in `BOUND_TYPES`. Both managers
+(`platform_event_entity`, `platform_person_entity`) and both adjudicated boundary sets already
+exist; only the router routes never landed. That single move turns the 460-operation fixture green,
+clears the two OpenAPI nodes, and addresses the 38 envelope and 27 PERSON nodes this pulse made
+visible. It is a rank-4 move and is measurable only because of this pulse.
+
+## 34. Current authoritative state — measured by pulse 107, 2027-01-02
+
+Sections 0.1–0.6 and 11–33 are left untouched as earlier measurements. This section supersedes them
+where they disagree. It is appended at end-of-file with an identifier no other branch claims.
+
+| Field | Measurement |
+| --- | --- |
+| Programme | `ARK-ECOSYSTEM-001` |
+| Repository | `Arkadia-Oversoul-Prism/Arkadia` |
+| Branch | `feat/event-read-surface-01` (base: #928 head `fe0109a1`, itself based on `main` `c49f6e6d`) |
+| Active milestone | Deliverable 1 (Arkadia One) — universal foundation, capability closure |
+| Last successful pulse | 106 (import integrity, on #928) |
+| Database migration status | **none added**; no schema change, no data mutation |
+
+### 34.1 What this pulse measured first: #927 is not a repair, and #928 is
+
+Two open drafts repair `main`'s syntax error. Measured on each tree, not read from either body:
+
+| Property | `main` `c49f6e6d` | #927 `bcd40b6b` | #928 `fe0109a1` |
+| --- | --- | --- | --- |
+| `py_compile` | **SyntaxError `:1554`** | clean | clean |
+| `import api.main` | fails | OK (64 routes) | OK (64 routes) |
+| EVENT `body_params` | n/a | **`[]`** | `['body']` |
+| EVENT `query_params` | n/a | **`['body']`** | `[]` |
+| `_events` defined | no | **no** | yes |
+| `CreateEventBody` defined | no | **no** | yes |
+
+#927 restores importability and leaves the route **dead**: its body is bound as a *query* parameter
+named `body`, so every correct caller receives `422 {"field": "query.body"}`, and `_events` is a
+`NameError` at execution. A route that publishes, compiles, imports and refuses every valid request
+is worse than an absent one, because nothing reddens. **#928 is the sound repair; #927 is a strict
+subset of it and should be closed as superseded, not merged.**
+
+This matters because #927 has the smaller, more attractive diff (+4/−0 against #928's +28/−0) and
+nothing in #927's own evidence could have caught the defect it leaves behind.
+
+### 34.2 What this pulse repaired
+
+`#928`'s repair makes `record_event` execute but leaves the EVENT entity with **one** of the four
+operations its own test module requires. `PlatformEventManager` already implemented
+`list_for_workspace`, `get` and `supersede`; only the HTTP surface was never mounted, and `EVENT`
+was absent from `BOUND_TYPES`.
+
+- `solspire/platform_workspace_router.py`, +71: `SupersedeEventBody` (`extra="forbid"`, so a
+  caller cannot supply its own scope, lifecycle or version) and the three missing routes —
+  `GET …/events` (filters `project_id`, `production_id`, `deliverable_id`), `GET …/events/{id}`,
+  `POST …/events/{id}/supersede`. Every one follows the sibling entity's shape exactly:
+  `{"items", "contract_version"}` for the collection, `{"event", "contract_version"}` for the
+  record, `except WorkspaceError as exc: _raise(exc)` for the mapping.
+- `solspire/platform_entity_envelope.py`, +1/−1: `EVENT` appended to `BOUND_TYPES`.
+
+**No route was removed or renamed and no manager, schema or migration changed.** The entity stays
+append-only: the new operation is `POST`, and the existing append-only detector scans every
+`/events` path for `PATCH`/`PUT`/`DELETE` and stays silent, so the property is enforced against the
+routes this pulse added rather than merely asserted before them.
+
+### 34.3 Evidence
+
+| Check | Before (#928 `fe0109a1`) | After |
+| --- | --- | --- |
+| `tests/test_platform_event_entity.py` + `test_platform_workspace_router.py` | **11 failed / 24 passed** | **35 passed** |
+| `import api.main` | OK, 64 app routes / 83 platform routes | OK, 64 / **86** |
+| `BOUND_TYPES` | 9, unbound `('PERSON', 'EVENT')` | **10**, unbound `('PERSON',)` |
+| boot-syntax + global-reference + architecture | — | **28 passed** |
+| CP10 mutation boundary judge | — | **PASS** |
+| platform-wide failing/error node set (`-k platform`) | **81 nodes** | **70 nodes** |
+
+**Attribution is by node identity, not by count.** `comm` between the two sorted node sets returns
+**zero** nodes only-on-branch and exactly **eleven** only-on-base — the eleven EVENT nodes. Nothing
+this pulse touched reddened anything else.
+
+The pre-existing platform debt is **unchanged and unrepaired**, and the 70 remaining nodes
+decompose by file as follows — every one of them red on the base tree before this change:
+
+| File | Nodes | Cause |
+| --- | --- | --- |
+| `tests/test_platform_entity_envelope.py` | 38 | `PERSON` unbound; two PRODUCTION envelope nodes |
+| `tests/test_platform_person_entity.py` | 27 (4 failed / 23 errors) | no `/people` routes are mounted |
+| `tests/test_platform_adapter_conformance_ci_wiring.py` | 4 | pre-existing wiring debt |
+| `tests/test_autonomy.py` | 1 (collection) | the sovereign-reserved CE-01 module/package collision |
+
+### 34.4 The one node that is still red, and why its message got *smaller*
+
+`tests/test_platform_entity_envelope.py::test_the_unbound_types_and_the_capability_row_agree` is a
+one-directional tripwire: it asserts a gap exists while the capability row claims `PRESENT`. It is
+red on both trees, but its message moved from
+
+```
+('PERSON', 'EVENT') publish no envelope, so the row may not claim PRESENT
+```
+
+to
+
+```
+('PERSON',) publish no envelope, so the row may not claim PRESENT
+```
+
+so `EVENT` is provably bound and `PERSON` is provably the last universal type without a producer.
+Recorded as a reduced-scope pre-existing failure — **not** as fixed, and the capability row was
+**not** edited to make it pass.
+
+### 34.5 Outstanding blockers, ranked (§F)
+
+1. **Security — F-2 dev-mode JWT verification.** Owner-reserved; untouched.
+2. **Architectural — CONTRACT-01/02 unratified.** Owner authority.
+3. **Merge discipline — a 12-red commit reached `main`; no protection or ruleset on any of the
+   three repositories.** Not repairable by an agent.
+4. **Missing universal capability — `PERSON` is the last unbound type**, and the six `/people`
+   operations named in §33.8 remain unmounted. This pulse completed the EVENT half of that move.
+5. **Deployment drift** — production serves `08898620`, which predates the syntax error, so
+   production has stayed healthy while `main` was not deployable.
+6. **Product workflows** — Media #30, Farm #28/#29.
+
+### 34.6 Dependency, and why this branch is stacked
+
+The EVENT surface **cannot** be mounted on `main`: the routes belong after `record_event`, which is
+where the unclosed `try` is, so the file cannot parse. The dependency on #928 is therefore real
+rather than stylistic. This branch is based on #928's head and its PR targets that branch.
+
+**Merge order is load-bearing: #928 first, then retarget this PR to `main` and rebase.** This is a
+*declared* stack — the programme's recorded orphaned-stack defect (#910/#911/#913 merged into parent
+branches and never reached `main`) came from stacking that was not declared and not retargeted.
+
+### 34.7 Human approval required
+
+Merge of #928 and then this branch; closure of #927 as superseded; #924/#926; Media #30; Farm
+#28/#29 — all human-only under GOV-03/GOV-04. **Branch protection or required checks for `main`**,
+which is the structural reason this class of commit can land at all. Deployment authority for G6's
+deployed leg and G10. Ratification of CONTRACT-01/02. The F-2 decision.
+
+No merge, deployment, data mutation, credential change or acceptance was performed or requested.
+
+### 34.8 Next eligible bounded move
+
+**Mount the six `PERSON` operations and bind `PERSON`** — the other half of §33.8, and now the only
+remaining unbound universal type. `platform_person_entity.py` and `tests/test_platform_person_entity.py`
+already exist with **27** red nodes (4 failed / 23 errors) waiting on that surface, so the move is
+measurable and its acceptance criteria are already written. It clears the last
+`unbound_universal_types()` entry and should turn the envelope tripwire in §34.4 green.
+
+### 34.9 The boundary fixture adjudicated these routes before they existed
+
+`tests/fixtures/openapi_auth_boundaries.json` pins **460** operations. The composed application
+served **451** on the base tree and serves **454** here, so the gap moved 9 → 6 and the remaining
+six are exactly the `people` operations the fixture already adjudicates and no route serves:
+
+```
+$ python -m pytest tests/test_openapi_boundary_determinism.py -q
+E  AssertionError: the composed application serves 454 operations while the boundary fixture
+   pins 460: regenerate the fixture from the live schema and review the diff
+1 failed, 3 passed
+```
+
+`grep -c people tests/fixtures/openapi_auth_boundaries.json` → **6**. All three operations this
+pulse mounted are present in the fixture **verbatim**, including the supersede path:
+
+```
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events
+GET  /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}
+POST /api/platform/v1/organisation-workspaces/{workspace_id}/events/{event_id}/supersede
+```
+
+So the routes were written to a contract that pre-existed them and the fixture was **not**
+regenerated to accommodate the implementation. The three passing nodes in that module are the
+per-operation boundary assertions, which now cover the new operations and find their adjudicated
+auth boundary intact.
+
+**The fixture must not be regenerated to clear this node.** Regenerating would delete the six
+`people` entries and so delete the only record that those operations are owed — the failure is the
+contract reporting an incomplete application, which is the correct direction. It is a
+reduced-scope pre-existing failure: red at 9 operations on the base tree, red at 6 here.
+
+
+## 20. Current authoritative state — measured by pulse 108, 2027-01-02
+
+Appended at end-of-file under a number no earlier pulse claimed, so it composes by union with any
+other pulse that appends. Sections 0–19 are left untouched: a register that rewrites another
+pulse's record destroys the provenance it exists to hold.
+
+| Repository | `main` | Open drafts | Measured CI on `main` |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **6** (#924, #926, #927, #928, #929, #930) | 2 `success`, 2 `skipped`, **1 `failure`** |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **1** (#30) | 2 `success` |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac8` | **2** (#28, #29) | 2 `failure`, 1 `success` |
+
+**`main` does not import.** `solspire/platform_workspace_router.py:1554` raises `SyntaxError`
+(`record_event`, added by `059d01af` / PR #917, lost its `except` clause). Three drafts repair or
+withdraw it — #927 (minimal clause), #928 (clause plus the missing `CreateEventBody` and `_events`),
+#929 (revert #917) — and #930 stacks a completed EVENT read surface on #928. The choice between
+**completing** and **withdrawing** universal type 11 is a human decision, so no pulse may take it.
+No fourth repair branch was opened.
+
+### 20.1 A merge discarded the conformance gate's proof job, and the guard that proves it is unproven
+
+PR #921 (pulse 105) reported that `platform-adapter-conformance.yml` "gains an integration-proof
+job". It does not. The branch authored it in `3a32e9a2` (+69 lines) and still had it at
+`9fdd8e8c`; the merge of `main` into that branch (`6053113a`) resolved the conflicted file to
+`main`'s side and discarded it, so the job exists in **no** tree on `main`, and the squash
+`3a44a6ed` was faithful to the 11-file branch it was given.
+
+| Revision | `grep -c integration-proof` |
+| --- | --- |
+| `3a32e9a2` (authored) | 4 |
+| `9fdd8e8c` (branch head pre-merge) | 4 |
+| `ba0998c7` (`main`, second parent) | 0 |
+| `6053113a` (the merge) | 0 |
+| `c49f6e6d` (`main` now) | 0 |
+
+The guard #921 added to prove a proof runs somewhere is red on `main` — 4 failed, 24 passed — and
+**three of its four failures are its own negative controls**, raising `KeyError: 'integration-proof'`
+because the job they mutate does not exist. The detector is not merely reporting a defect; it is
+unproven, because the controls that demonstrate it reacts cannot run. That is the reason this defect
+survived: every surface that would normally report it was itself disabled by it.
+
+The same merge also discarded pulse 105's register section (`## 16. Current authoritative state —
+measured by pulse 105`). It is readable at
+`git show 9fdd8e8c:docs/programme/ARK-ECOSYSTEM-001-REGISTER.md` and is **recorded here as lost, not
+re-created**: its currency is pulse 105's to state, and re-stamping it would assert measurements this
+pulse did not take.
+
+**Repaired** on `fix/platform-conformance-proof-job-restore-01` (`bf278e60`): +69 / −0, one file,
+the discarded hunk restored byte-for-byte from `9fdd8e8c`. Not a whole-blob restore — `main` advanced
+past that revision by #917's EVENT path filters and guard step, which the repair keeps. The guard
+goes 4 failed / 24 passed → **28 passed**; the six-file selection goes 35 → 31 nodes with **zero**
+introduced, attributed by node identity. Composed with #929 in a detached worktree: one conflicted
+path, adjacency only, resolved to both intents, **108 passed / 1 skipped**. Evidence:
+`docs/programme/evidence/pulse-108/`, record `pulses/PULSE-108.md`.
+
+**Not claimed at the time of the repair.** The job's execution inside a GitHub runner was
+unproven, and G5 was open because `main`'s `test` and `boot-syntax` are red on #917's defect. That
+gap is now closed by measurement — §20.6.
+
+### 20.2 Dependency relationships
+
+#927, #928, #929 and #930 are mutually exclusive in pairs (#928 and #930 are a stack; #929
+withdraws the same commit #928 completes). This pulse is independent of all four and composes with
+#929. Media OS #30 and Farm OS #28 → #29 are independent of Arkadia and wait only on a human merge.
+
+### 20.3 Blockers, ranked by directive §F
+
+1. **Security** — credential-write authorization and F-2 dev-mode JWT verification. Repaired in
+   code by a previous pulse and **unverifiable** while `main` cannot import. Owner-reserved. BLOCKED.
+2. **Architectural** — CONTRACT-01 / CONTRACT-02 ratification. Owner authority. BLOCKED.
+3. **Broken pipeline** — `main` does not import. Claimed by #927/#928/#929; human merge. BLOCKED.
+4. **Nothing on `main` is required to be green.** No branch protection and no ruleset in any of the
+   three repositories, which is how #917 merged with 12–13 red checks. Repository settings, human.
+5. **The conformance gate's product pins are static.** Nothing re-derives them when a product `main`
+   advances, so the gate can prove a revision nobody names any more. Recorded, not repaired.
+6. **Neither product's §E read-only leg has ever run under a gate.** Both have passed — see §20.6 —
+   but until this pulse no workflow executed either, so nothing would have reported if one stopped.
+   What was missing was an executor, not a measurement.
+
+### 20.4 Next eligible bounded move
+
+**Make the conformance gate's product pins answer to the products' default branches — re-derive
+them, or fail the gate when a pin no longer names one.** It is the same defect the `--verify` step
+closes one layer down, it is measurable without a human merge, and until it exists a stale pin
+silently converts "the integration is proven" into "it was proven at some revision".
+
+### 20.5 Human approval requirements
+
+Merge of #927/#928/#929/#930 and of this pulse's PR; the complete-vs-withdraw decision for the EVENT
+entity; branch protection and required checks in all three repositories; CONTRACT-01/02 ratification;
+the F-2 authorization decision; every commissioning act. **No deliverable may move to `ACCEPTED`,
+and no merge is a commissioning.**
+
+### 20.6 The gate has now executed the proof, and the proof passes on a tree that imports
+
+Run **`53234235343`** on head `94426a0c` is the first execution of the operational proof in this
+repository. Both matrix entries behave identically: **8 of 9 steps succeed**, including the manifest
+`--verify` that pulse 105 added, and the single failure is `SyntaxError: expected 'except' or
+'finally' block` — the platform router cannot be imported, so the proof cannot start a platform.
+`adapter-conformance` in the same run is red on the same line. Both are pre-existing on `main` and
+attributable to `059d01af`.
+
+A red job is not evidence that the job is sound, so the claim was measured rather than inferred. In
+a detached worktree at this branch's head with **#929's** import repair merged, each product checked
+out at the exact revision the job pins, `node` 24 / `npx` 12:
+
+| product | summary | verdict |
+| --- | --- | --- |
+| `church-media-os` `93acb10f` | 12 passed, 0 failed, 0 unproven | **PASS** |
+| `rhema-farm-os` `8c6c6ac8` | 14 passed, 0 failed, 0 unproven | **PASS** |
+
+The restored job is therefore not a permanently-red gate: it fails today for exactly one reason, and
+on a tree where that reason is repaired both products pass the proof the job exists to run. Both
+reports carry their own `not_claimed` list — Firebase token signature verification needs a project
+credential, each product's entry point declares a stand-in for its own data resolution, and neither
+is a deployed environment, production data or an acceptance.
+
+**This is an executor claim, not a new capability claim.** Both products had already *passed* — Farm
+14/14 in pulse 105, Media 12/12 as pulse 105's control. What did not exist was a gate that would
+report if either stopped. G5 stays open (the job's one red step belongs to #917), G6's deployed leg
+stays unmeasured, and no deliverable moves to `ACCEPTED`.
+## 35. Current authoritative state — measured by pulse 109, 2027-01-02
+
+Sections 0.1–0.6, 11–15, 19, 33 and 34 are left untouched as the
+pulse-05/31/32/34/35/37/39/46/47/87/93/98/106/107 measurements. This section supersedes them
+where they disagree. It is appended at end-of-file with a number no earlier pulse claimed.
+
+| Repository | `main` | Open PRs | This branch measures |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` — **does not import** | 7 | base `86694c17` (#930) → branch |
+| `Arkadia-Oversoul-Prism/church-media-os` | not re-measured this pulse | — | untouched |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | not re-measured this pulse | — | untouched |
+
+**Milestone active:** Deliverable 1 (Arkadia One) universal foundation — capability completion,
+not gate closure. **Last successful pulse:** 108 (#931, CI job restore). **Detail:**
+[`pulses/PULSE-109.md`](pulses/PULSE-109.md).
+
+**What pulse 109 established.** The rank-3 blocker (`main` does not import) is real — verified
+independently, **1** syntax error across **956** tracked Python files — and is **already
+claimed**: #927 restores the missing `except` only, #928 restores the `except`, the undefined
+`CreateEventBody` and the undefined `_events()` accessor, so #928 is the complete repair and no
+fourth repair branch was authored. The rank-4 blocker was therefore the eligible move, and §34
+had already named its unclaimed half: **mount the six `PERSON` operations and bind `PERSON`**.
+
+The manager (`PlatformPersonManager`, six operations) and the adjudication
+(`tests/fixtures/openapi_auth_boundaries.json`, six `/people` operations) both existed. Nothing
+served them. Measured on the composed OpenAPI schema: **454** operations served against **460**
+pinned, and the six missing were exactly the six `PERSON` operations. After the mount: **460 /
+460**, missing **0**. `BOUND_TYPES` is **11 of 11**, and the universal-entity equivalence is
+measured in both directions for the first time — see below.
+
+The conformance fixture had to be repaired to make that claim provable at all.
+`tests/test_platform_entity_envelope.py` referenced `lab.asset`, `lab.resource` and
+`lab.production`, none of which were defined, and #930 bound `EVENT` with no producer in the
+fixture. So `test_the_declared_bound_types_are_exactly_the_ones_a_producer_emits` could not
+build, and the "eleven types bound" claim was unprovable for **every** type on the tree — not
+only for `PERSON`. Four producers were added and both directions of the equivalence given a
+control. **The adjudicated fixture was not regenerated** (§34 forbade it, and mounting the
+routes is the compliant resolution: the contract is satisfied rather than rewritten).
+
+Full platform-wide failing/error node set: base `86694c17` **70** nodes (`43259a2c…`) → branch
+**5** nodes (`6cf86a7f…`), with **zero** nodes only on the branch. The 65 repaired nodes are 38
+in `test_platform_entity_envelope.py` (the fixture that could not build) and 27 in
+`test_platform_person_entity.py` (every one a 404). The 5 remaining are not this pulse's: four
+are `test_platform_adapter_conformance_ci_wiring.py` (the job #931 restores) and one is the
+sovereign-reserved CE-01 `weaver.autonomy` collection error.
+
+Both controls were run on the **live** tree, not on a copy: unbinding `PERSON` reddens 3 nodes;
+unmounting the six routes reddens 6 and errors 23, including the route-table guard
+`test_the_composed_route_table_serves_the_six_person_operations` that already existed and was
+red. Architecture **15 passed**, CP10 boundary judge **PASS**.
+
+**Dependency relationships.** This branch is **stacked** on #930, which is stacked on #928, and
+that is a deliberate, documented reason: the routes append to the file both repair PRs own and
+cannot be measured on `main`, which does not import. The cost is the hazard pulse 98 recorded —
+a stack does not reach `main` on its own. Merge order is **#928 → #930 → this branch**, human-only
+under GOV-03/GOV-04. Media #30 and Farm #28/#29 are independent of it.
+
+**Human approval requirements (all still open).** Merge of #928, #930 and this branch; merge of
+#924/#926, Media #30, Farm #28/#29; **branch protection or required checks on `main`** — #917
+merged with 12–13 red checks because no ruleset required them; ratification of CONTRACT-01/02;
+the F-2 dev-mode authorization decision; deployment authority for G6's deployed leg and G10.
+Production is 9 commits behind `main` and predates the syntax error, so it has never served a
+broken revision — deploying current `main` would.
+
+**Gates closed by this pulse:** none of G1–G10 in full. Directive D.1 item 8
+(`Universal entity contracts`) is now **implemented and tested** — 11 of 11 bound, produced and
+equivalence-measured — which is `TESTED`, not `ACCEPTED`.
+
+**Next eligible bounded move.** The **Media OS read-only adapter proof** for §D.2 items 1–9
+against the real platform API (G6's undemonstrated leg). `PERSON` was the surface the identity-
+mapping proof item needed; Media OS is the only deliverable with a green `main` and no queue
+contention. A restored or newly mounted route is not an accepted capability, and a merge is not
+an acceptance.
+
+**Follow-on found by CI on the same diff (commit `2277c497`).** CI selected the composed-route
+gate for this diff and it failed — not on the routes. The failing node was
+`tests/test_arkadia_one_foundation_acceptance.py::test_every_universal_entity_carries_the_shared_envelope`,
+which is the node the `Universal entity contracts` capability row **cites as its evidence**, and
+it asserts `observed & UNIVERSAL_TYPES == BOUND_TYPES` against a hand-written dict of eleven
+payloads that listed neither `EVENT` (bound by #930) nor `PERSON`. The row therefore claimed
+`PRESENT` while the node certifying it was red — since #930, not since this pulse. The dict now
+builds all thirteen payloads through the real router (that module: **134 passed**, was 133 / 1
+failed). The `-k platform` selection in §4 of PULSE-109 does **not** select that module, so a
+local selection comparison is a subset and cannot be substituted for the full suite.
+
+---
+
+
+## 36. Current authoritative state — measured by pulse 110, 2027-01-02
+
+Sections 0.1–0.6 and 11–20, 33–35 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93/98/106/107/108/109 measurements. This section supersedes them where they disagree. It is appended at end-of-file with an identifier no branch, no pulse record and no commit message claims.
+
+| Field | Measurement |
+| --- | --- |
+| Programme | `ARK-ECOSYSTEM-001` |
+| Repository | `Arkadia-Oversoul-Prism/Arkadia` |
+| `main` | `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e` — **does not import** |
+| Open PRs | **8** (#924, #926, #927, #928, #929, #930, #931, #932) |
+| Active milestone | Deliverable 1 (Arkadia One) — restoring an importable, gate-passing `main` |
+| Last successful pulse | 109 (PERSON bound; stack head) |
+| Database migration status | **none added**; no schema change, no data mutation |
+
+### 36.1 `main` does not import, and the guard that catches it is not required
+
+`solspire/platform_workspace_router.py:1554` raises `SyntaxError: expected 'except' or 'finally'
+block`. `record_event` (added by `059d01af`, PR #917) lost the `except WorkspaceError as exc:
+_raise(exc)` clause every sibling handler carries, so the next route decorator sits inside the `try`.
+
+A compile sweep over **all 956** tracked Python files reports **exactly one** broken file. The
+defect is singular.
+
+`tests/test_boot_syntax_boundary.py` detects it precisely (`1 failed, 4 passed`, naming the file and
+line). **The guard is sound and wired; what is absent is a requirement.** #917 merged with 12–13 red
+checks because none of the three repositories carries branch protection or a ruleset. This is R-03 and
+it is a repository-settings act, human-only. Until it is done, this class will reproduce.
+
+### 36.2 The repair queue is deadlocked under a green-CI rule
+
+Three PRs compete for the one defect: #927 (restores the `except` only — a strict subset), #928
+(restores the `except` **and** the `CreateEventBody`/`_events()` names `main` references but never
+defines, plus a body-binding guard), #929 (reverts #917, withdrawing `EVENT`). Measured on #928's
+head `fe0109a1`: module compiles, router serves **83** routes, and `record_event`'s `body` binds to
+`body_params` — where #927's shape leaves the annotation a string that FastAPI binds as a **query
+parameter**, answering `422` for every correct caller.
+
+The queue cannot drain one PR at a time:
+
+| PR alone | Required check | Why it fails alone |
+| --- | --- | --- |
+| #928 | `adapter-conformance` | needs the `integration-proof` job **#931** restores |
+| #931 | `integration-proof` | needs **#928**'s router fix to import |
+
+Neither can be green alone, so under G5 neither can merge. #928 is additionally red on
+`security-metadata` (serves 451 operations against a 460 pin — the nine PERSON/EVENT operations the
+stack adds) and on `router-composition` (the `Lab` fixture lacked `asset`/`resource`/`production`,
+repaired by #932).
+
+**The landable unit is the composition** `#928 → #930 → #932` plus `#931`. The two independent sides
+conflict on **one** path, this register, because both append at end-of-file. The sides are distinct,
+non-colliding pulse records (§33/§34/§35 and §20), so the resolution is a **union**, followed by a
+reorder into pulse order (106, 107, 108, 109) that the guard's chronological property requires.
+Content is preserved byte-for-byte; reordering is not rewriting.
+
+### 36.3 Measured verification
+
+| Tree | Measurement |
+| --- | --- |
+| `main` `c49f6e6d` | does not import; 1 of 956 tracked `.py` files fails to compile |
+| #928 `fe0109a1` | imports; 83 routes; envelope suite 3 failed / 15 passed / **35 errors** |
+| stack `a20ff8e3` | envelope **59 passed**; EVENT+PERSON+router **62 passed** |
+| stack full suite | 27 failed / 7027 passed / 56 skipped / 2 xfailed / **1 error** — 28 nodes |
+| composed (`+ #931`), ten gate files | **206 passed** |
+| composed, register guards | **34 passed**, 0 conflict markers, chronological |
+| composed, `test_openapi_boundary_determinism.py` | **4 passed** — the 451/460 pin resolved by #932 |
+
+The four `test_platform_adapter_conformance_ci_wiring.py` nodes that leave the failing set on
+composition are exactly #931's contribution; no node is added.
+
+### 36.4 Dependency relationships
+
+`#928 → #930 → #932` is a stack: the routes append to a file both repair PRs own and cannot be
+measured on `main`, which does not import. `#931` is independent in content but **mutually dependent
+in CI** with #928 (§36.2). #924 (diagnostic) and #926 (architecture doc) are independent. Media #30
+and Farm #28/#29 are independent of all of it.
+
+### 36.5 Human approval requirements (all still open)
+
+Merge of the composed branch (or the stack in order); disposition of #927 and #929; **branch
+protection or required checks on `main`** — R-03, the reason #917 landed; ratification of
+CONTRACT-01/02; the F-2 dev-mode authorization decision; Media #30 and Farm #28/#29 merges; deployment
+authority for G6's deployed leg and G10; any commissioning act.
+
+### 36.6 Next eligible bounded move
+
+After the composition lands, re-derive this register and the capability table from the **merged**
+tree rather than from a branch, then take the **Media OS read-only adapter proof** (§D.2 items 1–9)
+with the restored `integration-proof` job actually executing in CI — the §E integration for
+Deliverable 2 whose only evidence to date is a single local run recorded by pulse 105.
+
+## 41. Current authoritative state — measured by pulse 117, 2027-01-02
+
+Sections 0–40 are left untouched as their pulses' measurements. This section supersedes them
+where they disagree and is appended at end-of-file under a number no open head claims (§37–§40
+belong to pulses 113–116).
+
+| Repository | `main` | Open PRs | Measured `main` CI |
+| --- | --- | --- | --- |
+| `Arkadia-Oversoul-Prism/Arkadia` | `c49f6e6d` | **14** (#924, #926–#939) | **red** — the application cannot boot |
+| `Arkadia-Oversoul-Prism/church-media-os` | `93acb10f` | **3** (#30–#32) | green |
+| `Arkadia-Oversoul-Prism/rhema-farm-os` | `8c6c6ac` | **3** (#28–#30) | red; every repair head green |
+
+**Milestone active:** Deliverable 1 (Arkadia One) — landing, not new capability.
+**Last successful pulse:** 116. **Detail:** [`pulses/PULSE-117.md`](pulses/PULSE-117.md).
+
+**The programme is merge-blocked, and that is a measured condition, not an impression.**
+This pulse checked every ranked item of §F against execution rather than prose: all **11**
+universal types are bound on the composed landing; the platform serves **460** operations over
+**392** OpenAPI paths (73 under `/api/platform/v1`); the six platform suites pass **261/261**;
+and no directive domain in either product is unclaimed — Media's remaining domains sit in #30,
+Farm's in #29. What remains is human merge execution, so §F rank 5 was taken where it was
+genuinely free.
+
+**What pulse 117 established.** The operational integration proof — the executable leg of §E /
+G6 — never spoke to the application. It built `FastAPI(); include_router(platform_router)`, so
+it could not see the composition root, the lifespan or any of the ~20 other mounted routers.
+Measured with a boot defect injected **outside** that router (`api/key_routes.py`): stub mode
+**14/14 PASS, exit 0**; application mode **exit 2 UNPROVEN**. A full pass on a revision whose
+application cannot start. The harness now takes `--platform-app MODULE:ATTRIBUTE`, fails closed
+when it cannot serve it, names the surface and operation count in its report, and the
+`integration-proof` gate passes `api.main:app`. Farm then proves **14/14** and Media **12/12**
+against the real boot surface (460 operations).
+
+**A correction to the §19/§33-era framing.** "The platform router" and "the application" are
+different surfaces, and only the second is what a deployment serves. A proof that names neither
+cannot be audited; every future run states which one answered it.
+
+**A second finding, recorded not repaired.** `059d01af` (#917) was merged with **12** failing
+check-runs, `boot-syntax` among them, and the canonical runtime has been pinned to `08898620`
+— the last revision that boots — ever since. The gate fired and the merge ignored it: the
+defect is the absence of branch protection (§F rank 2, owner authority), not a missing guard.
+Until small groups land, the same class can recur.

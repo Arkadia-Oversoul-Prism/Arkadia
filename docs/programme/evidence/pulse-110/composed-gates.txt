@@ -1,0 +1,4 @@
+# pulse 110 — composed tree, gates each constituent fails alone
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+206 passed, 1 warning in 28.79s
