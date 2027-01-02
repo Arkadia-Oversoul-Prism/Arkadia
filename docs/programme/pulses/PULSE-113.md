@@ -105,7 +105,27 @@ pass for every candidate — a self-comparison wearing a verdict. So the move is
 | Live negative control 2 — revert to the inline `git merge-base` | **2 failed, 13 passed**, restored byte-identically |
 | Every workflow-scanning guard + `tests/architecture` + register guards | **637 passed** (`adjacent-guards.txt`) |
 | CP10 mutation boundary over the changed paths | **PASS** |
-| Full suite, `main` `c49f6e6d` | see §5 — measured, in progress at report time; **not** claimed as a node-set delta |
+| Full suite, `main` `c49f6e6d` | **121 failed / 6136 passed / 43 skipped / 190 errors**, 306 failing/error nodes in 88 files (node-set `sha256 04cdfbba…`) |
+| CI on this head `cf23f331` | see §4.1 — five red checks, every one attributed to the measured base debt, none to this change |
+
+### 4.1 CI at head, attributed rather than read
+
+`cf23f331` carries **11 `success`, 5 `failure`** (`ci-at-head.txt`). The five are all
+suite-executing surfaces on a base that does not import, and each is attributed by file identity
+against the measured `main` baseline above:
+
+| Check | Attribution |
+| --- | --- |
+| `test` (economic-seam whole suite) | failing files **not** on the `main` baseline: **none** |
+| `stellar-contract` | failing files **not** on the `main` baseline: **none** |
+| `posture-currency` | failing files **not** on the `main` baseline: **none** |
+| `boot-syntax` | one tracked file does not parse — `solspire/platform_workspace_router.py:1554`, base debt; this PR's own file compiles |
+| `console-contract` | boots `uvicorn api.main:app`, which cannot import on this base (same `SyntaxError`), so the gate never reaches its assertions |
+
+`provider-routing` — the gate this pulse repairs — was still **in progress** when this record was
+written: it runs the whole suite twice, and it is the gate that judges this change. Its verdict is
+read after the fact and is **not** claimed here.
+
 
 ## 5. What this does not do
 

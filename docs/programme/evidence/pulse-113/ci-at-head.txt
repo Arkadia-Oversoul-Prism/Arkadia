@@ -1,0 +1,34 @@
+Check-runs on cf23f33180d0645e677d7223173e8dbe9568586d (16):
+  None       provider-routing
+  failure    boot-syntax
+  failure    console-contract
+  failure    posture-currency
+  failure    stellar-contract
+  failure    test
+  success    Full-history secret scan
+  success    beta-beta-01-english
+  success    beta-beta-02-hausa
+  success    bundle-beta-evidence
+  success    native-arkadia-golden-workflow
+  success    provider-forensics
+  success    register-integrity
+  success    root-doc-deployment-host
+  success    trigger-coverage
+  success    verdict-step-integrity
+
+Measured `main` (c49f6e6d) full-suite baseline of this session:
+  121 failed, 6136 passed, 43 skipped, 2 xfailed, 190 errors
+  -> 306 failing/error nodes in 88 distinct files
+  node-set sha256 04cdfbba81b4faf571dd4d1dc5521b965f2b0ba46726aa1b1561408c80ff2ac5
+
+Attribution of every failing check, by file identity against that baseline:
+  test               failing files= 1  files NOT on the main baseline=none
+  stellar-contract   failing files= 1  files NOT on the main baseline=none
+  posture-currency   failing files= 1  files NOT on the main baseline=none
+  boot-syntax        one tracked file does not parse: solspire/platform_workspace_router.py:1554
+  console-contract   boots `uvicorn api.main:app`; the app cannot import on this base
+                     (same SyntaxError), so the gate never reaches its assertions.
+
+Reproduced locally on the branch head rather than read from a job conclusion:
+  1 failed, 4 passed in 1.35s
+  this PR's own new file compiles: True
