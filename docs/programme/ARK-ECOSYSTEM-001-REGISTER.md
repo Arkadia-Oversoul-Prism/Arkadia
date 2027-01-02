@@ -1461,3 +1461,131 @@ PR whose content never reached `main` is worth more than adding a fourth entity.
 OS read-only adapter proof** for §D.2 items 1–9 against the real platform API (G6's undemonstrated
 leg), since Media OS is the only deliverable with a green `main` and no queue contention.
 
+## 33. Current authoritative state — measured by pulse 106, 2027-01-02
+
+Sections 0.1–0.6 and 11–19 are left untouched as the pulse-05/31/32/34/35/37/39/46/47/87/93/98
+measurements. This section supersedes them where they disagree. It is appended at end-of-file with
+an identifier no branch and no pulse record claims: §§16–18 are carried by open heads, §§20–27 and
+§§29–32 are claimed by commit messages or pulse-record composition plans that never landed, and
+§33 is unclaimed in the file, in `git log --all -S`, and in every pulse record.
+
+| Field | Measurement |
+| --- | --- |
+| Programme | `ARK-ECOSYSTEM-001` |
+| Repository | `Arkadia-Oversoul-Prism/Arkadia` |
+| Branch | `fix/ao-integrity-r01-event-except` (base `main` `c49f6e6dd1e72d6aa4fa59670efc06942353ed4e`) |
+| Commit SHA | see the branch head and its PR; base verified equal to the live `git/ref/heads/main` |
+| Active milestone | Deliverable 1 (Arkadia One) — gate closure, not new capability |
+| Completed milestones | see §2 (unchanged by this pulse) |
+| Last successful pulse | 105 (Farm OS integration proof, executed) |
+| Database migration status | **none added**; no schema change, no data mutation |
+
+### 33.1 `main` did not import
+
+Measured at `c49f6e6d`, before any change: `python -m py_compile
+solspire/platform_workspace_router.py` raised `SyntaxError: expected 'except' or 'finally'
+block` at line 1554. **One** syntax error across **956** tracked Python files.
+
+`059d01af` (PR #917) added `record_event` with a `try:` and no `except`; the next route decorator
+landed inside the `try`. `git log -S"except WorkspaceError as exc:"` does not list that commit, so
+the clause was never written. The commit merged with **12 failing checks**, `boot-syntax` among
+them — the guard detected it and nothing required it to pass, because none of the three
+repositories has branch protection or a ruleset.
+
+The same handler referenced two names that exist nowhere in the repository: `_events` (caught by
+`test_python_global_reference_integrity.py`) and `CreateEventBody` (caught by nothing). Because the
+module uses `from __future__ import annotations`, the second was a string, never a runtime name
+load; FastAPI could not resolve it and **silently bound the request body as a query parameter
+named `body`**. The operation published, compiled, imported, and answered `422
+{"field":"query.body"}` for every correct caller. Reproduced on a synthetic router: `body_params
+= []`, `query_params = ['body']`.
+
+### 33.2 What this pulse repaired
+
+`solspire/platform_workspace_router.py`, +28 lines: the `except` clause; `CreateEventBody`,
+derived from `PlatformEventManager.create`'s own keyword signature with `extra="forbid"`; and the
+`_events()` accessor every sibling entity already has. **Zero** route decorators added or removed.
+
+`tests/test_platform_workspace_router.py`, +56 lines: `_degraded_bodies()` reports any route whose
+declared `body` parameter was bound as something else, asserted empty on the live router and
+asserted non-empty on a synthetic unresolvable annotation. The negative control was also run
+against the real file with the model removed: it reddened on exactly `['POST']
+/api/platform/v1/organisation-workspaces/{workspace_id}/events`, then the file was restored
+byte-identically.
+
+### 33.3 Evidence
+
+| Check | Result |
+| --- | --- |
+| `import api.main` | **OK**, 64 routes (was `SyntaxError`) |
+| boot-syntax + wiring + global-reference | **20 passed** (was 1 failed / 19 passed) |
+| `test_platform_workspace_router.py` | 5 passed (was 3) |
+| `test_platform_event_entity.py` | 19 passed / 11 failed (was 12 / 18) |
+| CP10 mutation boundary judge | PASS |
+| full suite, `main` `c49f6e6d` | 121 failed, 6136 passed, 43 skipped, 2 xfailed, 190 errors — **311 nodes**, **35 modules uncollectable** |
+| full suite, this branch | 35 failed, 6959 passed, 43 skipped, 2 xfailed, 59 errors — **94 nodes**, **1 module uncollectable** |
+
+**+823 tests execute.** The remaining uncollectable module is `tests/test_autonomy.py`, the CE-01
+`weaver.autonomy` module-vs-package collision reserved to the sovereign.
+
+The 78 nodes that appear only on this branch are **not regressions**: they are pre-existing defects
+in modules that could not collect on `main`, so their nodes did not exist to be counted —
+`test_platform_entity_envelope.py` 38, `test_platform_person_entity.py` 27,
+`test_platform_event_entity.py` 11, and one each in the two OpenAPI boundary modules. The honest
+statement is "34 modules became measurable again", not "217 nodes were repaired".
+
+### 33.4 Outstanding blockers, ranked (§F)
+
+1. **Security — F-2 dev-mode JWT verification.** Owner-reserved; untouched by this pulse.
+2. **Architectural — CONTRACT-01/02 unratified.** Owner authority.
+3. **Merge discipline — a 12-red commit reached `main`.** No branch protection and no ruleset on
+   any of the three repositories. Not repairable by an agent; recorded, and the reason this pulse
+   was needed at all.
+4. **Missing universal capabilities — nine adjudicated operations are unserved.** The boundary
+   fixture pins 460 operations; the application serves 451. This diff adds zero routes, so the gap
+   is pre-existing and was simply unmeasurable while the schema could not be built.
+5. **Deployment drift — production is 9 commits behind `main`.** See 33.5.
+6. **Product workflows** — claimed by Media #30 and Farm #28/#29.
+
+### 33.5 Deployment boundary (read-only)
+
+`GET https://arkadia-qzu4.onrender.com/api/version` → `source_revision
+08898620a964f561410e5e600a8e48ca3dc6fc47`; `/health` → `200`. `08898620` **is** an ancestor of
+`main`, which is **9 commits ahead** of it — the `Deployed revision is the pushed revision` check on
+`main` is `failure` for that reason.
+
+`08898620` **predates** `059d01af`, so the syntax error never reached production: production has
+served a working revision throughout. The consequence is the load-bearing one — **`main` was not
+deployable**, and deploying it as it stood would have reproduced the P1-A boot failure. This repair
+is a precondition for the next deployment. No deployment was performed, prepared or requested;
+G10 remains open and human-only.
+
+### 33.6 Dependency relationships and active PRs
+
+- Arkadia **#924** (draft, AO-INTEGRITY-01 diagnosis — read-only evidence, no fix) and **#926**
+  (draft, governed agent-workforce architecture). Neither repairs this defect; #924 named it as
+  R-01 and this pulse implements that remediation.
+- This pulse's PR is independent of both, and of Media #30 and Farm #28/#29.
+- **Farm OS #28 must merge before Farm OS `main` can be green**; #29 composes on top of it.
+- The nine unserved operations depend on this repair only in the sense that they could not be
+  measured without it; they are otherwise independent.
+
+### 33.7 Acceptance criteria and human approval requirements
+
+Acceptance criteria for this move: `main` imports, the boot-syntax and global-reference guards are
+green, the handler's body binds as a body, and the guard for that class reddens on the pre-repair
+shape. All four are measured above.
+
+Human approval required: merge of this PR and of #924/#926, Media #30, Farm #28/#29
+(GOV-03/GOV-04); **branch protection or required checks for `main`**, because a green guard that
+nothing enforces is what produced this pulse; deployment authority for G6's deployed leg and G10;
+ratification of CONTRACT-01/02; the F-2 decision.
+
+### 33.8 Next eligible bounded move
+
+**Mount the nine adjudicated-but-unserved operations** — the EVENT read/supersede triple and the
+six PERSON operations — and bind `EVENT` and `PERSON` in `BOUND_TYPES`. Both managers
+(`platform_event_entity`, `platform_person_entity`) and both adjudicated boundary sets already
+exist; only the router routes never landed. That single move turns the 460-operation fixture green,
+clears the two OpenAPI nodes, and addresses the 38 envelope and 27 PERSON nodes this pulse made
+visible. It is a rank-4 move and is measurable only because of this pulse.

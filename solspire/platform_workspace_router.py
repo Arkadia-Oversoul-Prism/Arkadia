@@ -1529,6 +1529,30 @@ def assign_asset_custodian(
         _raise(exc)
 
 
+class CreateEventBody(BaseModel):
+    """No workspace, lifecycle, sequence or recorder field is accepted.
+
+    ``extra="forbid"`` makes a client-supplied scope or state field a 422 rather
+    than a silently ignored value: the path workspace is the only authority, an
+    event enters ``RECORDED`` by definition, and the recorder, the recorded time
+    and the sequence are derived from the verified subject and the store.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    event_type: str = Field(min_length=1, max_length=64)
+    project_id: str | None = Field(default=None, max_length=64)
+    production_id: str | None = Field(default=None, max_length=64)
+    deliverable_id: str | None = Field(default=None, max_length=64)
+    subject_ref: str | None = Field(default=None, max_length=200)
+    occurred_at: float | None = Field(default=None, ge=0)
+    source_product: str | None = Field(default=None, max_length=80)
+    external_ref: str | None = Field(default=None, max_length=200)
+
+
+def _events():
+    return get_event_manager()
+
+
 @router.post("/organisation-workspaces/{workspace_id}/events", status_code=201)
 @idempotent
 def record_event(
@@ -1551,6 +1575,10 @@ def record_event(
             external_ref=body.external_ref, request_id=_request_id(request),
         )
         return {"event": event.to_dict(), "contract_version": CONTRACT_VERSION}
+    except WorkspaceError as exc:
+        _raise(exc)
+
+
 @router.post("/organisation-workspaces/{workspace_id}/assets/{asset_id}/maintenance")
 @idempotent
 def enter_asset_maintenance(
